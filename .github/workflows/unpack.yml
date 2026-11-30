@@ -1,0 +1,33 @@
+name: Unpack MIDA source
+on:
+  push:
+    paths: ['payload.txt']
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Extract
+        run: |
+          tr -d ' \n\r' < payload.txt | base64 -d | xz -d | tar -x
+          python3 tools/gen_icons.py
+      - name: Install and align Expo versions
+        run: |
+          npm install --no-audit --no-fund
+          npx expo install --fix || true
+      - name: Typecheck (report only)
+        run: npx tsc --noEmit 2>&1 | tee tsc-report.txt || true
+      - name: Commit
+        run: |
+          git config user.name "MIDA bot"
+          git config user.email "bot@midasakinleri.com"
+          git rm -q payload.txt .github/workflows/unpack.yml
+          git add -A
+          git reset -q node_modules || true
+          git commit -m "MIDA Community: mənbə kodu, ikonlar, package-lock"
+          git push
