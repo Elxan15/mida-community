@@ -10,11 +10,13 @@ import {
   View,
   ViewStyle,
   RefreshControl,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { C, R, shadow } from '@/lib/theme';
+import { C, MAX_W, R, shadow } from '@/lib/theme';
+import { initials } from '@/lib/format';
 import type { IonName } from '@/lib/labels';
 
 export function Screen({
@@ -32,7 +34,9 @@ export function Screen({
   footer?: React.ReactNode;
   padded?: boolean;
 }) {
-  const inner = padded ? { padding: 16, gap: 12, paddingBottom: 32 } : undefined;
+  const inner: ViewStyle = padded
+    ? { padding: 16, gap: 12, paddingBottom: 40, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }
+    : { width: '100%', maxWidth: MAX_W, alignSelf: 'center' };
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['bottom']}>
       {scroll ? (
@@ -46,7 +50,11 @@ export function Screen({
       ) : (
         <View style={[{ flex: 1 }, inner]}>{children}</View>
       )}
-      {footer ? <View style={s.footer}>{footer}</View> : null}
+      {footer ? (
+        <View style={s.footer}>
+          <View style={{ width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>{footer}</View>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -215,11 +223,78 @@ export function Row({ children, style }: { children: React.ReactNode; style?: Vi
 export function BackHeader({ title }: { title: string }) {
   return (
     <Row style={{ marginBottom: 4 }}>
-      <Pressable onPress={() => router.back()} accessibilityLabel="Geri" style={s.back}>
+      <Pressable onPress={goBack} accessibilityLabel="Geri" style={s.back}>
         <Ionicons name="chevron-back" size={22} color={C.ink} />
       </Pressable>
       <Text style={[s.title, { fontSize: 22 }]}>{title}</Text>
     </Row>
+  );
+}
+
+/** Geri: tarixçə yoxdursa ana səhifəyə */
+export function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/(tabs)');
+}
+
+export function Avatar({ name, url, size = 40, color = C.teal }: { name?: string | null; url?: string | null; size?: number; color?: string }) {
+  if (url) return <Image source={{ uri: url }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.line }} />;
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: '#fff', fontWeight: '900', fontSize: size * 0.38 }}>{initials(name)}</Text>
+    </View>
+  );
+}
+
+export function Segmented<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { key: T; label: string }[] }) {
+  return (
+    <View style={s.seg}>
+      {items.map((it) => {
+        const on = it.key === value;
+        return (
+          <Pressable key={it.key} onPress={() => onChange(it.key)} style={[s.segItem, on && s.segOn]} accessibilityState={{ selected: on }}>
+            <Text numberOfLines={1} style={[s.segText, on && { color: C.teal }]}>{it.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function ListRow({
+  icon, iconColor = C.teal, iconBg = C.tealSoft, title, sub, right, onPress, badge,
+}: { icon?: IonName; iconColor?: string; iconBg?: string; title: string; sub?: string | null; right?: React.ReactNode; onPress?: () => void; badge?: number }) {
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [s.row, pressed && { opacity: 0.8 }]}>
+      {icon ? <IconBox name={icon} color={iconColor} bg={iconBg} size={40} /> : null}
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }} numberOfLines={2}>{title}</Text>
+        {sub ? <Text style={s.muted} numberOfLines={2}>{sub}</Text> : null}
+      </View>
+      {badge ? (
+        <View style={s.dot}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '900' }}>{badge > 99 ? '99+' : badge}</Text></View>
+      ) : null}
+      {right ?? (onPress ? <Ionicons name="chevron-forward" size={18} color="#A9B5B4" /> : null)}
+    </Pressable>
+  );
+}
+
+export function Photo({ uri, h = 180, radius = R.m }: { uri?: string | null; h?: number; radius?: number }) {
+  if (!uri) return null;
+  return <Image source={{ uri }} style={{ width: '100%', height: h, borderRadius: radius, backgroundColor: C.line }} resizeMode="cover" />;
+}
+
+export function Toggle({ label, sub, value, onChange }: { label: string; sub?: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Pressable onPress={() => onChange(!value)} style={[s.row, { paddingHorizontal: 0 }]} accessibilityRole="switch" accessibilityState={{ checked: value }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{label}</Text>
+        {sub ? <Text style={s.muted}>{sub}</Text> : null}
+      </View>
+      <View style={[s.sw, value && { backgroundColor: C.teal }]}>
+        <View style={[s.swKnob, value && { alignSelf: 'flex-end' }]} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -275,4 +350,12 @@ export const s = StyleSheet.create({
   chipText: { fontSize: 14, fontWeight: '700', color: C.ink },
   footer: { padding: 16, paddingTop: 10, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E3E8E7' },
   back: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  seg: { flexDirection: 'row', backgroundColor: '#E6ECEB', borderRadius: 14, padding: 4, gap: 4 },
+  segItem: { flex: 1, paddingVertical: 10, borderRadius: 11, alignItems: 'center' },
+  segOn: { backgroundColor: '#fff', ...shadow },
+  segText: { fontWeight: '800', color: C.muted, fontSize: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  dot: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  sw: { width: 50, height: 30, borderRadius: 15, backgroundColor: '#CBD5D4', padding: 3, justifyContent: 'center' },
+  swKnob: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#fff' },
 });

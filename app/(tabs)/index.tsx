@@ -1,236 +1,210 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Badge, Card, IconBox, Row, Title, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
-import { C, shadow } from '@/lib/theme';
-import { INCIDENT_KINDS, ago, buildingLabel, kindOf, type IonName } from '@/lib/labels';
-import type { Incident } from '@/lib/types';
+import { useGeo } from '@/lib/geo';
+import { useLayout } from '@/lib/layout';
+import { C, MAX_W, R, shadow } from '@/lib/theme';
+import { INCIDENT_KINDS, type IonName } from '@/lib/labels';
+import { isFuture } from '@/lib/format';
+import { shareApp } from '@/lib/api';
+import { Card, Row, Title, s } from '@/components/ui';
+import { IncidentCard, PollCard } from '@/components/cards';
+import type { Announcement, Incident, Place, Poll } from '@/lib/types';
 
-
-const QUICK: { label: string; icon: IonName; go: () => void }[] = [
-  { label: 'Usta çağır', icon: 'construct', go: () => router.push({ pathname: '/catalog', params: { kind: 'usta' } }) },
-  { label: 'Müəllimlər', icon: 'school', go: () => router.push({ pathname: '/catalog', params: { kind: 'muellim' } }) },
-  { label: 'Əmlak', icon: 'business', go: () => router.push('/listings') },
-  { label: 'Sakin Kartı', icon: 'qr-code', go: () => router.push('/card') },
-];
+type Tile = { icon: IonName; label: string; color: string; to: string };
 
 export default function Home() {
-  const { profile, isAdmin } = useAuth();
-  const [incidents, setIncidents] = useState<Incident[]>([]);
-  const [ann, setAnn] = useState<{ id: number; title: string; body: string | null; kind: string; created_at: string }[]>([]);
-  const [jobs, setJobs] = useState<{ id: string; providers: { name: string } | null }[]>([]);
-  const [pending, setPending] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
+  const { profile, isAdmin, pro, ownsPlaces, unread } = useAuth();
+  const g = useGeo();
+  const L = useLayout();
 
-  const load = useCallback(async () => {
-    if (!profile?.complex_id) return;
-    const since = new Date(Date.now() - 6 * 3600 * 1000).toISOString();
-    const [inc, a, j] = await Promise.all([
-      supabase
-        .from('incidents')
-        .select('*')
-        .eq('complex_id', profile.complex_id)
-        .or(`status.in.(active,pending),and(status.eq.resolved,resolved_at.gte.${since})`)
-        .order('created_at', { ascending: false })
-        .limit(30),
-      supabase
-        .from('announcements')
-        .select('id, title, body, kind, created_at, complex_id, building')
-        .or(`complex_id.is.null,complex_id.eq.${profile.complex_id}`)
-        .order('pinned', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(10),
-      supabase.from('jobs').select('id, providers(name)').eq('customer_id', profile.id).eq('reviewed', false).limit(3),
+  const { data, refresh, refreshing } = useLoad(async () => {
+    const [inc, ann, deals, polls, adm] = await Promise.all([
+      supabase.from('incidents').select('*').in('status', ['active', 'pending']).order('created_at', { ascending: false }).limit(20),
+      supabase.from('announcements').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(3),
+      supabase.from('places').select('*').eq('is_active', true).not('discount_text', 'is', null).limit(20),
+      supabase.from('polls').select('*').eq('is_active', true).order('created_at', { ascending: false }).limit(2),
+      isAdmin ? supabase.rpc('admin_stats') : Promise.resolve({ data: null }),
     ]);
-    setIncidents(((inc.data as Incident[]) || []).filter((i) => i.scope === 'global' || i.building === profile.building || i.status !== 'pending'));
-    setAnn(
-      ((a.data as (typeof ann[number] & { building: string | null })[]) || [])
-        .filter((x) => !x.building || x.building === profile.building)
-        .slice(0, 3),
-    );
-    setJobs((j.data as unknown as typeof jobs) || []);
-    if (isAdmin) {
-      const [p1, p2, p3, p4] = await Promise.all([
-        supabase.from('incidents').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-        supabase.from('providers').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-        supabase.from('listings').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-        supabase.from('password_requests').select('id', { count: 'exact', head: true }).eq('status', 'new'),
-      ]);
-      setPending((p1.count || 0) + (p2.count || 0) + (p3.count || 0) + (p4.count || 0));
-    }
-  }, [profile?.complex_id, profile?.building, profile?.id, isAdmin]);
-
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [load]),
-  );
-
-  // canlı yenilənmə
-  useEffect(() => {
-    const ch = supabase
-      .channel('incidents-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'incidents' }, () => load())
-      .subscribe();
-    return () => {
-      supabase.removeChannel(ch);
+    const d = ((deals.data as Place[]) || []).sort((a, b) => Number(isFuture(b.featured_until)) - Number(isFuture(a.featured_until)));
+    return {
+      incidents: (inc.data as Incident[]) || [],
+      ann: (ann.data as Announcement[]) || [],
+      deals: d,
+      polls: (polls.data as Poll[]) || [],
+      stats: adm.data as Record<string, number> | null,
     };
-  }, [load]);
+  }, [isAdmin]);
 
-  const mine = (i: Incident) => i.scope === 'global' || i.building === profile?.building;
-  const activeMine = incidents.filter((i) => i.status === 'active' && mine(i));
-  const statusOf = (k: string) => {
-    const hit = activeMine.find((i) => i.kind === k);
-    return hit ? 'down' : 'ok';
-  };
+  const inc = data?.incidents || [];
+  const mine = (i: Incident) =>
+    i.status === 'active' &&
+    (i.scope === 'global' || (i.scope === 'area' && i.area_id === profile?.area_id) || (i.scope === 'building' && i.building_id === profile?.building_id));
+  const utilities = INCIDENT_KINDS.filter((k) => k.utility);
+  const myDown = new Set(inc.filter(mine).map((i) => i.kind));
+
+  const tiles: Tile[] = [
+    { icon: 'alert-circle', label: 'Problem bildir', color: C.red, to: '/problems/new' },
+    { icon: 'construct', label: 'Usta axtar', color: C.teal, to: '/services/new' },
+    { icon: 'call', label: 'Telefon kitabçası', color: '#2F6FED', to: '/phonebook' },
+    { icon: 'qr-code', label: 'Sakin kartı', color: '#10201F', to: '/card' },
+    { icon: 'warning', label: 'Problemlər', color: '#E67E22', to: '/problems' },
+    { icon: 'megaphone', label: 'Elanlar', color: '#7A4FD1', to: '/elanlar' },
+    { icon: 'business', label: 'Əmlak', color: '#1E7A4F', to: '/emlak' },
+    { icon: 'gift', label: 'Bonuslarım', color: '#D4A017', to: '/points' },
+  ];
+  const t = L.tile(L.isTablet ? 120 : 76);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.teal }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       <ScrollView
-        style={{ backgroundColor: C.bg }}
-        contentContainerStyle={{ paddingBottom: 32 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor="#fff"
-            onRefresh={async () => {
-              setRefreshing(true);
-              await load();
-              setRefreshing(false);
-            }}
-          />
-        }
+        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.teal} />}
       >
-        <View style={{ backgroundColor: C.teal, padding: 20, paddingTop: 12, paddingBottom: 60, gap: 10 }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Pressable
-              onPress={() => router.push('/profile-edit')}
-              style={{ backgroundColor: 'rgba(255,255,255,.15)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', gap: 6, alignItems: 'center' }}
-            >
-              <Ionicons name="location" size={14} color="#fff" />
-              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>{buildingLabel(profile?.building) || 'Binanı seçin'}</Text>
-            </Pressable>
-            <Pressable onPress={() => router.push('/announcements')} accessibilityLabel="Duyurular" style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,.15)', alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="notifications" size={20} color="#fff" />
-            </Pressable>
-          </Row>
-          <Text style={{ color: '#fff', fontSize: 26, fontWeight: '900' }}>Salam, {profile?.full_name?.split(' ')[0] || 'qonşu'}!</Text>
-          <Text style={{ color: 'rgba(255,255,255,.85)' }}>Binanızda bu gün nə baş verir</Text>
-        </View>
+        <Row>
+          <View style={{ flex: 1 }}>
+            <Text style={s.h1} numberOfLines={1}>Salam, {profile?.full_name?.split(' ')[0] || 'qonşu'} 👋</Text>
+            <Text style={s.muted} numberOfLines={1}>{g.address(profile?.building_id, profile?.apartment) || 'MİDA Community'}</Text>
+          </View>
+          <Pressable onPress={() => router.push('/notifications')} style={hs.round} accessibilityLabel="Bildirişlər">
+            <Ionicons name="notifications" size={22} color={C.ink} />
+            {unread ? (
+              <View style={hs.badge}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{unread > 9 ? '9+' : unread}</Text></View>
+            ) : null}
+          </Pressable>
+          <Pressable onPress={() => router.push('/card')} style={[hs.round, { backgroundColor: C.teal }]} accessibilityLabel="Sakin kartı">
+            <Ionicons name="qr-code" size={20} color="#fff" />
+          </Pressable>
+        </Row>
 
-        <View style={{ marginTop: -44, marginHorizontal: 16, backgroundColor: '#fff', borderRadius: 22, padding: 16, gap: 12, ...shadow }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Text style={s.title}>Kommunal status</Text>
-            <Text style={s.muted}>canlı</Text>
+        <Card onPress={() => router.push('/problems')} style={{ backgroundColor: myDown.size ? C.redSoft : C.greenSoft }}>
+          <Row>
+            <Text style={{ fontWeight: '800', color: C.ink, flex: 1 }}>
+              {myDown.size ? 'Binanızda problem var' : 'Binanızda hər şey qaydasındadır'}
+            </Text>
+            <Ionicons name="chevron-forward" size={18} color={C.muted} />
           </Row>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {INCIDENT_KINDS.filter((k) => k.key !== 'diger' && k.key !== 'internet').map((k) => {
-              const down = statusOf(k.key) === 'down';
+          <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+            {utilities.map((k) => {
+              const down = myDown.has(k.key);
               return (
-                <View
-                  key={k.key}
-                  style={{ width: '18%', flexGrow: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14, backgroundColor: down ? C.redSoft : C.greenSoft }}
-                >
-                  <Ionicons name={k.icon} size={20} color={down ? C.red : C.green} />
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: down ? C.redDark : C.green, marginTop: 4 }}>{k.label}</Text>
+                <View key={k.key} style={[hs.util, { backgroundColor: down ? C.red : '#fff' }]}>
+                  <Ionicons name={k.icon} size={16} color={down ? '#fff' : k.color} />
+                  <Text style={{ fontWeight: '800', color: down ? '#fff' : C.ink }}>{down ? k.down : k.label + ' ✓'}</Text>
                 </View>
               );
             })}
-          </View>
-          {incidents.filter((i) => i.status !== 'resolved' || mine(i)).slice(0, 4).map((i) => (
-            <IncidentRow key={i.id} i={i} mine={mine(i)} />
+          </Row>
+        </Card>
+
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {tiles.map((x) => (
+            <Pressable key={x.to} onPress={() => router.push(x.to as never)} style={({ pressed }) => [hs.tile, { width: t.w }, pressed && { opacity: 0.8 }]}>
+              <View style={[hs.tileIcon, { backgroundColor: x.color }]}>
+                <Ionicons name={x.icon} size={22} color="#fff" />
+              </View>
+              <Text style={hs.tileText} numberOfLines={2}>{x.label}</Text>
+            </Pressable>
           ))}
-          {!incidents.length ? <Text style={s.muted}>Hər şey qaydasındadır. Problem olsa, aşağıdakı qırmızı düymə ilə bildirin.</Text> : null}
         </View>
 
-        <View style={{ padding: 16, gap: 12 }}>
-          {isAdmin && pending > 0 ? (
-            <Card onPress={() => router.push('/admin')} style={{ backgroundColor: C.dark }}>
-              <Row>
-                <IconBox name="shield-checkmark" bg="rgba(255,255,255,.1)" color={C.yellow} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{pending} müraciət təsdiq gözləyir</Text>
-                  <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 13 }}>Admin panelini açın</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={20} color="#fff" />
-              </Row>
-            </Card>
-          ) : null}
+        {isAdmin && data?.stats ? (
+          <Card onPress={() => router.push('/admin')} style={{ backgroundColor: C.dark }}>
+            <Row>
+              <Ionicons name="shield-checkmark" size={22} color={C.yellow} />
+              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16, flex: 1 }}>Admin paneli</Text>
+              <Ionicons name="chevron-forward" size={18} color="#fff" />
+            </Row>
+            <Text style={{ color: 'rgba(255,255,255,.8)' }}>
+              {data.stats.incidents_pending} problem · {data.stats.pros_pending} usta təsdiq gözləyir · {data.stats.password_requests} şifrə sorğusu
+            </Text>
+          </Card>
+        ) : null}
 
-          {jobs.map((j) => (
-            <Card key={j.id} onPress={() => router.push(`/review/${j.id}`)} style={{ borderWidth: 2, borderColor: C.yellow }}>
-              <Row>
-                <IconBox name="star" bg={C.yellowSoft} color="#B7791F" />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontWeight: '800', fontSize: 15 }}>{j.providers?.name || 'Xidmət'} — necə idi?</Text>
-                  <Text style={s.muted}>30 saniyəlik qiymətləndirmə, +5 qonşu xalı</Text>
-                </View>
-              </Row>
-            </Card>
-          ))}
+        {pro?.status === 'approved' ? (
+          <Card onPress={() => router.push('/(tabs)/services')} style={{ backgroundColor: C.tealSoft }}>
+            <Row>
+              <Ionicons name="briefcase" size={20} color={C.teal} />
+              <Text style={{ fontWeight: '800', color: C.teal, flex: 1 }}>Xidmət göstərən paneli — yeni sifarişlər</Text>
+              <Ionicons name="chevron-forward" size={18} color={C.teal} />
+            </Row>
+          </Card>
+        ) : null}
+        {ownsPlaces ? (
+          <Card onPress={() => router.push('/partner')} style={{ backgroundColor: C.yellowSoft }}>
+            <Row>
+              <Ionicons name="storefront" size={20} color="#7A4F00" />
+              <Text style={{ fontWeight: '800', color: '#7A4F00', flex: 1 }}>Partnyor paneli — kart oxut, endirim</Text>
+              <Ionicons name="chevron-forward" size={18} color="#7A4F00" />
+            </Row>
+          </Card>
+        ) : null}
 
-          <Title>Tez xidmətlər</Title>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            {QUICK.map((q) => (
-              <Pressable key={q.label} onPress={q.go} style={{ alignItems: 'center', gap: 6, width: '24%' }}>
-                <View style={{ width: 58, height: 58, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', ...shadow }}>
-                  <Ionicons name={q.icon} size={26} color={C.teal} />
-                </View>
-                <Text style={{ fontSize: 12, fontWeight: '700', textAlign: 'center' }}>{q.label}</Text>
-              </Pressable>
+        {inc.filter((i) => i.status === 'active').length ? (
+          <>
+            <Title right={<Text onPress={() => router.push('/problems')} style={hs.link}>Hamısı</Text>}>Aktiv problemlər</Title>
+            {inc.filter((i) => i.status === 'active').slice(0, 3).map((i) => <IncidentCard key={i.id} i={i} />)}
+          </>
+        ) : null}
+
+        {data?.deals.length ? (
+          <>
+            <Title right={<Text onPress={() => router.push('/(tabs)/map')} style={hs.link}>Xəritədə</Text>}>Sakinlərə endirimlər</Title>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+              {data.deals.map((p) => (
+                <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={[hs.deal, isFuture(p.featured_until) && { borderColor: C.yellow, borderWidth: 2 }]}>
+                  {isFuture(p.featured_until) ? <Text style={{ fontSize: 11, fontWeight: '900', color: '#7A4F00' }}>⭐ SEÇİLMİŞ PARTNYOR</Text> : null}
+                  <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{p.name}</Text>
+                  <Text style={{ color: C.green, fontWeight: '800' }} numberOfLines={2}>🎁 {p.discount_text}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </>
+        ) : null}
+
+        {data?.polls.map((p) => <PollCard key={p.id} poll={p} />)}
+
+        {data?.ann.length ? (
+          <>
+            <Title right={<Text onPress={() => router.push('/elanlar')} style={hs.link}>Hamısı</Text>}>Elanlar</Title>
+            {data.ann.map((a) => (
+              <Card key={a.id} onPress={() => router.push('/elanlar')}>
+                <Text style={s.title}>{a.pinned ? '📌 ' : ''}{a.title}</Text>
+                {a.body ? <Text style={{ color: C.ink2 }} numberOfLines={2}>{a.body}</Text> : null}
+              </Card>
             ))}
-          </View>
+          </>
+        ) : null}
 
-          <Title right={<Text onPress={() => router.push('/announcements')} style={{ color: C.teal, fontWeight: '700' }}>Hamısı</Text>}>Duyurular</Title>
-          {ann.map((a) => (
-            <Card key={a.id} onPress={() => router.push('/announcements')}>
-              <Row style={{ alignItems: 'flex-start' }}>
-                <IconBox name={a.kind === 'xeberdarliq' ? 'warning' : a.kind === 'tedbir' ? 'calendar' : 'megaphone'} bg={a.kind === 'xeberdarliq' ? C.redSoft : C.tealSoft} color={a.kind === 'xeberdarliq' ? C.red : C.teal} size={40} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ fontWeight: '700', fontSize: 15 }}>{a.title}</Text>
-                  {a.body ? <Text numberOfLines={2} style={s.muted}>{a.body}</Text> : null}
-                  <Text style={[s.muted, { fontSize: 12 }]}>{ago(a.created_at)}</Text>
-                </View>
-              </Row>
-            </Card>
-          ))}
-          {!ann.length ? <Text style={s.muted}>Hələ duyuru yoxdur.</Text> : null}
-        </View>
+        <Card style={{ backgroundColor: '#E7F8EE' }}>
+          <Row>
+            <Ionicons name="logo-whatsapp" size={24} color="#25D366" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '800', color: C.ink }}>Qonşularınızı dəvət edin</Text>
+              <Text style={s.muted}>WhatsApp qrupunda paylaşın — hamı bir yerdə olsun</Text>
+            </View>
+          </Row>
+          <Pressable onPress={shareApp} style={[hs.share]}>
+            <Text style={{ color: '#fff', fontWeight: '800' }}>Tətbiqi paylaş</Text>
+          </Pressable>
+        </Card>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function IncidentRow({ i, mine }: { i: Incident; mine: boolean }) {
-  const k = kindOf(i.kind);
-  const where = i.scope === 'global' ? 'Bütün kompleks' : buildingLabel(i.building);
-  const resolved = i.status === 'resolved';
-  const pendingI = i.status === 'pending';
-  return (
-    <Pressable
-      onPress={() => router.push(`/incident/${i.id}`)}
-      style={{
-        flexDirection: 'row',
-        gap: 12,
-        alignItems: 'center',
-        padding: 12,
-        borderRadius: 14,
-        backgroundColor: resolved ? C.greenSoft : pendingI ? C.yellowSoft : mine ? C.redSoft : '#F6F7F7',
-      }}
-    >
-      <IconBox name={resolved ? 'checkmark-circle' : k.icon} bg={resolved ? C.green : pendingI ? '#E3A008' : C.red} color="#fff" size={40} />
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontWeight: '800', color: resolved ? C.green : C.ink }}>{resolved ? k.up : k.down} · {where}</Text>
-        <Text style={{ fontSize: 12, color: C.ink2, marginTop: 2 }}>
-          {pendingI ? 'Admin təsdiqi gözlənilir · ' : ''}
-          {i.confirm_count} sakin{i.eta && !resolved ? ` · təxmini ${i.eta}` : ''} · {ago(i.created_at)}
-        </Text>
-      </View>
-      {pendingI ? <Badge text="YOXLANIR" tone="yellow" /> : <Ionicons name="chevron-forward" size={18} color={C.muted} />}
-    </Pressable>
-  );
-}
+const hs = {
+  round: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const, ...shadow },
+  badge: { position: 'absolute' as const, top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 4 },
+  util: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10 },
+  tile: { backgroundColor: '#fff', borderRadius: R.l, padding: 12, gap: 8, alignItems: 'center' as const, ...shadow },
+  tileIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center' as const, justifyContent: 'center' as const },
+  tileText: { fontSize: 12, fontWeight: '800' as const, color: C.ink, textAlign: 'center' as const },
+  link: { color: C.teal, fontWeight: '800' as const },
+  deal: { width: 200, backgroundColor: '#fff', borderRadius: R.l, padding: 14, gap: 6, borderWidth: 1, borderColor: C.line },
+  share: { backgroundColor: '#25D366', borderRadius: 12, paddingVertical: 12, alignItems: 'center' as const },
+};

@@ -1,0 +1,87 @@
+import { useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { Btn, Card, Chip, Field, Note, Photo, Screen, s } from '@/components/ui';
+import { BuildingPicker } from '@/components/BuildingPicker';
+import { useAuth } from '@/lib/auth';
+import { askPhoto, rpc } from '@/lib/api';
+import { INCIDENT_KINDS, SCOPES } from '@/lib/labels';
+import { useGeo } from '@/lib/geo';
+import { useLayout } from '@/lib/layout';
+import { C } from '@/lib/theme';
+
+export default function NewProblem() {
+  const { profile, isAdmin } = useAuth();
+  const g = useGeo();
+  const L = useLayout();
+  const params = useLocalSearchParams<{ building?: string; kind?: string }>();
+  const pb = params.building ? Number(params.building) : null;
+  const [kind, setKind] = useState<string>(params.kind || '');
+  const [scope, setScope] = useState<'building' | 'area' | 'global'>('building');
+  const [areaId, setAreaId] = useState<number | null>(pb ? g.buildings.find((b) => b.id === pb)?.area_id ?? null : profile?.area_id ?? null);
+  const [buildingId, setBuildingId] = useState<number | null>(pb ?? profile?.building_id ?? null);
+  const [title, setTitle] = useState('');
+  const [note, setNote] = useState('');
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const t = L.tile(L.isTablet ? 130 : 96);
+
+  const submit = async () => {
+    if (!kind) return Alert.alert('Problemin növünü seçin');
+    if (scope === 'building' && !buildingId) return Alert.alert('Binanı seçin');
+    if (kind === 'diger' && title.trim().length < 4) return Alert.alert('Problemi qısaca yazın');
+    if (note.trim().length < 5 && kind === 'diger') return Alert.alert('Ətraflı yazın ki, admin başa düşsün');
+    setBusy(true);
+    try {
+      const r = await rpc<{ id: number; merged: boolean }>('report_incident', {
+        p_kind: kind, p_scope: scope, p_area: areaId, p_building: buildingId, p_title: title, p_note: note, p_photo: photo,
+      });
+      Alert.alert(
+        r.merged ? 'Qeydə alındı 👥' : 'Göndərildi ✅',
+        r.merged ? 'Bu problem artıq bildirilib — sizin səsiniz əlavə olundu.' : isAdmin ? 'Problem yaradıldı.' : 'Admin yoxlayıb təsdiqləyəndən sonra hamıya bildiriş gedəcək.',
+      );
+      router.replace(`/problems/${r.id}`);
+    } catch (e) {
+      Alert.alert('Göndərilmədi', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen footer={<Btn title="Göndər" kind="danger" icon="send" onPress={submit} loading={busy} />}>
+      <Stack.Screen options={{ title: 'Problem bildir' }} />
+      <Text style={s.label}>Nə problemi var? *</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {INCIDENT_KINDS.map((k) => {
+          const on = kind === k.key;
+          return (
+            <Pressable
+              key={k.key}
+              onPress={() => setKind(k.key)}
+              style={{ width: t.w, padding: 12, borderRadius: 16, alignItems: 'center', gap: 6, borderWidth: 2, borderColor: on ? k.color : C.line, backgroundColor: on ? k.color : '#fff' }}
+            >
+              <Ionicons name={k.icon} size={26} color={on ? '#fff' : k.color} />
+              <Text style={{ fontWeight: '800', color: on ? '#fff' : C.ink, textAlign: 'center', fontSize: 13 }}>{k.down}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={s.label}>Harada?</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {SCOPES.map((x) => <Chip key={x.key} label={x.label} active={scope === x.key} onPress={() => setScope(x.key)} />)}
+      </View>
+      {scope !== 'global' ? (
+        <Card>
+          <BuildingPicker areaId={areaId} buildingId={scope === 'building' ? buildingId : null} onChange={(a, b) => { setAreaId(a); setBuildingId(b); }} allowAreaOnly={scope === 'area'} />
+        </Card>
+      ) : null}
+      <Field label={kind === 'diger' ? 'Qısaca nə baş verib? *' : 'Başlıq (istəyə görə)'} value={title} onChangeText={setTitle} placeholder="Məs.: Girişdə lampa yanmır" maxLength={120} />
+      <Field label="Ətraflı" value={note} onChangeText={setNote} multiline placeholder="Nə vaxtdan, harada, necə?" />
+      <Photo uri={photo} />
+      <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'problem', setPhoto)} />
+      <Note>Eyni problemi başqası da bildiribsə, avtomatik birləşir və sayğac artır. Admin təsdiqləyəndən sonra əlaqədar sakinlərə bildiriş gedir. {g.areaName(areaId) ? '' : ''}</Note>
+    </Screen>
+  );
+}

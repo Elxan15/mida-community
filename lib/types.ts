@@ -1,38 +1,49 @@
-export type Incident = {
-  id: number;
-  kind: string;
-  scope: 'global' | 'building';
-  building: string | null;
-  status: string;
-  confirm_count: number;
-  restored_count: number;
-  admin_message: string | null;
-  eta: string | null;
-  note: string | null;
-  created_at: string;
-  approved_at: string | null;
+export type Area = { id: number; name: string; color: string; center_lat: number | null; center_lng: number | null; boundary: [number, number][] | null; sort_order: number; is_active: boolean; description?: string | null };
+export type Building = { id: number; area_id: number | null; name: string; number: string | null; polygon: [number, number][] | null; center_lat: number | null; center_lng: number | null; floors: number | null; apartments: number | null; sort_order: number; is_active: boolean };
+export type PlaceCategory = { slug: string; name: string; icon: string; color: string; sort_order: number };
+export type Place = {
+  id: number; area_id: number | null; building_id: number | null; category: string | null; name: string; description: string | null;
+  phone: string | null; whatsapp: string | null; instagram: string | null; website: string | null; hours: string | null;
+  image_url: string | null; photos: string[]; lat: number; lng: number; is_active: boolean; owner_id: string | null;
+  is_partner: boolean; discount_text: string | null; featured_until: string | null;
 };
 
-export type Listing = {
-  id: number;
-  deal: 'sale' | 'rent' | 'daily';
-  property_type: string;
-  rooms: number | null;
-  area: number | null;
-  floor: number | null;
-  floors_total: number | null;
-  building: string | null;
-  price: number;
-  currency: string;
-  is_repaired: boolean;
-  has_document: boolean;
-  from_owner: boolean;
-  description: string | null;
-  contact_name: string | null;
-  contact_phone: string;
-  photos: string[];
-  status: string;
-  featured: boolean;
-  owner_id: string | null;
-  created_at: string;
+export type Incident = {
+  id: number; kind: string; scope: 'global' | 'area' | 'building'; area_id: number | null; building_id: number | null;
+  title: string | null; note: string | null; photo_url: string | null; status: 'pending' | 'active' | 'resolved' | 'rejected';
+  confirm_count: number; restored_count: number; comments_count: number; admin_message: string | null; eta: string | null;
+  created_by: string | null; created_at: string; approved_at: string | null; resolved_at: string | null;
 };
+
+export type Person = { id: string; full_name: string; avatar_url: string | null; phone: string | null; building_id: number | null; apartment: string | null; area_id: number | null; is_pro: boolean; points: number; role: string };
+
+export type ServiceCategory = { id: number; name: string; icon: string; color: string; sort_order: number; is_active: boolean };
+export type Pro = { user_id: string; bio: string | null; experience: string | null; work_hours: string | null; status: string; rating_avg: number; rating_count: number; jobs_done: number; boost_until: string | null; admin_note: string | null; created_at: string };
+export type ServiceRequest = {
+  id: number; customer_id: string; category_id: number; title: string; details: string | null; photo_url: string | null;
+  when_text: string | null; budget: string | null; area_id: number | null; building_id: number | null;
+  status: 'open' | 'assigned' | 'done' | 'cancelled'; chosen_offer: number | null; verified: boolean; offers_count: number; created_at: string;
+};
+export type Offer = { id: number; request_id: number; pro_id: string; price: number | null; note: string | null; status: string; created_at: string };
+export type Review = { id: number; request_id: number; pro_id: string; customer_id: string; stars: number; price_fair: string; comment: string | null; verified: boolean; status: string; created_at: string };
+
+export type Post = {
+  id: number; kind: 'fikir' | 'komek' | 'paylas' | 'itdi' | 'tapildi'; author_id: string; title: string; body: string | null;
+  photo_url: string | null; area_id: number | null; building_id: number | null; status: string; helper_id: string | null;
+  likes_count: number; comments_count: number; pinned: boolean; created_at: string;
+};
+export type Comment = { id: number; user_id: string; body: string; created_at: string };
+export type Poll = { id: number; question: string; options: string[]; area_id: number | null; building_id: number | null; closes_at: string | null; is_active: boolean; created_at: string };
+
+export type Announcement = { id: number; kind: string; title: string; body: string | null; pinned: boolean; area_id: number | null; photo_url: string | null; expires_at: string | null; created_at: string };
+
+export type Listing = {
+  id: number; title: string | null; deal: 'sale' | 'rent' | 'daily'; property_type: string; rooms: number | null; area: number | null;
+  floor: number | null; floors_total: number | null; building: string | null; area_id: number | null; price: number; currency: string;
+  is_repaired: boolean; has_document: boolean; from_owner: boolean; description: string | null; contact_name: string | null;
+  contact_phone: string; photos: string[]; status: string; featured: boolean; featured_until: string | null; views: number; created_at: string;
+};
+
+export type Notification = { id: number; title: string; body: string; data: Record<string, unknown>; read_at: string | null; created_at: string };
+export type PhoneEntry = { id: number; category_id: number | null; name: string; phone: string; phone2: string | null; whatsapp: string | null; description: string | null; address: string | null; work_hours: string | null; sort_order: number; is_active: boolean };
+export type PhoneCategory = { id: number; name: string; icon: string; sort_order: number };

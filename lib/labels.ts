@@ -3,58 +3,83 @@ import type { Ionicons } from '@expo/vector-icons';
 
 export type IonName = ComponentProps<typeof Ionicons>['name'];
 
-export const INCIDENT_KINDS: { key: string; label: string; down: string; up: string; icon: IonName }[] = [
-  { key: 'su', label: 'Su', down: 'Su yoxdur', up: 'Su gəldi', icon: 'water' },
-  { key: 'isiq', label: 'İşıq', down: 'İşıq yoxdur', up: 'İşıq gəldi', icon: 'flash' },
-  { key: 'qaz', label: 'Qaz', down: 'Qaz yoxdur', up: 'Qaz gəldi', icon: 'flame' },
-  { key: 'lift', label: 'Lift', down: 'Lift işləmir', up: 'Lift işləyir', icon: 'swap-vertical' },
-  { key: 'istilik', label: 'İstilik', down: 'İstilik yoxdur', up: 'İstilik gəldi', icon: 'thermometer' },
-  { key: 'internet', label: 'İnternet', down: 'İnternet yoxdur', up: 'İnternet gəldi', icon: 'wifi' },
-  { key: 'diger', label: 'Digər', down: 'Problem var', up: 'Həll olundu', icon: 'alert-circle' },
+export const INCIDENT_KINDS: { key: string; label: string; down: string; up: string; icon: IonName; color: string; utility?: boolean }[] = [
+  { key: 'su', label: 'Su', down: 'Su yoxdur', up: 'Su gəldi', icon: 'water', color: '#2F80ED', utility: true },
+  { key: 'isiq', label: 'İşıq', down: 'İşıq yoxdur', up: 'İşıq gəldi', icon: 'flash', color: '#F2994A', utility: true },
+  { key: 'qaz', label: 'Qaz', down: 'Qaz yoxdur', up: 'Qaz gəldi', icon: 'flame', color: '#EB5757', utility: true },
+  { key: 'istilik', label: 'İstilik', down: 'İstilik yoxdur', up: 'İstilik gəldi', icon: 'thermometer', color: '#E0457B' },
+  { key: 'lift', label: 'Lift', down: 'Lift işləmir', up: 'Lift işləyir', icon: 'swap-vertical', color: '#6D4C41' },
+  { key: 'internet', label: 'İnternet', down: 'İnternet yoxdur', up: 'İnternet gəldi', icon: 'wifi', color: '#5C6BC0' },
+  { key: 'temizlik', label: 'Təmizlik', down: 'Təmizlik problemi', up: 'Təmizləndi', icon: 'trash', color: '#26A69A' },
+  { key: 'tehlukesizlik', label: 'Təhlükəsizlik', down: 'Təhlükəsizlik', up: 'Həll olundu', icon: 'shield', color: '#455A64' },
+  { key: 'diger', label: 'Digər', down: 'Problem var', up: 'Həll olundu', icon: 'alert-circle', color: '#607D8B' },
 ];
 export const kindOf = (k: string) => INCIDENT_KINDS.find((x) => x.key === k) || INCIDENT_KINDS[INCIDENT_KINDS.length - 1];
 
-export const PROVIDER_KINDS: { key: string; label: string; icon: IonName }[] = [
-  { key: 'usta', label: 'Ustalar', icon: 'construct' },
-  { key: 'muellim', label: 'Müəllimlər', icon: 'school' },
-  { key: 'obyekt', label: 'Obyektlər', icon: 'storefront' },
-  { key: 'xidmet', label: 'Xidmətlər', icon: 'briefcase' },
+export const INCIDENT_STATUS: Record<string, { label: string; tone: 'yellow' | 'red' | 'green' | 'gray' }> = {
+  pending: { label: 'Yoxlanılır', tone: 'yellow' },
+  active: { label: 'Aktiv', tone: 'red' },
+  resolved: { label: 'Həll olundu', tone: 'green' },
+  rejected: { label: 'Rədd edildi', tone: 'gray' },
+};
+
+export const SCOPES: { key: 'building' | 'area' | 'global'; label: string }[] = [
+  { key: 'building', label: 'Mənim binam' },
+  { key: 'area', label: 'Bütün ərazi' },
+  { key: 'global', label: 'Bütün MİDA' },
 ];
 
-export const DEALS: { key: string; label: string }[] = [
+export const POST_KINDS: { key: 'fikir' | 'komek' | 'paylas' | 'itdi' | 'tapildi'; label: string; short: string; icon: IonName; color: string; hint: string }[] = [
+  { key: 'fikir', label: 'Fikir və təklif', short: 'Fikir', icon: 'chatbubbles', color: '#0D5C63', hint: 'Həyət, təhlükəsizlik, təmizlik — fikrini yaz, qonşular müzakirə etsin' },
+  { key: 'komek', label: 'Qonşuya kömək', short: 'Kömək', icon: 'hand-left', color: '#E67E22', hint: 'Dərman, kabel, bazarlıq — yaxındakı qonşulara bildiriş gedir' },
+  { key: 'paylas', label: 'Paylaşma rəfi', short: 'Paylaş', icon: 'gift', color: '#8E44AD', hint: 'Hədiyyə et və ya müvəqqəti ver: paltar, kitab, alət' },
+  { key: 'itdi', label: 'İtib', short: 'İtib', icon: 'search', color: '#C0392B', hint: 'Açar, sənəd, ev heyvanı — hamıya bildiriş gedir' },
+  { key: 'tapildi', label: 'Tapılıb', short: 'Tapılıb', icon: 'checkmark-circle', color: '#27AE60', hint: 'Nəsə tapmısan? Sahibi tapsın' },
+];
+export const postKind = (k: string) => POST_KINDS.find((x) => x.key === k) || POST_KINDS[0];
+
+export const REQUEST_STATUS: Record<string, { label: string; tone: 'teal' | 'yellow' | 'green' | 'gray' }> = {
+  open: { label: 'Təkliflər gözlənilir', tone: 'teal' },
+  assigned: { label: 'Razılaşıldı', tone: 'yellow' },
+  done: { label: 'Tamamlandı', tone: 'green' },
+  cancelled: { label: 'Ləğv edildi', tone: 'gray' },
+};
+
+export const PRO_STATUS: Record<string, { label: string; tone: 'yellow' | 'green' | 'red' | 'gray' }> = {
+  pending: { label: 'Təsdiq gözləyir', tone: 'yellow' },
+  approved: { label: 'Təsdiqlənib', tone: 'green' },
+  rejected: { label: 'Rədd edildi', tone: 'red' },
+  blocked: { label: 'Bloklanıb', tone: 'gray' },
+};
+
+export const PRICE_FAIR: { key: 'ucuz' | 'normal' | 'baha'; label: string }[] = [
+  { key: 'ucuz', label: 'Ucuz' },
+  { key: 'normal', label: 'Normal' },
+  { key: 'baha', label: 'Baha' },
+];
+
+export const DEALS: { key: 'sale' | 'rent' | 'daily'; label: string }[] = [
   { key: 'sale', label: 'Satış' },
   { key: 'rent', label: 'Kirayə' },
   { key: 'daily', label: 'Günlük' },
 ];
 
-export const STATUS_LABEL: Record<string, string> = {
-  pending: 'Təsdiq gözləyir',
-  active: 'Aktiv',
-  resolved: 'Həll olundu',
-  rejected: 'Rədd edildi',
-  approved: 'Təsdiqlənib',
-  hidden: 'Gizli',
-  closed: 'Bağlanıb',
-};
+export const ANN_KINDS: { key: string; label: string; icon: IonName; tone: 'teal' | 'red' | 'yellow' | 'green' }[] = [
+  { key: 'elan', label: 'Elan', icon: 'megaphone', tone: 'teal' },
+  { key: 'xeberdarliq', label: 'Xəbərdarlıq', icon: 'warning', tone: 'red' },
+  { key: 'tedbir', label: 'Tədbir', icon: 'calendar', tone: 'yellow' },
+  { key: 'xeber', label: 'Xəbər', icon: 'newspaper', tone: 'green' },
+];
+export const annKind = (k: string) => ANN_KINDS.find((x) => x.key === k) || ANN_KINDS[0];
 
-export function ago(iso?: string | null) {
-  if (!iso) return '';
-  const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return 'indicə';
-  if (s < 3600) return `${Math.floor(s / 60)} dəq əvvəl`;
-  if (s < 86400) return `${Math.floor(s / 3600)} saat əvvəl`;
-  if (s < 86400 * 7) return `${Math.floor(s / 86400)} gün əvvəl`;
-  const d = new Date(iso);
-  return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
-}
-
-export function money(n?: number | null, cur = 'AZN') {
-  if (n == null) return '';
-  const s = Math.round(Number(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return `${s} ${cur === 'AZN' ? '₼' : cur === 'USD' ? '$' : cur}`;
-}
-
-export function buildingLabel(b?: string | null) {
-  if (!b) return '';
-  return /^\d+[A-Za-z]?$/.test(b) ? `Bina ${b}` : b;
+/** Bazadakı ikon adı Ionicons-da yoxdursa təhlükəsiz ikon */
+export function ion(name?: string | null, fallback: IonName = 'ellipse'): IonName {
+  const map: Record<string, IonName> = {
+    store: 'storefront', storefront: 'storefront', restaurant: 'restaurant', utensils: 'restaurant', pharmacy: 'medkit',
+    medical: 'medkit', hospital: 'medkit', school: 'school', education: 'school', beauty: 'flower', spa: 'flower',
+    cart: 'cart', market: 'cart', wrench: 'construct', repair: 'construct', building: 'business', other: 'ellipsis-horizontal',
+    shield: 'shield', cafe: 'cafe', fitness: 'barbell', bank: 'card', car: 'car', home: 'home', paw: 'paw', call: 'call',
+  };
+  if (!name) return fallback;
+  return (map[name] || name) as IonName;
 }

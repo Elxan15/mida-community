@@ -1,0 +1,79 @@
+import { Alert, Linking, Text, View } from 'react-native';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { Badge, Btn, Card, Empty, IconBox, Loading, Photo, Row, Screen, s } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { useLoad } from '@/lib/hooks';
+import { supabase } from '@/lib/supabase';
+import { shareItem } from '@/lib/api';
+import { call, prettyPhone, whatsapp } from '@/lib/phone';
+import { ion } from '@/lib/labels';
+import { dateStr, isFuture } from '@/lib/format';
+import { useGeo } from '@/lib/geo';
+import { C } from '@/lib/theme';
+import type { Place } from '@/lib/types';
+
+export default function PlaceScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { profile, isAdmin } = useAuth();
+  const g = useGeo();
+  const { data: p, loading } = useLoad(async () => {
+    const { data } = await supabase.from('places').select('*').eq('id', Number(id)).maybeSingle();
+    return data as Place | null;
+  }, [id]);
+  if (loading) return <Loading />;
+  if (!p) return <Screen><Empty text="Obyekt tapılmadı" /></Screen>;
+  const cat = g.placeCats.find((c) => c.slug === p.category);
+  const owner = p.owner_id === profile?.id;
+  const route = () =>
+    Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`).catch(() => Alert.alert('Xəritə açılmadı'));
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: '' }} />
+      <Photo uri={p.photos?.[0] || p.image_url} h={200} />
+      <Card>
+        <Row>
+          <IconBox name={ion(cat?.icon, 'storefront')} color="#fff" bg={cat?.color || C.teal} size={50} />
+          <View style={{ flex: 1 }}>
+            <Text style={[s.h1, { fontSize: 22 }]}>{p.name}</Text>
+            <Text style={s.muted}>{[cat?.name, g.areaName(p.area_id), g.buildingName(p.building_id)].filter(Boolean).join(' · ')}</Text>
+          </View>
+        </Row>
+        <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+          {isFuture(p.featured_until) ? <Badge text="⭐ Seçilmiş partnyor" tone="yellow" /> : null}
+          {p.is_partner ? <Badge text="MİDA partnyoru" tone="green" /> : null}
+        </Row>
+        {p.description ? <Text style={s.body}>{p.description}</Text> : null}
+        {p.hours ? <Text style={s.body}>🕒 {p.hours}</Text> : null}
+        {p.phone ? <Text style={s.body}>📞 {prettyPhone(p.phone)}</Text> : null}
+      </Card>
+      {p.discount_text ? (
+        <Card style={{ backgroundColor: C.greenSoft }}>
+          <Text style={{ fontWeight: '900', color: C.green, fontSize: 18 }}>🎁 {p.discount_text}</Text>
+          <Text style={s.muted}>Kassada Sakin Kartınızı göstərin — endirim + bonus qazanın</Text>
+          <Btn title="Sakin kartımı aç" icon="qr-code" onPress={() => router.push('/card')} />
+        </Card>
+      ) : null}
+      <Row>
+        {p.phone ? <Btn title="Zəng" icon="call" onPress={() => call(p.phone)} style={{ flex: 1 }} /> : null}
+        {p.whatsapp || p.phone ? <Btn title="WhatsApp" icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(p.whatsapp || p.phone)} style={{ flex: 1 }} /> : null}
+      </Row>
+      <Row>
+        <Btn title="Yol göstər" icon="navigate" kind="soft" onPress={route} style={{ flex: 1 }} />
+        <Btn title="Paylaş" icon="share-social" kind="soft" onPress={() => shareItem(`📍 ${p.name}${p.discount_text ? `\n🎁 ${p.discount_text}` : ''}`, `place/${p.id}`)} style={{ flex: 1 }} />
+      </Row>
+      {p.instagram ? (
+        <Btn title="Instagram" kind="ghost" icon="logo-instagram" onPress={() => Linking.openURL(`https://instagram.com/${p.instagram!.replace('@', '')}`)} />
+      ) : null}
+      {owner ? <Btn title="Obyektimi idarə et" kind="yellow" icon="storefront" onPress={() => router.push('/partner')} /> : null}
+      {isAdmin ? (
+        <Btn title={`Admin: redaktə et${isFuture(p.featured_until) ? ` (seçilmiş: ${dateStr(p.featured_until)})` : ''}`} kind="ghost" icon="create" onPress={() => router.push({ pathname: '/admin/place-edit', params: { id: String(p.id) } })} />
+      ) : null}
+      {p.photos?.length > 1 ? p.photos.slice(1).map((u) => <Photo key={u} uri={u} />) : null}
+      <View style={{ alignItems: 'center', paddingTop: 8 }}>
+        <Ionicons name="location" size={16} color={C.muted} />
+      </View>
+    </Screen>
+  );
+}

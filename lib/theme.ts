@@ -9,6 +9,10 @@ export const C = {
   redSoft: '#FDECEA',
   green: '#1E7A4F',
   greenSoft: '#E8F5EE',
+  blue: '#2F6FED',
+  blueSoft: '#E8EFFE',
+  purple: '#7A4FD1',
+  purpleSoft: '#F0EAFB',
   bg: '#F3F5F4',
   card: '#FFFFFF',
   ink: '#10201F',
@@ -26,3 +30,6 @@ export const shadow = {
   shadowOffset: { width: 0, height: 4 },
   elevation: 2,
 };
+
+/** Planşetdə məzmun ortada, bu enə qədər */
+export const MAX_W = 760;

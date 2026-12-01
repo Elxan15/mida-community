@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { normalizePhone, phoneToEmail } from './phone';
+import type { Pro } from './types';
 
 export type Profile = {
   id: string;
@@ -10,35 +11,52 @@ export type Profile = {
   role: 'resident' | 'provider' | 'admin' | 'superadmin';
   status: 'active' | 'blocked';
   complex_id: number | null;
+  area_id: number | null;
+  building_id: number | null;
   building: string | null;
-  entrance: string | null;
   apartment: string | null;
-  provider_id: number | null;
   qr_secret: string;
   points: number;
+  hide_phone: boolean;
+  hide_address: boolean;
+  is_resident: boolean;
+  is_pro: boolean;
+  is_owner: boolean;
+  avatar_url: string | null;
+  created_at: string;
 };
 
-type SignUp = {
+export type SignUp = {
   full_name: string;
   phone: string;
   password: string;
-  complex_id: number;
-  building: string;
-  entrance?: string;
+  area_id: number | null;
+  building_id: number | null;
   apartment?: string;
+  is_resident: boolean;
+  is_owner: boolean;
+  hide_phone: boolean;
+  hide_address: boolean;
 };
 
 type Ctx = {
   session: Session | null;
   profile: Profile | null;
+  pro: Pro | null;
+  ownsPlaces: boolean;
+  unread: number;
   loading: boolean;
   isAdmin: boolean;
-  isProvider: boolean;
+  isSuper: boolean;
   signIn: (phone: string, password: string) => Promise<void>;
   signUp: (d: SignUp) => Promise<void>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
+  refreshUnread: () => Promise<void>;
 };
+
+/** Qeydiyyatdan sonra hara getmək (məs. usta qeydiyyatı) */
+export const nav = { afterSignup: '' };
 
 const AuthCtx = createContext<Ctx>({} as Ctx);
 export const useAuth = () => useContext(AuthCtx);
@@ -46,29 +64,69 @@ export const useAuth = () => useContext(AuthCtx);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [pro, setPro] = useState<Pro | null>(null);
+  const [ownsPlaces, setOwns] = useState(false);
+  const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  const loadProfile = useCallback(async (uid?: string) => {
-    if (!uid) {
-      setProfile(null);
-      return;
-    }
-    const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
-    setProfile((data as Profile) || null);
+  const loadUnread = useCallback(async (uid?: string) => {
+    if (!uid) return setUnread(0);
+    const { count } = await supabase
+      .from('notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', uid)
+      .is('read_at', null);
+    setUnread(count || 0);
   }, []);
+
+  const loadProfile = useCallback(
+    async (uid?: string) => {
+      if (!uid) {
+        setProfile(null);
+        setPro(null);
+        setOwns(false);
+        return;
+      }
+      const [p, pr, pl] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
+        supabase.from('pros').select('*').eq('user_id', uid).maybeSingle(),
+        supabase.from('places').select('id', { count: 'exact', head: true }).eq('owner_id', uid),
+      ]);
+      setProfile((p.data as Profile) || null);
+      setPro((pr.data as Pro) || null);
+      setOwns((pl.count || 0) > 0);
+      loadUnread(uid);
+    },
+    [loadUnread],
+  );
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session);
-      await loadProfile(data.session?.user.id);
+      await loadProfile(data.session?.user.id).catch(() => null);
       setLoading(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
       setSession(s);
-      loadProfile(s?.user.id);
+      loadProfile(s?.user.id).catch(() => null);
     });
     return () => sub.subscription.unsubscribe();
   }, [loadProfile]);
+
+  // yeni bildiriş gələndə sayğac canlı yenilənsin
+  useEffect(() => {
+    const uid = session?.user.id;
+    if (!uid) return;
+    const ch = supabase
+      .channel('notif-' + uid)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` }, () =>
+        loadUnread(uid),
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(ch);
+    };
+  }, [session?.user.id, loadUnread]);
 
   const signIn = async (phone: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email: phoneToEmail(phone), password });
@@ -84,10 +142,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         data: {
           full_name: d.full_name.trim(),
           phone,
-          complex_id: String(d.complex_id),
-          building: d.building,
-          entrance: d.entrance || '',
+          complex_id: '1',
+          area_id: d.area_id ? String(d.area_id) : '',
+          building_id: d.building_id ? String(d.building_id) : '',
           apartment: d.apartment || '',
+          is_resident: String(d.is_resident),
+          is_owner: String(d.is_owner),
+          hide_phone: String(d.hide_phone),
+          hide_address: String(d.hide_address),
         },
       },
     });
@@ -97,9 +159,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     await supabase.auth.signOut();
     setProfile(null);
+    setPro(null);
   };
 
   const refresh = useCallback(() => loadProfile(session?.user.id), [loadProfile, session?.user.id]);
+  const refreshUnread = useCallback(() => loadUnread(session?.user.id), [loadUnread, session?.user.id]);
 
   const role = profile?.role;
   return (
@@ -107,13 +171,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         session,
         profile,
+        pro,
+        ownsPlaces,
+        unread,
         loading,
         isAdmin: role === 'admin' || role === 'superadmin',
-        isProvider: !!profile?.provider_id,
+        isSuper: role === 'superadmin',
         signIn,
         signUp,
         signOut,
         refresh,
+        refreshUnread,
       }}
     >
       {children}

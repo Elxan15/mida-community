@@ -1,137 +1,123 @@
-import { useEffect, useState } from 'react';
-import { Alert, Text, TextInput, View } from 'react-native';
-import { Badge, Btn, Card, Empty, Field, Row, Screen, s } from '@/components/ui';
+import { useState } from 'react';
+import { Alert, Modal, ScrollView, Text, TextInput, View } from 'react-native';
+import { Stack, router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { Avatar, Badge, Btn, Card, Chip, Chips, Empty, Row, Screen, s } from '@/components/ui';
 import { useAuth, type Profile } from '@/lib/auth';
-import { errText, supabase } from '@/lib/supabase';
-import { adminUsers } from '@/lib/api';
+import { useLoad } from '@/lib/hooks';
+import { supabase } from '@/lib/supabase';
+import { confirm, rpc } from '@/lib/api';
 import { shareCreds } from '@/lib/admin';
-import { call, normalizePhone, prettyPhone } from '@/lib/phone';
-import { buildingLabel } from '@/lib/labels';
-import { C } from '@/lib/theme';
+import { call, prettyPhone, whatsapp } from '@/lib/phone';
+import { useGeo } from '@/lib/geo';
+import { dateStr } from '@/lib/format';
+import { C, MAX_W } from '@/lib/theme';
 
-const ROLE: Record<string, string> = { resident: 'Sakin', provider: 'Xidmətçi', admin: 'Admin', superadmin: 'Baş admin' };
+type F = 'all' | 'pros' | 'owners' | 'admins' | 'blocked';
 
 export default function Users() {
-  const { profile: me } = useAuth();
+  const { isSuper, profile: me } = useAuth();
+  const g = useGeo();
   const [q, setQ] = useState('');
-  const [list, setList] = useState<Profile[]>([]);
-  const [open, setOpen] = useState<string | null>(null);
-  const [linkId, setLinkId] = useState('');
-  const [tick, setTick] = useState(0);
-  const [counts, setCounts] = useState<{ total: number; providers: number } | null>(null);
+  const [f, setF] = useState<F>('all');
+  const [sel, setSel] = useState<Profile | null>(null);
+  const { data, reload } = useLoad(async () => {
+    const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(2000);
+    return (data as Profile[]) || [];
+  });
+  const term = q.trim().toLowerCase().replace(/\s/g, '');
+  const list = (data || [])
+    .filter((u) => f === 'all' || (f === 'pros' && u.is_pro) || (f === 'owners' && u.is_owner) || (f === 'admins' && ['admin', 'superadmin'].includes(u.role)) || (f === 'blocked' && u.status === 'blocked'))
+    .filter((u) => !term || u.full_name.toLowerCase().replace(/\s/g, '').includes(term) || u.phone.includes(term.replace(/^0/, '')));
 
-  useEffect(() => {
-    Promise.all([
-      supabase.from('profiles').select('id', { count: 'exact', head: true }),
-      supabase.from('profiles').select('id', { count: 'exact', head: true }).not('provider_id', 'is', null),
-    ]).then(([a, b]) => setCounts({ total: a.count || 0, providers: b.count || 0 }));
-  }, []);
-
-  useEffect(() => {
-    const t = setTimeout(async () => {
-      let req = supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(50);
-      const term = q.trim();
-      if (term) {
-        const digits = term.replace(/\D/g, '');
-        if (digits.length >= 3) req = req.like('phone', `%${digits.length >= 9 ? normalizePhone(digits).slice(3) : digits}%`);
-        else req = req.ilike('full_name', `%${term.replace(/[%,()]/g, ' ')}%`);
-      }
-      const { data } = await req;
-      setList((data as Profile[]) || []);
-    }, 300);
-    return () => clearTimeout(t);
-  }, [q, tick]);
-
-  const reload = () => setTick((x) => x + 1);
-
-  const act = async (body: Record<string, unknown>, ok: string) => {
+  const act = async (fn: () => Promise<unknown>, close = true) => {
     try {
-      await adminUsers(body);
-      Alert.alert(ok);
+      await fn();
+      if (close) setSel(null);
       reload();
     } catch (e) {
-      Alert.alert('Alınmadı', errText(e));
+      Alert.alert('Alınmadı', (e as Error).message);
     }
   };
-
-  const link = async (u: Profile) => {
-    const pid = Number(linkId);
-    if (!pid) return Alert.alert('Xidmətçinin ID-sini yazın', 'Kataloqda profil səhifəsinin ünvanındakı nömrə');
-    const { error } = await supabase.rpc('admin_link_provider', { p_user: u.id, p_provider: pid });
-    if (error) return Alert.alert('Xəta', errText(error));
-    Alert.alert('Bağlandı ✅', 'İstifadəçi indi Xidmətçi panelindən QR oxuda bilər.');
-    setLinkId('');
-  };
+  const upd = (u: Profile, patch: Partial<Profile>) =>
+    act(async () => {
+      const { error } = await supabase.from('profiles').update(patch).eq('id', u.id);
+      if (error) throw error;
+    });
 
   return (
     <Screen>
-      {counts ? (
-        <Text style={s.muted}>
-          Cəmi {counts.total} istifadəçi · {counts.providers} xidmətçi hesabı
-        </Text>
-      ) : null}
-      <TextInput value={q} onChangeText={setQ} placeholder="Ad və ya telefon ilə axtar" placeholderTextColor="#98A5A4" style={s.input} />
-      {list.map((u) => (
-        <Card key={u.id} onPress={() => setOpen(open === u.id ? null : u.id)}>
-          <Row style={{ justifyContent: 'space-between' }}>
+      <Stack.Screen options={{ title: `İstifadəçilər (${data?.length || 0})` }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line }}>
+        <Ionicons name="search" size={18} color={C.muted} />
+        <TextInput value={q} onChangeText={setQ} placeholder="Ad və ya nömrə" placeholderTextColor="#98A5A4" style={{ flex: 1, fontSize: 16, paddingVertical: 11, color: C.ink }} />
+      </View>
+      <Chips>
+        {([['all', 'Hamısı'], ['pros', 'Ustalar'], ['owners', 'Obyekt sahibləri'], ['admins', 'Adminlər'], ['blocked', 'Bloklananlar']] as [F, string][]).map(([k, l]) => (
+          <Chip key={k} label={l} active={f === k} onPress={() => setF(k)} />
+        ))}
+      </Chips>
+      {list.slice(0, 300).map((u) => (
+        <Card key={u.id} onPress={() => setSel(u)}>
+          <Row>
+            <Avatar name={u.full_name} url={u.avatar_url} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '800', fontSize: 15 }}>{u.full_name || '—'}</Text>
-              <Text style={s.muted}>
-                {prettyPhone(u.phone)} · {buildingLabel(u.building)}
-                {u.apartment ? `, m. ${u.apartment}` : ''}
-              </Text>
+              <Text style={s.title} numberOfLines={1}>{u.full_name}</Text>
+              <Text style={s.muted}>{prettyPhone(u.phone)} · {g.address(u.building_id, u.apartment) || 'ünvansız'}</Text>
             </View>
-            <View style={{ alignItems: 'flex-end', gap: 4 }}>
-              <Badge text={ROLE[u.role]} tone={u.role === 'resident' ? 'gray' : 'teal'} />
-              {u.status === 'blocked' ? <Badge text="BLOKLANIB" tone="red" /> : null}
-            </View>
+            {u.role !== 'resident' ? <Badge text={u.role === 'superadmin' ? 'Baş admin' : 'Admin'} tone="red" /> : null}
+            {u.status === 'blocked' ? <Badge text="Blok" tone="gray" /> : null}
           </Row>
-          {open === u.id ? (
-            <View style={{ gap: 8, marginTop: 6 }}>
-              <Row style={{ gap: 8 }}>
-                <Btn title="Zəng" icon="call" kind="soft" onPress={() => call(u.phone)} style={{ flex: 1, minHeight: 42 }} />
-                <Btn
-                  title="Yeni şifrə"
-                  icon="key"
-                  onPress={async () => {
-                    try {
-                      const r = await adminUsers<{ password: string }>({ action: 'reset_password', user_id: u.id });
-                      shareCreds(u.phone, r.password, u.full_name, false);
-                    } catch (e) {
-                      Alert.alert('Alınmadı', errText(e));
-                    }
-                  }}
-                  style={{ flex: 1, minHeight: 42 }}
-                />
-              </Row>
-              <Row style={{ gap: 8 }}>
-                <Btn
-                  title={u.status === 'blocked' ? 'Blokdan çıxar' : 'Blokla'}
-                  kind="ghost"
-                  onPress={() => act({ action: 'set_status', user_id: u.id, status: u.status === 'blocked' ? 'active' : 'blocked' }, 'Status dəyişdi')}
-                  style={{ flex: 1, minHeight: 42 }}
-                />
-                {me?.role === 'superadmin' && u.id !== me.id ? (
-                  <Btn
-                    title={u.role === 'admin' ? 'Adminlikdən çıxar' : 'Admin et'}
-                    kind="yellow"
-                    onPress={() => act({ action: 'set_role', user_id: u.id, role: u.role === 'admin' ? 'resident' : 'admin' }, 'Rol dəyişdi')}
-                    style={{ flex: 1, minHeight: 42 }}
-                  />
-                ) : null}
-              </Row>
-              <Row style={{ alignItems: 'flex-end' }}>
-                <View style={{ flex: 1 }}>
-                  <Field label="Xidmətçi profilinə bağla (ID)" value={linkId} onChangeText={setLinkId} keyboardType="number-pad" placeholder={u.provider_id ? `İndi: ${u.provider_id}` : 'məs. 125'} />
-                </View>
-                <Btn title="Bağla" onPress={() => link(u)} style={{ minHeight: 48 }} />
-              </Row>
-            </View>
-          ) : null}
         </Card>
       ))}
-      {!list.length ? <Empty icon="people-outline" text="Heç kim tapılmadı." /> : null}
-      <Text style={[s.hint, { color: C.muted }]}>Usta üçün yeni hesabı "Admin → Xidmətçilər → Təsdiq + hesab aç" ilə açın.</Text>
+      {data && !list.length ? <Empty text="Tapılmadı" /> : null}
+
+      <Modal visible={!!sel} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSel(null)}>
+        {sel ? (
+          <ScrollView contentContainerStyle={{ padding: 20, gap: 12, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
+            <Row>
+              <Avatar name={sel.full_name} url={sel.avatar_url} size={56} />
+              <View style={{ flex: 1 }}>
+                <Text style={[s.h1, { fontSize: 20 }]}>{sel.full_name}</Text>
+                <Text style={s.muted}>{prettyPhone(sel.phone)} · qeydiyyat {dateStr(sel.created_at)}</Text>
+              </View>
+              <Ionicons name="close-circle" size={30} color={C.muted} onPress={() => setSel(null)} />
+            </Row>
+            <Text style={s.body}>📍 {g.address(sel.building_id, sel.apartment) || 'ünvan yoxdur'}</Text>
+            <Text style={s.body}>⭐ {sel.points} bonus · {sel.hide_phone ? 'nömrə gizli' : 'nömrə açıq'} · {sel.hide_address ? 'ünvan gizli' : 'ünvan açıq'}</Text>
+            <Row>
+              <Btn title="Zəng" icon="call" kind="ghost" onPress={() => call(sel.phone)} style={{ flex: 1 }} />
+              <Btn title="WhatsApp" icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(sel.phone)} style={{ flex: 1 }} />
+            </Row>
+            <Btn
+              title="Yeni şifrə ver"
+              icon="key"
+              onPress={() => act(async () => {
+                const pw = await rpc<string>('admin_reset_password', { p_user: sel.id });
+                shareCreds(sel.phone, pw, sel.full_name);
+              })}
+            />
+            {sel.is_pro ? <Btn title="Usta profili" kind="soft" icon="briefcase" onPress={() => { setSel(null); router.push(`/services/pro/${sel.id}`); }} /> : null}
+            {sel.id !== me?.id ? (
+              sel.status === 'active' ? (
+                <Btn title="Blokla" kind="danger" icon="ban" onPress={() => confirm('Bloklansın?', 'İstifadəçi tətbiqdən istifadə edə bilməyəcək.', () => upd(sel, { status: 'blocked' }))} />
+              ) : (
+                <Btn title="Blokdan çıxar" icon="lock-open" onPress={() => upd(sel, { status: 'active' })} />
+              )
+            ) : null}
+            {isSuper && sel.id !== me?.id ? (
+              <Card>
+                <Text style={s.title}>Rol (yalnız baş admin)</Text>
+                <Row style={{ flexWrap: 'wrap', gap: 8 }}>
+                  {(['resident', 'admin', 'superadmin'] as const).map((r) => (
+                    <Chip key={r} label={r === 'resident' ? 'Sakin' : r === 'admin' ? 'Admin' : 'Baş admin'} active={sel.role === r} onPress={() => confirm('Rol dəyişsin?', '', () => upd(sel, { role: r }), 'Bəli', false)} />
+                  ))}
+                </Row>
+              </Card>
+            ) : null}
+          </ScrollView>
+        ) : null}
+      </Modal>
     </Screen>
   );
 }

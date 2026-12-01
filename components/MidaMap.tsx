@@ -1,0 +1,173 @@
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { View } from 'react-native';
+import { WebView } from 'react-native-webview';
+import type { Area, Building, Incident, Place, PlaceCategory } from '@/lib/types';
+import { Loading } from './ui';
+
+export type MapState = {
+  area: number | null; // null = Ümumi
+  showBuildings: boolean;
+  showPlaces: boolean;
+  cats: string[]; // boş = hamısı
+  utility: boolean; // kommunal rejimi: binalar su/işıq/qaz statusuna görə rənglənir
+  search: string;
+};
+
+export type MapHandle = { focusPlace: (id: number) => void; focusBuilding: (id: number) => void; locate: () => void };
+
+type Props = {
+  areas: Area[];
+  buildings: Building[];
+  places: Place[];
+  cats: PlaceCategory[];
+  incidents?: Incident[];
+  myBuilding?: number | null;
+  state: MapState;
+  pickMode?: boolean;
+  pickAt?: { lat: number; lng: number } | null;
+  onPlace?: (id: number) => void;
+  onBuilding?: (id: number) => void;
+  onPick?: (lat: number, lng: number) => void;
+};
+
+const EMOJI: Record<string, string> = {
+  medkit: '🏥', medical: '💊', restaurant: '🍽️', flower: '💐', cart: '🛒', school: '🎓', construct: '🔧', storefront: '🏪',
+};
+
+const HTML = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+<style>
+html,body,#m{margin:0;height:100%;background:#eef2f1;font-family:-apple-system,system-ui,Roboto,sans-serif}
+.pin{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.pin.feat{width:42px;height:42px;font-size:21px;border-color:#F2B544}
+.pin .star{position:absolute;top:-6px;right:-6px;background:#F2B544;color:#10201F;border-radius:9px;font-size:10px;font-weight:900;padding:1px 4px;border:2px solid #fff}
+.lbl{background:transparent;border:0;box-shadow:none;color:#10201F;font-weight:800;font-size:11px;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.lbl:before{display:none}
+.alert{font-size:15px;text-shadow:0 0 4px #fff}
+.cl{background:#0D5C63;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.me{width:16px;height:16px;border-radius:50%;background:#2F6FED;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,111,237,.25)}
+.pick{font-size:34px;line-height:34px}
+</style></head><body><div id="m"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+var RN=window.ReactNativeWebView, map=L.map('m',{zoomControl:false,attributionControl:true}).setView([40.3730,49.7968],16);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO'}).addTo(map);
+var D=null,S=null,gB=L.layerGroup().addTo(map),gA=L.layerGroup().addTo(map),gP=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:38,
+ iconCreateFunction:function(c){var n=c.getChildCount();return L.divIcon({html:'<div class="cl" style="width:38px;height:38px">'+n+'</div>',className:'',iconSize:[38,38]})}}).addTo(map);
+var pm={},bm={},pickM=null,meM=null;
+function post(o){RN&&RN.postMessage(JSON.stringify(o))}
+function esc(s){return String(s||'').replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function draw(fit){
+ if(!D||!S)return; gB.clearLayers();gA.clearLayers();gP.clearLayers();pm={};bm={};
+ var bounds=[], q=(S.search||'').toLowerCase().trim();
+ D.areas.forEach(function(a){ if(!a.boundary||!a.is_active)return; if(S.area&&S.area!==a.id)return;
+  var l=L.polygon(a.boundary,{color:a.color||'#C8372D',weight:2,dashArray:'7 6',fill:false,interactive:false}).addTo(gA); bounds.push(l.getBounds()); });
+ var down={};(D.incidents||[]).forEach(function(i){ if(i.status!=='active')return;
+  D.buildings.forEach(function(b){ if(i.scope==='global'||(i.scope==='area'&&b.area_id===i.area_id)||(i.scope==='building'&&b.id===i.building_id)){(down[b.id]=down[b.id]||[]).push(i.kind)} }); });
+ if(S.showBuildings||S.utility) D.buildings.forEach(function(b){
+  if(!b.is_active||!b.polygon)return; if(S.area&&S.area!==b.area_id)return;
+  var ar=D.areas.find(function(a){return a.id===b.area_id})||{}, mine=b.id===D.my, k=down[b.id];
+  var col=S.utility?(k?'#C8372D':'#1E7A4F'):(mine?'#F2B544':(ar.color||'#5b9bd5'));
+  var l=L.polygon(b.polygon,{color:col,weight:mine?3:1.5,fillColor:col,fillOpacity:S.utility?0.45:(mine?0.55:0.3)}).addTo(gB);
+  l.on('click',function(){post({t:'building',id:b.id})}); bm[b.id]=l;
+  var lab=(b.number||b.name.replace('Bina ',''))+(S.utility&&k?' '+k.map(function(x){return{su:'💧',isiq:'⚡',qaz:'🔥'}[x]||'⚠️'}).join(''):'');
+  l.bindTooltip(lab,{permanent:true,direction:'center',className:'lbl'});
+ });
+ if(S.showPlaces&&!S.utility) D.places.forEach(function(p){
+  if(!p.is_active)return; if(S.area&&p.area_id&&S.area!==p.area_id)return;
+  if(S.cats.length&&S.cats.indexOf(p.category)<0)return;
+  if(q&&(p.name+' '+(p.description||'')).toLowerCase().indexOf(q)<0)return;
+  var c=D.cats.find(function(x){return x.slug===p.category})||{color:'#607D8B',icon:'storefront'};
+  var feat=p.featured_until&&new Date(p.featured_until)>new Date();
+  var html='<div class="pin'+(feat?' feat':'')+'" style="background:'+c.color+'">'+(D.emoji[c.icon]||'📍')+(p.is_partner?'<span class="star">%</span>':'')+'</div>';
+  var s=feat?42:34, m=L.marker([p.lat,p.lng],{icon:L.divIcon({html:html,className:'',iconSize:[s,s],iconAnchor:[s/2,s/2]}),zIndexOffset:feat?1000:0});
+  m.on('click',function(){post({t:'place',id:p.id})}); m.addTo(gP); pm[p.id]=m;
+ });
+ if(fit){ var all=bounds.reduce(function(acc,b){return acc?acc.extend(b):L.latLngBounds(b.getSouthWest(),b.getNorthEast())},null);
+  if(all)map.fitBounds(all,{padding:[24,24]}); }
+}
+window.setData=function(d){D=d;draw(true)};
+window.setState=function(s,fit){var f=fit||!S||S.area!==s.area;S=s;draw(f)};
+window.focusPlace=function(id){var m=pm[id];if(m){gP.zoomToShowLayer(m,function(){map.setView(m.getLatLng(),19)})}};
+window.focusBuilding=function(id){var l=bm[id];if(l)map.fitBounds(l.getBounds(),{maxZoom:19})};
+window.setPick=function(on,lat,lng){ if(pickM){map.removeLayer(pickM);pickM=null}
+ if(lat!=null){pickM=L.marker([lat,lng],{icon:L.divIcon({html:'<div class="pick">📍</div>',className:'',iconSize:[34,34],iconAnchor:[17,34]})}).addTo(map);if(on)map.setView([lat,lng],18)}
+ window.picking=on };
+window.locate=function(){ map.locate({setView:true,maxZoom:18}) };
+map.on('locationfound',function(e){ if(meM)map.removeLayer(meM); meM=L.marker(e.latlng,{icon:L.divIcon({html:'<div class="me"></div>',className:'',iconSize:[16,16]})}).addTo(map) });
+map.on('click',function(e){ if(window.picking){ window.setPick(true,e.latlng.lat,e.latlng.lng); post({t:'pick',lat:e.latlng.lat,lng:e.latlng.lng}) } });
+post({t:'ready'});
+</script></body></html>`;
+
+export const MidaMap = forwardRef<MapHandle, Props>(function MidaMap(p, ref) {
+  const web = useRef<WebView>(null);
+  const [ready, setReady] = useState(false);
+  const js = useCallback((code: string) => web.current?.injectJavaScript(`${code};true;`), []);
+
+  const data = useMemo(
+    () =>
+      JSON.stringify({
+        areas: p.areas,
+        buildings: p.buildings,
+        places: p.places,
+        cats: p.cats,
+        incidents: p.incidents || [],
+        my: p.myBuilding || null,
+        emoji: EMOJI,
+      }),
+    [p.areas, p.buildings, p.places, p.cats, p.incidents, p.myBuilding],
+  );
+
+  useEffect(() => {
+    if (ready) js(`setData(${data});setState(${JSON.stringify(p.state)},true)`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, data]);
+
+  useEffect(() => {
+    if (ready) js(`setState(${JSON.stringify(p.state)})`);
+  }, [ready, p.state, js]);
+
+  useEffect(() => {
+    if (ready) js(`setPick(${!!p.pickMode},${p.pickAt ? p.pickAt.lat : 'null'},${p.pickAt ? p.pickAt.lng : 'null'})`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, p.pickMode]);
+
+  useImperativeHandle(ref, () => ({
+    focusPlace: (id) => js(`focusPlace(${id})`),
+    focusBuilding: (id) => js(`focusBuilding(${id})`),
+    locate: () => js('locate()'),
+  }));
+
+  return (
+    <View style={{ flex: 1 }}>
+      <WebView
+        ref={web}
+        originWhitelist={['*']}
+        source={{ html: HTML, baseUrl: 'https://midasakinleri.com' }}
+        javaScriptEnabled
+        domStorageEnabled
+        geolocationEnabled
+        setSupportMultipleWindows={false}
+        style={{ flex: 1, backgroundColor: '#eef2f1' }}
+        onMessage={(e) => {
+          try {
+            const m = JSON.parse(e.nativeEvent.data);
+            if (m.t === 'ready') setReady(true);
+            else if (m.t === 'place') p.onPlace?.(m.id);
+            else if (m.t === 'building') p.onBuilding?.(m.id);
+            else if (m.t === 'pick') p.onPick?.(m.lat, m.lng);
+          } catch {
+            /* boş */
+          }
+        }}
+      />
+      {!ready ? (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+          <Loading />
+        </View>
+      ) : null}
+    </View>
+  );
+});

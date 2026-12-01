@@ -1,0 +1,41 @@
+const MONTHS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avq', 'sen', 'okt', 'noy', 'dek'];
+
+export function ago(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const s = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (s < 60) return 'indicə';
+  if (s < 3600) return `${Math.floor(s / 60)} dəq əvvəl`;
+  if (s < 86400) return `${Math.floor(s / 3600)} saat əvvəl`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)} gün əvvəl`;
+  return dateStr(iso);
+}
+
+export function dateStr(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+export function timeStr(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return `${dateStr(iso)}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+export function money(n?: number | string | null, cur = 'AZN'): string {
+  if (n == null || n === '') return '';
+  const v = Number(n);
+  return `${v.toLocaleString('az-AZ', { maximumFractionDigits: 2 })} ${cur}`;
+}
+
+export const isFuture = (iso?: string | null) => !!iso && new Date(iso).getTime() > Date.now();
+
+export function daysFromNow(n: number) {
+  return new Date(Date.now() + n * 86400000).toISOString();
+}
+
+export function initials(name?: string | null) {
+  const p = (name || '?').trim().split(/\s+/);
+  return ((p[0]?.[0] || '') + (p[1]?.[0] || '')).toUpperCase() || '?';
+}

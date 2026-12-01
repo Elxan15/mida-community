@@ -1,49 +1,60 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
-import { router } from 'expo-router';
-import { Btn, Field, Note, Row, Screen } from '@/components/ui';
+import { Alert } from 'react-native';
+import { Stack, router } from 'expo-router';
+import { Btn, Card, Field, Note, Screen, Title, Toggle } from '@/components/ui';
 import { BuildingPicker } from '@/components/BuildingPicker';
 import { useAuth } from '@/lib/auth';
-import { errText, supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 
 export default function ProfileEdit() {
   const { profile, refresh } = useAuth();
-  const [f, setF] = useState({
-    full_name: profile?.full_name || '',
-    building: profile?.building || '',
-    entrance: profile?.entrance || '',
-    apartment: profile?.apartment || '',
-  });
+  const [name, setName] = useState(profile?.full_name || '');
+  const [areaId, setAreaId] = useState<number | null>(profile?.area_id ?? null);
+  const [buildingId, setBuildingId] = useState<number | null>(profile?.building_id ?? null);
+  const [apt, setApt] = useState(profile?.apartment || '');
+  const [hidePhone, setHidePhone] = useState(!!profile?.hide_phone);
+  const [hideAddr, setHideAddr] = useState(!!profile?.hide_address);
+  const [resident, setResident] = useState(profile?.is_resident ?? true);
+  const [pw, setPw] = useState('');
   const [busy, setBusy] = useState(false);
-  const set = (k: keyof typeof f) => (v: string) => setF((o) => ({ ...o, [k]: v }));
 
   const save = async () => {
-    if (f.full_name.trim().length < 3) return Alert.alert('Adınızı yazın');
-    if (!f.building) return Alert.alert('Binanı seçin');
+    if (name.trim().split(/\s+/).length < 2) return Alert.alert('Ad və soyad mütləqdir');
     setBusy(true);
     const { error } = await supabase
       .from('profiles')
-      .update({ full_name: f.full_name.trim(), building: f.building, entrance: f.entrance || null, apartment: f.apartment || null })
+      .update({ full_name: name.trim(), area_id: areaId, building_id: buildingId, apartment: apt.trim() || null, hide_phone: hidePhone, hide_address: hideAddr, is_resident: resident })
       .eq('id', profile!.id);
     setBusy(false);
-    if (error) return Alert.alert('Xəta', errText(error));
+    if (error) return Alert.alert('Alınmadı', error.message);
     await refresh();
     router.back();
+  };
+  const changePw = async () => {
+    if (pw.length < 6) return Alert.alert('Şifrə ən azı 6 simvol olmalıdır');
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    if (error) return Alert.alert('Alınmadı', error.message);
+    setPw('');
+    Alert.alert('Şifrə dəyişdi ✅');
   };
 
   return (
     <Screen footer={<Btn title="Yadda saxla" onPress={save} loading={busy} />}>
-      <Field label="Ad və soyad" value={f.full_name} onChangeText={set('full_name')} />
-      <BuildingPicker complexId={profile?.complex_id || null} value={f.building} onChange={set('building')} />
-      <Row style={{ alignItems: 'flex-start' }}>
-        <View style={{ flex: 1 }}>
-          <Field label="Giriş" value={f.entrance} onChangeText={set('entrance')} keyboardType="number-pad" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field label="Mənzil" value={f.apartment} onChangeText={set('apartment')} keyboardType="number-pad" />
-        </View>
-      </Row>
-      <Note>Bina dəyişəndə su, işıq və lift bildirişləri yeni binaya görə gələcək. Telefon nömrəsini yalnız admin dəyişə bilər.</Note>
+      <Stack.Screen options={{ title: 'Məlumatlarım' }} />
+      <Field label="Ad və soyad *" value={name} onChangeText={setName} />
+      <Card>
+        <BuildingPicker areaId={areaId} buildingId={buildingId} onChange={(a, b) => { setAreaId(a); setBuildingId(b); }} />
+      </Card>
+      <Field label="Mənzil" value={apt} onChangeText={setApt} keyboardType="number-pad" />
+      <Card>
+        <Toggle label="MİDA sakiniyəm" value={resident} onChange={setResident} />
+        <Toggle label="Telefon nömrəmi gizlət" sub="Admin və razılaşdığınız şəxs görür" value={hidePhone} onChange={setHidePhone} />
+        <Toggle label="Ünvanımı gizlət" sub="Admin və sifariş verdiyiniz şəxs görür" value={hideAddr} onChange={setHideAddr} />
+      </Card>
+      <Note>Telefon nömrəsini dəyişmək üçün adminə yazın.</Note>
+      <Title>Şifrəni dəyiş</Title>
+      <Field label="Yeni şifrə" value={pw} onChangeText={setPw} secureTextEntry placeholder="ən azı 6 simvol" />
+      <Btn title="Şifrəni dəyiş" kind="ghost" onPress={changePw} />
     </Screen>
   );
 }

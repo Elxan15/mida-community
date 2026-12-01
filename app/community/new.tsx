@@ -1,0 +1,62 @@
+import { useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { Btn, Field, Note, Photo, Screen, s } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
+import { askPhoto } from '@/lib/api';
+import { POST_KINDS, postKind } from '@/lib/labels';
+import { C } from '@/lib/theme';
+import type { Post } from '@/lib/types';
+
+export default function NewPost() {
+  const { profile } = useAuth();
+  const params = useLocalSearchParams<{ kind?: string }>();
+  const [kind, setKind] = useState<Post['kind']>((params.kind as Post['kind']) || 'fikir');
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const k = postKind(kind);
+
+  const submit = async () => {
+    if (title.trim().length < 3) return Alert.alert('Başlıq yazın');
+    setBusy(true);
+    const { data, error } = await supabase
+      .from('posts')
+      .insert({ kind, title: title.trim(), body: body.trim() || null, photo_url: photo, author_id: profile!.id })
+      .select('id')
+      .single();
+    setBusy(false);
+    if (error) return Alert.alert('Göndərilmədi', error.message);
+    router.replace(`/community/${(data as { id: number }).id}`);
+  };
+
+  return (
+    <Screen footer={<Btn title="Paylaş" icon="send" onPress={submit} loading={busy} />}>
+      <Stack.Screen options={{ title: 'Yeni paylaşım' }} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {POST_KINDS.map((x) => {
+          const on = x.key === kind;
+          return (
+            <Pressable
+              key={x.key}
+              onPress={() => setKind(x.key)}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 999, borderWidth: 1.5, borderColor: on ? x.color : C.line, backgroundColor: on ? x.color : '#fff' }}
+            >
+              <Ionicons name={x.icon} size={16} color={on ? '#fff' : x.color} />
+              <Text style={{ fontWeight: '800', color: on ? '#fff' : C.ink }}>{x.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Note icon="information-circle-outline">{k.hint}</Note>
+      <Field label="Başlıq *" value={title} onChangeText={setTitle} maxLength={120} placeholder={kind === 'komek' ? 'Məs.: Akkumulyator kabeli lazımdır' : kind === 'paylas' ? 'Məs.: Uşaq velosipedi hədiyyə' : kind === 'itdi' ? 'Məs.: Açar dəsti itib' : 'Məs.: Həyətə skamya qoyulsun'} />
+      <Field label="Ətraflı" value={body} onChangeText={setBody} multiline placeholder="Harada, nə vaxt, necə əlaqə saxlamaq olar..." />
+      <Photo uri={photo} />
+      <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'post', setPhoto)} />
+      <Text style={s.muted}>Hörmətli olun. Admin qaydalara uyğun olmayan yazıları silə bilər.</Text>
+    </Screen>
+  );
+}

@@ -43,17 +43,29 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
   const id = data.id != null ? String(data.id) : '';
   switch (data.screen) {
     case 'incident':
-      return router.push(`/incident/${id}`);
+      return router.push(`/problems/${id}`);
+    case 'request':
+      return router.push(`/services/request/${id}`);
     case 'review':
-      return router.push(`/review/${id}`);
-    case 'provider':
-      return router.push(`/provider/${id}`);
-    case 'listing':
-      return router.push(`/listings/${id}`);
+      return router.push(`/services/review/${id}`);
+    case 'pro':
+      return router.push(`/services/pro/${id}`);
+    case 'post':
+      return router.push(`/community/${id}`);
+    case 'poll':
+      return router.push(`/poll/${id}`);
     case 'announcement':
-      return router.push('/announcements');
-    case 'admin':
-      return router.push('/admin');
+      return router.push('/elanlar');
+    case 'listing':
+      return router.push(`/emlak/${id}`);
+    case 'admin_approvals':
+      return router.push('/admin/approvals');
+    case 'services':
+      return router.push('/(tabs)/services');
+    case 'points':
+      return router.push('/points');
+    default:
+      return router.push('/notifications');
   }
 }
 

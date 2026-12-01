@@ -3,7 +3,7 @@
     "name": "MIDA Community",
     "slug": "mida-community",
     "scheme": "midacommunity",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -14,13 +14,13 @@
       "backgroundColor": "#0D5C63"
     },
     "ios": {
-      "supportsTablet": false,
+      "supportsTablet": true,
       "bundleIdentifier": "com.midacommunity.app",
       "infoPlist": {
-        "NSCameraUsageDescription": "Sakinin QR kodunu oxumaq üçün kamera lazımdır.",
-        "NSPhotoLibraryUsageDescription": "Problemə və ya elana şəkil əlavə etmək üçün."
+        "NSCameraUsageDescription": "Sakin kartının QR kodunu oxumaq və şəkil çəkmək üçün kamera lazımdır.",
+        "NSPhotoLibraryUsageDescription": "Problemə, elana və profilə şəkil əlavə etmək üçün.",
+        "NSLocationWhenInUseUsageDescription": "Xəritədə yerinizi göstərmək üçün."
       },
-      "buildNumber": "1",
       "config": {
         "usesNonExemptEncryption": false
       }
@@ -33,7 +33,9 @@
       },
       "permissions": [
         "CAMERA",
-        "POST_NOTIFICATIONS"
+        "POST_NOTIFICATIONS",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
       ]
     },
     "plugins": [

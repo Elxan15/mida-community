@@ -1,87 +1,50 @@
 import { useState } from 'react';
-import { Alert, Switch, Text, View } from 'react-native';
-import { router } from 'expo-router';
-import { Btn, Chip, Field, Row, Screen, s } from '@/components/ui';
-import { BuildingPicker } from '@/components/BuildingPicker';
+import { Alert, Text } from 'react-native';
+import { Stack, router } from 'expo-router';
+import { Btn, Chip, Field, Photo, Row, Screen, Toggle, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { errText, supabase } from '@/lib/supabase';
-import { notify } from '@/lib/api';
-import { C } from '@/lib/theme';
-
-const KINDS = [
-  { k: 'elan', l: 'Elan' },
-  { k: 'xeberdarliq', l: 'Xəbərdarlıq' },
-  { k: 'tedbir', l: 'Tədbir' },
-  { k: 'xeber', l: 'Xəbər' },
-];
+import { supabase } from '@/lib/supabase';
+import { askPhoto } from '@/lib/api';
+import { ANN_KINDS } from '@/lib/labels';
+import { useGeo } from '@/lib/geo';
 
 export default function Announce() {
   const { profile } = useAuth();
+  const g = useGeo();
   const [kind, setKind] = useState('elan');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [onlyBuilding, setOnlyBuilding] = useState(false);
-  const [building, setBuilding] = useState('');
+  const [areaId, setAreaId] = useState<number | null>(null);
   const [pinned, setPinned] = useState(false);
-  const [days, setDays] = useState('7');
   const [push, setPush] = useState(true);
+  const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const send = async () => {
-    if (title.trim().length < 3) return Alert.alert('Başlıq yazın');
-    if (onlyBuilding && !building) return Alert.alert('Binanı seçin');
+  const save = async () => {
+    if (!title.trim()) return Alert.alert('Başlıq yazın');
     setBusy(true);
-    const exp = Number(days) > 0 ? new Date(Date.now() + Number(days) * 86400000).toISOString() : null;
-    const { data, error } = await supabase
-      .from('announcements')
-      .insert({
-        complex_id: profile?.complex_id,
-        building: onlyBuilding ? building : null,
-        kind,
-        title: title.trim(),
-        body: body.trim() || null,
-        pinned,
-        expires_at: exp,
-        created_by: profile?.id,
-      })
-      .select('id')
-      .single();
-    if (error) {
-      setBusy(false);
-      return Alert.alert('Xəta', errText(error));
-    }
-    const r = push ? await notify('announcement', data.id) : null;
+    const { error } = await supabase.from('announcements').insert({
+      kind, title: title.trim(), body: body.trim() || null, area_id: areaId, pinned, send_push: push, photo_url: photo, created_by: profile?.id, complex_id: 1,
+    });
     setBusy(false);
-    Alert.alert('Göndərildi ✅', r?.sent != null ? `${r.sent} cihaza bildiriş getdi.` : 'Duyuru yayımlandı.');
+    if (error) return Alert.alert('Alınmadı', error.message);
+    Alert.alert('Elan dərc olundu ✅', push ? 'Bildiriş göndərildi' : '');
     router.back();
   };
-
   return (
-    <Screen footer={<Btn title={push ? 'Yayımla və bildir' : 'Yayımla'} icon="send" onPress={send} loading={busy} />}>
-      <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-        {KINDS.map((x) => (
-          <Chip key={x.k} label={x.l} active={kind === x.k} onPress={() => setKind(x.k)} />
-        ))}
+    <Screen footer={<Btn title="Dərc et" icon="megaphone" onPress={save} loading={busy} />}>
+      <Stack.Screen options={{ title: 'Yeni elan' }} />
+      <Row style={{ flexWrap: 'wrap', gap: 8 }}>{ANN_KINDS.map((k) => <Chip key={k.key} label={k.label} icon={k.icon} active={kind === k.key} onPress={() => setKind(k.key)} />)}</Row>
+      <Field label="Başlıq *" value={title} onChangeText={setTitle} maxLength={100} />
+      <Field label="Mətn" value={body} onChangeText={setBody} multiline />
+      <Text style={s.label}>Kimə?</Text>
+      <Row style={{ flexWrap: 'wrap', gap: 8 }}>
+        <Chip label="Bütün MİDA" active={!areaId} onPress={() => setAreaId(null)} />
+        {g.activeAreas.map((a) => <Chip key={a.id} label={a.name} active={areaId === a.id} onPress={() => setAreaId(a.id)} />)}
       </Row>
-      <Field label="Başlıq" value={title} onChangeText={setTitle} placeholder="Məs.: Sabah 10:00–14:00 qaz kəsiləcək" />
-      <Field label="Mətn" value={body} onChangeText={setBody} multiline placeholder="Ətraflı məlumat" />
-      <Row style={{ gap: 8 }}>
-        <Chip label="Bütün kompleks" active={!onlyBuilding} onPress={() => setOnlyBuilding(false)} />
-        <Chip label="Yalnız bir bina" active={onlyBuilding} onPress={() => setOnlyBuilding(true)} />
-      </Row>
-      {onlyBuilding ? <BuildingPicker complexId={profile?.complex_id || null} value={building} onChange={setBuilding} /> : null}
-      <Field label="Neçə gün görünsün? (0 = həmişə)" value={days} onChangeText={setDays} keyboardType="number-pad" />
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Text style={s.body}>Yuxarıda sabitlə</Text>
-        <Switch value={pinned} onValueChange={setPinned} trackColor={{ true: C.teal }} />
-      </Row>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <View style={{ flex: 1 }}>
-          <Text style={s.body}>Push bildiriş göndər</Text>
-          <Text style={s.muted}>Telefonlara səsli bildiriş gedir</Text>
-        </View>
-        <Switch value={push} onValueChange={setPush} trackColor={{ true: C.teal }} />
-      </Row>
+      <Toggle label="Yuxarıda sancaqla" value={pinned} onChange={setPinned} />
+      <Toggle label="Push bildiriş göndər" value={push} onChange={setPush} />
+      <Photo uri={photo} />
+      <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="image" onPress={() => profile && askPhoto(profile.id, 'elan', setPhoto)} />
     </Screen>
   );
 }
