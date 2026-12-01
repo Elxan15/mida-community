@@ -13,7 +13,16 @@ export type MapState = {
   search: string;
 };
 
-export type MapHandle = { focusPlace: (id: number) => void; focusBuilding: (id: number) => void; locate: () => void };
+export type MapHandle = {
+  focusPlace: (id: number) => void;
+  focusBuilding: (id: number) => void;
+  locate: () => void;
+  setMe: (lat: number, lng: number, center?: boolean) => void;
+  route: (from: { lat: number; lng: number }, to: { lat: number; lng: number }, mode: 'foot' | 'car') => void;
+  clearRoute: () => void;
+  setBase: (b: 'map' | 'sat') => void;
+};
+export type RouteInfo = { dist: number; dur: number; approx?: boolean } | { error: true };
 
 type Props = {
   areas: Area[];
@@ -28,6 +37,7 @@ type Props = {
   onPlace?: (id: number) => void;
   onBuilding?: (id: number) => void;
   onPick?: (lat: number, lng: number) => void;
+  onRoute?: (r: RouteInfo) => void;
 };
 
 const EMOJI: Record<string, string> = {
@@ -48,12 +58,32 @@ html,body,#m{margin:0;height:100%;background:#eef2f1;font-family:-apple-system,s
 .cl{background:#0D5C63;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .me{width:16px;height:16px;border-radius:50%;background:#2F6FED;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,111,237,.25)}
 .pick{font-size:34px;line-height:34px}
+.dst{width:22px;height:22px;border-radius:50%;background:#C8372D;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 </style></head><body><div id="m"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
 var RN=window.ReactNativeWebView, map=L.map('m',{zoomControl:false,attributionControl:true}).setView([40.3730,49.7968],16);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO'}).addTo(map);
+var baseMap=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO'}).addTo(map);
+var baseSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'© Esri'});
+var satLbl=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd'});
+window.setBase=function(b){ if(b==='sat'){map.removeLayer(baseMap);baseSat.addTo(map);satLbl.addTo(map);baseSat.bringToBack()} else {map.removeLayer(baseSat);map.removeLayer(satLbl);baseMap.addTo(map);baseMap.bringToBack()} };
+var routeL=null,dstM=null;
+function hav(a,b){var R=6371000,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r,x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)*Math.sin(dLo/2);return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
+window.clearRoute=function(){ if(routeL){map.removeLayer(routeL);routeL=null} if(dstM){map.removeLayer(dstM);dstM=null} };
+function showRoute(coords,dashed){ window.clearRoute();
+ routeL=L.layerGroup([L.polyline(coords,{color:'#fff',weight:9,opacity:.9}),L.polyline(coords,{color:'#2F6FED',weight:5,dashArray:dashed?'8 8':null})]).addTo(map);
+ dstM=L.marker(coords[coords.length-1],{icon:L.divIcon({html:'<div class="dst"></div>',className:'',iconSize:[22,22]})}).addTo(map);
+ map.fitBounds(L.latLngBounds(coords),{padding:[60,60],maxZoom:18}); }
+window.route=function(a,b,mode){
+ window.setMe(a[0],a[1],false);
+ var path='/route/v1/driving/'+a[1]+','+a[0]+';'+b[1]+','+b[0]+'?overview=full&geometries=geojson';
+ var urls=mode==='foot'?['https://routing.openstreetmap.de/routed-foot'+path]:['https://routing.openstreetmap.de/routed-car'+path,'https://router.project-osrm.org'+path];
+ function tryN(i){ if(i>=urls.length){ var d=hav(a,b); showRoute([a,b],true); post({t:'route',dist:d,dur:d/(mode==='foot'?1.3:8),approx:true}); return }
+  fetch(urls[i]).then(function(r){return r.json()}).then(function(j){ var rt=j&&j.routes&&j.routes[0]; if(!rt)throw 0;
+   var c=rt.geometry.coordinates.map(function(p){return[p[1],p[0]]}); c.unshift(a); c.push(b); showRoute(c,false);
+   post({t:'route',dist:rt.distance,dur:rt.duration}) }).catch(function(){tryN(i+1)}) }
+ tryN(0) };
 var D=null,S=null,gB=L.layerGroup().addTo(map),gA=L.layerGroup().addTo(map),gP=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:38,
  iconCreateFunction:function(c){var n=c.getChildCount();return L.divIcon({html:'<div class="cl" style="width:38px;height:38px">'+n+'</div>',className:'',iconSize:[38,38]})}}).addTo(map);
 var pm={},bm={},pickM=null,meM=null;
@@ -95,8 +125,9 @@ window.focusBuilding=function(id){var l=bm[id];if(l)map.fitBounds(l.getBounds(),
 window.setPick=function(on,lat,lng){ if(pickM){map.removeLayer(pickM);pickM=null}
  if(lat!=null){pickM=L.marker([lat,lng],{icon:L.divIcon({html:'<div class="pick">📍</div>',className:'',iconSize:[34,34],iconAnchor:[17,34]})}).addTo(map);if(on)map.setView([lat,lng],18)}
  window.picking=on };
+window.setMe=function(lat,lng,center){ if(meM)map.removeLayer(meM); meM=L.marker([lat,lng],{icon:L.divIcon({html:'<div class="me"></div>',className:'',iconSize:[16,16]}),zIndexOffset:2000}).addTo(map); if(center)map.setView([lat,lng],17) };
 window.locate=function(){ map.locate({setView:true,maxZoom:18}) };
-map.on('locationfound',function(e){ if(meM)map.removeLayer(meM); meM=L.marker(e.latlng,{icon:L.divIcon({html:'<div class="me"></div>',className:'',iconSize:[16,16]})}).addTo(map) });
+map.on('locationfound',function(e){ window.setMe(e.latlng.lat,e.latlng.lng,false) });
 map.on('click',function(e){ if(window.picking){ window.setPick(true,e.latlng.lat,e.latlng.lng); post({t:'pick',lat:e.latlng.lat,lng:e.latlng.lng}) } });
 post({t:'ready'});
 </script></body></html>`;
@@ -138,6 +169,10 @@ export const MidaMap = forwardRef<MapHandle, Props>(function MidaMap(p, ref) {
     focusPlace: (id) => js(`focusPlace(${id})`),
     focusBuilding: (id) => js(`focusBuilding(${id})`),
     locate: () => js('locate()'),
+    setMe: (lat, lng, center = true) => js(`setMe(${lat},${lng},${center})`),
+    route: (a, b, mode) => js(`route([${a.lat},${a.lng}],[${b.lat},${b.lng}],'${mode}')`),
+    clearRoute: () => js('clearRoute()'),
+    setBase: (b) => js(`setBase('${b}')`),
   }));
 
   return (
@@ -158,6 +193,7 @@ export const MidaMap = forwardRef<MapHandle, Props>(function MidaMap(p, ref) {
             else if (m.t === 'place') p.onPlace?.(m.id);
             else if (m.t === 'building') p.onBuilding?.(m.id);
             else if (m.t === 'pick') p.onPick?.(m.lat, m.lng);
+            else if (m.t === 'route') p.onRoute?.({ dist: m.dist, dur: m.dur, approx: m.approx });
           } catch {
             /* boş */
           }

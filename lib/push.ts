@@ -61,7 +61,7 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
     case 'admin_approvals':
       return router.push('/admin/approvals');
     case 'services':
-      return router.push('/(tabs)/services');
+      return router.navigate('/(tabs)/services');
     case 'points':
       return router.push('/points');
     default:

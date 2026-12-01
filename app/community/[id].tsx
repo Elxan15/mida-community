@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Badge, Btn, Card, Empty, Field, Loading, Photo, Row, Screen, Title, s } from '@/components/ui';
+import { Avatar, Badge, Btn, Card, Empty, Field, Loading, Photo, Row, Screen, Title, s, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -145,7 +145,7 @@ export default function PostScreen() {
               onPress={() => confirm('Silinsin?', '', () => run(async () => {
                 const { error } = await supabase.from('posts').delete().eq('id', p.id);
                 if (error) throw error;
-                router.back();
+                goBack();
               }))}
             />
           </Row>

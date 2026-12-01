@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { Stack, router } from 'expo-router';
-import { Btn, Card, Field, Note, Screen, Title, Toggle } from '@/components/ui';
+import { Btn, Card, Field, Note, Screen, Title, Toggle, goBack } from '@/components/ui';
 import { BuildingPicker } from '@/components/BuildingPicker';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -28,7 +28,7 @@ export default function ProfileEdit() {
     setBusy(false);
     if (error) return Alert.alert('Alınmadı', error.message);
     await refresh();
-    router.back();
+    goBack();
   };
   const changePw = async () => {
     if (pw.length < 6) return Alert.alert('Şifrə ən azı 6 simvol olmalıdır');

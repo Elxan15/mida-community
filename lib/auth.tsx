@@ -106,9 +106,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await loadProfile(data.session?.user.id).catch(() => null);
       setLoading(false);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((e, s) => {
       setSession(s);
-      loadProfile(s?.user.id).catch(() => null);
+      // Supabase: callback daxilində birbaşa sorğu kilidə düşə bilər — növbəti tikə keçiririk
+      if (e === 'TOKEN_REFRESHED') return;
+      setTimeout(() => {
+        loadProfile(s?.user.id).catch(() => null);
+      }, 0);
     });
     return () => sub.subscription.unsubscribe();
   }, [loadProfile]);

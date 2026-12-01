@@ -8,6 +8,9 @@ import { listenNotificationTaps, registerPush } from '@/lib/push';
 import { Btn, Loading } from '@/components/ui';
 import { C } from '@/lib/theme';
 
+// Dərin keçid / bildirişdən açılanda belə altda həmişə əsas tablar olsun — "geri" heç vaxt itməsin
+export const unstable_settings = { initialRouteName: '(tabs)' };
+
 function Gate() {
   const { session, profile, loading, signOut } = useAuth();
   const segments = useSegments();
@@ -40,7 +43,11 @@ function Gate() {
           headerStyle: { backgroundColor: C.bg },
           headerShadowVisible: false,
           headerTitleStyle: { fontWeight: '800' },
-          headerBackTitle: 'Geri',
+          title: '', // yüklənərkən başlıqda fayl yolu görünməsin
+          headerBackButtonDisplayMode: 'minimal',
+          headerBackButtonMenuEnabled: false,
+          gestureEnabled: true,
+          animation: 'default',
           contentStyle: { backgroundColor: C.bg },
         }}
       >

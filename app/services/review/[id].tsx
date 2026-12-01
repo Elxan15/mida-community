@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Btn, Chip, Field, Screen, StarPicker, s } from '@/components/ui';
+import { Btn, Chip, Field, Screen, StarPicker, s, goBack } from '@/components/ui';
 import { rpc } from '@/lib/api';
 import { PRICE_FAIR } from '@/lib/labels';
 
@@ -18,7 +18,7 @@ export default function ReviewScreen() {
     try {
       await rpc('submit_service_review', { p_request: Number(id), p_stars: stars, p_price: price, p_comment: comment });
       Alert.alert('Təşəkkürlər! ⭐', '+5 bonus qazandınız');
-      router.back();
+      goBack();
     } catch (e) {
       Alert.alert('Alınmadı', (e as Error).message);
     } finally {

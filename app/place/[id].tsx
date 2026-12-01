@@ -1,4 +1,5 @@
 import { Alert, Linking, Text, View } from 'react-native';
+import { openNavigation } from '@/lib/location';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge, Btn, Card, Empty, IconBox, Loading, Photo, Row, Screen, s } from '@/components/ui';
@@ -25,8 +26,7 @@ export default function PlaceScreen() {
   if (!p) return <Screen><Empty text="Obyekt tapılmadı" /></Screen>;
   const cat = g.placeCats.find((c) => c.slug === p.category);
   const owner = p.owner_id === profile?.id;
-  const route = () =>
-    Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`).catch(() => Alert.alert('Xəritə açılmadı'));
+  const route = () => openNavigation({ lat: p.lat, lng: p.lng }, 'foot', p.name);
 
   return (
     <Screen>

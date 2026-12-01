@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Text, TextInput, View, Pressable } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Badge, Btn, Card, Chip, Empty, Field, IconBox, Loading, Photo, Row, Screen, Title, s } from '@/components/ui';
+import { Avatar, Badge, Btn, Card, Chip, Empty, Field, IconBox, Loading, Photo, Row, Screen, Title, s, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -136,7 +136,7 @@ export default function ProblemScreen() {
                 onPress={() => confirm('Silinsin?', 'Bu problem həmişəlik silinəcək.', () => run(async () => {
                   const { error } = await supabase.from('incidents').delete().eq('id', i.id);
                   if (error) throw error;
-                  router.back();
+                  goBack();
                 }))}
               />
             </Row>

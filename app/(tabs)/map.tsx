@@ -3,7 +3,8 @@ import { FlatList, Modal, Pressable, ScrollView, Text, TextInput, View } from 'r
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { MidaMap, type MapHandle, type MapState } from '@/components/MidaMap';
+import { MidaMap, type MapHandle, type MapState, type RouteInfo } from '@/components/MidaMap';
+import { centerOf, fmtDist, fmtDur, getMyLocation, openNavigation, type LatLng } from '@/lib/location';
 import { Badge, Btn, Row, s } from '@/components/ui';
 import { useGeo } from '@/lib/geo';
 import { useAuth } from '@/lib/auth';
@@ -24,6 +25,24 @@ export default function MapTab() {
   const [st, setSt] = useState<MapState>({ area: null, showBuildings: true, showPlaces: true, cats: [], utility: false, search: '' });
   const [sel, setSel] = useState<{ t: 'place' | 'building'; id: number } | null>(null);
   const [list, setList] = useState(false);
+  const [base, setBase] = useState<'map' | 'sat'>('map');
+  const [nav, setNav] = useState<{ to: LatLng; label: string; mode: 'foot' | 'car'; info: RouteInfo | null } | null>(null);
+
+  const locateMe = async () => {
+    const me = await getMyLocation();
+    if (me) map.current?.setMe(me.lat, me.lng, true);
+  };
+  const startRoute = async (to: LatLng, label: string, mode: 'foot' | 'car' = 'foot') => {
+    setNav({ to, label, mode, info: null });
+    setSel(null);
+    const me = await getMyLocation();
+    if (!me) return setNav(null);
+    map.current?.route(me, to, mode);
+  };
+  const stopRoute = () => {
+    map.current?.clearRoute();
+    setNav(null);
+  };
 
   const { data } = useLoad(async () => {
     const [p, i] = await Promise.all([
@@ -110,6 +129,7 @@ export default function MapTab() {
             state={st}
             onPlace={(id) => setSel({ t: 'place', id })}
             onBuilding={(id) => setSel({ t: 'building', id })}
+            onRoute={(info) => setNav((n) => (n ? { ...n, info } : n))}
           />
         ) : null}
 
@@ -128,7 +148,18 @@ export default function MapTab() {
             <Ionicons name="list" size={22} color="#fff" />
             <View style={ms.count}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{visible.length}</Text></View>
           </Pressable>
-          <Pressable onPress={() => map.current?.locate()} style={ms.fab} accessibilityLabel="Mənim yerim">
+          <Pressable
+            onPress={() => {
+              const b = base === 'map' ? 'sat' : 'map';
+              setBase(b);
+              map.current?.setBase(b);
+            }}
+            style={[ms.fab, base === 'sat' && { backgroundColor: C.dark }]}
+            accessibilityLabel="Peyk görüntüsü"
+          >
+            <Ionicons name={base === 'sat' ? 'map-outline' : 'earth-outline'} size={22} color={base === 'sat' ? '#fff' : C.teal} />
+          </Pressable>
+          <Pressable onPress={locateMe} style={ms.fab} accessibilityLabel="Mənim yerim">
             <Ionicons name="locate" size={22} color={C.teal} />
           </Pressable>
           {profile?.building_id ? (
@@ -176,9 +207,10 @@ export default function MapTab() {
                 {isFuture(place.featured_until) ? <Badge text="⭐ Seçilmiş partnyor" tone="yellow" /> : null}
                 {place.discount_text ? <Text style={{ color: C.green, fontWeight: '800' }}>🎁 {place.discount_text}</Text> : null}
                 <Row>
-                  <Btn title="Ətraflı" kind="soft" icon="information-circle" onPress={() => router.push(`/place/${place.id}`)} style={{ flex: 1 }} />
-                  {place.phone ? <Btn title="Zəng" icon="call" onPress={() => call(place.phone)} style={{ flex: 1 }} /> : null}
+                  <Btn title="Yol göstər" icon="navigate" onPress={() => startRoute({ lat: place.lat, lng: place.lng }, place.name)} style={{ flex: 1 }} />
+                  {place.phone ? <Btn title="Zəng" kind="ghost" icon="call" onPress={() => call(place.phone)} style={{ flex: 1 }} /> : null}
                 </Row>
+                <Btn title="Ətraflı" kind="soft" icon="information-circle" onPress={() => router.push(`/place/${place.id}`)} />
               </>
             ) : building ? (
               <>
@@ -193,6 +225,9 @@ export default function MapTab() {
                 ) : (
                   <Text style={{ color: C.green, fontWeight: '700' }}>✓ Aktiv problem yoxdur</Text>
                 )}
+                {centerOf(building) ? (
+                  <Btn title="Yol göstər" icon="navigate" onPress={() => startRoute(centerOf(building)!, building.name)} />
+                ) : null}
                 <Btn
                   title="Bu bina üçün problem bildir"
                   kind="danger"
@@ -201,6 +236,36 @@ export default function MapTab() {
                 />
               </>
             ) : null}
+          </View>
+        ) : null}
+        {nav ? (
+          <View style={[ms.sheet, { maxWidth: L.isTablet ? 480 : undefined }]}>
+            <Pressable onPress={stopRoute} style={ms.close} hitSlop={10}>
+              <Ionicons name="close" size={20} color={C.muted} />
+            </Pressable>
+            <Text style={s.title} numberOfLines={1}>🧭 {nav.label}</Text>
+            <Row style={{ gap: 8 }}>
+              {(['foot', 'car'] as const).map((m) => (
+                <Pressable
+                  key={m}
+                  onPress={() => startRoute(nav.to, nav.label, m)}
+                  style={[ms.tab, nav.mode === m && { backgroundColor: C.teal, borderColor: C.teal }]}
+                >
+                  <Text style={{ fontWeight: '800', color: nav.mode === m ? '#fff' : C.ink }}>{m === 'foot' ? '🚶 Piyada' : '🚗 Maşınla'}</Text>
+                </Pressable>
+              ))}
+            </Row>
+            {!nav.info ? (
+              <Text style={s.muted}>Yol hesablanır...</Text>
+            ) : 'error' in nav.info ? (
+              <Text style={{ color: C.red }}>Yol tapılmadı</Text>
+            ) : (
+              <Text style={{ fontSize: 20, fontWeight: '900', color: C.teal }}>
+                {fmtDur(nav.info.dur)} · {fmtDist(nav.info.dist)}
+                {nav.info.approx ? <Text style={s.muted}>  (təxmini, düz xətt)</Text> : null}
+              </Text>
+            )}
+            <Btn title="Naviqasiyanı başlat" icon="navigate-circle" onPress={() => openNavigation(nav.to, nav.mode, nav.label)} />
           </View>
         ) : null}
       </View>

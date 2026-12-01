@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Btn, Card, Chip, Chips, Field, Photo, Row, Screen, Toggle, s } from '@/components/ui';
+import { Btn, Card, Chip, Chips, Field, Photo, Row, Screen, Toggle, s, goBack } from '@/components/ui';
 import { MapPicker } from '@/components/MapPicker';
 import { useAuth } from '@/lib/auth';
 import { useGeo } from '@/lib/geo';
@@ -60,7 +60,7 @@ export default function PlaceEdit() {
       };
       const { error } = id ? await supabase.from('places').update(row).eq('id', Number(id)) : await supabase.from('places').insert({ ...row, complex_id: 1 });
       if (error) throw error;
-      router.back();
+      goBack();
     } catch (e) {
       Alert.alert('Alınmadı', (e as Error).message);
     } finally {
@@ -113,7 +113,7 @@ export default function PlaceEdit() {
         <Btn title="Obyekti sil" kind="danger" icon="trash" onPress={() => confirm('Silinsin?', p.name || '', async () => {
           const { error } = await supabase.from('places').delete().eq('id', Number(id));
           if (error) return Alert.alert(error.message);
-          router.back();
+          goBack();
         })} />
       ) : null}
       <MapPicker visible={pick} initial={p.lat != null ? { lat: p.lat, lng: p.lng! } : null} onClose={() => setPick(false)} onPick={(lat, lng) => set({ lat, lng })} />

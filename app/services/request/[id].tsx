@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Avatar, Badge, Btn, Card, Empty, Field, Loading, Note, Photo, Row, Screen, Stars, Title, s } from '@/components/ui';
+import { Avatar, Badge, Btn, Card, Empty, Field, Loading, Note, Photo, Row, Screen, Stars, Title, s, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -179,7 +179,7 @@ export default function RequestScreen() {
               <Field label="Qeyd" value={note} onChangeText={setNote} placeholder="Məs.: 1 saata gələ bilərəm, material daxil" multiline />
               <Btn title="Təklifi göndər" icon="send" loading={busy} onPress={sendOffer} />
               {!myOffer ? (
-                <Btn title="Maraqlanmıram" kind="ghost" onPress={() => act(async () => { await rpc('decline_request', { p_request: req.id }); router.back(); })} />
+                <Btn title="Maraqlanmıram" kind="ghost" onPress={() => act(async () => { await rpc('decline_request', { p_request: req.id }); goBack(); })} />
               ) : null}
             </Card>
           ) : null}

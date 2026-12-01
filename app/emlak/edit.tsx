@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Btn, Chip, Field, Photo, Row, Screen, Toggle, s } from '@/components/ui';
+import { Btn, Chip, Field, Photo, Row, Screen, Toggle, s, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { askPhoto } from '@/lib/api';
@@ -56,7 +56,7 @@ export default function EditListing() {
     const { error } = id ? await supabase.from('listings').update(row).eq('id', Number(id)) : await supabase.from('listings').insert(row);
     setBusy(false);
     if (error) return Alert.alert('Alınmadı', error.message);
-    router.back();
+    goBack();
   };
 
   return (

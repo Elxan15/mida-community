@@ -8,7 +8,7 @@ export default function AuthLayout() {
         headerShadowVisible: false,
         headerStyle: { backgroundColor: C.bg },
         headerTintColor: C.ink,
-        headerBackTitle: 'Geri',
+        headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: C.bg },
       }}
     >

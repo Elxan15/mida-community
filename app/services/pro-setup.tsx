@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Btn, Field, Note, Screen, s } from '@/components/ui';
+import { Btn, Field, Note, Screen, s, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -44,7 +44,7 @@ export default function ProSetup() {
       await rpc('become_pro', { p_bio: bio, p_experience: exp, p_hours: hours, p_categories: sel });
       await refresh();
       Alert.alert(pro?.status === 'approved' ? 'Yadda saxlandı ✅' : 'Göndərildi ✅', pro?.status === 'approved' ? '' : 'Admin təsdiqləyən kimi bildiriş alacaqsınız.');
-      router.back();
+      goBack();
     } catch (e) {
       Alert.alert('Alınmadı', (e as Error).message);
     } finally {

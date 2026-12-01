@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
 import { router } from 'expo-router';
-import { Btn, Card, Field, Note, Screen, s } from '@/components/ui';
+import { Btn, Card, Field, Note, Screen, s, goBack } from '@/components/ui';
 import { errText, supabase } from '@/lib/supabase';
 import { isValidPhone, normalizePhone } from '@/lib/phone';
 import { C } from '@/lib/theme';
@@ -36,7 +36,7 @@ export default function Forgot() {
             şifrəni Profil bölməsindən dəyişə bilərsiniz.
           </Text>
         </Card>
-        <Btn title="Girişə qayıt" onPress={() => router.back()} />
+        <Btn title="Girişə qayıt" onPress={() => goBack()} />
       </Screen>
     );
 

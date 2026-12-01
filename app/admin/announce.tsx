@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { Stack, router } from 'expo-router';
-import { Btn, Chip, Field, Photo, Row, Screen, Toggle, s } from '@/components/ui';
+import { Btn, Chip, Field, Photo, Row, Screen, Toggle, s, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { askPhoto } from '@/lib/api';
@@ -28,7 +28,7 @@ export default function Announce() {
     setBusy(false);
     if (error) return Alert.alert('Alınmadı', error.message);
     Alert.alert('Elan dərc olundu ✅', push ? 'Bildiriş göndərildi' : '');
-    router.back();
+    goBack();
   };
   return (
     <Screen footer={<Btn title="Dərc et" icon="megaphone" onPress={save} loading={busy} />}>

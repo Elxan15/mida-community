@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Btn, Chip, Chips, Field, s } from '@/components/ui';
+import { Btn, Chip, Chips, Field, s, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { rpc } from '@/lib/api';
@@ -57,7 +57,7 @@ export default function Scan() {
       <SafeAreaView style={{ flex: 1, padding: 24, gap: 16, justifyContent: 'center', backgroundColor: C.bg }}>
         <Text style={s.title}>Kameraya icazə lazımdır</Text>
         <Btn title="İcazə ver" onPress={ask} />
-        <Btn title="Bağla" kind="ghost" onPress={() => router.back()} />
+        <Btn title="Bağla" kind="ghost" onPress={() => goBack()} />
       </SafeAreaView>
     );
 
@@ -80,13 +80,13 @@ export default function Scan() {
             <Text style={{ fontSize: 18, fontWeight: '800', color: C.green, textAlign: 'center' }}>İş təsdiqləndi ✅{'\n'}{String(result.request || '')}{'\n'}+5 bonus</Text>
           )}
           <Btn title="Növbəti kart" onPress={() => { setResult(null); lock.current = false; setAmount(''); }} style={{ alignSelf: 'stretch' }} />
-          <Btn title="Bağla" kind="ghost" onPress={() => router.back()} style={{ alignSelf: 'stretch' }} />
+          <Btn title="Bağla" kind="ghost" onPress={() => goBack()} style={{ alignSelf: 'stretch' }} />
         </View>
       )}
       {!result ? (
         <SafeAreaView style={{ position: 'absolute', top: 0, left: 0, right: 0, padding: 16, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Pressable onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(0,0,0,.55)', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => goBack()} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(0,0,0,.55)', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="close" size={24} color="#fff" />
             </Pressable>
             <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>Sakin kartını oxut</Text>

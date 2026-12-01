@@ -1,5 +1,6 @@
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth';
@@ -48,14 +49,14 @@ export default function Home() {
   const myDown = new Set(inc.filter(mine).map((i) => i.kind));
 
   const tiles: Tile[] = [
-    { icon: 'alert-circle', label: 'Problem bildir', color: C.red, to: '/problems/new' },
-    { icon: 'construct', label: 'Usta axtar', color: C.teal, to: '/services/new' },
-    { icon: 'call', label: 'Telefon kitabçası', color: '#2F6FED', to: '/phonebook' },
-    { icon: 'qr-code', label: 'Sakin kartı', color: '#10201F', to: '/card' },
-    { icon: 'warning', label: 'Problemlər', color: '#E67E22', to: '/problems' },
-    { icon: 'megaphone', label: 'Elanlar', color: '#7A4FD1', to: '/elanlar' },
-    { icon: 'business', label: 'Əmlak', color: '#1E7A4F', to: '/emlak' },
-    { icon: 'gift', label: 'Bonuslarım', color: '#D4A017', to: '/points' },
+    { icon: 'alert-circle-outline', label: 'Problem bildir', color: C.red, to: '/problems/new' },
+    { icon: 'hammer-outline', label: 'Usta axtar', color: C.teal, to: '/services/new' },
+    { icon: 'call-outline', label: 'Telefon kitabçası', color: C.blue, to: '/phonebook' },
+    { icon: 'qr-code-outline', label: 'Sakin kartı', color: C.ink, to: '/card' },
+    { icon: 'flash-outline', label: 'Problemlər', color: '#D9731A', to: '/problems' },
+    { icon: 'megaphone-outline', label: 'Elanlar', color: C.purple, to: '/elanlar' },
+    { icon: 'home-outline', label: 'Əmlak', color: C.green, to: '/emlak' },
+    { icon: 'gift-outline', label: 'Bonuslarım', color: '#C08A00', to: '/points' },
   ];
   const t = L.tile(L.isTablet ? 120 : 76);
 
@@ -71,13 +72,13 @@ export default function Home() {
             <Text style={s.muted} numberOfLines={1}>{g.address(profile?.building_id, profile?.apartment) || 'MİDA Community'}</Text>
           </View>
           <Pressable onPress={() => router.push('/notifications')} style={hs.round} accessibilityLabel="Bildirişlər">
-            <Ionicons name="notifications" size={22} color={C.ink} />
+            <Ionicons name="notifications-outline" size={22} color={C.ink} />
             {unread ? (
               <View style={hs.badge}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{unread > 9 ? '9+' : unread}</Text></View>
             ) : null}
           </Pressable>
           <Pressable onPress={() => router.push('/card')} style={[hs.round, { backgroundColor: C.teal }]} accessibilityLabel="Sakin kartı">
-            <Ionicons name="qr-code" size={20} color="#fff" />
+            <Ionicons name="qr-code-outline" size={20} color="#fff" />
           </Pressable>
         </Row>
 
@@ -103,9 +104,9 @@ export default function Home() {
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {tiles.map((x) => (
-            <Pressable key={x.to} onPress={() => router.push(x.to as never)} style={({ pressed }) => [hs.tile, { width: t.w }, pressed && { opacity: 0.8 }]}>
-              <View style={[hs.tileIcon, { backgroundColor: x.color }]}>
-                <Ionicons name={x.icon} size={22} color="#fff" />
+            <Pressable key={x.to} onPress={() => { Haptics.selectionAsync().catch(() => null); router.push(x.to as never); }} style={({ pressed }) => [hs.tile, { width: t.w }, pressed && { opacity: 0.8 }]}>
+              <View style={[hs.tileIcon, { backgroundColor: x.color + '14' }]}>
+                <Ionicons name={x.icon} size={23} color={x.color} />
               </View>
               <Text style={hs.tileText} numberOfLines={2}>{x.label}</Text>
             </Pressable>
@@ -126,7 +127,7 @@ export default function Home() {
         ) : null}
 
         {pro?.status === 'approved' ? (
-          <Card onPress={() => router.push('/(tabs)/services')} style={{ backgroundColor: C.tealSoft }}>
+          <Card onPress={() => router.navigate('/(tabs)/services')} style={{ backgroundColor: C.tealSoft }}>
             <Row>
               <Ionicons name="briefcase" size={20} color={C.teal} />
               <Text style={{ fontWeight: '800', color: C.teal, flex: 1 }}>Xidmət göstərən paneli — yeni sifarişlər</Text>
@@ -153,7 +154,7 @@ export default function Home() {
 
         {data?.deals.length ? (
           <>
-            <Title right={<Text onPress={() => router.push('/(tabs)/map')} style={hs.link}>Xəritədə</Text>}>Sakinlərə endirimlər</Title>
+            <Title right={<Text onPress={() => router.navigate('/(tabs)/map')} style={hs.link}>Xəritədə</Text>}>Sakinlərə endirimlər</Title>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
               {data.deals.map((p) => (
                 <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={[hs.deal, isFuture(p.featured_until) && { borderColor: C.yellow, borderWidth: 2 }]}>
@@ -201,9 +202,9 @@ const hs = {
   round: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const, ...shadow },
   badge: { position: 'absolute' as const, top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 4 },
   util: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10 },
-  tile: { backgroundColor: '#fff', borderRadius: R.l, padding: 12, gap: 8, alignItems: 'center' as const, ...shadow },
-  tileIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center' as const, justifyContent: 'center' as const },
-  tileText: { fontSize: 12, fontWeight: '800' as const, color: C.ink, textAlign: 'center' as const },
+  tile: { backgroundColor: '#fff', borderRadius: R.l, paddingVertical: 14, paddingHorizontal: 8, gap: 8, alignItems: 'center' as const, borderWidth: 1, borderColor: '#E8EDEC' },
+  tileIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center' as const, justifyContent: 'center' as const },
+  tileText: { fontSize: 12, fontWeight: '700' as const, color: C.ink, textAlign: 'center' as const, lineHeight: 15 },
   link: { color: C.teal, fontWeight: '800' as const },
   deal: { width: 200, backgroundColor: '#fff', borderRadius: R.l, padding: 14, gap: 6, borderWidth: 1, borderColor: C.line },
   share: { backgroundColor: '#25D366', borderRadius: 12, paddingVertical: 12, alignItems: 'center' as const },

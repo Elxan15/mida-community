@@ -1,6 +1,6 @@
 import { Alert, Image, ScrollView, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Badge, Btn, Card, Empty, Loading, Row, Screen, s } from '@/components/ui';
+import { Badge, Btn, Card, Empty, Loading, Row, Screen, s, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -74,7 +74,7 @@ export default function ListingScreen() {
             onPress={() => confirm('Elan silinsin?', '', async () => {
               const { error } = await supabase.from('listings').delete().eq('id', l.id);
               if (error) return Alert.alert(error.message);
-              router.back();
+              goBack();
             })}
             style={{ flex: 1 }}
           />
