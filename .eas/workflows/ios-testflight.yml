@@ -1,0 +1,21 @@
+name: iOS → TestFlight
+
+on:
+  push:
+    branches: ['main']
+
+jobs:
+  build_ios:
+    name: iOS build
+    type: build
+    params:
+      platform: ios
+      profile: production
+
+  submit_ios:
+    name: TestFlight-a göndər
+    needs: [build_ios]
+    type: submit
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: production

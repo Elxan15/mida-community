@@ -1,0 +1,70 @@
+{
+  "expo": {
+    "name": "MIDA Community",
+    "slug": "mida-community",
+    "scheme": "midacommunity",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D5C63"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.midacommunity.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Sakinin QR kodunu oxumaq üçün kamera lazımdır.",
+        "NSPhotoLibraryUsageDescription": "Problemə və ya elana şəkil əlavə etmək üçün."
+      },
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.midacommunity.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0D5C63"
+      },
+      "permissions": [
+        "CAMERA",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Sakinin QR kodunu oxumaq üçün kamera lazımdır."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Problemə və ya elana şəkil əlavə etmək üçün."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0D5C63"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "322315fe-0817-469d-bc02-5fb965fb25e2"
+      }
+    },
+    "owner": "ganiyevart"
+  }
+}

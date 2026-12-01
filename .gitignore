@@ -1,0 +1,6 @@
+node_modules/
+.expo/
+# .env (publishable açar ictimaidir, app-a onsuz da daxil olur)
+dist/
+*.apk
+*.ipa
