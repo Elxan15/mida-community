@@ -8,8 +8,8 @@ import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { C, MAX_W, R, shadow } from '@/lib/theme';
-import { PRO_STATUS, REQUEST_STATUS, ion } from '@/lib/labels';
-import { ago, isFuture, money } from '@/lib/format';
+import { AVAIL, PRO_STATUS, availOf, ion, requestLabel } from '@/lib/labels';
+import { ago, isFuture, money, slotStr } from '@/lib/format';
 import { useLayout } from '@/lib/layout';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import type { Offer, Person, Pro, ServiceCategory, ServiceRequest } from '@/lib/types';
@@ -60,7 +60,7 @@ export default function Services() {
       mine: (mine.data as ServiceRequest[]) || [],
       pros: proList,
       people: Object.fromEntries(((ppl.data as Person[]) || []).map((p) => [p.id, p])),
-      pc: (pcs.data as { user_id: string; category_id: number }[]) || [],
+      pc: ((pcs.data as { user_id: string; category_id: number; is_active?: boolean }[]) || []).filter((x) => x.is_active !== false),
       incoming,
       myOffers,
     };
@@ -69,8 +69,9 @@ export default function Services() {
   const catName = (id: number) => data?.cats.find((c) => c.id === id)?.name || '';
   const prosIn = (catId: number | null) =>
     (data?.pros || [])
-      .filter((p) => catId == null || data?.pc.some((x) => x.user_id === p.user_id && x.category_id === catId))
-      .sort((a, b) => Number(isFuture(b.boost_until)) - Number(isFuture(a.boost_until)) || b.rating_avg - a.rating_avg || b.jobs_done - a.jobs_done);
+      .filter((p) => (catId == null ? data?.pc.some((x) => x.user_id === p.user_id) : data?.pc.some((x) => x.user_id === p.user_id && x.category_id === catId)))
+      .filter((p) => p.user_id !== profile?.id)
+      .sort((a, b) => Number(isFuture(b.boost_until)) - Number(isFuture(a.boost_until)) || Number(availOf(a) === 'off') - Number(availOf(b) === 'off') || b.rating_avg - a.rating_avg || b.jobs_done - a.jobs_done);
   const t = L.tile(L.isTablet ? 150 : 100);
   const counts = Object.fromEntries((data?.cats || []).map((c) => [c.id, prosIn(c.id).length]));
 
@@ -94,8 +95,8 @@ export default function Services() {
           <>
             <Pressable onPress={() => router.push('/services/new')} style={sv.hero}>
               <View style={{ flex: 1, gap: 4 }}>
-                <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>Usta axtarırsınız?</Text>
-                <Text style={{ color: 'rgba(255,255,255,.85)' }}>Nə lazım olduğunu yazın — ustalar qiymət təklif etsin, siz seçin</Text>
+                <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>Xidmət lazımdır?</Text>
+                <Text style={{ color: 'rgba(255,255,255,.85)' }}>Ümumi sorğu göndərin — xidmət göstərənlər təklif etsin. Və ya aşağıdan birini seçib birbaşa müraciət edin.</Text>
               </View>
               <View style={sv.heroBtn}><Ionicons name="add" size={28} color={C.teal} /></View>
             </Pressable>
@@ -108,14 +109,16 @@ export default function Services() {
                     <Row>
                       <View style={{ flex: 1 }}>
                         <Text style={s.title} numberOfLines={1}>{r.title}</Text>
-                        <Text style={s.muted}>{catName(r.category_id)} · {ago(r.created_at)}</Text>
+                        <Text style={s.muted}>{catName(r.category_id)} · {r.slot_at ? slotStr(r.slot_at) : ago(r.created_at)}</Text>
                       </View>
-                      <Badge text={REQUEST_STATUS[r.status].label} tone={REQUEST_STATUS[r.status].tone} />
+                      <Badge text={requestLabel(r).label} tone={requestLabel(r).tone} />
                     </Row>
                     {r.status === 'open' ? (
                       <Text style={{ color: r.offers_count ? C.green : C.muted, fontWeight: '800' }}>
-                        {r.offers_count ? `💬 ${r.offers_count} təklif gəlib — baxın` : 'Ustalara bildiriş getdi, təklif gözlənilir...'}
+                        {r.offers_count ? `💬 ${r.offers_count} təklif gəlib — baxın` : r.target_pro ? 'Xidmət göstərənin cavabı gözlənilir...' : 'Bildiriş getdi, təklif gözlənilir...'}
                       </Text>
+                    ) : r.status === 'assigned' && r.phase === 'finished' ? (
+                      <Text style={{ color: '#B26A00', fontWeight: '800' }}>İş bitib — təsdiqinizi gözləyir</Text>
                     ) : null}
                   </Card>
                 ))}
@@ -131,7 +134,7 @@ export default function Services() {
                     <View style={[sv.catIcon, { backgroundColor: c?.color || C.teal }]}><Ionicons name={ion(c?.icon, 'construct')} size={20} color="#fff" /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={s.title} numberOfLines={1}>{c?.name}</Text>
-                      <Text style={s.muted}>{prosIn(cat).length} usta</Text>
+                      <Text style={s.muted}>{prosIn(cat).length} xidmət göstərən</Text>
                     </View>
                     <CategoryPicker cats={data?.cats || []} value={[cat]} onChange={(v) => pick(v[0] ?? null)} max={1} label="Xidmət növü" counts={counts}
                       trigger={(open) => <Btn title="Dəyiş" kind="soft" icon="swap-horizontal" onPress={open} />} />
@@ -149,7 +152,7 @@ export default function Services() {
                     <Pressable key={c.id} onPress={() => pick(c.id)} style={[sv.cat, { width: t.w }]}>
                       <View style={[sv.catIcon, { backgroundColor: c.color }]}><Ionicons name={ion(c.icon, 'construct')} size={20} color="#fff" /></View>
                       <Text style={{ fontWeight: '800', color: C.ink, textAlign: 'center', fontSize: 13 }} numberOfLines={2}>{c.name}</Text>
-                      <Text style={s.muted}>{n ? `${n} usta` : 'hələ yoxdur'}</Text>
+                      <Text style={s.muted}>{n ? `${n} nəfər` : 'hələ yoxdur'}</Text>
                     </Pressable>
                   );
                 })}
@@ -169,16 +172,18 @@ export default function Services() {
             {prosIn(cat).map((p) => {
               const person = data?.people[p.user_id];
               const cats = (data?.pc || []).filter((x) => x.user_id === p.user_id).map((x) => catName(x.category_id)).filter(Boolean);
+              const av = AVAIL[availOf(p)];
               return (
                 <Card key={p.user_id} onPress={() => router.push(`/services/pro/${p.user_id}`)} style={isFuture(p.boost_until) ? { borderWidth: 2, borderColor: C.yellow } : undefined}>
                   <Row>
                     <Avatar name={person?.full_name} url={person?.avatar_url} size={46} />
                     <View style={{ flex: 1, gap: 2 }}>
                       <Row style={{ gap: 6 }}>
-                        <Text style={s.title} numberOfLines={1}>{person?.full_name || 'Usta'}</Text>
+                        <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1}>{person?.full_name || 'Xidmət göstərən'}</Text>
                         {isFuture(p.boost_until) ? <Badge text="TOP" tone="yellow" /> : null}
                       </Row>
-                      <Text style={s.muted} numberOfLines={1}>{cats.join(' · ')}</Text>
+                      <Text style={s.muted} numberOfLines={1}>{p.title || cats.join(' · ')}</Text>
+                      <Text style={{ color: av.color, fontWeight: '800', fontSize: 12 }}>● {av.label}</Text>
                       <Row style={{ gap: 6 }}>
                         <Stars value={p.rating_avg} />
                         <Text style={s.muted}>{p.rating_count ? `${Number(p.rating_avg).toFixed(1)} (${p.rating_count})` : 'yeni'} · {p.jobs_done} iş</Text>
@@ -190,7 +195,7 @@ export default function Services() {
               );
             })}
             {data && !prosIn(cat).length ? (
-              <Empty icon="construct-outline" text="Bu kateqoriyada hələ təsdiqlənmiş usta yoxdur. Sorğu yaradın — qoşulan kimi ustalara bildiriş gedəcək." />
+              <Empty icon="construct-outline" text="Bu kateqoriyada hələ təsdiqlənmiş xidmət göstərən yoxdur. Sorğu yaradın — qoşulan kimi bildiriş gedəcək." />
             ) : null}
           </>
         ) : (
@@ -216,74 +221,95 @@ function SellTab({
   catName: (id: number) => string;
   myCats: string[];
 }) {
-  if (!pro)
+  if (!pro || pro.status === 'left')
     return (
-      <>
-        <Card style={{ gap: 12 }}>
-          <Text style={[s.h1, { fontSize: 22 }]}>Xidmət göstərin, qazanın</Text>
-          <Text style={{ color: C.ink2, lineHeight: 21 }}>
-            Usta, müəllim, dayə, təmizlik və ya başqa iş görürsünüzsə qeydiyyatdan keçin. Sakin sizin sahənizdə xidmət axtaranda dərhal bildiriş alacaqsınız, qiymət təklif edəcəksiniz.
-          </Text>
-          {['1-3 sahə seçin (məs. santexnik + elektrik)', 'Admin təsdiqləyir', 'Sifarişlər bildiriş kimi gəlir — təklif verin', 'İşi bitirəndə sakinin QR kartını oxudun → reytinq qazanın'].map((x, i) => (
-            <Row key={i}><Text style={{ fontWeight: '900', color: C.teal }}>{i + 1}</Text><Text style={{ flex: 1, color: C.ink }}>{x}</Text></Row>
-          ))}
-          <Btn title="Xidmət göstərən kimi qeydiyyat" icon="briefcase" onPress={() => router.push('/services/pro-setup')} />
-        </Card>
-      </>
+      <Card style={{ gap: 12 }}>
+        <Text style={[s.h1, { fontSize: 22 }]}>{pro ? 'Yenidən xidmət göstərin' : 'Xidmət göstərin, qazanın'}</Text>
+        <Text style={{ color: C.ink2, lineHeight: 21 }}>
+          Usta, fotoqraf, müəllim, dayə, təmizlik və ya başqa xidmət göstərirsinizsə qeydiyyatdan keçin. Sakin sizin sahənizdə xidmət axtaranda bildiriş alacaq, təklif verəcəksiniz.
+        </Text>
+        {['1–5 xidmət növü seçin', 'Admin təsdiqləyir', 'İş qrafikinizi qurun — boş vaxtlarınız görünsün', 'Sorğuları qəbul edin, başqa vaxt/qiymət təklif edin', 'İşi bitirin → müştəri təsdiqləyir → reytinq qazanın'].map((x, i) => (
+          <Row key={i}><Text style={{ fontWeight: '900', color: C.teal }}>{i + 1}</Text><Text style={{ flex: 1, color: C.ink }}>{x}</Text></Row>
+        ))}
+        <Btn title={pro ? 'Yenidən qoşul' : 'Xidmət göstərən kimi qeydiyyat'} icon="briefcase" onPress={() => router.push('/services/pro-setup')} />
+      </Card>
     );
   const st = PRO_STATUS[pro.status];
+  const av = AVAIL[availOf(pro)];
+  const personal = incoming.filter((r) => r.target_pro === pro.user_id);
+  const general = incoming.filter((r) => r.target_pro !== pro.user_id);
+  const active = myOffers.filter((o) => o.status === 'accepted' && o.req?.status === 'assigned');
+  const waiting = myOffers.filter((o) => o.status === 'sent');
   return (
     <>
       <Card>
         <Row>
           <View style={{ flex: 1, gap: 4 }}>
-            <Badge text={st.label} tone={st.tone} />
-            <Text style={s.muted}>{myCats.join(' · ')}</Text>
+            <Row style={{ gap: 6 }}>
+              {pro.status === 'approved' ? <Badge text="Təsdiqlənmiş xidmət göstərən" tone="green" /> : <Badge text={st.label} tone={st.tone} />}
+            </Row>
+            <Text style={s.muted} numberOfLines={2}>{pro.title ? `${pro.title} · ` : ''}{myCats.join(' · ')}</Text>
           </View>
-          <Btn title="Düzəliş" kind="soft" icon="create" onPress={() => router.push('/services/pro-setup')} />
         </Row>
         {pro.status === 'approved' ? (
-          <Row style={{ gap: 18 }}>
-            <View><Text style={sv.big}>{pro.rating_count ? Number(pro.rating_avg).toFixed(1) : '—'}</Text><Text style={s.muted}>reytinq</Text></View>
-            <View><Text style={sv.big}>{pro.jobs_done}</Text><Text style={s.muted}>iş</Text></View>
-            <View><Text style={sv.big}>{pro.rating_count}</Text><Text style={s.muted}>rəy</Text></View>
-            {isFuture(pro.boost_until) ? <Badge text="TOP aktivdir" tone="yellow" /> : null}
-          </Row>
+          <>
+            <Pressable onPress={() => router.push('/services/panel')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.bg, borderRadius: 14, padding: 12 }}>
+              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: av.color }} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '900', color: C.ink }}>İş rejimi: {av.label}</Text>
+                <Text style={s.muted}>{availOf(pro) === 'paused' && pro.pause_until ? `${slotStr(pro.pause_until)}-dək` : 'Dəyişmək üçün toxunun'}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#A9B5B4" />
+            </Pressable>
+            <Row style={{ gap: 18 }}>
+              <View><Text style={sv.big}>{pro.rating_count ? Number(pro.rating_avg).toFixed(1) : '—'}</Text><Text style={s.muted}>reytinq</Text></View>
+              <View><Text style={sv.big}>{pro.jobs_done}</Text><Text style={s.muted}>iş</Text></View>
+              <View><Text style={sv.big}>{pro.rating_count}</Text><Text style={s.muted}>rəy</Text></View>
+              {isFuture(pro.boost_until) ? <Badge text="TOP aktivdir" tone="yellow" /> : null}
+            </Row>
+          </>
         ) : null}
         {pro.status === 'pending' ? <Note icon="time-outline">Admin profilinizi yoxlayır. Təsdiq olunan kimi bildiriş alacaqsınız.</Note> : null}
         {pro.admin_note && pro.status !== 'approved' ? <Note icon="chatbox-ellipses-outline">Admin: {pro.admin_note}</Note> : null}
+        <Btn title="Xidmət panelim" kind="soft" icon="speedometer" onPress={() => router.push('/services/panel')} />
       </Card>
 
       {pro.status === 'approved' ? (
         <>
-          <Btn title="İş bitdi — sakinin QR kartını oxut" icon="qr-code" kind="yellow" onPress={() => router.push({ pathname: '/scan', params: { mode: 'job' } })} />
-          <Title>Yeni sifarişlər ({incoming.length})</Title>
-          {incoming.map((r) => (
-            <Card key={r.id} onPress={() => router.push(`/services/request/${r.id}`)}>
-              <Row>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.title} numberOfLines={2}>{r.title}</Text>
-                  <Text style={s.muted}>{catName(r.category_id)} · {ago(r.created_at)}{r.when_text ? ` · ${r.when_text}` : ''}</Text>
-                </View>
-                {r.budget ? <Badge text={r.budget} tone="green" /> : null}
-              </Row>
-              {r.details ? <Text style={{ color: C.ink2 }} numberOfLines={2}>{r.details}</Text> : null}
-              <Text style={{ color: C.teal, fontWeight: '800' }}>Təklif ver →</Text>
-            </Card>
-          ))}
-          {!incoming.length ? <Empty icon="notifications-outline" text="Hələlik yeni sifariş yoxdur. Gələn kimi bildiriş alacaqsınız." /> : null}
+          {active.length ? (
+            <>
+              <Title>Aktiv sifarişlər ({active.length})</Title>
+              {active.map((o) => (
+                <Card key={o.id} onPress={() => router.push(`/services/request/${o.request_id}`)} style={{ borderLeftWidth: 4, borderLeftColor: C.green }}>
+                  <Text style={s.title} numberOfLines={1}>{o.req?.title}</Text>
+                  <Text style={s.muted}>{o.req?.slot_at ? slotStr(o.req.slot_at) : 'vaxt razılaşma ilə'} · {o.req ? requestLabel(o.req).label : ''}</Text>
+                </Card>
+              ))}
+            </>
+          ) : null}
 
-          {myOffers.length ? (
+          {personal.length ? (
+            <>
+              <Title>Sizə fərdi sorğular ({personal.length})</Title>
+              {personal.map((r) => <ReqCard key={r.id} r={r} catName={catName} personal />)}
+            </>
+          ) : null}
+
+          <Title>Yeni sorğular ({general.length})</Title>
+          {general.map((r) => <ReqCard key={r.id} r={r} catName={catName} />)}
+          {!general.length ? <Empty icon="notifications-outline" text="Hələlik yeni sorğu yoxdur. Gələn kimi bildiriş alacaqsınız." /> : null}
+
+          {waiting.length ? (
             <>
               <Title>Təkliflərim</Title>
-              {myOffers.map((o) => (
+              {waiting.map((o) => (
                 <Card key={o.id} onPress={() => router.push(`/services/request/${o.request_id}`)}>
                   <Row>
                     <View style={{ flex: 1 }}>
                       <Text style={s.title} numberOfLines={1}>{o.req?.title || 'Sorğu'}</Text>
-                      <Text style={s.muted}>{o.price ? money(o.price) : 'qiymət razılaşma ilə'} · {ago(o.created_at)}</Text>
+                      <Text style={s.muted}>{o.price != null ? money(o.price) : 'qiymət razılaşma ilə'}{o.slot_at ? ` · ${slotStr(o.slot_at)}` : ''}</Text>
                     </View>
-                    <Badge text={o.status === 'accepted' ? 'Qəbul olundu ✅' : 'Gözləyir'} tone={o.status === 'accepted' ? 'green' : 'teal'} />
+                    <Badge text={o.proposed_by === 'customer' ? 'Qarşı təklif — cavab verin' : 'Gözləyir'} tone={o.proposed_by === 'customer' ? 'yellow' : 'teal'} />
                   </Row>
                 </Card>
               ))}
@@ -292,6 +318,23 @@ function SellTab({
         </>
       ) : null}
     </>
+  );
+}
+
+function ReqCard({ r, catName, personal }: { r: ServiceRequest; catName: (id: number) => string; personal?: boolean }) {
+  return (
+    <Card onPress={() => router.push(`/services/request/${r.id}`)} style={personal ? { borderWidth: 2, borderColor: C.teal } : undefined}>
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Text style={s.title} numberOfLines={2}>{r.title}</Text>
+          <Text style={s.muted}>{catName(r.category_id)} · {ago(r.created_at)}</Text>
+          {r.slot_at ? <Text style={{ color: C.ink, fontWeight: '800' }}>🕒 {slotStr(r.slot_at)}</Text> : r.when_text ? <Text style={s.muted}>{r.when_text}</Text> : null}
+        </View>
+        {r.budget ? <Badge text={r.budget} tone="green" /> : null}
+      </Row>
+      {r.details ? <Text style={{ color: C.ink2 }} numberOfLines={2}>{r.details}</Text> : null}
+      <Text style={{ color: C.teal, fontWeight: '800' }}>{personal ? 'Cavab verin →' : 'Təklif ver →'}</Text>
+    </Card>
   );
 }
 
@@ -304,3 +347,5 @@ const sv = {
   catIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center' as const, justifyContent: 'center' as const },
   big: { fontSize: 22, fontWeight: '900' as const, color: C.ink },
 };
+
+export { ErrorBoundary } from '@/components/ErrorView';

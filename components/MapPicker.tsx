@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { getMyLocation } from '@/lib/location';
 import { MidaMap, type MapHandle } from './MidaMap';
 import { Btn, Row, s } from './ui';
 import { useGeo } from '@/lib/geo';
@@ -8,7 +9,7 @@ import { C } from '@/lib/theme';
 
 type Pt = { lat: number; lng: number };
 
-/** Admin üçün: xəritəyə toxunub nöqtə seçmək və ya binanın künclərini toxunaraq formasını çəkmək */
+/** Xəritəyə toxunub nöqtə seçmək və ya binanın künclərini toxunaraq formasını çəkmək */
 export function MapPicker({
   visible,
   initial,
@@ -30,6 +31,21 @@ export function MapPicker({
   const map = useRef<MapHandle>(null);
   const [pt, setPt] = useState<Pt | null>(initial || null);
   const [pts, setPts] = useState<[number, number][]>(initialPoly || []);
+  const [locating, setLocating] = useState(false);
+  // hər açılışda başlanğıc nöqtəyə qayıt (əvvəlki seçim "ilişib" qalmasın)
+  useEffect(() => {
+    if (visible) {
+      setPt(initial || null);
+      setPts(initialPoly || []);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+  const myLoc = async () => {
+    setLocating(true);
+    const me = await getMyLocation();
+    setLocating(false);
+    if (me) setPt(me);
+  };
   const done = () => {
     if (poly) {
       if (pts.length >= 3) onPoly?.(pts);
@@ -37,8 +53,9 @@ export function MapPicker({
     onClose();
   };
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose} presentationStyle="fullScreen">
+      <SafeAreaProvider>
+      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom', 'left', 'right']}>
         <View style={{ padding: 12, gap: 4 }}>
           <Text style={s.title}>{poly ? 'Binanın formasını çəkin' : 'Xəritədə yeri seçin'}</Text>
           <Text style={s.muted}>
@@ -71,10 +88,12 @@ export function MapPicker({
         </View>
         <Row style={{ padding: 12, flexWrap: 'wrap' }}>
           <Btn title="Ləğv" kind="ghost" onPress={onClose} style={{ flex: 1 }} />
+          {!poly ? <Btn title="Mənim yerim" kind="ghost" icon="navigate" loading={locating} onPress={myLoc} style={{ flex: 1 }} /> : null}
           {poly ? <Btn title="Geri al" kind="ghost" icon="arrow-undo" disabled={!pts.length} onPress={() => map.current?.undoDraw()} style={{ flex: 1 }} /> : null}
           <Btn title={poly ? 'Saxla' : 'Seç'} disabled={poly ? pts.length < 3 : !pt} onPress={done} style={{ flex: 1 }} />
         </Row>
       </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 }

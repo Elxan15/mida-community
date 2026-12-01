@@ -74,6 +74,22 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
       return router.push('/bq');
     case 'contacts':
       return router.push('/contacts');
+    case 'partner_apply':
+      return router.push('/partner/apply');
+    case 'chat':
+      return router.push(`/chat/${id}`);
+    case 'chats':
+      return router.push('/chats');
+    case 'phonebook':
+      return router.push('/phonebook');
+    case 'admin_phonebook':
+      return router.push('/admin/phonebook');
+    case 'admin_reports':
+      return router.push('/admin/moderation');
+    case 'admin':
+      return router.push('/admin');
+    case 'pro_panel':
+      return router.push('/services/panel');
     default:
       return router.push('/notifications');
   }

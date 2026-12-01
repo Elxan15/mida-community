@@ -18,7 +18,7 @@ import type { Announcement, Incident, Place, Poll } from '@/lib/types';
 type Tile = { icon: IonName; label: string; color: string; to: string };
 
 export default function Home() {
-  const { profile, isAdmin, pro, ownsPlaces, unread } = useAuth();
+  const { profile, isAdmin, pro, ownsPlaces, unread, unreadChats } = useAuth();
   const g = useGeo();
   const L = useLayout();
 
@@ -53,7 +53,7 @@ export default function Home() {
 
   const tiles: Tile[] = [
     { icon: 'alert-circle-outline', label: 'Problem bildir', color: C.red, to: '/problems/new' },
-    { icon: 'hammer-outline', label: 'Usta axtar', color: C.teal, to: '/services/new' },
+    { icon: 'hammer-outline', label: 'Xidmət sifariş et', color: C.teal, to: '/services/new' },
     { icon: 'call-outline', label: 'Telefon kitabçası', color: C.blue, to: '/phonebook' },
     { icon: 'qr-code-outline', label: 'Sakin kartı', color: C.ink, to: '/card' },
     { icon: 'flash-outline', label: 'Problemlər', color: '#D9731A', to: '/problems' },
@@ -76,6 +76,12 @@ export default function Home() {
             <Text style={s.h1} numberOfLines={1}>Salam, {profile?.full_name?.split(' ')[0] || 'qonşu'} 👋</Text>
             <Text style={s.muted} numberOfLines={1}>{g.address(profile?.building_id, profile?.apartment) || 'MİDA Community'}</Text>
           </View>
+          <Pressable onPress={() => router.push('/chats')} style={hs.round} accessibilityLabel="Mesajlar">
+            <Ionicons name="chatbubbles-outline" size={22} color={C.ink} />
+            {unreadChats ? (
+              <View style={hs.badge}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{unreadChats > 9 ? '9+' : unreadChats}</Text></View>
+            ) : null}
+          </Pressable>
           <Pressable onPress={() => router.push('/notifications')} style={hs.round} accessibilityLabel="Bildirişlər">
             <Ionicons name="notifications-outline" size={22} color={C.ink} />
             {unread ? (
@@ -126,7 +132,7 @@ export default function Home() {
               <Ionicons name="chevron-forward" size={18} color="#fff" />
             </Row>
             <Text style={{ color: 'rgba(255,255,255,.8)' }}>
-              {data.stats.incidents_pending} problem · {data.stats.pros_pending} usta təsdiq gözləyir · {data.stats.password_requests} şifrə sorğusu
+              {data.stats.incidents_pending} problem · {data.stats.pros_pending} xidmət göstərən təsdiq gözləyir · {data.stats.password_requests} şifrə sorğusu
             </Text>
           </Card>
         ) : null}

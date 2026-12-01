@@ -1,26 +1,40 @@
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Avatar, Badge, Btn, Card, Empty, Field, Loading, Note, Photo, Row, Screen, StarPicker, Stars, Title, s, goBack } from '@/components/ui';
+import { Ionicons } from '@expo/vector-icons';
+import { Avatar, Badge, Btn, Card, Empty, Field, Loading, Note, Row, Screen, StarPicker, Stars, Title, s, goBack } from '@/components/ui';
+import { PhotoField, Thumbs } from '@/components/Media';
+import { SlotPicker } from '@/components/SlotPicker';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { confirm, rpc, shareItem } from '@/lib/api';
+import { openChat } from '@/lib/chat';
 import { call, prettyPhone, whatsapp } from '@/lib/phone';
-import { REQUEST_STATUS } from '@/lib/labels';
-import { ago, money } from '@/lib/format';
+import { PHASES, requestLabel } from '@/lib/labels';
+import { ago, money, slotStr } from '@/lib/format';
 import { useGeo } from '@/lib/geo';
+import { openNavigation } from '@/lib/location';
 import { C } from '@/lib/theme';
 import type { Offer, Person, Pro, ServiceRequest } from '@/lib/types';
 
-type Contact = { customer: { id: string; name: string; phone: string; building: string | null; apartment: string | null }; pro: { id: string; name: string; phone: string }; price: number | null };
+type Contact = {
+  customer: { id: string; name: string; phone: string; building: string | null; apartment: string | null; entrance: string | null; floor: number | null };
+  pro: { id: string; name: string; phone: string };
+  price: number | null; address: string | null; lat: number | null; lng: number | null;
+};
+
+const num = (t: string) => {
+  const v = t.replace(',', '.').trim();
+  if (!v) return null;
+  const n = Number(v);
+  return isNaN(n) || n < 0 ? NaN : n;
+};
 
 export default function RequestScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile, pro, isAdmin } = useAuth();
   const g = useGeo();
-  const [price, setPrice] = useState('');
-  const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
 
   const { data, loading, reload } = useLoad(async () => {
@@ -28,15 +42,15 @@ export default function RequestScreen() {
     const req = r.data as ServiceRequest | null;
     if (!req) return null;
     const [offers, cat, rev] = await Promise.all([
-      supabase.from('service_offers').select('*').eq('request_id', req.id).order('price', { ascending: true, nullsFirst: false }),
+      supabase.from('service_offers').select('*').eq('request_id', req.id).order('updated_at', { ascending: false }),
       supabase.from('service_categories').select('name').eq('id', req.category_id).maybeSingle(),
       supabase.from('service_reviews').select('id').eq('request_id', req.id).maybeSingle(),
     ]);
     const offs = (offers.data as Offer[]) || [];
-    const ids = [req.customer_id, ...offs.map((o) => o.pro_id)];
+    const ids = [req.customer_id, ...offs.map((o) => o.pro_id), ...(req.target_pro ? [req.target_pro] : [])];
     const [ppl, pros] = await Promise.all([
       supabase.from('people').select('*').in('id', ids),
-      supabase.from('pros').select('*').in('user_id', offs.map((o) => o.pro_id)),
+      supabase.from('pros').select('*').in('user_id', ids),
     ]);
     let contact: Contact | null = null;
     if (req.chosen_offer) contact = await rpc<Contact>('request_contact', { p_request: req.id }).catch(() => null);
@@ -54,11 +68,19 @@ export default function RequestScreen() {
   if (loading) return <Loading />;
   if (!data) return <Screen><Stack.Screen options={{ title: 'Sorğu' }} /><Empty text="Sorğu tapılmadı və ya sizə görünmür" /></Screen>;
   const { req, offers } = data;
-  const isCustomer = req.customer_id === profile?.id;
-  const myOffer = offers.find((o) => o.pro_id === profile?.id);
-  const isChosenPro = !!myOffer && myOffer.id === req.chosen_offer;
-  const st = REQUEST_STATUS[req.status];
-  const customer = data.people[req.customer_id];
+  const me = profile?.id;
+  const isCustomer = req.customer_id === me;
+  const myOffer = offers.find((o) => o.pro_id === me);
+  const chosen = offers.find((o) => o.id === req.chosen_offer);
+  const chosenPro = chosen?.pro_id;
+  const isChosenPro = !!me && chosenPro === me;
+  const isTarget = !!me && req.target_pro === me;
+  const canOffer = !isCustomer && (isTarget || (pro?.status === 'approved' && !req.target_pro));
+  const st = requestLabel(req);
+  const photos = req.photos?.length ? req.photos : req.photo_url ? [req.photo_url] : [];
+  const sentOffers = offers.filter((o) => o.status === 'sent');
+  const targetDeclined = !!req.target_pro && offers.some((o) => o.pro_id === req.target_pro && (o.status === 'declined' || o.status === 'withdrawn'));
+  const party = isCustomer || isChosenPro || isAdmin;
 
   const act = async (fn: () => Promise<unknown>, ok?: string) => {
     setBusy(true);
@@ -72,134 +94,427 @@ export default function RequestScreen() {
       setBusy(false);
     }
   };
-
-  const sendOffer = () => {
-    const p = price.replace(',', '.').trim();
-    if (p && isNaN(Number(p))) return Alert.alert('Qiyməti rəqəmlə yazın');
-    act(() => rpc('send_offer', { p_request: req.id, p_price: p ? Number(p) : null, p_note: note }), 'Təklifiniz göndərildi ✅');
-  };
+  const cancelAsk = (fn: (reason: string) => Promise<unknown>, title: string) =>
+    Alert.alert(title, 'Səbəbi seçin — qarşı tərəfə bildiriləcək', [
+      { text: 'Planım dəyişdi', onPress: () => act(() => fn('Planım dəyişdi')) },
+      { text: 'Vaxt uyğun gəlmir', onPress: () => act(() => fn('Vaxt uyğun gəlmir')) },
+      { text: 'Başqa səbəb', onPress: () => act(() => fn('Digər səbəb')) },
+      { text: 'Geri', style: 'cancel' },
+    ]);
 
   return (
     <Screen onRefresh={reload}>
       <Stack.Screen options={{ title: data.cat || 'Sorğu' }} />
+
+      {/* --- sorğunun özü --- */}
       <Card>
         <Row>
           <Badge text={st.label} tone={st.tone} />
-          {req.verified ? <Badge text="QR ilə təsdiqlənib" tone="green" /> : null}
+          {req.target_pro ? <Badge text="Fərdi" tone="gray" /> : <Badge text="Ümumi" tone="gray" />}
+          {req.verified ? <Badge text="Təsdiqlənib" tone="green" /> : null}
           <View style={{ flex: 1 }} />
           <Text style={s.muted}>{ago(req.created_at)}</Text>
         </Row>
         <Text style={[s.h1, { fontSize: 22 }]}>{req.title}</Text>
         {req.details ? <Text style={s.body}>{req.details}</Text> : null}
-        <Photo uri={req.photo_url} h={220} />
-        <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-          {req.when_text ? <Badge text={`🕒 ${req.when_text}`} tone="gray" /> : null}
-          {req.budget ? <Badge text={`💰 ${req.budget}`} tone="gray" /> : null}
-          {req.building_id ? <Badge text={`📍 ${g.fullName(req.building_id)}`} tone="gray" /> : req.area_id ? <Badge text={`📍 ${g.areaName(req.area_id)}`} tone="gray" /> : null}
-        </Row>
-        {!isCustomer && req.building_id ? (
-          <Btn title="Binanı xəritədə gör / yol" kind="soft" icon="map" onPress={() => router.push({ pathname: '/(tabs)/map', params: { b: String(req.building_id) } })} />
+        <Thumbs urls={photos} size={92} />
+        <View style={{ gap: 4 }}>
+          <InfoLine icon="time-outline" text={req.slot_at ? slotStr(req.slot_at) : req.when_text || 'Vaxt: razılaşma ilə'} strong={!!req.slot_at} />
+          {req.budget ? <InfoLine icon="cash-outline" text={`Büdcə: ${req.budget}`} /> : null}
+          {party && req.address ? <InfoLine icon="location-outline" text={req.address} />
+            : req.building_id ? <InfoLine icon="location-outline" text={g.fullName(req.building_id)} />
+              : req.area_id ? <InfoLine icon="location-outline" text={g.areaName(req.area_id)} /> : null}
+        </View>
+        {!isCustomer ? <Text style={s.muted}>Sifarişçi: {data.people[req.customer_id]?.full_name || '—'}</Text> : null}
+        {!isCustomer && !party && req.building_id ? (
+          <Btn title="Binanı xəritədə gör" kind="soft" icon="map" onPress={() => router.push({ pathname: '/(tabs)/map', params: { b: String(req.building_id) } })} />
         ) : null}
-        {!isCustomer && customer ? <Text style={s.muted}>Sifarişçi: {customer.full_name}</Text> : null}
+        {req.status === 'cancelled' && req.cancel_reason ? <Note icon="close-circle-outline">Ləğv səbəbi: {req.cancel_reason}</Note> : null}
       </Card>
 
-      {data.contact && (isCustomer || isChosenPro || isAdmin) ? (
+      {/* --- təsdiqlənmiş sifariş: mərhələlər + əlaqə --- */}
+      {req.status === 'assigned' || req.status === 'done' ? <PhaseTrack phase={req.status === 'done' ? 'done' : req.phase || 'confirmed'} /> : null}
+
+      {data.contact && party ? (
         <Card style={{ backgroundColor: C.greenSoft }}>
           <Text style={s.title}>Razılaşma ✅</Text>
           {(() => {
-            const other = isCustomer ? data.contact.pro : data.contact.customer;
+            const c = data.contact;
+            const other = isCustomer ? c.pro : c.customer;
+            const addr = [req.address || (req.building_id ? g.fullName(req.building_id) : c.customer.building), c.customer.apartment ? `mənzil ${c.customer.apartment}` : '',
+              c.customer.entrance ? `${c.customer.entrance} giriş` : '', c.customer.floor ? `${c.customer.floor} mərtəbə` : ''].filter(Boolean).join(', ');
             return (
               <>
-                <Text style={s.body}>
-                  {isCustomer ? 'Usta' : 'Müştəri'}: <Text style={{ fontWeight: '800' }}>{other.name}</Text> · {prettyPhone(other.phone)}
-                </Text>
-                {!isCustomer && (data.contact.customer.building || data.contact.customer.apartment) ? (
-                  <Text style={s.body}>Ünvan: {req.building_id ? g.fullName(req.building_id) : data.contact.customer.building}{data.contact.customer.apartment ? `, mənzil ${data.contact.customer.apartment}` : ''}</Text>
-                ) : null}
-                {data.contact.price ? <Text style={s.body}>Razılaşdırılan qiymət: {money(data.contact.price)}</Text> : null}
-                <Row>
-                  <Btn title="Zəng" icon="call" onPress={() => call(other.phone)} style={{ flex: 1 }} />
-                  <Btn title="WhatsApp" icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(other.phone, `Salam! MIDA Community: "${req.title}"`)} style={{ flex: 1 }} />
+                <Text style={s.body}>{isCustomer ? 'Xidmət göstərən' : 'Müştəri'}: <Text style={{ fontWeight: '800' }}>{other.name}</Text> · {prettyPhone(other.phone)}</Text>
+                {req.slot_at ? <Text style={s.body}>Vaxt: <Text style={{ fontWeight: '800' }}>{slotStr(req.slot_at)}</Text></Text> : null}
+                {!isCustomer && addr ? <Text style={s.body}>Ünvan: {addr}</Text> : null}
+                {c.price != null ? <Text style={s.body}>Razılaşdırılan qiymət: {money(c.price)}</Text> : null}
+                {req.final_price != null ? <Text style={s.body}>Yekun qiymət: <Text style={{ fontWeight: '800' }}>{money(req.final_price)}</Text></Text> : null}
+                <Row style={{ flexWrap: 'wrap' }}>
+                  <Btn title="Mesaj" icon="chatbubbles" onPress={() => openChat(other.id)} style={{ flex: 1, minWidth: 100 }} />
+                  <Btn title="Zəng" icon="call" kind="ghost" onPress={() => call(other.phone)} style={{ flex: 1, minWidth: 90 }} />
+                  <Btn title="WhatsApp" icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(other.phone, `Salam! MIDA Community: "${req.title}"`)} style={{ flex: 1, minWidth: 110 }} />
                 </Row>
+                {!isCustomer && (c.lat ?? req.lat) != null ? (
+                  <Row>
+                    <Btn title="Yol: piyada" kind="soft" icon="walk" onPress={() => openNavigation({ lat: (c.lat ?? req.lat)!, lng: (c.lng ?? req.lng)! }, 'foot', req.title)} style={{ flex: 1 }} />
+                    <Btn title="Yol: maşın" kind="soft" icon="car" onPress={() => openNavigation({ lat: (c.lat ?? req.lat)!, lng: (c.lng ?? req.lng)! }, 'car', req.title)} style={{ flex: 1 }} />
+                  </Row>
+                ) : !isCustomer && req.building_id ? (
+                  <Btn title="Binanı xəritədə gör / yol" kind="soft" icon="map" onPress={() => router.push({ pathname: '/(tabs)/map', params: { b: String(req.building_id) } })} />
+                ) : null}
               </>
             );
           })()}
         </Card>
       ) : null}
 
+      {req.status === 'assigned' && (isCustomer || isChosenPro) && chosenPro ? (
+        <Reschedule req={req} proId={chosenPro} me={me!} busy={busy} act={act} />
+      ) : null}
+
+      {/* --- iş bitdi: nəticə --- */}
+      {(req.phase === 'finished' || req.status === 'done') && (req.finish_note || req.finish_photos?.length) && party ? (
+        <Card>
+          <Text style={s.title}>İşin nəticəsi</Text>
+          {req.finish_note ? <Text style={s.body}>{req.finish_note}</Text> : null}
+          <Thumbs urls={req.finish_photos || []} size={92} />
+        </Card>
+      ) : null}
+
+      {/* ===================== MÜŞTƏRİ ===================== */}
       {isCustomer ? (
         <>
-          {req.status === 'assigned' ? (
-            <Card>
-              <Text style={s.title}>İş bitəndə</Text>
-              <Note icon="qr-code-outline">Ustaya Sakin kartınızın QR kodunu göstərin — o oxudanda iş avtomatik təsdiqlənir və qiymətləndirmə açılır.</Note>
-              <Btn title="Sakin kartını göstər" icon="qr-code" onPress={() => router.push('/card')} />
-              <Text style={s.muted}>Qiymətləndirmə yalnız QR ilə təsdiqlənmiş işdən sonra mümkündür — belə reytinq saxta ola bilməz.</Text>
+          {req.status === 'assigned' && req.phase === 'finished' ? (
+            <Card style={{ backgroundColor: C.yellowSoft }}>
+              <Text style={s.title}>İş tamamlandı — təsdiqləyin</Text>
+              <Text style={s.body}>Hər şey qaydasındadırsa təsdiqləyin. Bundan sonra xidmət göstərəni qiymətləndirə biləcəksiniz.</Text>
+              <Btn title="Bəli, iş görülüb ✅" loading={busy} onPress={() => confirm('İşi təsdiqləyirsiniz?', 'Sifariş tamamlanmış sayılacaq.', () => act(() => rpc('confirm_done', { p_request: req.id })), 'Təsdiqlə', false)} />
+              <Btn title="Problem var — yazışmaya keç" kind="ghost" icon="chatbubbles" onPress={() => chosenPro && openChat(chosenPro)} />
             </Card>
           ) : null}
-          {req.status === 'done' && req.verified && !data.reviewed ? (
+          {req.status === 'assigned' && req.phase !== 'finished' ? (
+            <Note icon="qr-code-outline">İş bitəndə xidmət göstərən "İşi bitirdim" deyəcək — siz təsdiqləyəcəksiniz. İstəsəniz, Sakin kartınızın QR kodunu oxutmaqla da dərhal təsdiqləyə bilərsiniz.</Note>
+          ) : null}
+          {req.status === 'done' && !data.reviewed ? (
             <Btn title="Xidməti qiymətləndir ⭐" kind="yellow" onPress={() => router.push(`/services/review/${req.id}`)} />
           ) : null}
+
           {req.status === 'open' ? (
             <>
-              <Title>Təkliflər ({offers.filter((o) => o.status === 'sent').length})</Title>
-              {offers.filter((o) => o.status === 'sent').map((o) => {
-                const p = data.people[o.pro_id];
-                const pr = data.pros[o.pro_id];
-                return (
-                  <Card key={o.id}>
-                    <Row>
-                      <Avatar name={p?.full_name} url={p?.avatar_url} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={s.title} onPress={() => router.push(`/services/pro/${o.pro_id}`)}>{p?.full_name || 'Usta'} ›</Text>
-                        <Row style={{ gap: 6 }}>
-                          <Stars value={pr?.rating_avg || 0} />
-                          <Text style={s.muted}>{pr?.rating_count ? Number(pr.rating_avg).toFixed(1) : 'yeni'} · {pr?.jobs_done || 0} iş</Text>
-                        </Row>
-                      </View>
-                      <Text style={{ fontSize: 20, fontWeight: '900', color: C.teal }}>{o.price ? money(o.price) : 'Razılaşma'}</Text>
-                    </Row>
-                    {o.note ? <Text style={s.body}>“{o.note}”</Text> : null}
-                    <Btn title="Bu təklifi qəbul et" loading={busy} onPress={() => confirm('Təklifi qəbul edirsiniz?', 'Digər təkliflər bağlanacaq, nömrələriniz qarşılıqlı açılacaq.', () => act(() => rpc('accept_offer', { p_offer: o.id })), 'Qəbul et', false)} />
-                  </Card>
-                );
-              })}
-              {!offers.filter((o) => o.status === 'sent').length ? <Empty icon="hourglass-outline" text="Ustalara bildiriş getdi. Təklif gələn kimi sizə bildiriş gələcək." /> : null}
+              {req.target_pro && !targetDeclined && !sentOffers.length ? (
+                <Card>
+                  <Row>
+                    <Avatar name={data.people[req.target_pro]?.full_name} url={data.people[req.target_pro]?.avatar_url} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.title}>{data.people[req.target_pro]?.full_name || 'Xidmət göstərən'}</Text>
+                      <Text style={s.muted}>Cavabı gözlənilir — qəbul edə, rədd edə və ya başqa vaxt təklif edə bilər</Text>
+                    </View>
+                  </Row>
+                  <Btn title="Gözləmədən hamıya göndər" kind="ghost" icon="people" loading={busy} onPress={() => confirm('Hamıya göndərilsin?', 'Bu kateqoriyada bütün aktiv xidmət göstərənlərə bildiriş gedəcək.', () => act(() => rpc('open_to_all', { p_request: req.id }), 'Hamıya göndərildi ✅'), 'Göndər', false)} />
+                </Card>
+              ) : null}
+              {targetDeclined ? (
+                <Card style={{ backgroundColor: C.yellowSoft }}>
+                  <Text style={s.title}>Xidmət göstərən bu sorğunu qəbul etmədi</Text>
+                  <Text style={s.body}>Başqa xidmət göstərən seçin və ya sorğunu hamıya göndərin.</Text>
+                  <Row>
+                    <Btn title="Hamıya göndər" icon="people" loading={busy} onPress={() => act(() => rpc('open_to_all', { p_request: req.id }), 'Hamıya göndərildi ✅')} style={{ flex: 1 }} />
+                    <Btn title="Başqasını seç" kind="ghost" onPress={() => router.navigate('/(tabs)/services')} style={{ flex: 1 }} />
+                  </Row>
+                </Card>
+              ) : null}
+
+              {sentOffers.length || !req.target_pro ? <Title>Təkliflər ({sentOffers.length})</Title> : null}
+              {sentOffers.map((o) => (
+                <CustomerOffer key={o.id} o={o} req={req} person={data.people[o.pro_id]} pr={data.pros[o.pro_id]} busy={busy} act={act} />
+              ))}
+              {!req.target_pro && !sentOffers.length ? <Empty icon="hourglass-outline" text="Xidmət göstərənlərə bildiriş getdi. Təklif gələn kimi sizə bildiriş gələcək." /> : null}
             </>
           ) : null}
+
           {req.status === 'open' || req.status === 'assigned' ? (
-            <Btn title="Sorğunu ləğv et" kind="ghost" icon="close-circle" onPress={() => confirm('Sorğunu ləğv edirsiniz?', '', () => act(() => rpc('cancel_request', { p_request: req.id })))} />
+            <Btn title="Sorğunu ləğv et" kind="ghost" icon="close-circle" onPress={() => cancelAsk((r) => rpc('cancel_request', { p_request: req.id, p_reason: r }), 'Sorğu ləğv edilsin?')} />
           ) : null}
-          <Btn title="WhatsApp-da paylaş" kind="soft" icon="logo-whatsapp" onPress={() => shareItem(`🔧 ${data.cat} axtarıram: ${req.title}`, `services/request/${req.id}`, true)} />
-        </>
-      ) : pro?.status === 'approved' ? (
-        <>
-          {req.status === 'open' && (!myOffer || myOffer.status === 'sent') ? (
-            <Card>
-              <Text style={s.title}>{myOffer ? 'Təklifinizi yeniləyin' : 'Təklif verin'}</Text>
-              {myOffer ? <Text style={s.muted}>Hazırkı təklif: {myOffer.price ? money(myOffer.price) : 'razılaşma ilə'}</Text> : null}
-              <Field label="Qiymət (AZN)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="Məs.: 25 (boş = razılaşma ilə)" />
-              <Field label="Qeyd" value={note} onChangeText={setNote} placeholder="Məs.: 1 saata gələ bilərəm, material daxil" multiline />
-              <Btn title="Təklifi göndər" icon="send" loading={busy} onPress={sendOffer} />
-              {!myOffer ? (
-                <Btn title="Maraqlanmıram" kind="ghost" onPress={() => act(async () => { await rpc('decline_request', { p_request: req.id }); goBack(); })} />
-              ) : null}
-            </Card>
+          {req.status === 'open' && !req.target_pro ? (
+            <Btn title="WhatsApp-da paylaş" kind="soft" icon="logo-whatsapp" onPress={() => shareItem(`🔧 ${data.cat} axtarıram: ${req.title}`, `services/request/${req.id}`, true)} />
           ) : null}
-          {myOffer?.status === 'rejected' ? <Note icon="close-circle-outline">Müştəri başqa təklifi seçdi.</Note> : null}
-          {req.status !== 'done' && customer ? <CustomerRating id={req.customer_id} /> : null}
-          {isChosenPro && req.status === 'assigned' ? (
-            <Btn title="İş bitdi — müştərinin QR kartını oxut" icon="qr-code" kind="yellow" onPress={() => router.push({ pathname: '/scan', params: { mode: 'job' } })} />
-          ) : null}
-          {isChosenPro && req.status === 'done' && req.verified && req.pro_stars == null ? <RateCustomer id={req.id} onDone={reload} /> : null}
-          {isChosenPro && req.pro_stars != null ? <Note icon="star-outline">Müştərini {req.pro_stars} ulduzla qiymətləndirdiniz.</Note> : null}
         </>
       ) : null}
 
-      {isAdmin && !isCustomer ? (
-        <Btn title="Admin: sorğunu ləğv et" kind="danger" onPress={() => confirm('Ləğv edilsin?', '', () => act(() => rpc('cancel_request', { p_request: req.id })))} />
+      {/* ===================== XİDMƏT GÖSTƏRƏN ===================== */}
+      {!isCustomer && canOffer && req.status === 'open' ? (
+        <ProOfferBox req={req} myOffer={myOffer} isTarget={isTarget} me={me!} busy={busy} act={act} />
+      ) : null}
+      {!isCustomer && myOffer?.status === 'rejected' ? <Note icon="close-circle-outline">Müştəri təklifinizi qəbul etmədi və ya başqasını seçdi.</Note> : null}
+      {!isCustomer && myOffer?.status === 'declined' ? <Note icon="close-circle-outline">Bu sorğunu rədd etmisiniz.</Note> : null}
+
+      {isChosenPro && req.status === 'assigned' ? <PhaseActions req={req} me={me!} busy={busy} act={act} /> : null}
+      {isChosenPro && req.status === 'assigned' ? (
+        <Btn title="Sifarişi ləğv et" kind="ghost" icon="close-circle" onPress={() => cancelAsk((r) => rpc('pro_cancel', { p_request: req.id, p_reason: r }), 'Sifarişdən imtina edirsiniz?')} />
+      ) : null}
+      {!isCustomer && req.status !== 'done' && req.customer_id ? <CustomerRating id={req.customer_id} /> : null}
+      {isChosenPro && req.status === 'done' && req.pro_stars == null ? <RateCustomer id={req.id} onDone={reload} /> : null}
+      {isChosenPro && req.pro_stars != null ? <Note icon="star-outline">Müştərini {req.pro_stars} ulduzla qiymətləndirdiniz.</Note> : null}
+
+      {isAdmin && !isCustomer && (req.status === 'open' || req.status === 'assigned') ? (
+        <Btn title="Admin: sorğunu ləğv et" kind="danger" onPress={() => confirm('Ləğv edilsin?', '', () => act(() => rpc('cancel_request', { p_request: req.id, p_reason: 'Admin tərəfindən' })))} />
       ) : null}
     </Screen>
+  );
+}
+
+function InfoLine({ icon, text, strong }: { icon: 'time-outline' | 'cash-outline' | 'location-outline'; text: string; strong?: boolean }) {
+  return (
+    <Row style={{ gap: 6 }}>
+      <Ionicons name={icon} size={16} color={C.teal} />
+      <Text style={[s.body, { flex: 1 }, strong && { fontWeight: '800' }]}>{text}</Text>
+    </Row>
+  );
+}
+
+function PhaseTrack({ phase }: { phase: string }) {
+  const idx = phase === 'done' ? PHASES.length : PHASES.findIndex((p) => p.key === phase);
+  const steps = [...PHASES.map((p) => ({ key: p.key, label: p.key === 'finished' ? 'İş bitdi' : p.label, icon: p.icon })), { key: 'done', label: 'Tamamlandı', icon: 'ribbon' as const }];
+  return (
+    <Card style={{ gap: 6 }}>
+      {steps.map((p, i) => {
+        const done = i <= idx;
+        const cur = i === idx;
+        return (
+          <Row key={p.key} style={{ gap: 10 }}>
+            <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? (cur ? C.teal : C.green) : '#ECEFEE' }}>
+              <Ionicons name={p.icon} size={15} color={done ? '#fff' : '#A3AEAD'} />
+            </View>
+            <Text style={{ flex: 1, color: done ? C.ink : C.muted, fontWeight: cur ? '900' : '600' }}>{p.label}</Text>
+          </Row>
+        );
+      })}
+    </Card>
+  );
+}
+
+type Act = (fn: () => Promise<unknown>, ok?: string) => Promise<void>;
+
+/** Müştəri tərəfində bir təklif: qəbul / rədd / qarşı təklif */
+function CustomerOffer({ o, req, person, pr, busy, act }: { o: Offer; req: ServiceRequest; person?: Person; pr?: Pro; busy: boolean; act: Act }) {
+  const [counter, setCounter] = useState(false);
+  const [price, setPrice] = useState(o.price != null ? String(o.price) : '');
+  const [slot, setSlot] = useState<string | null>(o.slot_at || null);
+  const [note, setNote] = useState('');
+  const otherTime = !!o.slot_at && !!req.slot_at && o.slot_at !== req.slot_at;
+  const waiting = o.proposed_by === 'customer';
+  return (
+    <Card style={waiting ? { borderWidth: 1, borderColor: C.line } : undefined}>
+      <Row>
+        <Avatar name={person?.full_name} url={person?.avatar_url} />
+        <View style={{ flex: 1 }}>
+          <Text style={s.title} onPress={() => router.push(`/services/pro/${o.pro_id}`)}>{person?.full_name || 'Xidmət göstərən'} ›</Text>
+          <Row style={{ gap: 6 }}>
+            <Stars value={pr?.rating_avg || 0} />
+            <Text style={s.muted}>{pr?.rating_count ? Number(pr.rating_avg).toFixed(1) : 'yeni'} · {pr?.jobs_done || 0} iş</Text>
+          </Row>
+        </View>
+        <Text style={{ fontSize: 20, fontWeight: '900', color: C.teal }}>{o.price != null ? money(o.price) : 'Razılaşma'}</Text>
+      </Row>
+      {o.slot_at ? (
+        <Text style={{ color: otherTime ? '#B26A00' : C.ink, fontWeight: '800' }}>🕒 {slotStr(o.slot_at)}{otherTime ? ' — başqa vaxt təklif edir' : ''}</Text>
+      ) : null}
+      {o.note ? <Text style={s.body}>“{o.note}”</Text> : null}
+      {waiting ? (
+        <Note icon="hourglass-outline">Qarşı təklifiniz göndərilib — xidmət göstərənin cavabı gözlənilir.</Note>
+      ) : counter ? (
+        <View style={{ gap: 10 }}>
+          <Field label="Sizin qiymətiniz (AZN)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
+          <Text style={s.label}>Sizə uyğun vaxt</Text>
+          <SlotPicker pro={o.pro_id} duration={o.duration_min} value={slot} onChange={setSlot} allowAny={false} />
+          <Field label="Qeyd" value={note} onChangeText={setNote} placeholder="Məs.: Saat 18-dən sonra evdəyəm" />
+          <Row>
+            <Btn title="Göndər" icon="send" loading={busy} style={{ flex: 1 }} onPress={() => {
+              const p = num(price);
+              if (Number.isNaN(p)) return Alert.alert('Qiyməti rəqəmlə yazın');
+              if (p === o.price && slot === o.slot_at) return Alert.alert('Qiymət və ya vaxtı dəyişin');
+              act(() => rpc('customer_respond', { p_offer: o.id, p_action: 'counter', p_price: p === o.price ? null : p, p_slot: slot === o.slot_at ? null : slot, p_note: note }), 'Qarşı təklif göndərildi');
+              setCounter(false);
+            }} />
+            <Btn title="Ləğv" kind="ghost" onPress={() => setCounter(false)} style={{ flex: 1 }} />
+          </Row>
+        </View>
+      ) : (
+        <>
+          <Btn title="Qəbul et" icon="checkmark" loading={busy} onPress={() => confirm('Təklifi qəbul edirsiniz?', `${o.slot_at ? slotStr(o.slot_at) + ' · ' : ''}${o.price != null ? money(o.price) : 'qiymət razılaşma ilə'}\nDigər təkliflər bağlanacaq, əlaqə məlumatları qarşılıqlı açılacaq.`, () => act(() => rpc('customer_respond', { p_offer: o.id, p_action: 'accept' })), 'Qəbul et', false)} />
+          <Row>
+            <Btn title="Qarşı təklif" kind="soft" icon="swap-horizontal" onPress={() => setCounter(true)} style={{ flex: 1 }} />
+            <Btn title="Rədd et" kind="ghost" onPress={() => confirm('Təklif rədd edilsin?', '', () => act(() => rpc('customer_respond', { p_offer: o.id, p_action: 'reject' })))} style={{ flex: 1 }} />
+          </Row>
+          <Btn title="Mesaj yaz" kind="ghost" icon="chatbubbles" onPress={() => openChat(o.pro_id)} />
+        </>
+      )}
+    </Card>
+  );
+}
+
+/** Xidmət göstərən tərəfi: təklif ver / fərdi sorğunu qəbul et / qarşı təklifə cavab */
+function ProOfferBox({ req, myOffer, isTarget, me, busy, act }: { req: ServiceRequest; myOffer?: Offer; isTarget: boolean; me: string; busy: boolean; act: Act }) {
+  const active = myOffer?.status === 'sent' ? myOffer : undefined;
+  const [form, setForm] = useState(!isTarget && !active);
+  const [price, setPrice] = useState(active?.price != null ? String(active.price) : req.budget_azn != null ? String(req.budget_azn) : '');
+  const [slot, setSlot] = useState<string | null>(active?.slot_at || req.slot_at || null);
+  const [note, setNote] = useState('');
+  if (myOffer && !active && myOffer.status !== 'withdrawn') return null;
+
+  const submit = () => {
+    const p = num(price);
+    if (Number.isNaN(p)) return Alert.alert('Qiyməti rəqəmlə yazın');
+    act(() => rpc('make_offer', { p_request: req.id, p_price: p, p_slot: slot, p_duration: null, p_note: note }), active ? 'Təklif yeniləndi ✅' : 'Təklifiniz göndərildi ✅').then(() => setForm(false));
+  };
+
+  return (
+    <Card>
+      {isTarget && !active ? (
+        <>
+          <Text style={s.title}>Sizə fərdi sorğu 📩</Text>
+          <Text style={s.body}>{req.slot_at ? `Müştərinin istədiyi vaxt: ${slotStr(req.slot_at)}` : 'Vaxt göstərilməyib'}{req.budget ? ` · büdcə: ${req.budget}` : ''}</Text>
+          {!form ? (
+            <>
+              <Btn title={req.slot_at ? 'Qəbul et — bu vaxta gəlirəm' : 'Qəbul et'} icon="checkmark" loading={busy} onPress={() => confirm('Sorğunu qəbul edirsiniz?', 'Sifariş təsdiqlənəcək və təqviminizə əlavə olunacaq.', () => act(() => rpc('pro_accept_request', { p_request: req.id, p_price: null }), 'Sifariş təsdiqləndi ✅'), 'Qəbul et', false)} />
+              <Row>
+                <Btn title="Başqa vaxt / qiymət" kind="soft" icon="swap-horizontal" onPress={() => setForm(true)} style={{ flex: 1 }} />
+                <Btn title="Rədd et" kind="ghost" onPress={() => confirm('Rədd edirsiniz?', 'Müştəriyə bildiriləcək ki, başqasını seçsin.', () => act(async () => { await rpc('decline_request', { p_request: req.id }); goBack(); }))} style={{ flex: 1 }} />
+              </Row>
+            </>
+          ) : null}
+        </>
+      ) : active?.proposed_by === 'customer' ? (
+        <>
+          <Text style={s.title}>Müştəri qarşı təklif etdi 🕒</Text>
+          <Text style={s.body}>{active.slot_at ? slotStr(active.slot_at) : 'Vaxt razılaşma ilə'} · {active.price != null ? money(active.price) : 'qiymət razılaşma ilə'}</Text>
+          {active.note ? <Text style={s.body}>“{active.note}”</Text> : null}
+          {!form ? (
+            <>
+              <Btn title="Razıyam" icon="checkmark" loading={busy} onPress={() => act(() => rpc('pro_respond', { p_offer: active.id, p_action: 'accept' }), 'Sifariş təsdiqləndi ✅')} />
+              <Row>
+                <Btn title="Yeni təklif" kind="soft" icon="swap-horizontal" onPress={() => setForm(true)} style={{ flex: 1 }} />
+                <Btn title="Geri çək" kind="ghost" onPress={() => confirm('Təklifinizi geri çəkirsiniz?', '', () => act(() => rpc('pro_respond', { p_offer: active.id, p_action: 'withdraw' })))} style={{ flex: 1 }} />
+              </Row>
+            </>
+          ) : null}
+        </>
+      ) : active ? (
+        <>
+          <Text style={s.title}>Təklifiniz göndərilib</Text>
+          <Text style={s.body}>{active.slot_at ? slotStr(active.slot_at) + ' · ' : ''}{active.price != null ? money(active.price) : 'qiymət razılaşma ilə'}</Text>
+          <Text style={s.muted}>Müştəri qəbul edə, rədd edə və ya qarşı təklif edə bilər.</Text>
+          {!form ? (
+            <Row>
+              <Btn title="Dəyiş" kind="soft" icon="create" onPress={() => setForm(true)} style={{ flex: 1 }} />
+              <Btn title="Geri çək" kind="ghost" onPress={() => confirm('Təklifinizi geri çəkirsiniz?', '', () => act(() => rpc('pro_respond', { p_offer: active.id, p_action: 'withdraw' })))} style={{ flex: 1 }} />
+            </Row>
+          ) : null}
+        </>
+      ) : (
+        <Text style={s.title}>Təklif verin</Text>
+      )}
+
+      {form ? (
+        <View style={{ gap: 10 }}>
+          <Field label="Qiymət (AZN)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="Məs.: 25 (boş = razılaşma ilə)" />
+          <Text style={s.label}>Vaxt {req.slot_at ? `(müştəri: ${slotStr(req.slot_at)})` : ''}</Text>
+          <SlotPicker pro={me} value={slot} onChange={setSlot} />
+          <Field label="Qeyd" value={note} onChangeText={setNote} placeholder="Məs.: material daxil, 1 saat çəkər" multiline />
+          <Btn title="Təklifi göndər" icon="send" loading={busy} onPress={submit} />
+          {active || isTarget ? <Btn title="Ləğv" kind="ghost" onPress={() => setForm(false)} /> : (
+            <Btn title="Maraqlanmıram" kind="ghost" onPress={() => act(async () => { await rpc('decline_request', { p_request: req.id }); goBack(); })} />
+          )}
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+/** Təsdiqlənmiş sifarişdə vaxtı dəyişmək — hər iki tərəfin razılığı ilə */
+function Reschedule({ req, proId, me, busy, act }: { req: ServiceRequest; proId: string; me: string; busy: boolean; act: Act }) {
+  const [open, setOpen] = useState(false);
+  const [slot, setSlot] = useState<string | null>(null);
+  if (req.phase && req.phase !== 'confirmed') return null;
+  if (req.resched_at) {
+    const mine = req.resched_by === me;
+    return (
+      <Card style={{ backgroundColor: C.yellowSoft }}>
+        <Text style={s.title}>Vaxt dəyişikliyi təklif olunub</Text>
+        <Text style={s.body}>Yeni vaxt: <Text style={{ fontWeight: '900' }}>{slotStr(req.resched_at)}</Text>{req.slot_at ? ` (indiki: ${slotStr(req.slot_at)})` : ''}</Text>
+        {req.resched_note ? <Text style={s.body}>“{req.resched_note}”</Text> : null}
+        {mine ? (
+          <Text style={s.muted}>Qarşı tərəfin razılığı gözlənilir. Razılaşmasa, əvvəlki vaxt qüvvədə qalır.</Text>
+        ) : (
+          <Row>
+            <Btn title="Razıyam" icon="checkmark" loading={busy} onPress={() => act(() => rpc('answer_reschedule', { p_request: req.id, p_accept: true }), 'Vaxt dəyişdirildi ✅')} style={{ flex: 1 }} />
+            <Btn title="Razı deyiləm" kind="ghost" onPress={() => act(() => rpc('answer_reschedule', { p_request: req.id, p_accept: false }))} style={{ flex: 1 }} />
+          </Row>
+        )}
+      </Card>
+    );
+  }
+  if (!open) return <Btn title="Vaxtı dəyişməyi təklif et" kind="ghost" icon="calendar" onPress={() => setOpen(true)} />;
+  return (
+    <Card>
+      <Text style={s.title}>Yeni vaxt seçin</Text>
+      <Text style={s.muted}>Təsdiqlənmiş vaxt yalnız qarşı tərəf razılaşsa dəyişəcək.</Text>
+      <SlotPicker pro={proId} duration={req.duration_min} value={slot} onChange={setSlot} allowAny={false} />
+      <Row>
+        <Btn title="Təklif et" icon="send" disabled={!slot} loading={busy} onPress={() => slot && act(() => rpc('propose_reschedule', { p_request: req.id, p_slot: slot, p_note: null }), 'Təklif göndərildi').then(() => setOpen(false))} style={{ flex: 1 }} />
+        <Btn title="Bağla" kind="ghost" onPress={() => setOpen(false)} style={{ flex: 1 }} />
+      </Row>
+    </Card>
+  );
+}
+
+/** Seçilmiş xidmət göstərənin mərhələ düymələri və "İşi bitir" forması */
+function PhaseActions({ req, me, busy, act }: { req: ServiceRequest; me: string; busy: boolean; act: Act }) {
+  const [finishing, setFinishing] = useState(false);
+  const [note, setNote] = useState('');
+  const [price, setPrice] = useState(req.final_price != null ? String(req.final_price) : '');
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const cur = PHASES.findIndex((p) => p.key === (req.phase || 'confirmed'));
+  const next = PHASES[cur + 1];
+  if (req.phase === 'finished') return <Note icon="hourglass-outline">Müştərinin təsdiqi gözlənilir. Müştəri sakin kartını göstərsə, QR ilə də dərhal təsdiqləyə bilərsiniz.</Note>;
+  if (!next) return null;
+
+  if (finishing) {
+    return (
+      <Card>
+        <Text style={s.title}>İşi bitir</Text>
+        <Field label="Görülən iş (qeyd)" value={note} onChangeText={setNote} placeholder="Məs.: Kran dəyişdirildi, 1 il zəmanət" multiline />
+        <Field label="Yekun qiymət (AZN)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="Məs.: 35" />
+        <PhotoField userId={me} folder="job" value={photos} onChange={setPhotos} max={6} label="İşin şəkilləri" onBusy={setUploading} />
+        <Btn title="Bitirdim — müştəriyə göndər" icon="flag" loading={busy} disabled={uploading} onPress={() => {
+          const p = num(price);
+          if (Number.isNaN(p)) return Alert.alert('Qiyməti rəqəmlə yazın');
+          act(() => rpc('set_phase', { p_request: req.id, p_phase: 'finished', p_note: note, p_price: p, p_photos: photos }), 'Müştəriyə təsdiq üçün göndərildi ✅').then(() => setFinishing(false));
+        }} />
+        <Btn title="Ləğv" kind="ghost" onPress={() => setFinishing(false)} />
+      </Card>
+    );
+  }
+  return (
+    <Card>
+      <Text style={s.title}>Sifariş mərhələsi</Text>
+      <Row style={{ flexWrap: 'wrap' }}>
+        {PHASES.slice(cur + 1).map((p) => (
+          <Btn
+            key={p.key}
+            title={p.action}
+            icon={p.icon}
+            kind={p.key === next.key ? 'primary' : 'ghost'}
+            loading={busy && p.key === next.key}
+            onPress={() => (p.key === 'finished' ? setFinishing(true) : act(() => rpc('set_phase', { p_request: req.id, p_phase: p.key })))}
+            style={{ flexGrow: 1, minWidth: 140 }}
+          />
+        ))}
+      </Row>
+      <Btn title="QR ilə dərhal təsdiqlət" kind="soft" icon="qr-code" onPress={() => router.push({ pathname: '/scan', params: { mode: 'job' } })} />
+    </Card>
   );
 }
 
@@ -208,7 +523,7 @@ function CustomerRating({ id }: { id: string }) {
   if (!data) return null;
   return (
     <Row style={{ backgroundColor: '#fff', borderRadius: 12, padding: 10 }}>
-      <Text style={[s.body, { flex: 1 }]}>Müştəri reytinqi (ustaların rəyi)</Text>
+      <Text style={[s.body, { flex: 1 }]}>Müştəri reytinqi</Text>
       {data.count ? <><Stars value={Number(data.avg)} /><Text style={s.muted}>{Number(data.avg).toFixed(1)} · {data.count}</Text></> : <Text style={s.muted}>hələ yoxdur</Text>}
     </Row>
   );

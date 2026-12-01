@@ -1,36 +1,79 @@
-import { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Btn, Card, Field, Note, Photo, Screen, s } from '@/components/ui';
+import { Ionicons } from '@expo/vector-icons';
+import { Avatar, Btn, Card, Field, Note, Row, Screen, s } from '@/components/ui';
+import { PhotoField } from '@/components/Media';
+import { SlotPicker } from '@/components/SlotPicker';
+import { MapPicker } from '@/components/MapPicker';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
-import { askPhoto, rpc } from '@/lib/api';
+import { rpc } from '@/lib/api';
+import { useGeo } from '@/lib/geo';
+import { centerOf } from '@/lib/location';
+import { AVAIL, availOf } from '@/lib/labels';
 import { CategoryPicker } from '@/components/CategoryPicker';
-import type { ServiceCategory } from '@/lib/types';
+import { C } from '@/lib/theme';
+import type { Person, Pro, ServiceCategory } from '@/lib/types';
 
+/** Xidmət üçün müraciət: ümumi (hamıya) və ya fərdi (seçilmiş xidmət göstərənə) */
 export default function NewRequest() {
   const { profile } = useAuth();
-  const params = useLocalSearchParams<{ cat?: string }>();
+  const g = useGeo();
+  const params = useLocalSearchParams<{ cat?: string; pro?: string; slot?: string }>();
+  const [target, setTarget] = useState<string | null>(params.pro || null);
   const [cat, setCat] = useState<number | null>(params.cat ? Number(params.cat) : null);
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
-  const [when, setWhen] = useState('');
+  const [slot, setSlot] = useState<string | null>(params.slot || null);
   const [budget, setBudget] = useState('');
-  const [photo, setPhoto] = useState<string | null>(null);
+  const [address, setAddress] = useState('');
+  const [pt, setPt] = useState<{ lat: number; lng: number } | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { data: cats } = useLoad(async () => {
-    const { data } = await supabase.from('service_categories').select('*').eq('is_active', true).order('sort_order');
-    return (data as ServiceCategory[]) || [];
-  });
+  const onBusy = useCallback((b: boolean) => setUploading(b), []);
+
+  const { data } = useLoad(async () => {
+    const [cats, pr, person, pcs] = await Promise.all([
+      supabase.from('service_categories').select('*').eq('is_active', true).order('sort_order'),
+      target ? supabase.from('pros').select('*').eq('user_id', target).maybeSingle() : Promise.resolve({ data: null }),
+      target ? supabase.from('people').select('*').eq('id', target).maybeSingle() : Promise.resolve({ data: null }),
+      target ? supabase.from('pro_categories').select('category_id, is_active').eq('user_id', target) : Promise.resolve({ data: [] }),
+    ]);
+    const all = (cats.data as ServiceCategory[]) || [];
+    const active = new Set(((pcs.data as { category_id: number; is_active: boolean }[]) || []).filter((x) => x.is_active !== false).map((x) => x.category_id));
+    return { cats: target ? all.filter((c) => active.has(c.id)) : all, pro: pr.data as Pro | null, person: person.data as Person | null };
+  }, [target]);
+
+  // fərdi sorğuda xidmət göstərənin tək xidməti varsa, avtomatik seç
+  useEffect(() => {
+    if (target && data?.cats.length === 1 && !cat) setCat(data.cats[0].id);
+  }, [target, data, cat]);
+  // ünvan: profildəki bina
+  useEffect(() => {
+    if (!profile || address) return;
+    const a = g.address(profile.building_id, profile.apartment);
+    if (a) setAddress([a, profile.entrance ? `${profile.entrance} giriş` : '', profile.floor ? `${profile.floor} mərtəbə` : ''].filter(Boolean).join(', '));
+    const b = g.buildings.find((x) => x.id === profile.building_id);
+    const c = b ? centerOf(b) : null;
+    if (c && !pt) setPt(c);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile, g.ready]);
 
   const submit = async () => {
-    if (!cat) return Alert.alert('Kateqoriya seçin');
+    if (!cat) return Alert.alert('Xidmət növünü seçin');
     if (title.trim().length < 3) return Alert.alert('Nə lazım olduğunu qısaca yazın');
+    if (uploading) return Alert.alert('Şəkillər hələ yüklənir', 'Bir neçə saniyə gözləyin.');
+    const b = budget.replace(',', '.').trim();
+    if (b && (isNaN(Number(b)) || Number(b) < 0)) return Alert.alert('Büdcəni rəqəmlə yazın', 'Məs.: 40');
     setBusy(true);
     try {
-      const id = await rpc<number>('create_service_request', {
-        p_category: cat, p_title: title, p_details: details, p_photo: photo, p_when: when, p_budget: budget,
+      const id = await rpc<number>('request_service', {
+        p_category: cat, p_title: title, p_details: details, p_photos: photos, p_slot: slot, p_duration: data?.pro?.slot_min ?? null,
+        p_budget: b ? Number(b) : null, p_budget_text: null, p_address: address, p_lat: pt?.lat ?? null, p_lng: pt?.lng ?? null, p_target: target,
       });
       router.replace(`/services/request/${id}`);
     } catch (e) {
@@ -40,20 +83,60 @@ export default function NewRequest() {
     }
   };
 
+  const av = data?.pro ? AVAIL[availOf(data.pro)] : null;
+  const proTitle = data?.pro?.title || data?.cats.map((c) => c.name).join(', ');
   return (
-    <Screen footer={<Btn title="Ustalara göndər" icon="send" onPress={submit} loading={busy} />}>
-      <Stack.Screen options={{ title: 'Usta axtar' }} />
+    <Screen footer={<Btn title={target ? 'Müraciəti göndər' : 'Hamıya göndər'} icon="send" onPress={submit} loading={busy} disabled={uploading} />}>
+      <Stack.Screen options={{ title: 'Xidmət üçün müraciət' }} />
+
+      {target ? (
+        <Card>
+          <Row>
+            <Avatar name={data?.person?.full_name} url={data?.person?.avatar_url} size={46} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.title} numberOfLines={1}>{data?.person?.full_name || '...'}</Text>
+              <Text style={s.muted} numberOfLines={1}>{proTitle}</Text>
+              {av ? <Text style={{ color: av.color, fontWeight: '800' }}>● {av.label}</Text> : null}
+            </View>
+          </Row>
+          <Pressable onPress={() => { setTarget(null); setSlot(null); }} hitSlop={8}>
+            <Text style={{ color: C.teal, fontWeight: '800' }}>Bunun əvəzinə hamıya göndər (ümumi sorğu) →</Text>
+          </Pressable>
+        </Card>
+      ) : (
+        <Note icon="people-outline">Ümumi sorğu: seçdiyiniz xidmət növündə bütün aktiv xidmət göstərənlərə bildiriş gedəcək, təkliflərini müqayisə edib seçəcəksiniz.</Note>
+      )}
+
       <Text style={s.label}>Hansı xidmət lazımdır? *</Text>
-      <CategoryPicker cats={cats || []} value={cat ? [cat] : []} onChange={(v) => setCat(v[0] ?? null)} max={1} label="Xidmət növünü seçin" />
-      <Field label="Qısaca nə lazımdır? *" value={title} onChangeText={setTitle} placeholder="Məs.: Mətbəxdə kran axır" maxLength={120} />
-      <Field label="Ətraflı (istəyə görə)" value={details} onChangeText={setDetails} placeholder="Problemi təsvir edin" multiline />
-      <Field label="Nə vaxt?" value={when} onChangeText={setWhen} placeholder="Məs.: Bu gün axşam / Şənbə" />
-      <Field label="Büdcə (istəyə görə)" value={budget} onChangeText={setBudget} placeholder="Məs.: 30-50 AZN" />
-      <Photo uri={photo} />
-      <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'req', setPhoto)} />
+      {target && data && !data.cats.length ? <Text style={{ color: C.red }}>Bu xidmət göstərən hazırda heç bir xidməti aktiv saxlamır.</Text> : null}
+      <CategoryPicker cats={data?.cats || []} value={cat ? [cat] : []} onChange={(v) => setCat(v[0] ?? null)} max={1} label="Xidmət növünü seçin" />
+      <Field label="Qısaca nə lazımdır? *" value={title} onChangeText={setTitle} placeholder="Məs.: Mətbəxdə kran axır / Ad günü fotosessiyası" maxLength={120} />
+      <Field label="Ətraflı təsvir" value={details} onChangeText={setDetails} placeholder="Problemi və ya istəyinizi təsvir edin" multiline />
+
       <Card>
-        <Note icon="lock-closed-outline">Bu kateqoriyada təsdiqlənmiş ustalara bildiriş gedəcək. Nömrəniz yalnız təklifi qəbul etdiyiniz ustaya açılacaq.</Note>
+        <Text style={s.title}>Nə vaxt?</Text>
+        <SlotPicker pro={target} duration={data?.pro?.slot_min} value={slot} onChange={setSlot} />
       </Card>
+
+      <Card>
+        <Text style={s.title}>Ünvan</Text>
+        <Field label="Ünvan" value={address} onChangeText={setAddress} placeholder="Məs.: MİDA 2 · Bina 6, 2-ci giriş, 5-ci mərtəbə" />
+        <Row style={{ flexWrap: 'wrap' }}>
+          <Ionicons name={pt ? 'location' : 'location-outline'} size={18} color={pt ? C.green : C.muted} />
+          <Text style={[s.muted, { flex: 1 }]}>{pt ? 'Xəritədə yer seçilib' : 'Xəritədə yer seçilməyib'}</Text>
+          <Btn title={pt ? 'Dəyiş' : 'Xəritədə seç'} kind="soft" icon="map" onPress={() => setMapOpen(true)} />
+        </Row>
+      </Card>
+
+      {profile ? <PhotoField userId={profile.id} folder="req" value={photos} onChange={setPhotos} max={6} label="Şəkillər" onBusy={onBusy} /> : null}
+      <Field label="Büdcə (AZN, istəyə görə)" value={budget} onChangeText={setBudget} keyboardType="decimal-pad" placeholder="Məs.: 40" />
+
+      <Note icon="lock-closed-outline">
+        {target
+          ? 'Xidmət göstərən qəbul edə, rədd edə və ya başqa vaxt/qiymət təklif edə bilər. Rədd etsə, başqasını seçə və ya hamıya göndərə bilərsiniz.'
+          : 'Nömrəniz və dəqiq ünvanınız yalnız razılaşdığınız xidmət göstərənə açılır.'}
+      </Note>
+      <MapPicker visible={mapOpen} initial={pt} onClose={() => setMapOpen(false)} onPick={(lat, lng) => setPt({ lat, lng })} />
     </Screen>
   );
 }

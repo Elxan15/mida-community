@@ -1,6 +1,8 @@
-import { Alert, Image, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Badge, Btn, Card, Empty, Loading, Row, Screen, s, goBack } from '@/components/ui';
+import { ImageViewer } from '@/components/Media';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -16,6 +18,7 @@ export default function ListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isAdmin } = useAuth();
   const L = useLayout();
+  const [view, setView] = useState<number | null>(null);
   const { data: l, loading } = useLoad(async () => {
     const { data } = await supabase.from('listings').select('*').eq('id', Number(id)).maybeSingle();
     return data as Listing | null;
@@ -29,14 +32,20 @@ export default function ListingScreen() {
   ];
   const gw = Math.min(L.width, 760);
 
+
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Əmlak' }} />
       {l.photos?.length ? (
         <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }}>
-          {l.photos.map((u) => <Image key={u} source={{ uri: u }} style={{ width: gw, height: 280, backgroundColor: C.line }} />)}
+          {l.photos.map((u, i) => (
+            <Pressable key={u} onPress={() => setView(i)} accessibilityLabel="Şəkli tam ekranda aç">
+              <Image source={{ uri: u }} style={{ width: gw, height: 280, backgroundColor: C.line }} />
+            </Pressable>
+          ))}
         </ScrollView>
       ) : null}
+      <ImageViewer urls={l.photos || []} index={view ?? 0} visible={view != null} onClose={() => setView(null)} />
       <Card>
         <Row style={{ gap: 6 }}>
           <Badge text={DEALS.find((d) => d.key === l.deal)?.label || ''} />

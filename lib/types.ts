@@ -25,13 +25,23 @@ export type Incident = {
 export type Person = { id: string; full_name: string; avatar_url: string | null; phone: string | null; building_id: number | null; apartment: string | null; area_id: number | null; is_pro: boolean; points: number; role: string };
 
 export type ServiceCategory = { id: number; name: string; icon: string; color: string; sort_order: number; is_active: boolean; grp?: string };
-export type Pro = { user_id: string; bio: string | null; experience: string | null; work_hours: string | null; status: string; rating_avg: number; rating_count: number; jobs_done: number; boost_until: string | null; admin_note: string | null; created_at: string };
+export type Pro = { user_id: string; bio: string | null; experience: string | null; work_hours: string | null; status: string; rating_avg: number; rating_count: number; jobs_done: number; boost_until: string | null; admin_note: string | null; created_at: string;
+  avail?: 'active' | 'busy' | 'paused' | 'off' | 'booking'; pause_until?: string | null; auto_resume?: boolean;
+  weekly?: Record<string, [string, string] | null>; slot_min?: number; travel_min?: number; title?: string | null };
+export type ProCat = { user_id: string; category_id: number; is_active?: boolean; price_from?: string | null };
 export type ServiceRequest = {
   id: number; customer_id: string; category_id: number; title: string; details: string | null; photo_url: string | null;
   when_text: string | null; budget: string | null; area_id: number | null; building_id: number | null;
   status: 'open' | 'assigned' | 'done' | 'cancelled'; chosen_offer: number | null; verified: boolean; offers_count: number; created_at: string; pro_stars?: number | null;
+  target_pro?: string | null; slot_at?: string | null; duration_min?: number | null; address?: string | null; lat?: number | null; lng?: number | null;
+  photos?: string[]; budget_azn?: number | null; phase?: 'confirmed' | 'on_way' | 'arrived' | 'started' | 'finished' | null; final_price?: number | null;
+  finish_note?: string | null; finish_photos?: string[]; resched_at?: string | null; resched_by?: string | null; resched_note?: string | null; cancel_reason?: string | null;
 };
-export type Offer = { id: number; request_id: number; pro_id: string; price: number | null; note: string | null; status: string; created_at: string };
+export type Offer = { id: number; request_id: number; pro_id: string; price: number | null; note: string | null; status: string; created_at: string;
+  slot_at?: string | null; duration_min?: number | null; proposed_by?: 'pro' | 'customer'; updated_at?: string };
+export type ChatItem = { id: number; last_at: string; last_text: string | null; other: string; name: string; avatar: string | null; is_pro: boolean; unread: number; blocked: boolean };
+export type Msg = { id: number; conv_id: number; sender_id: string | null; kind: 'text' | 'photo' | 'location' | 'request' | 'system'; body: string | null; photos: string[];
+  lat: number | null; lng: number | null; reply_to: number | null; request_id: number | null; edited_at: string | null; deleted_at: string | null; created_at: string };
 export type Review = { id: number; request_id: number; pro_id: string; customer_id: string; stars: number; price_fair: string; comment: string | null; verified: boolean; status: string; created_at: string };
 
 export type Post = {
@@ -52,5 +62,6 @@ export type Listing = {
 };
 
 export type Notification = { id: number; title: string; body: string; data: Record<string, unknown>; read_at: string | null; created_at: string };
-export type PhoneEntry = { id: number; category_id: number | null; name: string; phone: string; phone2: string | null; whatsapp: string | null; description: string | null; address: string | null; work_hours: string | null; sort_order: number; is_active: boolean };
-export type PhoneCategory = { id: number; name: string; icon: string; sort_order: number };
+export type PhoneEntry = { id: number; category_id: number | null; name: string; phone: string; phone2: string | null; whatsapp: string | null; description: string | null; address: string | null; work_hours: string | null; sort_order: number; is_active: boolean;
+  owner_id?: string | null; service_category_id?: number | null };
+export type PhoneCategory = { id: number; name: string; icon: string; sort_order: number; is_active?: boolean };

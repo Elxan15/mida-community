@@ -53,6 +53,7 @@ type Ctx = {
   pro: Pro | null;
   ownsPlaces: boolean;
   unread: number;
+  unreadChats: number;
   loading: boolean;
   isAdmin: boolean;
   isSuper: boolean;
@@ -75,16 +76,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [pro, setPro] = useState<Pro | null>(null);
   const [ownsPlaces, setOwns] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [unreadChats, setUnreadChats] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const loadUnread = useCallback(async (uid?: string) => {
-    if (!uid) return setUnread(0);
-    const { count } = await supabase
-      .from('notifications')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', uid)
-      .is('read_at', null);
+    if (!uid) {
+      setUnreadChats(0);
+      return setUnread(0);
+    }
+    const [{ count }, chats] = await Promise.all([
+      supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', uid).is('read_at', null),
+      supabase.rpc('unread_chats'),
+    ]);
     setUnread(count || 0);
+    setUnreadChats(typeof chats.data === 'number' ? chats.data : 0);
   }, []);
 
   const loadProfile = useCallback(
@@ -202,6 +207,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         pro,
         ownsPlaces,
         unread,
+        unreadChats,
         loading,
         isAdmin: role === 'admin' || role === 'superadmin',
         isSuper: role === 'superadmin',

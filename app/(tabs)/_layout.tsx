@@ -34,3 +34,5 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+export { ErrorBoundary } from '@/components/ErrorView';

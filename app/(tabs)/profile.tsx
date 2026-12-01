@@ -11,7 +11,7 @@ import { useGeo } from '@/lib/geo';
 import { C, MAX_W } from '@/lib/theme';
 
 export default function Profile() {
-  const { profile, pro, ownsPlaces, isAdmin, isSuper, unread, signOut, refresh } = useAuth();
+  const { profile, pro, ownsPlaces, isAdmin, isSuper, unread, unreadChats, signOut, refresh } = useAuth();
   const g = useGeo();
   if (!profile) return null;
 
@@ -64,7 +64,7 @@ export default function Profile() {
           <Row style={{ flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
             {isSuper ? <Badge text="Baş admin" tone="red" /> : isAdmin ? <Badge text="Admin" tone="red" /> : null}
             {profile.is_resident ? <Badge text="Sakin" /> : null}
-            {pro ? <Badge text={`Usta · ${PRO_STATUS[pro.status].label}`} tone={PRO_STATUS[pro.status].tone} /> : null}
+            {pro && pro.status !== 'left' ? <Badge text={pro.status === 'approved' ? 'Xidmət göstərən' : `Xidmət · ${PRO_STATUS[pro.status]?.label}`} tone={PRO_STATUS[pro.status]?.tone || 'gray'} /> : null}
             {ownsPlaces ? <Badge text="Partnyor" tone="yellow" /> : null}
             <Badge text={`⭐ ${profile.points} bonus`} tone="yellow" />
           </Row>
@@ -74,6 +74,7 @@ export default function Profile() {
           <ListRow icon="person" title="Məlumatlarım və gizlilik" sub="Ad, ünvan, nömrəni gizlət, şifrə" onPress={() => router.push('/profile-edit')} />
           <ListRow icon="qr-code" title="Sakin kartı" sub="Canlı QR — endirim və təsdiq üçün" onPress={() => router.push('/card')} />
           <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title="Bonuslarım" onPress={() => router.push('/points')} />
+          <ListRow icon="chatbubbles" title="Mesajlar" badge={unreadChats} onPress={() => router.push('/chats')} />
           <ListRow icon="notifications" title="Bildirişlər" badge={unread} onPress={() => router.push('/notifications')} />
           <ListRow icon="options" title="Bildiriş ayarları" sub="Hansı bildirişlər gəlsin" onPress={() => router.push('/notif-settings')} />
           <ListRow icon="people" title="Əlaqələrim" sub="Qarşılıqlı paylaşılan nömrələr" onPress={() => router.push('/contacts')} />
@@ -81,7 +82,7 @@ export default function Profile() {
         </Card>
 
         <Card style={{ gap: 0 }}>
-          <ListRow icon="briefcase" title={pro ? 'Xidmət profilim' : 'Xidmət göstərirəm'} sub={pro ? PRO_STATUS[pro.status].label : 'Usta, müəllim, dayə... qeydiyyatdan keç'} onPress={() => router.push(pro ? '/(tabs)/services' : '/services/pro-setup')} />
+          <ListRow icon="briefcase" title={pro && pro.status !== 'left' ? 'Xidmət panelim' : 'Xidmət göstərirəm'} sub={pro && pro.status !== 'left' ? `${PRO_STATUS[pro.status]?.label} · iş rejimi, qrafik, xidmətlər` : 'Usta, fotoqraf, müəllim, dayə... qeydiyyatdan keç'} onPress={() => router.push(pro && pro.status !== 'left' ? '/services/panel' : '/services/pro-setup')} />
           <ListRow icon="storefront" iconColor="#7A4F00" iconBg={C.yellowSoft} title={ownsPlaces ? 'Partnyor paneli' : 'İcma partnyoru ol'} sub={ownsPlaces ? 'Statistika, qaydalar, kart oxut' : 'Biznesinizi sakinlərlə birləşdirin'} onPress={() => router.push(ownsPlaces ? '/partner' : '/partner/join')} />
           {isAdmin ? <ListRow icon="shield-checkmark" iconColor={C.red} iconBg={C.redSoft} title="Admin paneli" onPress={() => router.push('/admin')} /> : null}
         </Card>
@@ -95,7 +96,7 @@ export default function Profile() {
         <Pressable onPress={deleteAccount} style={{ alignSelf: 'center', padding: 10 }} accessibilityLabel="Hesabı sil">
           <Text style={{ color: C.red, fontWeight: '700' }}>Hesabımı sil</Text>
         </Pressable>
-        <Text style={[s.muted, { textAlign: 'center' }]}>MIDA Community · v1.4</Text>
+        <Text style={[s.muted, { textAlign: 'center' }]}>MIDA Community · v1.5</Text>
       </ScrollView>
     </SafeAreaView>
   );

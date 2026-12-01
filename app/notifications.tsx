@@ -1,7 +1,8 @@
-import { Alert, Image, Linking, Pressable, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Btn, Empty, Row, Screen, s } from '@/components/ui';
+import { ZoomablePhoto } from '@/components/Media';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -76,7 +77,7 @@ export default function Notifications() {
                 <Ionicons name="close" size={20} color={C.muted} />
               </Pressable>
             </View>
-            {img ? <Image source={{ uri: img }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12, backgroundColor: '#eee' }} resizeMode="cover" /> : null}
+            {img ? <ZoomablePhoto uri={img} /> : null}
             {url ? (
               <Pressable onPress={() => Linking.openURL(url).catch(() => Alert.alert('Link açılmadı'))} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name="link" size={16} color={C.teal} />

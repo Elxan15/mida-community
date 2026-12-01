@@ -13,7 +13,7 @@ import { dateStr } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { Package, Place } from '@/lib/types';
 
-type App = { id: number; name: string | null; place_id: number | null; status: string; admin_note: string | null; created_at: string };
+type App = { id: number; name: string | null; place_id: number | null; status: string; admin_note: string | null; created_at: string; info_request?: string | null; reply?: string | null };
 
 export default function Apply() {
   const q = useLocalSearchParams<{ place?: string; lat?: string; lng?: string; package?: string }>();
@@ -43,7 +43,7 @@ export default function Apply() {
     Promise.all([
       supabase.from('places').select('*').eq('is_active', true).order('name'),
       supabase.from('partner_packages').select('*').eq('is_active', true).order('sort_order'),
-      supabase.from('partner_applications').select('id, name, place_id, status, admin_note, created_at').eq('user_id', profile.id).order('created_at', { ascending: false }),
+      supabase.from('partner_applications').select('id, name, place_id, status, admin_note, created_at, info_request, reply').eq('user_id', profile.id).order('created_at', { ascending: false }),
     ]).then(([p, k, a]) => {
       setPlaces(((p.data as Place[]) || []).filter((x) => !x.owner_id || x.owner_id === profile.id));
       const list = (k.data as Package[]) || [];
@@ -87,9 +87,11 @@ export default function Apply() {
             <View key={a.id} style={{ gap: 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{a.name || places.find((p) => p.id === a.place_id)?.name || `#${a.id}`}</Text>
-                <Badge text={{ pending: 'Yoxlanılır', approved: 'Təsdiqləndi', rejected: 'Rədd edildi' }[a.status] || a.status} tone={a.status === 'approved' ? 'green' : a.status === 'rejected' ? 'red' : 'yellow'} />
+                <Badge text={({ pending: 'Göndərildi', reviewing: 'Baxılır', info_requested: 'Məlumat lazımdır', approved: 'Təsdiqləndi', rejected: 'Rədd edildi' } as Record<string, string>)[a.status] || a.status} tone={a.status === 'approved' ? 'green' : a.status === 'rejected' ? 'red' : a.status === 'info_requested' ? 'red' : 'yellow'} />
               </View>
-              <Text style={s.muted}>{dateStr(a.created_at)}{a.admin_note ? ` · Admin: ${a.admin_note}` : ''}</Text>
+              <Text style={s.muted}>{dateStr(a.created_at)}{a.admin_note && a.status !== 'info_requested' ? ` · Admin: ${a.admin_note}` : ''}</Text>
+              {a.status === 'info_requested' ? <InfoReply app={a} onDone={() => setApps((x) => x.map((y) => (y.id === a.id ? { ...y, status: 'reviewing' } : y)))} /> : null}
+              {a.reply && a.status !== 'info_requested' ? <Text style={s.muted}>Cavabınız: {a.reply}</Text> : null}
             </View>
           ))}
         </Card>
@@ -137,5 +139,28 @@ export default function Apply() {
       {pkgs.map((p) => <PackageCard key={p.id} p={p} active={pkg === p.id} onPick={() => setPkg(p.id)} cta={pkg === p.id ? 'Seçildi' : 'Seç'} />)}
       <MapPicker visible={pick} initial={pt} onClose={() => setPick(false)} onPick={(lat, lng) => setPt({ lat, lng })} />
     </Screen>
+  );
+}
+
+function InfoReply({ app, onDone }: { app: App; onDone: () => void }) {
+  const [t, setT] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <View style={{ gap: 8, backgroundColor: C.yellowSoft, padding: 10, borderRadius: 12 }}>
+      <Text style={{ fontWeight: '800', color: C.ink }}>Admin soruşur: {app.info_request}</Text>
+      <Field label="Cavabınız" value={t} onChangeText={setT} multiline placeholder="Tələb olunan məlumatı yazın" />
+      <Btn title="Cavabı göndər" icon="send" loading={busy} onPress={async () => {
+        setBusy(true);
+        try {
+          await rpc('partner_app_reply', { p_id: app.id, p_text: t });
+          Alert.alert('Göndərildi ✅', 'Admin müraciətinizə yenidən baxacaq.');
+          onDone();
+        } catch (e) {
+          Alert.alert('Alınmadı', (e as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      }} />
+    </View>
   );
 }

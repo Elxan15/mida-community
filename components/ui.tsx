@@ -20,6 +20,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { C, MAX_W, R, shadow } from '@/lib/theme';
 import { initials } from '@/lib/format';
+import { ImageViewer } from './Media';
 import type { IonName } from '@/lib/labels';
 
 export function Screen({
@@ -337,9 +338,18 @@ export function ListRow({
   );
 }
 
+/** Şəkil: siyahıda səliqəli kəsilmiş görünür, toxunanda tam ekran (kəsilmədən, böyütməklə) açılır */
 export function Photo({ uri, h = 180, radius = R.m }: { uri?: string | null; h?: number; radius?: number }) {
+  const [open, setOpen] = React.useState(false);
   if (!uri) return null;
-  return <Image source={{ uri }} style={{ width: '100%', height: h, borderRadius: radius, backgroundColor: C.line }} resizeMode="cover" />;
+  return (
+    <>
+      <Pressable onPress={() => setOpen(true)} accessibilityLabel="Şəkli tam ekranda aç">
+        <Image source={{ uri }} style={{ width: '100%', height: h, borderRadius: radius, backgroundColor: C.line }} resizeMode="cover" />
+      </Pressable>
+      <ImageViewer urls={[uri]} visible={open} onClose={() => setOpen(false)} />
+    </>
+  );
 }
 
 export function Toggle({ label, sub, value, onChange }: { label: string; sub?: string; value: boolean; onChange: (v: boolean) => void }) {

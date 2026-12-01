@@ -137,8 +137,9 @@ window.setData=function(d){D=d;draw(true)};
 window.setState=function(s,fit){var f=fit||!S||S.area!==s.area;S=s;draw(f)};
 window.focusPlace=function(id){var m=pm[id];if(m){gP.zoomToShowLayer(m,function(){map.setView(m.getLatLng(),19)})}};
 window.focusBuilding=function(id){var l=bm[id];if(!l)return; if(l.getBounds)map.fitBounds(l.getBounds(),{maxZoom:19}); else map.setView(l.getLatLng(),19)};
-window.setPick=function(on,lat,lng){ if(pickM){map.removeLayer(pickM);pickM=null}
- if(lat!=null){pickM=L.marker([lat,lng],{icon:L.divIcon({html:'<div class="pick">📍</div>',className:'',iconSize:[34,34],iconAnchor:[17,34]})}).addTo(map);if(on)map.setView([lat,lng],18)}
+window.setPick=function(on,lat,lng,center){ if(lat!=null&&pickM){pickM.setLatLng([lat,lng])} else { if(pickM){map.removeLayer(pickM);pickM=null}
+ if(lat!=null){pickM=L.marker([lat,lng],{icon:L.divIcon({html:'<div class="pick">📍</div>',className:'',iconSize:[34,34],iconAnchor:[17,34]})}).addTo(map)} }
+ if(lat!=null&&on&&center!==false)map.setView([lat,lng],Math.max(map.getZoom(),17))
  window.picking=on };
 window.setMe=function(lat,lng,center){ if(meM)map.removeLayer(meM); meM=L.marker([lat,lng],{icon:L.divIcon({html:'<div class="me"></div>',className:'',iconSize:[16,16]}),zIndexOffset:2000}).addTo(map); if(center)map.setView([lat,lng],17) };
 window.locate=function(){ map.locate({setView:true,maxZoom:18}) };
@@ -152,7 +153,7 @@ window.setDraw=function(on,pts){ window.drawing=on; drawPts=pts||[]; redraw(); i
 window.undoDraw=function(){ drawPts.pop(); redraw(); post({t:'poly',pts:drawPts}) };
 map.on('click',function(e){
  if(window.drawing){ drawPts.push([+e.latlng.lat.toFixed(7),+e.latlng.lng.toFixed(7)]); redraw(); post({t:'poly',pts:drawPts}); return }
- if(window.picking){ window.setPick(true,e.latlng.lat,e.latlng.lng); post({t:'pick',lat:e.latlng.lat,lng:e.latlng.lng}) } });
+ if(window.picking){ window.setPick(true,e.latlng.lat,e.latlng.lng,false); post({t:'pick',lat:e.latlng.lat,lng:e.latlng.lng}) } });
 map.on('contextmenu',function(e){ if(!window.picking&&!window.drawing) post({t:'long',lat:e.latlng.lat,lng:e.latlng.lng}) });
 post({t:'ready'});
 </script></body></html>`;
@@ -160,6 +161,8 @@ post({t:'ready'});
 export const MidaMap = forwardRef<MapHandle, Props>(function MidaMap(p, ref) {
   const web = useRef<WebView>(null);
   const [ready, setReady] = useState(false);
+  const [gen, setGen] = useState(0);
+  const lastTap = useRef<string>('');
   const js = useCallback((code: string) => web.current?.injectJavaScript(`${code};true;`), []);
 
   const data = useMemo(
@@ -190,6 +193,15 @@ export const MidaMap = forwardRef<MapHandle, Props>(function MidaMap(p, ref) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, p.pickMode]);
 
+  // nöqtə kənardan dəyişəndə (məs. "Mənim yerim") marker oraya keçsin; istifadəçinin öz toxunuşunda xəritə tərpənməsin
+  useEffect(() => {
+    if (!ready || !p.pickMode || !p.pickAt) return;
+    const k = `${p.pickAt.lat},${p.pickAt.lng}`;
+    if (k === lastTap.current) return;
+    js(`setPick(true,${p.pickAt.lat},${p.pickAt.lng},true)`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, p.pickAt?.lat, p.pickAt?.lng]);
+
   useEffect(() => {
     if (ready && p.drawMode !== undefined) js(`setDraw(${!!p.drawMode},${JSON.stringify(p.drawPts || [])})`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -209,6 +221,7 @@ export const MidaMap = forwardRef<MapHandle, Props>(function MidaMap(p, ref) {
   return (
     <View style={{ flex: 1 }}>
       <WebView
+        key={gen}
         ref={web}
         originWhitelist={['*']}
         source={{ html: HTML, baseUrl: 'https://midasakinleri.com' }}
@@ -217,13 +230,20 @@ export const MidaMap = forwardRef<MapHandle, Props>(function MidaMap(p, ref) {
         geolocationEnabled
         setSupportMultipleWindows={false}
         style={{ flex: 1, backgroundColor: '#eef2f1' }}
+        // yaddaş azalanda WebView prosesi dayanırsa tətbiq çökməsin — xəritəni yenidən yüklə
+        onContentProcessDidTerminate={() => { setReady(false); setGen((x) => x + 1); }}
+        onRenderProcessGone={() => { setReady(false); setGen((x) => x + 1); }}
+        onError={() => setReady(true)}
         onMessage={(e) => {
           try {
             const m = JSON.parse(e.nativeEvent.data);
             if (m.t === 'ready') setReady(true);
             else if (m.t === 'place') p.onPlace?.(m.id);
             else if (m.t === 'building') p.onBuilding?.(m.id);
-            else if (m.t === 'pick') p.onPick?.(m.lat, m.lng);
+            else if (m.t === 'pick') {
+              lastTap.current = `${m.lat},${m.lng}`;
+              p.onPick?.(m.lat, m.lng);
+            }
             else if (m.t === 'route') p.onRoute?.({ dist: m.dist, dur: m.dur, approx: m.approx });
             else if (m.t === 'poly') p.onPoly?.(m.pts);
             else if (m.t === 'long') p.onLong?.(m.lat, m.lng);

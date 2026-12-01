@@ -117,3 +117,5 @@ export default function ArFinder() {
     </View>
   );
 }
+
+export { ErrorBoundary } from '@/components/ErrorView';

@@ -1,0 +1,17 @@
+import { Text, View } from 'react-native';
+import type { ErrorBoundaryProps } from 'expo-router';
+import { Btn } from './ui';
+import { C } from '@/lib/theme';
+
+/** Ekran xəta verəndə tətbiq bağlanmasın — izahat və "yenidən cəhd" göstərilsin */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 14, backgroundColor: C.bg }}>
+      <Text style={{ fontSize: 44 }}>🛠️</Text>
+      <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink, textAlign: 'center' }}>Bu bölmə açılmadı</Text>
+      <Text style={{ color: C.muted, textAlign: 'center' }}>İnterneti yoxlayıb yenidən cəhd edin. Problem təkrarlansa, adminə yazın.</Text>
+      <Text style={{ color: '#A3AEAD', fontSize: 11, textAlign: 'center' }} numberOfLines={3}>{String(error?.message || '')}</Text>
+      <Btn title="Yenidən cəhd et" icon="refresh" onPress={retry} />
+    </View>
+  );
+}

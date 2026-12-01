@@ -84,7 +84,6 @@ export default function MapTab() {
     const t = setTimeout(() => map.current?.focusBuilding(bid), 600);
     return () => clearTimeout(t);
   }, [q.b, g.ready]);
-  const hotCount = useMemo(() => new Set(incidents.filter((i) => i.scope === 'building').map((i) => i.building_id)).size, [data]);
   const metoo = async (id: number) => {
     try {
       await rpc('confirm_incident', { p_id: id });
@@ -95,6 +94,7 @@ export default function MapTab() {
   };
   const places = useMemo(() => data?.places || [], [data]);
   const incidents = useMemo(() => data?.incidents || [], [data]);
+  const hotCount = useMemo(() => new Set(incidents.filter((i) => i.scope === 'building').map((i) => i.building_id)).size, [incidents]);
 
   const visible = useMemo(() => {
     const q = st.search.trim().toLowerCase();
@@ -427,3 +427,5 @@ const ms = {
   sw: { width: 14, height: 14, borderRadius: 4 },
   metoo: { borderWidth: 1, borderColor: C.red, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
 };
+
+export { ErrorBoundary } from '@/components/ErrorView';

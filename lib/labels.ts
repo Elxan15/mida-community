@@ -50,7 +50,45 @@ export const PRO_STATUS: Record<string, { label: string; tone: 'yellow' | 'green
   approved: { label: 'Təsdiqlənib', tone: 'green' },
   rejected: { label: 'Rədd edildi', tone: 'red' },
   blocked: { label: 'Bloklanıb', tone: 'gray' },
+  left: { label: 'Xidmət dayandırılıb', tone: 'gray' },
 };
+
+/** Xidmət göstərənin iş rejimi (Bolt kimi) */
+export const AVAIL: Record<string, { label: string; sub: string; tone: 'green' | 'yellow' | 'gray' | 'red' | 'teal'; icon: IonName; color: string }> = {
+  active: { label: 'Aktiv', sub: 'Yeni sifariş qəbul edirəm', tone: 'green', icon: 'radio-button-on', color: '#1E7A4F' },
+  busy: { label: 'Məşğul', sub: 'Profil görünür, gec cavab verə bilərəm', tone: 'yellow', icon: 'time', color: '#C98A00' },
+  booking: { label: 'Yalnız rezervasiya', sub: 'Yalnız gələcək vaxta sifariş', tone: 'teal', icon: 'calendar', color: '#0D5C63' },
+  paused: { label: 'Fasilə', sub: 'Müvəqqəti dayandırıram', tone: 'gray', icon: 'pause-circle', color: '#5B6B6A' },
+  off: { label: 'İşləmir', sub: 'Yeni sifariş qəbul etmirəm', tone: 'red', icon: 'moon', color: '#C8372D' },
+};
+/** Fasilənin vaxtı bitibsə avtomatik aktiv (serverdəki pro_avail_of ilə eyni) */
+export function availOf(p?: { avail?: string; pause_until?: string | null; auto_resume?: boolean } | null): string {
+  const a = p?.avail || 'active';
+  if (a === 'paused' && p?.pause_until && new Date(p.pause_until).getTime() <= Date.now()) return p.auto_resume === false ? 'off' : 'active';
+  return a;
+}
+
+/** Təsdiqlənmiş sifarişin mərhələləri */
+export const PHASES: { key: 'confirmed' | 'on_way' | 'arrived' | 'started' | 'finished'; label: string; icon: IonName; action: string }[] = [
+  { key: 'confirmed', label: 'Təsdiqləndi', icon: 'checkmark-circle', action: '' },
+  { key: 'on_way', label: 'Yoldadır', icon: 'car', action: 'Yola çıxdım' },
+  { key: 'arrived', label: 'Ünvandadır', icon: 'location', action: 'Ünvana çatdım' },
+  { key: 'started', label: 'İş başladı', icon: 'construct', action: 'İşə başladım' },
+  { key: 'finished', label: 'İş bitdi — müştəri təsdiqi gözlənilir', icon: 'flag', action: 'İşi bitirdim' },
+];
+
+/** Sifarişin ümumi statusu (müştəri və usta üçün aydın mətn) */
+export function requestLabel(r: { status: string; phase?: string | null; target_pro?: string | null; offers_count?: number }): { label: string; tone: 'teal' | 'yellow' | 'green' | 'gray' | 'red' } {
+  if (r.status === 'cancelled') return { label: 'Ləğv edildi', tone: 'gray' };
+  if (r.status === 'done') return { label: 'Tamamlandı', tone: 'green' };
+  if (r.status === 'assigned') {
+    const ph = PHASES.find((p) => p.key === r.phase);
+    if (r.phase === 'finished') return { label: 'Təsdiq gözlənilir', tone: 'yellow' };
+    return { label: ph && r.phase !== 'confirmed' ? ph.label : 'Təsdiqləndi', tone: 'yellow' };
+  }
+  if (r.offers_count) return { label: `${r.offers_count} təklif`, tone: 'teal' };
+  return { label: r.target_pro ? 'Cavab gözlənilir' : 'Göndərildi', tone: 'teal' };
+}
 
 export const PRICE_FAIR: { key: 'ucuz' | 'normal' | 'baha'; label: string }[] = [
   { key: 'ucuz', label: 'Ucuz' },

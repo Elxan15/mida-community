@@ -1,0 +1,427 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { Avatar, Loading, s } from '@/components/ui';
+import { ImageViewer, Thumb } from '@/components/Media';
+import { MapPicker } from '@/components/MapPicker';
+import { useAuth } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
+import { pickImages, rpc, uploadImage, type Picked } from '@/lib/api';
+import { getMyLocation, openNavigation } from '@/lib/location';
+import { C, MAX_W } from '@/lib/theme';
+import type { Msg, Person } from '@/lib/types';
+
+type Conv = { id: number; a: string; b: string; a_read_at: string | null; b_read_at: string | null };
+type Pending = { key: string; photos: Picked[]; done: number; err?: string };
+const PAGE = 40;
+
+const hhmm = (iso: string) => {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+const dayKey = (iso: string) => new Date(iso).toDateString();
+
+export default function ChatScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const convId = Number(id);
+  const { profile, refreshUnread } = useAuth();
+  const insets = useSafeAreaInsets();
+  const me = profile?.id;
+  const [conv, setConv] = useState<Conv | null>(null);
+  const [other, setOther] = useState<Person | null>(null);
+  const [otherPro, setOtherPro] = useState(false);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [more, setMore] = useState(true);
+  const [text, setText] = useState('');
+  const [reply, setReply] = useState<Msg | null>(null);
+  const [editing, setEditing] = useState<Msg | null>(null);
+  const [sending, setSending] = useState(false);
+  const [pending, setPending] = useState<Pending[]>([]);
+  const [blockedByMe, setBlockedByMe] = useState(false);
+  const [viewer, setViewer] = useState<{ urls: string[]; i: number } | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const loadingOlder = useRef(false);
+
+  const upsert = useCallback((m: Msg) => {
+    setMsgs((x) => {
+      const i = x.findIndex((y) => y.id === m.id);
+      if (i >= 0) {
+        const c = x.slice();
+        c[i] = m;
+        return c;
+      }
+      return [m, ...x].sort((a, b) => b.id - a.id);
+    });
+  }, []);
+
+  const markRead = useCallback(() => {
+    rpc('mark_read', { p_conv: convId }).then(() => refreshUnread()).catch(() => null);
+  }, [convId, refreshUnread]);
+
+  const loadNew = useCallback(async () => {
+    const { data } = await supabase.from('messages').select('*').eq('conv_id', convId).order('id', { ascending: false }).limit(PAGE);
+    ((data as Msg[]) || []).forEach(upsert);
+    const c = await supabase.from('conversations').select('id, a, b, a_read_at, b_read_at').eq('id', convId).maybeSingle();
+    if (c.data) setConv(c.data as Conv);
+  }, [convId, upsert]);
+
+  // ilk yükləmə
+  useEffect(() => {
+    if (!me) return;
+    (async () => {
+      try {
+        const c = await supabase.from('conversations').select('id, a, b, a_read_at, b_read_at').eq('id', convId).maybeSingle();
+        if (!c.data) throw new Error('Yazışma tapılmadı');
+        const cv = c.data as Conv;
+        setConv(cv);
+        const oid = cv.a === me ? cv.b : cv.a;
+        const [p, pr, bl, m] = await Promise.all([
+          supabase.from('people').select('*').eq('id', oid).maybeSingle(),
+          supabase.from('pros').select('status').eq('user_id', oid).maybeSingle(),
+          supabase.from('user_blocks').select('blocked').eq('blocker', me).eq('blocked', oid).maybeSingle(),
+          supabase.from('messages').select('*').eq('conv_id', convId).order('id', { ascending: false }).limit(PAGE),
+        ]);
+        setOther(p.data as Person | null);
+        setOtherPro((pr.data as { status: string } | null)?.status === 'approved');
+        setBlockedByMe(!!bl.data);
+        const list = (m.data as Msg[]) || [];
+        setMsgs(list);
+        setMore(list.length === PAGE);
+        markRead();
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [convId, me, markRead]);
+
+  // canlı yeniləmə + ehtiyat üçün dövri yoxlama
+  useEffect(() => {
+    if (!me) return;
+    const ch = supabase
+      .channel(`conv-${convId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: `conv_id=eq.${convId}` }, (p) => {
+        const m = p.new as Msg;
+        if (!m?.id) return;
+        upsert(m);
+        if (m.sender_id !== me) markRead();
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversations', filter: `id=eq.${convId}` }, (p) => {
+        const c = p.new as Conv;
+        if (c?.id) setConv(c);
+      })
+      .subscribe();
+    const t = setInterval(() => loadNew().catch(() => null), 12000);
+    return () => {
+      clearInterval(t);
+      supabase.removeChannel(ch);
+    };
+  }, [convId, me, upsert, markRead, loadNew]);
+
+  const loadOlder = async () => {
+    if (!more || loadingOlder.current || !msgs.length) return;
+    loadingOlder.current = true;
+    const oldest = msgs[msgs.length - 1].id;
+    const { data } = await supabase.from('messages').select('*').eq('conv_id', convId).lt('id', oldest).order('id', { ascending: false }).limit(PAGE);
+    const list = (data as Msg[]) || [];
+    setMsgs((x) => [...x, ...list.filter((m) => !x.some((y) => y.id === m.id))]);
+    setMore(list.length === PAGE);
+    loadingOlder.current = false;
+  };
+
+  const send = async (kind: 'text' | 'photo' | 'location' | 'request', extra: { body?: string; photos?: string[]; lat?: number; lng?: number; request?: number } = {}) => {
+    const id2 = await rpc<number>('send_message', {
+      p_conv: convId, p_kind: kind, p_body: extra.body ?? null, p_photos: extra.photos ?? [], p_lat: extra.lat ?? null, p_lng: extra.lng ?? null,
+      p_reply: reply?.id ?? null, p_request: extra.request ?? null,
+    });
+    setReply(null);
+    const { data } = await supabase.from('messages').select('*').eq('id', id2).maybeSingle();
+    if (data) upsert(data as Msg);
+  };
+
+  const submit = async () => {
+    const body = text.trim();
+    if (!body || sending) return;
+    setSending(true);
+    try {
+      if (editing) {
+        await rpc('edit_message', { p_id: editing.id, p_body: body });
+        upsert({ ...editing, body, edited_at: new Date().toISOString() });
+        setEditing(null);
+      } else {
+        await send('text', { body });
+      }
+      setText('');
+    } catch (e) {
+      Alert.alert('Göndərilmədi', (e as Error).message);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const uploadBatch = async (p: Pending) => {
+    if (!me) return;
+    setPending((x) => x.map((y) => (y.key === p.key ? { ...y, err: undefined, done: 0 } : y)));
+    try {
+      const urls: string[] = [];
+      for (let i = 0; i < p.photos.length; i++) {
+        urls.push(await uploadImage(me, 'chat', p.photos[i]));
+        setPending((x) => x.map((y) => (y.key === p.key ? { ...y, done: i + 1 } : y)));
+      }
+      await send('photo', { photos: urls });
+      setPending((x) => x.filter((y) => y.key !== p.key));
+    } catch (e) {
+      setPending((x) => x.map((y) => (y.key === p.key ? { ...y, err: (e as Error).message || 'Alınmadı' } : y)));
+    }
+  };
+  const addPhotos = async (camera: boolean) => {
+    const picked = await pickImages(10, camera).catch(() => [] as Picked[]);
+    if (!picked.length) return;
+    const p: Pending = { key: String(Date.now()), photos: picked, done: 0 };
+    setPending((x) => [...x, p]);
+    uploadBatch(p);
+  };
+  const sendMyLocation = async () => {
+    const loc = await getMyLocation();
+    if (loc) send('location', { lat: loc.lat, lng: loc.lng }).catch((e) => Alert.alert('Göndərilmədi', (e as Error).message));
+  };
+  const plus = () =>
+    Alert.alert('Göndər', '', [
+      { text: '📷 Kamera', onPress: () => addPhotos(true) },
+      { text: '🖼️ Şəkillər (10-a qədər)', onPress: () => addPhotos(false) },
+      { text: '📍 Mənim yerim', onPress: sendMyLocation },
+      { text: '🗺️ Xəritədə yer seç', onPress: () => setMapOpen(true) },
+      ...(otherPro && other ? [{ text: '📩 Sifariş / vaxt təklifi yarat', onPress: () => router.push({ pathname: '/services/new', params: { pro: other.id } }) }] : []),
+      { text: 'Bağla', style: 'cancel' as const },
+    ]);
+
+  const onLong = (m: Msg) => {
+    if (m.deleted_at || m.kind === 'system') return;
+    const mine = m.sender_id === me;
+    const canEdit = mine && m.kind === 'text' && Date.now() - new Date(m.created_at).getTime() < 24 * 3600 * 1000;
+    Alert.alert('Mesaj', '', [
+      { text: 'Cavab ver', onPress: () => { setEditing(null); setReply(m); } },
+      ...(m.body ? [{ text: 'Paylaş / kopyala', onPress: () => Share.share({ message: m.body || '' }) }] : []),
+      ...(canEdit ? [{ text: 'Redaktə et', onPress: () => { setReply(null); setEditing(m); setText(m.body || ''); } }] : []),
+      ...(mine ? [{ text: 'Hər kəs üçün geri çək', style: 'destructive' as const, onPress: () => rpc('unsend_message', { p_id: m.id }).then(() => upsert({ ...m, deleted_at: new Date().toISOString(), body: null, photos: [], lat: null, lng: null })).catch((e) => Alert.alert('Alınmadı', (e as Error).message)) }] : []),
+      ...(!mine ? [{ text: 'Şikayət et', style: 'destructive' as const, onPress: () => report(m.id) }] : []),
+      { text: 'Bağla', style: 'cancel' as const },
+    ]);
+  };
+
+  const report = (msgId?: number) =>
+    other &&
+    Alert.alert('Şikayət', 'Səbəbi seçin — admin yoxlayacaq', [
+      ...['Təhqir / kobudluq', 'Dələduzluq şübhəsi', 'Spam / reklam', 'Digər'].map((r) => ({
+        text: r,
+        onPress: () => rpc('report_user', { p_user: other.id, p_reason: r, p_message: msgId ?? null }).then(() => Alert.alert('Şikayətiniz göndərildi', 'Təşəkkürlər, admin baxacaq.')).catch((e) => Alert.alert('Alınmadı', (e as Error).message)),
+      })),
+      { text: 'Bağla', style: 'cancel' as const },
+    ]);
+  const menu = () =>
+    other &&
+    Alert.alert(other.full_name, '', [
+      ...(otherPro ? [{ text: 'Profilə bax', onPress: () => router.push(`/services/pro/${other.id}`) }] : []),
+      { text: blockedByMe ? 'Bloku götür' : 'Blokla', style: 'destructive' as const, onPress: () => rpc('block_user', { p_user: other.id, p_block: !blockedByMe }).then(() => setBlockedByMe(!blockedByMe)).catch((e) => Alert.alert('Alınmadı', (e as Error).message)) },
+      { text: 'Şikayət et', style: 'destructive' as const, onPress: () => report() },
+      { text: 'Bağla', style: 'cancel' as const },
+    ]);
+
+  const otherRead = conv && me ? (conv.a === me ? conv.b_read_at : conv.a_read_at) : null;
+  const byId = useMemo(() => Object.fromEntries(msgs.map((m) => [m.id, m])), [msgs]);
+  const lastMine = msgs.find((m) => m.sender_id === me && !m.deleted_at);
+
+  if (loading) return <Loading />;
+  if (error) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}><Text style={s.muted}>{error}</Text></View>;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: '#EEF2F1' }}>
+      <Stack.Screen
+        options={{
+          headerTitle: () => (
+            <Pressable onPress={() => other && otherPro && router.push(`/services/pro/${other.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 240 }}>
+              <Avatar name={other?.full_name} url={other?.avatar_url} size={32} />
+              <View style={{ flexShrink: 1 }}>
+                <Text style={{ fontWeight: '900', color: C.ink }} numberOfLines={1}>{other?.full_name || 'Yazışma'}</Text>
+                {otherPro ? <Text style={{ fontSize: 11, color: C.teal, fontWeight: '700' }}>Xidmət göstərən</Text> : null}
+              </View>
+            </Pressable>
+          ),
+          headerRight: () => (
+            <Pressable onPress={menu} hitSlop={12} accessibilityLabel="Seçimlər">
+              <Ionicons name="ellipsis-horizontal-circle" size={26} color={C.ink} />
+            </Pressable>
+          ),
+        }}
+      />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 44 : 0}>
+        <FlatList
+          inverted
+          data={msgs}
+          keyExtractor={(m) => String(m.id)}
+          onEndReached={loadOlder}
+          onEndReachedThreshold={0.3}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          contentContainerStyle={{ padding: 12, gap: 6, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}
+          ListFooterComponent={more ? <ActivityIndicator color={C.teal} style={{ margin: 10 }} /> : <Text style={[s.muted, { textAlign: 'center', margin: 10 }]}>Yazışmanın başlanğıcı</Text>}
+          renderItem={({ item: m, index }) => {
+            const prev = msgs[index + 1];
+            const showDay = !prev || dayKey(prev.created_at) !== dayKey(m.created_at);
+            return (
+              <View>
+                {showDay ? <Text style={{ alignSelf: 'center', color: C.muted, fontSize: 12, fontWeight: '700', marginVertical: 6 }}>{new Date(m.created_at).toLocaleDateString('az-AZ', { day: 'numeric', month: 'long' })}</Text> : null}
+                <Bubble
+                  m={m}
+                  mine={m.sender_id === me}
+                  replied={m.reply_to ? byId[m.reply_to] : undefined}
+                  read={!!otherRead && m.id === lastMine?.id && new Date(otherRead) >= new Date(m.created_at)}
+                  showTick={m.id === lastMine?.id}
+                  onLong={() => onLong(m)}
+                  onPhoto={(i) => setViewer({ urls: m.photos, i })}
+                />
+              </View>
+            );
+          }}
+        />
+
+        {pending.map((p) => (
+          <View key={p.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#fff', borderTopWidth: 1, borderColor: C.line }}>
+            <Thumb uri={p.photos[0].uri} size={40} />
+            <Text style={{ flex: 1, color: p.err ? C.red : C.ink2 }}>{p.err ? 'Şəkillər göndərilmədi' : `Yüklənir ${p.done}/${p.photos.length}...`}</Text>
+            {p.err ? (
+              <>
+                <Pressable onPress={() => uploadBatch(p)} hitSlop={8}><Text style={{ color: C.teal, fontWeight: '900' }}>Təkrar</Text></Pressable>
+                <Pressable onPress={() => setPending((x) => x.filter((y) => y.key !== p.key))} hitSlop={8}><Ionicons name="close" size={20} color={C.muted} /></Pressable>
+              </>
+            ) : <ActivityIndicator color={C.teal} />}
+          </View>
+        ))}
+
+        {blockedByMe ? (
+          <View style={{ padding: 14, backgroundColor: '#fff', alignItems: 'center', gap: 6, paddingBottom: 14 + insets.bottom }}>
+            <Text style={s.muted}>Bu istifadəçini bloklamısınız.</Text>
+            <Pressable onPress={() => other && rpc('block_user', { p_user: other.id, p_block: false }).then(() => setBlockedByMe(false))}><Text style={{ color: C.teal, fontWeight: '900' }}>Bloku götür</Text></Pressable>
+          </View>
+        ) : (
+          <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderColor: C.line, paddingBottom: Math.max(insets.bottom, 8) }}>
+            {reply || editing ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 8 }}>
+                <View style={{ width: 3, alignSelf: 'stretch', backgroundColor: C.teal, borderRadius: 2 }} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: '800', color: C.teal, fontSize: 12 }}>{editing ? 'Redaktə' : reply?.sender_id === me ? 'Özünüzə cavab' : `${other?.full_name?.split(' ')[0] || ''} — cavab`}</Text>
+                  <Text style={s.muted} numberOfLines={1}>{preview(editing || reply!)}</Text>
+                </View>
+                <Pressable onPress={() => { setReply(null); if (editing) { setEditing(null); setText(''); } }} hitSlop={10} accessibilityLabel="Ləğv et">
+                  <Ionicons name="close-circle" size={22} color={C.muted} />
+                </Pressable>
+              </View>
+            ) : null}
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 8, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
+              {!editing ? (
+                <Pressable onPress={plus} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Şəkil, məkan, sifariş">
+                  <Ionicons name="add" size={26} color={C.teal} />
+                </Pressable>
+              ) : null}
+              <TextInput
+                value={text}
+                onChangeText={setText}
+                placeholder="Mesaj yazın"
+                placeholderTextColor="#98A5A4"
+                multiline
+                maxLength={4000}
+                style={{ flex: 1, minHeight: 42, maxHeight: 130, backgroundColor: C.bg, borderRadius: 21, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11, fontSize: 16, color: C.ink }}
+              />
+              <Pressable onPress={submit} disabled={!text.trim() || sending} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: text.trim() ? C.teal : '#C9D3D2', alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Göndər">
+                {sending ? <ActivityIndicator color="#fff" /> : <Ionicons name={editing ? 'checkmark' : 'send'} size={20} color="#fff" />}
+              </Pressable>
+            </View>
+          </View>
+        )}
+      </KeyboardAvoidingView>
+      <ImageViewer urls={viewer?.urls || []} index={viewer?.i || 0} visible={!!viewer} onClose={() => setViewer(null)} />
+      <MapPicker visible={mapOpen} onClose={() => setMapOpen(false)} onPick={(lat, lng) => send('location', { lat, lng }).catch((e) => Alert.alert('Göndərilmədi', (e as Error).message))} />
+    </View>
+  );
+}
+
+function preview(m: Msg) {
+  if (m.deleted_at) return 'Mesaj geri çəkildi';
+  if (m.kind === 'photo') return `📷 Şəkil${m.photos.length > 1 ? ` (${m.photos.length})` : ''}`;
+  if (m.kind === 'location') return '📍 Məkan';
+  return m.body || '';
+}
+
+function Bubble({ m, mine, replied, read, showTick, onLong, onPhoto }: {
+  m: Msg; mine: boolean; replied?: Msg; read: boolean; showTick: boolean; onLong: () => void; onPhoto: (i: number) => void;
+}) {
+  if (m.kind === 'system') {
+    return (
+      <Pressable onPress={() => m.request_id && router.push(`/services/request/${m.request_id}`)} style={{ alignSelf: 'center', maxWidth: '90%', backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: C.line, gap: 4 }}>
+        <Text style={{ color: C.ink, fontWeight: '700', textAlign: 'center' }}>{m.body}</Text>
+        {m.request_id ? <Text style={{ color: C.teal, fontWeight: '900', textAlign: 'center' }}>Sifarişi aç ›</Text> : null}
+        <Text style={{ color: C.muted, fontSize: 11, textAlign: 'center' }}>{hhmm(m.created_at)}</Text>
+      </Pressable>
+    );
+  }
+  const bg = mine ? C.teal : '#fff';
+  const fg = mine ? '#fff' : C.ink;
+  return (
+    <View style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}>
+      <Pressable onLongPress={onLong} delayLongPress={300} style={{ maxWidth: '82%', backgroundColor: m.deleted_at ? 'transparent' : bg, borderWidth: m.deleted_at ? 1 : 0, borderColor: C.line, borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, padding: m.kind === 'photo' && !m.deleted_at ? 4 : 10, gap: 4 }}>
+        {replied ? (
+          <View style={{ borderLeftWidth: 3, borderLeftColor: mine ? '#fff' : C.teal, paddingLeft: 8, opacity: 0.85, marginBottom: 2 }}>
+            <Text style={{ color: fg, fontSize: 12 }} numberOfLines={2}>{preview(replied)}</Text>
+          </View>
+        ) : null}
+        {m.deleted_at ? (
+          <Text style={{ color: C.muted, fontStyle: 'italic' }}>Mesaj geri çəkildi</Text>
+        ) : m.kind === 'photo' ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 3, width: m.photos.length > 1 ? 226 : 220 }}>
+            {m.photos.slice(0, 4).map((u, i) => (
+              <Pressable key={u} onPress={() => onPhoto(i)} onLongPress={onLong}>
+                <Thumb uri={u} w={m.photos.length > 1 ? 110 : 220} h={m.photos.length > 1 ? 110 : 220} radius={14} />
+                {i === 3 && m.photos.length > 4 ? (
+                  <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,.45)', borderRadius: 14, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#fff', fontSize: 22, fontWeight: '900' }}>+{m.photos.length - 4}</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            ))}
+          </View>
+        ) : m.kind === 'location' && m.lat != null && m.lng != null ? (
+          <Pressable onPress={() => Alert.alert('Məkan', '', [
+            { text: 'Piyada yol', onPress: () => openNavigation({ lat: m.lat!, lng: m.lng! }, 'foot') },
+            { text: 'Maşınla yol', onPress: () => openNavigation({ lat: m.lat!, lng: m.lng! }, 'car') },
+            { text: 'Bağla', style: 'cancel' },
+          ])} onLongPress={onLong} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Ionicons name="location" size={26} color={mine ? '#fff' : C.red} />
+            <View>
+              <Text style={{ color: fg, fontWeight: '900' }}>Məkan göndərildi</Text>
+              <Text style={{ color: fg, opacity: 0.8, fontSize: 12 }}>Yolu görmək üçün toxunun</Text>
+            </View>
+          </Pressable>
+        ) : m.kind === 'request' && m.request_id ? (
+          <Pressable onPress={() => router.push(`/services/request/${m.request_id}`)}>
+            <Text style={{ color: fg, fontWeight: '800' }}>{m.body || '📩 Sifariş'}</Text>
+            <Text style={{ color: fg, fontWeight: '900' }}>Sifarişi aç ›</Text>
+          </Pressable>
+        ) : (
+          <Text style={{ color: fg, fontSize: 16, lineHeight: 22 }} selectable>{m.body}</Text>
+        )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', paddingHorizontal: m.kind === 'photo' ? 6 : 0 }}>
+          {m.edited_at && !m.deleted_at ? <Text style={{ color: mine ? 'rgba(255,255,255,.75)' : C.muted, fontSize: 11 }}>redaktə</Text> : null}
+          <Text style={{ color: m.deleted_at ? C.muted : mine ? 'rgba(255,255,255,.75)' : C.muted, fontSize: 11 }}>{hhmm(m.created_at)}</Text>
+          {mine && showTick && !m.deleted_at ? <Ionicons name={read ? 'checkmark-done' : 'checkmark'} size={14} color={read ? '#9FE3C1' : 'rgba(255,255,255,.75)'} /> : null}
+        </View>
+      </Pressable>
+      {mine && showTick && read ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 2 }}>Oxundu</Text> : null}
+    </View>
+  );
+}
+
