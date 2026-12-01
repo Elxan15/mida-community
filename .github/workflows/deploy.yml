@@ -25,6 +25,7 @@ jobs:
         run: |
           rm -f tsc-report.txt
           tr -d ' \n\r' < ../up/payload.txt | base64 -d | xz -d | tar -x
+          if [ -f .deleted ]; then xargs -a .deleted rm -f; rm -f .deleted; fi
           ls app
       - name: Install
         working-directory: main
