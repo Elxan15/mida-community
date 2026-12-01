@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Btn, Card, Chip, Chips, Empty, Field, Note, Row, Screen, Title, s } from '@/components/ui';
+import { Avatar, Btn, Card, Chip, Chips, Empty, Field, Note, Row, Screen, Segmented, Title, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useGeo } from '@/lib/geo';
 import { useLoad } from '@/lib/hooks';
@@ -11,7 +11,7 @@ import { confirm, rpc } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 
-type Q = { id: number; building_id: number; author_id: string; question: string; yes_count: number; no_count: number; created_at: string; closes_at: string };
+type Q = { id: number; building_id: number; entrance: string | null; author_id: string; question: string; yes_count: number; no_count: number; created_at: string; closes_at: string };
 type A = { user_id: string; name: string; avatar: string | null; answer: boolean; comment: string | null; at: string };
 
 const QUICK = ['Su gəlir?', 'İşıq var?', 'Qaz gəlir?', 'Lift işləyir?', 'İnternet var?', 'İsti su gəlir?'];
@@ -23,6 +23,7 @@ export default function BuildingQuestions() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
+  const [scope, setScope] = useState<'building' | 'entrance'>('building');
   const { data, reload, refresh, refreshing } = useLoad(async () => {
     const [q, mine] = await Promise.all([
       supabase.from('building_questions').select('*').order('created_at', { ascending: false }).limit(40),
@@ -35,7 +36,7 @@ export default function BuildingQuestions() {
     if (!q.trim()) return;
     setBusy(true);
     try {
-      await rpc('ask_building', { p_question: q });
+      await rpc('ask_building', { p_question: q, p_scope: scope });
       setText('');
       reload();
     } catch (e) {
@@ -66,14 +67,37 @@ export default function BuildingQuestions() {
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: 'Binamdan soruş' }} />
       <Card>
-        <Text style={s.title}>{g.buildingName(profile.building_id)} sakinlərindən soruşun</Text>
+        <Text style={s.title}>Kimdən soruşursunuz?</Text>
+        <Segmented<'building' | 'entrance'>
+          value={scope}
+          onChange={(v) => {
+            if (v === 'entrance' && !profile.entrance) {
+              Alert.alert('Girişinizi seçin', 'Profilinizdə girişinizi qeyd edin, sonra yalnız öz girişinizə soruşa bilərsiniz.', [
+                { text: 'Bağla' },
+                { text: 'Profili aç', onPress: () => router.push('/profile-edit') },
+              ]);
+              return;
+            }
+            setScope(v);
+          }}
+          items={[
+            { key: 'building', label: 'Bütün bina' },
+            { key: 'entrance', label: profile.entrance ? `${profile.entrance}-cü giriş` : 'Mənim girişim' },
+          ]}
+        />
+        <View style={st.where}>
+          <Ionicons name="business" size={18} color={C.teal} />
+          <Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>
+            {g.fullName(profile.building_id)}{scope === 'entrance' && profile.entrance ? ` · ${profile.entrance}-cü giriş` : ''}
+          </Text>
+        </View>
         <Chips>{QUICK.map((q) => <Chip key={q} label={q} onPress={() => ask(q)} />)}</Chips>
         <Field label="Və ya öz sualınız" value={text} onChangeText={setText} placeholder="Məs.: Kimdə nərdivan var?" maxLength={200} />
         <Btn title="Soruş" icon="send" onPress={() => ask(text)} loading={busy} disabled={!text.trim()} />
-        <Text style={s.hint}>Sual binanızdakı qonşulara bildiriş kimi gedir və 24 saat açıq qalır.</Text>
+        <Text style={s.hint}>Sual yalnız seçdiyiniz bina/girişdəki qonşulara bildiriş kimi gedir və 24 saat açıq qalır. Başqa binaların (məs. MİDA 1 · Bina 6) sakinləri görmür.</Text>
       </Card>
       <Title>Suallar</Title>
-      {(data?.qs || []).map((q) => {
+      {(data?.qs || []).filter((q) => !q.entrance || q.entrance === profile.entrance || q.author_id === profile.id).map((q) => {
         const closed = new Date(q.closes_at) < new Date();
         const total = q.yes_count + q.no_count;
         const mine = data?.mine[q.id];
@@ -87,7 +111,7 @@ export default function BuildingQuestions() {
                 </Pressable>
               ) : null}
             </Row>
-            <Text style={s.muted}>{ago(q.created_at)}{closed ? ' · bağlanıb' : ''}</Text>
+            <Text style={s.muted}>{q.entrance ? `${q.entrance}-cü giriş · ` : 'Bütün bina · '}{ago(q.created_at)}{closed ? ' · bağlanıb' : ''}</Text>
             <Row>
               <Pressable disabled={closed} onPress={() => answer(q.id, true)} style={[st.ans, mine === true && { backgroundColor: C.green, borderColor: C.green }]}>
                 <Text style={[st.ansT, mine === true && { color: '#fff' }]}>👍 Hə · {q.yes_count}</Text>
@@ -142,4 +166,5 @@ function Answers({ id }: { id: number }) {
 const st = {
   ans: { flex: 1, alignItems: 'center' as const, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff' },
   ansT: { fontWeight: '800' as const, color: C.ink },
+  where: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, backgroundColor: C.tealSoft, borderRadius: 12, padding: 10 },
 };

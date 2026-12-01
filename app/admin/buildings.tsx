@@ -27,7 +27,8 @@ export default function Buildings() {
     if (!edit?.name?.trim()) return Alert.alert('Ad yazın');
     const row = {
       name: edit.name.trim(), number: edit.number?.toString().trim() || null, area_id: edit.area_id ?? a, floors: Number(edit.floors || 0),
-      apartments: Number(edit.apartments || 0), is_active: edit.is_active ?? true, center_lat: edit.center_lat ?? null, center_lng: edit.center_lng ?? null,
+      apartments: Number(edit.apartments || 0), entrances: (edit.entrances || '').split(/[,\s]+/).filter(Boolean).join(',') || null,
+      apt_per_floor: Number(edit.apt_per_floor || 0) || null, is_active: edit.is_active ?? true, center_lat: edit.center_lat ?? null, center_lng: edit.center_lng ?? null,
       polygon: edit.polygon?.length ? edit.polygon : null,
     };
     if (row.center_lat == null && row.polygon) {
@@ -56,6 +57,15 @@ export default function Buildings() {
             <View style={{ flex: 1 }}><Field label="Mərtəbə" value={String(edit.floors || '')} onChangeText={(t) => setEdit({ ...edit, floors: Number(t) || 0 })} keyboardType="number-pad" /></View>
             <View style={{ flex: 1 }}><Field label="Mənzil sayı" value={String(edit.apartments || '')} onChangeText={(t) => setEdit({ ...edit, apartments: Number(t) || 0 })} keyboardType="number-pad" /></View>
           </Row>
+          <Row>
+            <View style={{ flex: 2 }}><Field label="Giriş nömrələri" value={edit.entrances || ''} onChangeText={(t) => setEdit({ ...edit, entrances: t })} placeholder="33, 34, 35" keyboardType="numbers-and-punctuation" /></View>
+            <View style={{ flex: 1 }}><Field label="Mərtəbədə mənzil" value={String(edit.apt_per_floor || '')} onChangeText={(t) => setEdit({ ...edit, apt_per_floor: Number(t) || 0 })} keyboardType="number-pad" /></View>
+          </Row>
+          {edit.entrances && edit.floors && edit.apt_per_floor ? (
+            <Text style={s.hint}>
+              {edit.entrances.split(/[,\s]+/).filter(Boolean).length} giriş × {edit.floors} mərtəbə × {edit.apt_per_floor} mənzil = {edit.entrances.split(/[,\s]+/).filter(Boolean).length * edit.floors * edit.apt_per_floor} mənzil
+            </Text>
+          ) : null}
           <Toggle label="Aktiv" value={edit.is_active ?? true} onChange={(v) => setEdit({ ...edit, is_active: v })} />
           <Btn title={edit.center_lat ? 'Yeri dəyiş' : 'Xəritədə yerini seç'} kind="ghost" icon="location" onPress={() => setPick(true)} />
           <Btn title={edit.polygon?.length ? `Forma: ${edit.polygon.length} künc — yenidən çək` : 'Binanın formasını çək (istəyə görə)'} kind="ghost" icon="shapes-outline" onPress={() => setDraw(true)} />

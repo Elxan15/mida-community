@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert, Pressable, Text } from 'react-native';
+import { C } from '@/lib/theme';
 import { Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Btn, Card, Field, Row, Screen, Segmented, Toggle, s } from '@/components/ui';
@@ -37,6 +38,23 @@ export default function Categories() {
     loadGeo(true);
   };
 
+  // sıranı oxlarla dəyiş: yuxarıdakılar istifadəçilərə ilk görünür
+  const move = async (i: number, dir: -1 | 1) => {
+    const list = [...(data || [])];
+    const j = i + dir;
+    if (j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    const changed = list.map((r, idx) => ({ r, idx: idx + 1 })).filter(({ r, idx }) => r.sort_order !== idx);
+    await Promise.all(changed.map(({ r, idx }) => { const k = key(r); return supabase.from(TABLE[kind]).update({ sort_order: idx }).eq(k.col, k.val as string); }));
+    reload();
+    loadGeo(true);
+  };
+  const toggleActive = async (r: Row_) => {
+    const { error } = await supabase.from(TABLE[kind]).update({ is_active: !(r.is_active ?? true) }).eq('id', r.id!);
+    if (error) return Alert.alert('Alınmadı', error.message);
+    reload();
+  };
+
   return (
     <Screen footer={!edit ? <Btn title="Yeni kateqoriya" icon="add" onPress={() => setEdit({ name: '', icon: kind === 'phone' ? 'call' : 'construct', color: '#0D5C63', sort_order: (data?.length || 0) + 1, is_active: true })} /> : undefined}>
       <Stack.Screen options={{ title: 'Kateqoriyalar' }} />
@@ -64,12 +82,24 @@ export default function Categories() {
           ) : null}
         </Card>
       ) : null}
-      {(data || []).map((r) => (
-        <Card key={String(r.id ?? r.slug)} onPress={() => setEdit(r)}>
+      {!edit ? <Text style={s.hint}>Oxlarla sıranı dəyişin — yuxarıdakılar tətbiqdə ilk görünür (xidmətdə ilk 8-i ana səhifədə). Göz ikonu ilə gizlədin/göstərin.</Text> : null}
+      {(data || []).map((r, i) => (
+        <Card key={String(r.id ?? r.slug)} onPress={() => setEdit(r)} style={r.is_active === false ? { opacity: 0.5 } : undefined}>
           <Row>
+            <Text style={[s.muted, { width: 22 }]}>{i + 1}</Text>
             <Ionicons name={ion(r.icon)} size={22} color={r.color || '#0D5C63'} />
-            <Text style={[s.title, { flex: 1 }]}>{r.name}</Text>
-            {r.is_active === false ? <Text style={s.muted}>gizli</Text> : null}
+            <Text style={[s.title, { flex: 1 }]} numberOfLines={1}>{r.name}</Text>
+            {kind === 'service' ? (
+              <Pressable hitSlop={8} onPress={() => toggleActive(r)} accessibilityLabel="Gizlət/göstər">
+                <Ionicons name={r.is_active === false ? 'eye-off' : 'eye'} size={20} color={C.muted} />
+              </Pressable>
+            ) : null}
+            <Pressable hitSlop={8} onPress={() => move(i, -1)} disabled={i === 0} accessibilityLabel="Yuxarı">
+              <Ionicons name="arrow-up-circle" size={26} color={i === 0 ? C.line : C.teal} />
+            </Pressable>
+            <Pressable hitSlop={8} onPress={() => move(i, 1)} disabled={i === (data?.length || 0) - 1} accessibilityLabel="Aşağı">
+              <Ionicons name="arrow-down-circle" size={26} color={i === (data?.length || 0) - 1 ? C.line : C.teal} />
+            </Pressable>
           </Row>
         </Card>
       ))}

@@ -1,10 +1,10 @@
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Avatar, Badge, Card, ListRow, Row, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { askPhoto, settings, clearLocalCache } from '@/lib/api';
+import { askPhoto, settings, clearLocalCache, rpc } from '@/lib/api';
 import { prettyPhone, whatsapp } from '@/lib/phone';
 import { PRO_STATUS } from '@/lib/labels';
 import { useGeo } from '@/lib/geo';
@@ -21,6 +21,32 @@ export default function Profile() {
       if (error) Alert.alert(error.message);
       refresh();
     });
+
+  const deleteAccount = () =>
+    Alert.alert('Hesab silinsin?', 'Profiliniz, sorğularınız, bonuslarınız və bütün məlumatlarınız birdəfəlik silinəcək. Bu geri qaytarıla bilməz.', [
+      { text: 'Ləğv et', style: 'cancel' },
+      {
+        text: 'Bəli, sil',
+        style: 'destructive',
+        onPress: () =>
+          Alert.alert('Əminsiniz?', 'Son təsdiq: hesabınız silinir.', [
+            { text: 'Xeyr', style: 'cancel' },
+            {
+              text: 'Sil',
+              style: 'destructive',
+              onPress: async () => {
+                try {
+                  await rpc('delete_my_account');
+                  await signOut();
+                  Alert.alert('Hesabınız silindi', 'MIDA Community-dən istifadə etdiyiniz üçün təşəkkür edirik.');
+                } catch (e) {
+                  Alert.alert('Alınmadı', (e as Error).message);
+                }
+              },
+            },
+          ]),
+      },
+    ]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
@@ -63,9 +89,13 @@ export default function Profile() {
         <Card style={{ gap: 0 }}>
           <ListRow icon="trash-bin" title="Keşi təmizlə" sub="Telefonda yer boşaldır, məlumatlarınız qalır" onPress={async () => { const n = await clearLocalCache().catch(() => 0); Alert.alert('Təmizləndi ✅', n ? `${n} müvəqqəti fayl silindi` : 'Keş artıq təmizdir'); }} />
           <ListRow icon="logo-whatsapp" iconColor="#25D366" iconBg="#E7F8EE" title="Adminlə əlaqə" onPress={async () => whatsapp((await settings()).admin_phone, 'Salam! MIDA Community tətbiqi haqqında yazıram.')} />
+          <ListRow icon="document-text" title="Məxfilik siyasəti" onPress={() => Linking.openURL('https://midasakinleri.com/privacy.html')} />
           <ListRow icon="log-out" iconColor={C.red} iconBg={C.redSoft} title="Çıxış" onPress={() => Alert.alert('Çıxmaq istəyirsiniz?', '', [{ text: 'Xeyr' }, { text: 'Çıxış', style: 'destructive', onPress: signOut }])} />
         </Card>
-        <Text style={[s.muted, { textAlign: 'center' }]}>MIDA Community · v1.3</Text>
+        <Pressable onPress={deleteAccount} style={{ alignSelf: 'center', padding: 10 }} accessibilityLabel="Hesabı sil">
+          <Text style={{ color: C.red, fontWeight: '700' }}>Hesabımı sil</Text>
+        </Pressable>
+        <Text style={[s.muted, { textAlign: 'center' }]}>MIDA Community · v1.4</Text>
       </ScrollView>
     </SafeAreaView>
   );

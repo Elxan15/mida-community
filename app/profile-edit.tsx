@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { Stack, router } from 'expo-router';
-import { Btn, Card, Field, Note, Screen, Title, Toggle, goBack } from '@/components/ui';
+import { Text, View } from 'react-native';
+import { Btn, Card, Chip, Chips, Field, Note, Row, Screen, Title, Toggle, goBack, s } from '@/components/ui';
+import { useGeo } from '@/lib/geo';
 import { BuildingPicker } from '@/components/BuildingPicker';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -11,7 +13,10 @@ export default function ProfileEdit() {
   const [name, setName] = useState(profile?.full_name || '');
   const [areaId, setAreaId] = useState<number | null>(profile?.area_id ?? null);
   const [buildingId, setBuildingId] = useState<number | null>(profile?.building_id ?? null);
+  const g = useGeo();
   const [apt, setApt] = useState(profile?.apartment || '');
+  const [ent, setEnt] = useState(profile?.entrance || '');
+  const [floor, setFloor] = useState(profile?.floor ? String(profile.floor) : '');
   const [hidePhone, setHidePhone] = useState(!!profile?.hide_phone);
   const [hideAddr, setHideAddr] = useState(!!profile?.hide_address);
   const [resident, setResident] = useState(profile?.is_resident ?? true);
@@ -23,7 +28,7 @@ export default function ProfileEdit() {
     setBusy(true);
     const { error } = await supabase
       .from('profiles')
-      .update({ full_name: name.trim(), area_id: areaId, building_id: buildingId, apartment: apt.trim() || null, hide_phone: hidePhone, hide_address: hideAddr, is_resident: resident })
+      .update({ full_name: name.trim(), area_id: areaId, building_id: buildingId, apartment: apt.trim() || null, entrance: ent.trim() || null, floor: Number(floor) || null, hide_phone: hidePhone, hide_address: hideAddr, is_resident: resident })
       .eq('id', profile!.id);
     setBusy(false);
     if (error) return Alert.alert('Alınmadı', error.message);
@@ -45,7 +50,23 @@ export default function ProfileEdit() {
       <Card>
         <BuildingPicker areaId={areaId} buildingId={buildingId} onChange={(a, b) => { setAreaId(a); setBuildingId(b); }} />
       </Card>
-      <Field label="Mənzil" value={apt} onChangeText={setApt} keyboardType="number-pad" />
+      {buildingId ? (
+        <Card>
+          <Text style={s.title}>Girişiniz</Text>
+          {g.entrancesOf(buildingId).length ? (
+            <Chips>
+              {g.entrancesOf(buildingId).map((e) => <Chip key={e} label={`${e}-cü giriş`} active={ent === e} onPress={() => setEnt(ent === e ? '' : e)} />)}
+            </Chips>
+          ) : (
+            <Field label="Giriş nömrəsi" value={ent} onChangeText={setEnt} keyboardType="number-pad" placeholder="Məs.: 35" />
+          )}
+          <Text style={s.hint}>"Binamdan soruş"da yalnız öz girişinizə sual verə bilərsiniz.</Text>
+        </Card>
+      ) : null}
+      <Row>
+        <View style={{ flex: 1 }}><Field label="Mərtəbə" value={floor} onChangeText={setFloor} keyboardType="number-pad" /></View>
+        <View style={{ flex: 1 }}><Field label="Mənzil" value={apt} onChangeText={setApt} keyboardType="number-pad" /></View>
+      </Row>
       <Card>
         <Toggle label="MİDA sakiniyəm" value={resident} onChange={setResident} />
         <Toggle label="Telefon nömrəmi gizlət" sub="Admin və razılaşdığınız şəxs görür" value={hidePhone} onChange={setHidePhone} />

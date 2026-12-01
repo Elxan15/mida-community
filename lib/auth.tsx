@@ -1,4 +1,4 @@
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
@@ -30,6 +30,8 @@ export type Profile = {
   cust_rating_avg?: number;
   cust_rating_count?: number;
   notif_prefs?: Record<string, boolean>;
+  entrance?: string | null;
+  floor?: number | null;
 };
 
 export type SignUp = {
@@ -98,7 +100,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         supabase.from('pros').select('*').eq('user_id', uid).maybeSingle(),
         supabase.from('places').select('id', { count: 'exact', head: true }).eq('owner_id', uid),
       ]);
-      setProfile((p.data as Profile) || null);
+      const prof = (p.data as Profile) || null;
+      if (!p.error && (!prof || prof.status === 'blocked')) {
+        // admin bloklayıb və ya hesab silinib — sessiyanı bağla
+        await supabase.auth.signOut().catch(() => null);
+        setProfile(null);
+        setPro(null);
+        if (prof?.status === 'blocked') Alert.alert('Hesabınız bloklanıb', 'Ətraflı məlumat üçün adminlə əlaqə saxlayın.');
+        return;
+      }
+      setProfile(prof);
       setPro((pr.data as Pro) || null);
       setOwns((pl.count || 0) > 0);
       loadUnread(uid);

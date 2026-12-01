@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, SectionList, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,12 +14,17 @@ export function CategoryPicker({
   onChange,
   max = 3,
   label = 'Sahə seçin',
+  trigger,
+  counts,
 }: {
   cats: ServiceCategory[];
   value: number[];
   onChange: (v: number[]) => void;
   max?: number;
   label?: string;
+  /** öz düyməniz (məs. "Bütün xidmətlər" plitəsi) — verilsə, seçilmişlər siyahısı göstərilmir */
+  trigger?: (open: () => void) => React.ReactNode;
+  counts?: Record<number, number>;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -47,7 +52,8 @@ export function CategoryPicker({
 
   return (
     <View style={{ gap: 8 }}>
-      {chosen.map((c) => (
+      {trigger ? trigger(() => setOpen(true)) : null}
+      {trigger ? null : chosen.map((c) => (
         <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.color + '14', borderRadius: 14, padding: 10 }}>
           <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.color, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name={ion(c.icon, 'construct')} size={18} color="#fff" />
@@ -60,7 +66,7 @@ export function CategoryPicker({
           ) : null}
         </View>
       ))}
-      <Btn title={chosen.length ? (max === 1 ? 'Dəyiş' : `Sahə əlavə et (${chosen.length}/${max})`) : label} kind="ghost" icon="list" onPress={() => setOpen(true)} />
+      {trigger ? null : <Btn title={chosen.length ? (max === 1 ? 'Dəyiş' : `Sahə əlavə et (${chosen.length}/${max})`) : label} kind="ghost" icon="list" onPress={() => setOpen(true)} />}
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
           <View style={{ padding: 16, gap: 10, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
@@ -92,6 +98,7 @@ export function CategoryPicker({
                     <Ionicons name={ion(c.icon, 'construct')} size={19} color={on ? '#fff' : c.color} />
                   </View>
                   <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{c.name}</Text>
+                  {counts ? <Text style={s.muted}>{counts[c.id] ? `${counts[c.id]} usta` : ''}</Text> : null}
                   <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={on ? c.color : C.line} />
                 </Pressable>
               );

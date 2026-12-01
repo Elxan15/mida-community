@@ -97,13 +97,29 @@ export default function Users() {
                 shareCreds(sel.phone, pw, sel.full_name);
               })}
             />
-            {sel.is_pro ? <Btn title="Usta profili" kind="soft" icon="briefcase" onPress={() => { setSel(null); router.push(`/services/pro/${sel.id}`); }} /> : null}
+            {sel.is_pro ? (
+              <Card>
+                <Text style={s.title}>Xidmət profili</Text>
+                <Row>
+                  <Btn title="Profilə bax" kind="soft" icon="briefcase" onPress={() => { setSel(null); router.push(`/services/pro/${sel.id}`); }} style={{ flex: 1 }} />
+                  <Btn title="Dayandır" kind="danger" icon="pause-circle" style={{ flex: 1 }}
+                    onPress={() => confirm('Xidməti dayandırılsın?', 'Usta siyahıda görünməyəcək, sifariş və təklif ala bilməyəcək. Hesabı aktiv qalır.', () =>
+                      act(() => rpc('admin_set_pro_status', { p_user: sel.id, p_status: 'blocked', p_reason: 'Admin tərəfindən dayandırıldı' })))} />
+                </Row>
+                <Btn title="Xidməti bərpa et (təsdiqlə)" kind="ghost" icon="play-circle" onPress={() => act(() => rpc('admin_set_pro_status', { p_user: sel.id, p_status: 'approved', p_reason: null }))} />
+              </Card>
+            ) : null}
             {sel.id !== me?.id ? (
               sel.status === 'active' ? (
-                <Btn title="Blokla" kind="danger" icon="ban" onPress={() => confirm('Bloklansın?', 'İstifadəçi tətbiqdən istifadə edə bilməyəcək.', () => upd(sel, { status: 'blocked' }))} />
+                <Btn title="Blokla (ban)" kind="danger" icon="ban" onPress={() => confirm('Bloklansın?', 'İstifadəçi dərhal çıxarılır, daxil ola bilmir. Xidməti və partnyorluğu da dayanır.', () =>
+                  act(() => rpc('admin_set_user_status', { p_user: sel.id, p_status: 'blocked', p_reason: null })))} />
               ) : (
-                <Btn title="Blokdan çıxar" icon="lock-open" onPress={() => upd(sel, { status: 'active' })} />
+                <Btn title="Blokdan çıxar" icon="lock-open" onPress={() => act(() => rpc('admin_set_user_status', { p_user: sel.id, p_status: 'active', p_reason: null }))} />
               )
+            ) : null}
+            {sel.id !== me?.id ? (
+              <Btn title="Hesabı birdəfəlik sil" kind="ghost" icon="trash" onPress={() => confirm('Hesab silinsin?', `${sel.full_name} və bütün məlumatları birdəfəlik silinəcək. Geri qaytarmaq olmaz.`, () =>
+                act(() => rpc('admin_delete_user', { p_user: sel.id })))} />
             ) : null}
             {isSuper && sel.id !== me?.id ? (
               <Card>

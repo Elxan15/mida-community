@@ -51,6 +51,15 @@ export function useGeo() {
     complexes: g?.complexes || [],
     areaName: (id?: number | null) => areas.find((a) => a.id === id)?.name || '',
     buildingName: (id?: number | null) => buildings.find((b) => b.id === id)?.name || '',
+    /** "MİDA 2 · Bina 6" */
+    fullName: (bid?: number | null) => {
+      const b = buildings.find((x) => x.id === bid);
+      if (!b) return '';
+      const a = areas.find((x) => x.id === b.area_id);
+      return [a?.name, b.name].filter(Boolean).join(' · ');
+    },
+    entrancesOf: (bid?: number | null) =>
+      (buildings.find((x) => x.id === bid)?.entrances || '').split(/[,\s]+/).map((x) => x.trim()).filter(Boolean),
     address: (bid?: number | null, apt?: string | null) => {
       const b = buildings.find((x) => x.id === bid);
       if (!b) return '';

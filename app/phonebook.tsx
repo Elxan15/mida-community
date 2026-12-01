@@ -55,6 +55,7 @@ export default function Phonebook() {
         </Chips>
       </View>
       <SectionList
+        key={`${cat ?? 'all'}`}
         sections={sections}
         keyExtractor={(i) => String(i.id)}
         stickySectionHeadersEnabled

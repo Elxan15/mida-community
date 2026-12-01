@@ -173,7 +173,27 @@ export function Chip({ label, active, onPress, icon }: { label: string; active?:
 /** Seçimlər: yana sürüşdürmək əvəzinə sətirlərə bölünür. Çox olanda "Daha çox" ilə açılır */
 export function Chips({ children, max = 12 }: { children: React.ReactNode; max?: number }) {
   const [open, setOpen] = React.useState(false);
-  const items = React.Children.toArray(children);
+  type ChipEl = React.ReactElement<{ active?: boolean; onPress?: () => void }>;
+  const raw = React.Children.toArray(children) as ChipEl[];
+  // seçim edən kimi siyahı yığılır — nəticələr dərhal görünür, aşağı sürüşdürmək lazım olmur
+  const items = raw.map((c) =>
+    React.isValidElement(c) && c.props.onPress
+      ? React.cloneElement(c, { onPress: () => { c.props.onPress!(); setOpen(false); } })
+      : c,
+  );
+  const activeIdx = raw.map((c, i) => (React.isValidElement(c) && c.props.active ? i : -1)).filter((i) => i > 0);
+  if (raw.length > 6 && activeIdx.length && !open) {
+    return (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {items[0]}
+        {activeIdx.map((i) => items[i])}
+        <Pressable onPress={() => setOpen(true)} style={[s.chip, { borderStyle: 'dashed' }]} accessibilityLabel="Digər seçimlər">
+          <Ionicons name="swap-horizontal" size={15} color={C.teal} />
+          <Text style={[s.chipText, { color: C.teal }]}>Dəyiş · {raw.length - 1 - activeIdx.length}</Text>
+        </Pressable>
+      </View>
+    );
+  }
   const hidden = items.length - max;
   const shown = open || hidden <= 1 ? items : items.slice(0, max);
   return (

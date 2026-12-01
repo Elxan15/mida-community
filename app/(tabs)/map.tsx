@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { MidaMap, type MapHandle, type MapState, type RouteInfo } from '@/components/MidaMap';
 import { centerOf, fmtDist, fmtDur, getMyLocation, openNavigation, type LatLng } from '@/lib/location';
@@ -9,6 +9,7 @@ import { Badge, Btn, Row, s } from '@/components/ui';
 import { useGeo } from '@/lib/geo';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
+import { rpc } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { C, MAX_W, shadow } from '@/lib/theme';
 import { ion, kindOf } from '@/lib/labels';
@@ -70,10 +71,28 @@ export default function MapTab() {
   const { data } = useLoad(async () => {
     const [p, i] = await Promise.all([
       supabase.from('places').select('*').eq('is_active', true),
-      supabase.from('incidents').select('*').eq('status', 'active'),
+      rpc<Incident[]>('live_incidents').catch(() => [] as Incident[]),
     ]);
-    return { places: (p.data as Place[]) || [], incidents: (i.data as Incident[]) || [] };
+    return { places: (p.data as Place[]) || [], incidents: i || [] };
   });
+  // başqa ekrandan bina göstərmək üçün: /map?b=12 (məs. usta sifarişin ünvanına baxır)
+  const q = useLocalSearchParams<{ b?: string }>();
+  useEffect(() => {
+    const bid = Number(q.b);
+    if (!g.ready || !bid) return;
+    setSel({ t: 'building', id: bid });
+    const t = setTimeout(() => map.current?.focusBuilding(bid), 600);
+    return () => clearTimeout(t);
+  }, [q.b, g.ready]);
+  const hotCount = useMemo(() => new Set(incidents.filter((i) => i.scope === 'building').map((i) => i.building_id)).size, [data]);
+  const metoo = async (id: number) => {
+    try {
+      await rpc('confirm_incident', { p_id: id });
+      Alert.alert('Qeyd olundu', 'Təşəkkürlər! Bildiriş sayı artdı.');
+    } catch (e) {
+      Alert.alert('Alınmadı', (e as Error).message);
+    }
+  };
   const places = useMemo(() => data?.places || [], [data]);
   const incidents = useMemo(() => data?.incidents || [], [data]);
 
@@ -167,6 +186,12 @@ export default function MapTab() {
           />
         ) : null}
 
+        {!st.utility && incidents.length ? (
+          <Pressable onPress={() => set({ utility: true })} style={[ms.legend, shadow, { flexDirection: 'row', alignItems: 'center', backgroundColor: C.redSoft }]}>
+            <Ionicons name="warning" size={16} color={C.red} />
+            <Text style={{ fontWeight: '800', color: C.redDark }}>{hotCount ? `${hotCount} binada problem` : 'Ümumi problem var'}</Text>
+          </Pressable>
+        ) : null}
         {st.utility ? (
           <View style={[ms.legend, shadow]}>
             <Text style={{ fontWeight: '800', color: C.ink }}>Kommunal xəritə</Text>
@@ -174,6 +199,7 @@ export default function MapTab() {
               <View style={[ms.sw, { backgroundColor: C.green }]} /><Text style={s.muted}>Hər şey var</Text>
               <View style={[ms.sw, { backgroundColor: C.red }]} /><Text style={s.muted}>Problem var</Text>
             </Row>
+            <Text style={[s.muted, { fontSize: 11, maxWidth: 220 }]}>Bir neçə qonşu bildirəndə bina qırmızı olur. Yeni bildiriş gəlməsə, bir müddət sonra öz-özünə sönür.</Text>
           </View>
         ) : null}
 
@@ -233,13 +259,19 @@ export default function MapTab() {
               </>
             ) : building ? (
               <>
-                <Text style={s.title}>{building.name}</Text>
-                <Text style={s.muted}>{g.areaName(building.area_id)}{building.id === profile?.building_id ? ' · Sizin binanız' : ''}</Text>
+                <Text style={s.title}>{g.fullName(building.id)}</Text>
+                <Text style={s.muted}>
+                  {[building.floors ? `${building.floors} mərtəbə` : '', building.entrances ? `giriş: ${building.entrances}` : '', building.id === profile?.building_id ? 'Sizin binanız' : ''].filter(Boolean).join(' · ') || g.areaName(building.area_id)}
+                </Text>
                 {bIncidents.length ? (
                   bIncidents.map((i) => (
-                    <Pressable key={i.id} onPress={() => router.push(`/problems/${i.id}`)}>
-                      <Text style={{ color: C.redDark, fontWeight: '700' }}>⚠️ {i.title || kindOf(i.kind).down}{i.eta ? ` · ${i.eta}` : ''}</Text>
-                    </Pressable>
+                    <Row key={i.id}>
+                      <Pressable onPress={() => router.push(`/problems/${i.id}`)} style={{ flex: 1 }}>
+                        <Text style={{ color: C.redDark, fontWeight: '700' }}>⚠️ {i.title || kindOf(i.kind).down}{i.eta ? ` · ${i.eta}` : ''}</Text>
+                        <Text style={s.muted}>{i.confirm_count} nəfər bildirib{i.status === 'pending' ? ' · yoxlanılır' : ''}</Text>
+                      </Pressable>
+                      <Pressable onPress={() => metoo(i.id)} style={ms.metoo}><Text style={{ color: C.red, fontWeight: '800', fontSize: 12 }}>Məndə də</Text></Pressable>
+                    </Row>
                   ))
                 ) : (
                   <Text style={{ color: C.green, fontWeight: '700' }}>✓ Aktiv problem yoxdur</Text>
@@ -393,4 +425,5 @@ const ms = {
   item: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: '#fff', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: C.line },
   legend: { position: 'absolute' as const, left: 12, top: 12, backgroundColor: '#fff', borderRadius: 14, padding: 10, gap: 6 },
   sw: { width: 14, height: 14, borderRadius: 4 },
+  metoo: { borderWidth: 1, borderColor: C.red, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
 };

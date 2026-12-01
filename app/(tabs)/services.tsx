@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -11,6 +11,7 @@ import { C, MAX_W, R, shadow } from '@/lib/theme';
 import { PRO_STATUS, REQUEST_STATUS, ion } from '@/lib/labels';
 import { ago, isFuture, money } from '@/lib/format';
 import { useLayout } from '@/lib/layout';
+import { CategoryPicker } from '@/components/CategoryPicker';
 import type { Offer, Person, Pro, ServiceCategory, ServiceRequest } from '@/lib/types';
 
 type Tab = 'buy' | 'sell';
@@ -20,6 +21,13 @@ export default function Services() {
   const L = useLayout();
   const [tab, setTab] = useState<Tab>(pro?.status === 'approved' ? 'sell' : 'buy');
   const [cat, setCat] = useState<number | null>(null);
+  const scroll = useRef<ScrollView>(null);
+  const resultsY = useRef(0);
+  const pick = (id: number | null) => {
+    setCat(id);
+    // seçəndən sonra nəticələrə avtomatik sürüş
+    if (id != null) setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, resultsY.current - 12), animated: true }), 120);
+  };
 
   const { data, refresh, refreshing } = useLoad(async () => {
     const uid = profile?.id;
@@ -64,10 +72,12 @@ export default function Services() {
       .filter((p) => catId == null || data?.pc.some((x) => x.user_id === p.user_id && x.category_id === catId))
       .sort((a, b) => Number(isFuture(b.boost_until)) - Number(isFuture(a.boost_until)) || b.rating_avg - a.rating_avg || b.jobs_done - a.jobs_done);
   const t = L.tile(L.isTablet ? 150 : 100);
+  const counts = Object.fromEntries((data?.cats || []).map((c) => [c.id, prosIn(c.id).length]));
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       <ScrollView
+        ref={scroll}
         contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.teal} />}
       >
@@ -113,20 +123,48 @@ export default function Services() {
             ) : null}
 
             <Title>Kateqoriyalar</Title>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              {(data?.cats || []).map((c) => {
-                const n = prosIn(c.id).length;
-                const on = cat === c.id;
+            {cat ? (
+              (() => {
+                const c = data?.cats.find((x) => x.id === cat);
                 return (
-                  <Pressable key={c.id} onPress={() => setCat(on ? null : c.id)} style={[sv.cat, { width: t.w }, on && { borderColor: c.color, borderWidth: 2 }]}>
-                    <View style={[sv.catIcon, { backgroundColor: c.color }]}><Ionicons name={ion(c.icon, 'construct')} size={20} color="#fff" /></View>
-                    <Text style={{ fontWeight: '800', color: C.ink, textAlign: 'center', fontSize: 13 }} numberOfLines={2}>{c.name}</Text>
-                    <Text style={s.muted}>{n ? `${n} usta` : 'hələ yoxdur'}</Text>
-                  </Pressable>
+                  <View style={[sv.selBar, { borderColor: c?.color || C.teal }]}>
+                    <View style={[sv.catIcon, { backgroundColor: c?.color || C.teal }]}><Ionicons name={ion(c?.icon, 'construct')} size={20} color="#fff" /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.title} numberOfLines={1}>{c?.name}</Text>
+                      <Text style={s.muted}>{prosIn(cat).length} usta</Text>
+                    </View>
+                    <CategoryPicker cats={data?.cats || []} value={[cat]} onChange={(v) => pick(v[0] ?? null)} max={1} label="Xidmət növü" counts={counts}
+                      trigger={(open) => <Btn title="Dəyiş" kind="soft" icon="swap-horizontal" onPress={open} />} />
+                    <Pressable onPress={() => setCat(null)} hitSlop={10} accessibilityLabel="Seçimi sil">
+                      <Ionicons name="close-circle" size={26} color={C.muted} />
+                    </Pressable>
+                  </View>
                 );
-              })}
-            </View>
+              })()
+            ) : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {(data?.cats || []).slice(0, L.isTablet ? 11 : 8).map((c) => {
+                  const n = prosIn(c.id).length;
+                  return (
+                    <Pressable key={c.id} onPress={() => pick(c.id)} style={[sv.cat, { width: t.w }]}>
+                      <View style={[sv.catIcon, { backgroundColor: c.color }]}><Ionicons name={ion(c.icon, 'construct')} size={20} color="#fff" /></View>
+                      <Text style={{ fontWeight: '800', color: C.ink, textAlign: 'center', fontSize: 13 }} numberOfLines={2}>{c.name}</Text>
+                      <Text style={s.muted}>{n ? `${n} usta` : 'hələ yoxdur'}</Text>
+                    </Pressable>
+                  );
+                })}
+                <CategoryPicker cats={data?.cats || []} value={[]} onChange={(v) => pick(v[0] ?? null)} max={1} label="Bütün xidmətlər" counts={counts}
+                  trigger={(open) => (
+                    <Pressable onPress={open} style={[sv.cat, { width: t.w, borderStyle: 'dashed', borderColor: C.teal }]}>
+                      <View style={[sv.catIcon, { backgroundColor: C.tealSoft }]}><Ionicons name="grid" size={20} color={C.teal} /></View>
+                      <Text style={{ fontWeight: '800', color: C.teal, textAlign: 'center', fontSize: 13 }} numberOfLines={2}>Bütün xidmətlər</Text>
+                      <Text style={s.muted}>{data?.cats.length || 0} növ · axtar</Text>
+                    </Pressable>
+                  )} />
+              </View>
+            )}
 
+            <View onLayout={(e) => { resultsY.current = e.nativeEvent.layout.y; }} />
             <Title>{cat ? catName(cat) : 'Bütün xidmət göstərənlər'}</Title>
             {prosIn(cat).map((p) => {
               const person = data?.people[p.user_id];
@@ -262,6 +300,7 @@ const sv = {
   hero: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: C.teal, borderRadius: R.xl, padding: 18, ...shadow },
   heroBtn: { width: 52, height: 52, borderRadius: 18, backgroundColor: C.yellow, alignItems: 'center' as const, justifyContent: 'center' as const },
   cat: { backgroundColor: '#fff', borderRadius: R.l, padding: 12, alignItems: 'center' as const, gap: 6, borderWidth: 1, borderColor: C.line },
+  selBar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, backgroundColor: '#fff', borderRadius: R.l, padding: 10, borderWidth: 2 },
   catIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center' as const, justifyContent: 'center' as const },
   big: { fontSize: 22, fontWeight: '900' as const, color: C.ink },
 };

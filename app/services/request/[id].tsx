@@ -95,8 +95,11 @@ export default function RequestScreen() {
         <Row style={{ flexWrap: 'wrap', gap: 8 }}>
           {req.when_text ? <Badge text={`🕒 ${req.when_text}`} tone="gray" /> : null}
           {req.budget ? <Badge text={`💰 ${req.budget}`} tone="gray" /> : null}
-          {req.area_id ? <Badge text={`📍 ${g.areaName(req.area_id)}`} tone="gray" /> : null}
+          {req.building_id ? <Badge text={`📍 ${g.fullName(req.building_id)}`} tone="gray" /> : req.area_id ? <Badge text={`📍 ${g.areaName(req.area_id)}`} tone="gray" /> : null}
         </Row>
+        {!isCustomer && req.building_id ? (
+          <Btn title="Binanı xəritədə gör / yol" kind="soft" icon="map" onPress={() => router.push({ pathname: '/(tabs)/map', params: { b: String(req.building_id) } })} />
+        ) : null}
         {!isCustomer && customer ? <Text style={s.muted}>Sifarişçi: {customer.full_name}</Text> : null}
       </Card>
 
@@ -111,7 +114,7 @@ export default function RequestScreen() {
                   {isCustomer ? 'Usta' : 'Müştəri'}: <Text style={{ fontWeight: '800' }}>{other.name}</Text> · {prettyPhone(other.phone)}
                 </Text>
                 {!isCustomer && (data.contact.customer.building || data.contact.customer.apartment) ? (
-                  <Text style={s.body}>Ünvan: {data.contact.customer.building}{data.contact.customer.apartment ? `, mənzil ${data.contact.customer.apartment}` : ''}</Text>
+                  <Text style={s.body}>Ünvan: {req.building_id ? g.fullName(req.building_id) : data.contact.customer.building}{data.contact.customer.apartment ? `, mənzil ${data.contact.customer.apartment}` : ''}</Text>
                 ) : null}
                 {data.contact.price ? <Text style={s.body}>Razılaşdırılan qiymət: {money(data.contact.price)}</Text> : null}
                 <Row>
