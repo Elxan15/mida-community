@@ -1,0 +1,60 @@
+name: Deploy MIDA source
+on:
+  push:
+    branches: [upload]
+    paths: ['payload.txt']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: upload
+          path: up
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Unpack
+        working-directory: main
+        run: |
+          rm -rf app components lib tsc-report.txt
+          tr -d ' \n\r' < ../up/payload.txt | base64 -d | xz -d | tar -x
+          ls app
+      - name: Install
+        working-directory: main
+        run: |
+          npm install --no-audit --no-fund
+          npx expo install --fix || true
+      - name: Typecheck
+        id: tsc
+        working-directory: main
+        run: |
+          set +e
+          npx tsc --noEmit > ../tsc.txt 2>&1
+          echo "code=$?" >> $GITHUB_OUTPUT
+          head -150 ../tsc.txt
+      - name: Push to main
+        if: steps.tsc.outputs.code == '0'
+        working-directory: main
+        run: |
+          git config user.name 'MIDA bot'
+          git config user.email 'bot@users.noreply.github.com'
+          git add -A
+          git commit -m 'MIDA Community v2'
+          git push origin main
+      - name: Save report
+        if: steps.tsc.outputs.code != '0'
+        working-directory: up
+        run: |
+          cp ../tsc.txt tsc-report.txt
+          git config user.name 'MIDA bot'
+          git config user.email 'bot@users.noreply.github.com'
+          git add tsc-report.txt
+          git commit -m 'tsc report'
+          git push origin upload
