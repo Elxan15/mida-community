@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Text } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { Btn, Card, Field, Note, Photo, Screen, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { askPhoto, rpc } from '@/lib/api';
-import { C } from '@/lib/theme';
-import { ion } from '@/lib/labels';
+import { CategoryPicker } from '@/components/CategoryPicker';
 import type { ServiceCategory } from '@/lib/types';
 
 export default function NewRequest() {
@@ -46,21 +44,7 @@ export default function NewRequest() {
     <Screen footer={<Btn title="Ustalara göndər" icon="send" onPress={submit} loading={busy} />}>
       <Stack.Screen options={{ title: 'Usta axtar' }} />
       <Text style={s.label}>Hansı xidmət lazımdır? *</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {(cats || []).map((c) => {
-          const on = cat === c.id;
-          return (
-            <Pressable
-              key={c.id}
-              onPress={() => setCat(c.id)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 999, borderWidth: 1.5, borderColor: on ? c.color : C.line, backgroundColor: on ? c.color : '#fff' }}
-            >
-              <Ionicons name={ion(c.icon, 'construct')} size={15} color={on ? '#fff' : c.color} />
-              <Text style={{ fontWeight: '800', color: on ? '#fff' : C.ink }}>{c.name}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <CategoryPicker cats={cats || []} value={cat ? [cat] : []} onChange={(v) => setCat(v[0] ?? null)} max={1} label="Xidmət növünü seçin" />
       <Field label="Qısaca nə lazımdır? *" value={title} onChangeText={setTitle} placeholder="Məs.: Mətbəxdə kran axır" maxLength={120} />
       <Field label="Ətraflı (istəyə görə)" value={details} onChangeText={setDetails} placeholder="Problemi təsvir edin" multiline />
       <Field label="Nə vaxt?" value={when} onChangeText={setWhen} placeholder="Məs.: Bu gün axşam / Şənbə" />

@@ -3,7 +3,9 @@ import { Animated, Easing, Platform, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import * as ScreenCapture from 'expo-screen-capture';
-import { Btn, Note, Screen, s } from '@/components/ui';
+import { Alert } from 'react-native';
+import { Btn, Chip, Chips, Note, Screen, s } from '@/components/ui';
+import { rpc } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { cardToken, CARD_STEP } from '@/lib/card';
 import { useGeo } from '@/lib/geo';
@@ -11,7 +13,8 @@ import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
 
 export default function Card() {
-  const { profile, pro, ownsPlaces } = useAuth();
+  const { profile, pro, ownsPlaces, refresh } = useAuth();
+  const [busy, setBusy] = useState(false);
   const g = useGeo();
   const L = useLayout();
   const [now, setNow] = useState(Date.now());
@@ -46,12 +49,13 @@ export default function Card() {
   const size = Math.min(L.content - 80, 300);
   const rot = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const time = new Date(now);
+  const redeemOn = !!profile.redeem_until && new Date(profile.redeem_until).getTime() > now && (profile.redeem_points || 0) > 0;
 
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Sakin Kartı' }} />
       <View style={{ backgroundColor: C.teal, borderRadius: 28, padding: 22, gap: 14, alignItems: 'center' }}>
-        <Text style={{ color: C.yellow, fontWeight: '900', letterSpacing: 2 }}>MİDA SAKİN KARTI</Text>
+        <Text style={{ color: C.yellow, fontWeight: '900', letterSpacing: 2 }}>İCMA SAKİN KARTI</Text>
         <Text style={{ color: '#fff', fontSize: 22, fontWeight: '900', textAlign: 'center' }}>{profile.full_name}</Text>
         <Text style={{ color: 'rgba(255,255,255,.85)' }}>{g.address(profile.building_id, null) || 'MİDA'}</Text>
         <View style={{ alignItems: 'center', justifyContent: 'center' }}>
@@ -77,14 +81,42 @@ export default function Card() {
         <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 13 }}>Kod hər {CARD_STEP} saniyədən bir yenilənir · {left} san</Text>
         <Text style={{ color: C.yellow, fontWeight: '900' }}>⭐ {profile.points} bonus</Text>
       </View>
+      {profile.points > 0 ? (
+        <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10 }}>
+          <Text style={s.title}>Bu alışda bonusla ödəmək?</Text>
+          <Text style={s.muted}>Seçin, sonra kartı göstərin. Partnyor qəbul edirsə, bonus hesabdan çıxılacaq. Seçim 15 dəqiqə qüvvədədir.</Text>
+          <Chips>
+            {[0, 100, 300, 500, profile.points].filter((v, i, a) => v <= profile.points && a.indexOf(v) === i).map((v) => (
+              <Chip
+                key={v}
+                label={v === 0 ? 'İstifadə etmə' : v === profile.points ? `Hamısı (${v})` : `${v} bonus`}
+                active={redeemOn ? profile.redeem_points === v : v === 0}
+                onPress={async () => {
+                  if (busy) return;
+                  setBusy(true);
+                  try {
+                    await rpc('set_redeem', { p_points: v });
+                    await refresh();
+                  } catch (e) {
+                    Alert.alert('Alınmadı', (e as Error).message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              />
+            ))}
+          </Chips>
+          {redeemOn ? <Text style={{ color: C.green, fontWeight: '800' }}>✅ {profile.redeem_points} bonus istifadəyə hazırdır</Text> : null}
+        </View>
+      ) : null}
       <Note icon="shield-checkmark-outline">
-        Kartı partnyor obyektdə və ya ustaya göstərin. Kod canlıdır{Platform.OS === 'android' ? ', ekran şəkli bloklanıb' : ''} — köhnə şəkil və ya screenshot işləməyəcək.
+        Kartı İcma partnyorunda və ya ustaya göstərin. Kod canlıdır{Platform.OS === 'android' ? ', ekran şəkli bloklanıb' : ''} — köhnə şəkil və ya screenshot işləməyəcək.
       </Note>
       {pro?.status === 'approved' || ownsPlaces ? (
         <Btn title="Başqasının kartını oxut" kind="yellow" icon="scan" onPress={() => router.push({ pathname: '/scan', params: { mode: ownsPlaces ? 'partner' : 'job' } })} />
       ) : null}
       <Btn title="Bonus tarixçəm" kind="ghost" icon="gift" onPress={() => router.push('/points')} />
-      <Text style={[s.muted, { textAlign: 'center' }]}>Bonusları partnyor endirimlərində və aksiyalarda istifadə edin</Text>
+      <Btn title="Endirim verən yerlər" kind="ghost" icon="storefront-outline" onPress={() => router.push('/partners')} />
     </Screen>
   );
 }

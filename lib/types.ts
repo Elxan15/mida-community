@@ -1,4 +1,4 @@
-export type Area = { id: number; name: string; color: string; center_lat: number | null; center_lng: number | null; boundary: [number, number][] | null; sort_order: number; is_active: boolean; description?: string | null };
+export type Area = { id: number; complex_id?: number; name: string; color: string; center_lat: number | null; center_lng: number | null; boundary: [number, number][] | null; sort_order: number; is_active: boolean; description?: string | null };
 export type Building = { id: number; area_id: number | null; name: string; number: string | null; polygon: [number, number][] | null; center_lat: number | null; center_lng: number | null; floors: number | null; apartments: number | null; sort_order: number; is_active: boolean };
 export type PlaceCategory = { slug: string; name: string; icon: string; color: string; sort_order: number };
 export type Place = {
@@ -6,7 +6,14 @@ export type Place = {
   phone: string | null; whatsapp: string | null; instagram: string | null; website: string | null; hours: string | null;
   image_url: string | null; photos: string[]; lat: number; lng: number; is_active: boolean; owner_id: string | null;
   is_partner: boolean; discount_text: string | null; featured_until: string | null;
+  package_id?: number | null; package_until?: string | null; partner_since?: string | null; address?: string | null;
+  discount_percent?: number; bonus_per_azn?: number; bonus_accept?: boolean; bonus_rate?: number; bonus_max_pct?: number;
 };
+export type Package = {
+  id: number; code: string; name: string; price: number; tagline: string | null; color: string; features: string[];
+  push_quota: number; photo_limit: number; featured: boolean; home_banner: boolean; targeted_push: boolean; sort_order: number; is_active: boolean;
+};
+export type Complex = { id: number; name: string; slug: string; city: string; center_lat: number | null; center_lng: number | null; is_active: boolean; sort_order: number; description?: string | null; color?: string };
 
 export type Incident = {
   id: number; kind: string; scope: 'global' | 'area' | 'building'; area_id: number | null; building_id: number | null;
@@ -17,12 +24,12 @@ export type Incident = {
 
 export type Person = { id: string; full_name: string; avatar_url: string | null; phone: string | null; building_id: number | null; apartment: string | null; area_id: number | null; is_pro: boolean; points: number; role: string };
 
-export type ServiceCategory = { id: number; name: string; icon: string; color: string; sort_order: number; is_active: boolean };
+export type ServiceCategory = { id: number; name: string; icon: string; color: string; sort_order: number; is_active: boolean; grp?: string };
 export type Pro = { user_id: string; bio: string | null; experience: string | null; work_hours: string | null; status: string; rating_avg: number; rating_count: number; jobs_done: number; boost_until: string | null; admin_note: string | null; created_at: string };
 export type ServiceRequest = {
   id: number; customer_id: string; category_id: number; title: string; details: string | null; photo_url: string | null;
   when_text: string | null; budget: string | null; area_id: number | null; building_id: number | null;
-  status: 'open' | 'assigned' | 'done' | 'cancelled'; chosen_offer: number | null; verified: boolean; offers_count: number; created_at: string;
+  status: 'open' | 'assigned' | 'done' | 'cancelled'; chosen_offer: number | null; verified: boolean; offers_count: number; created_at: string; pro_stars?: number | null;
 };
 export type Offer = { id: number; request_id: number; pro_id: string; price: number | null; note: string | null; status: string; created_at: string };
 export type Review = { id: number; request_id: number; pro_id: string; customer_id: string; stars: number; price_fair: string; comment: string | null; verified: boolean; status: string; created_at: string };

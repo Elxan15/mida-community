@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Avatar, Badge, Btn, Card, Empty, Field, Loading, Note, Photo, Row, Screen, Stars, Title, s, goBack } from '@/components/ui';
+import { Avatar, Badge, Btn, Card, Empty, Field, Loading, Note, Photo, Row, Screen, StarPicker, Stars, Title, s, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -131,10 +131,10 @@ export default function RequestScreen() {
               <Text style={s.title}>İş bitəndə</Text>
               <Note icon="qr-code-outline">Ustaya Sakin kartınızın QR kodunu göstərin — o oxudanda iş avtomatik təsdiqlənir və qiymətləndirmə açılır.</Note>
               <Btn title="Sakin kartını göstər" icon="qr-code" onPress={() => router.push('/card')} />
-              <Btn title="QR-sız tamamla" kind="ghost" loading={busy} onPress={() => confirm('İş tamamlandı?', 'Usta işi bitirdi?', () => act(() => rpc('complete_request', { p_request: req.id })), 'Bəli', false)} />
+              <Text style={s.muted}>Qiymətləndirmə yalnız QR ilə təsdiqlənmiş işdən sonra mümkündür — belə reytinq saxta ola bilməz.</Text>
             </Card>
           ) : null}
-          {req.status === 'done' && !data.reviewed ? (
+          {req.status === 'done' && req.verified && !data.reviewed ? (
             <Btn title="Xidməti qiymətləndir ⭐" kind="yellow" onPress={() => router.push(`/services/review/${req.id}`)} />
           ) : null}
           {req.status === 'open' ? (
@@ -184,9 +184,12 @@ export default function RequestScreen() {
             </Card>
           ) : null}
           {myOffer?.status === 'rejected' ? <Note icon="close-circle-outline">Müştəri başqa təklifi seçdi.</Note> : null}
+          {req.status !== 'done' && customer ? <CustomerRating id={req.customer_id} /> : null}
           {isChosenPro && req.status === 'assigned' ? (
             <Btn title="İş bitdi — müştərinin QR kartını oxut" icon="qr-code" kind="yellow" onPress={() => router.push({ pathname: '/scan', params: { mode: 'job' } })} />
           ) : null}
+          {isChosenPro && req.status === 'done' && req.verified && req.pro_stars == null ? <RateCustomer id={req.id} onDone={reload} /> : null}
+          {isChosenPro && req.pro_stars != null ? <Note icon="star-outline">Müştərini {req.pro_stars} ulduzla qiymətləndirdiniz.</Note> : null}
         </>
       ) : null}
 
@@ -194,5 +197,39 @@ export default function RequestScreen() {
         <Btn title="Admin: sorğunu ləğv et" kind="danger" onPress={() => confirm('Ləğv edilsin?', '', () => act(() => rpc('cancel_request', { p_request: req.id })))} />
       ) : null}
     </Screen>
+  );
+}
+
+function CustomerRating({ id }: { id: string }) {
+  const { data } = useLoad(() => rpc<{ avg: number; count: number }>('customer_rating', { p_user: id }), [id]);
+  if (!data) return null;
+  return (
+    <Row style={{ backgroundColor: '#fff', borderRadius: 12, padding: 10 }}>
+      <Text style={[s.body, { flex: 1 }]}>Müştəri reytinqi (ustaların rəyi)</Text>
+      {data.count ? <><Stars value={Number(data.avg)} /><Text style={s.muted}>{Number(data.avg).toFixed(1)} · {data.count}</Text></> : <Text style={s.muted}>hələ yoxdur</Text>}
+    </Row>
+  );
+}
+
+function RateCustomer({ id, onDone }: { id: number; onDone: () => void }) {
+  const [stars, setStars] = useState(0);
+  const [c, setC] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <Card>
+      <StarPicker label="Müştərini qiymətləndirin" value={stars} onChange={setStars} />
+      <Field label="Qeyd (istəyə görə)" value={c} onChangeText={setC} />
+      <Btn title="Göndər" disabled={!stars} loading={busy} onPress={async () => {
+        setBusy(true);
+        try {
+          await rpc('rate_customer', { p_request: id, p_stars: stars, p_comment: c });
+          onDone();
+        } catch (e) {
+          Alert.alert('Alınmadı', (e as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      }} />
+    </Card>
   );
 }

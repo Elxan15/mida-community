@@ -1,108 +1,213 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Alert, ScrollView, Text, View } from 'react-native';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Btn, Chip, Chips, Field, s, goBack } from '@/components/ui';
+import * as Haptics from 'expo-haptics';
+import { Btn, Chip, Chips, Field, Segmented, StarPicker, s, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { rpc } from '@/lib/api';
+import { money } from '@/lib/format';
+import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
 import type { Place } from '@/lib/types';
 
-type Mode = 'job' | 'partner';
+type Mode = 'partner' | 'job' | 'verify';
+type Res = Record<string, string | number | boolean | null>;
 
+/** QR oxutma: hər rejim yalnız ona aid olan şəxsə görünür.
+ *  - partner: yalnız sizin öz partnyor obyektləriniz
+ *  - job: təsdiqlənmiş usta — işi bitirmək
+ *  - verify: admin — sakini yoxlamaq */
 export default function Scan() {
   const params = useLocalSearchParams<{ mode?: string; place?: string }>();
   const { profile, pro, isAdmin } = useAuth();
+  const L = useLayout();
   const [perm, ask] = useCameraPermissions();
-  const [mode, setMode] = useState<Mode>((params.mode as Mode) || 'partner');
   const [places, setPlaces] = useState<Place[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [mode, setMode] = useState<Mode | null>(null);
   const [place, setPlace] = useState<number | null>(params.place ? Number(params.place) : null);
   const [amount, setAmount] = useState('');
-  const [result, setResult] = useState<Record<string, unknown> | null>(null);
+  const [result, setResult] = useState<Res | null>(null);
+  const [stars, setStars] = useState(0);
+  const [comment, setComment] = useState('');
+  const [rated, setRated] = useState(false);
   const lock = useRef(false);
 
   useEffect(() => {
     if (!profile) return;
-    let q = supabase.from('places').select('*').order('name');
-    if (!isAdmin) q = q.eq('owner_id', profile.id);
-    q.then(({ data }) => {
+    supabase.from('places').select('*').eq('owner_id', profile.id).eq('is_partner', true).order('name').then(({ data }) => {
       const list = (data as Place[]) || [];
       setPlaces(list);
       if (!place && list.length) setPlace(list[0].id);
+      setLoaded(true);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile?.id, isAdmin]);
+  }, [profile?.id]);
+
+  const modes: { key: Mode; label: string }[] = [
+    ...(places.length ? [{ key: 'partner' as Mode, label: 'Müştəri (endirim)' }] : []),
+    ...(pro?.status === 'approved' ? [{ key: 'job' as Mode, label: 'İş bitdi' }] : []),
+    ...(isAdmin ? [{ key: 'verify' as Mode, label: 'Sakini yoxla' }] : []),
+  ];
+  useEffect(() => {
+    if (!loaded || mode) return;
+    const want = params.mode as Mode;
+    setMode(modes.find((m) => m.key === want)?.key || modes[0]?.key || null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, modes.length]);
 
   const onScan = async (data: string) => {
-    if (lock.current || result) return;
+    if (lock.current || result || !mode) return;
     lock.current = true;
     try {
       if (mode === 'partner' && !place) throw new Error('Əvvəlcə obyekti seçin');
-      const r = await rpc<Record<string, unknown>>('scan_card', {
+      const r = await rpc<Res>('scan_card', {
         p_token: data, p_mode: mode, p_place: mode === 'partner' ? place : null,
         p_amount: amount ? Number(amount.replace(',', '.')) : null, p_note: null,
       });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
       setResult(r);
     } catch (e) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => null);
       Alert.alert('Kart qəbul olunmadı', (e as Error).message, [{ text: 'Yenidən', onPress: () => (lock.current = false) }]);
     }
   };
 
-  if (!perm) return <View style={{ flex: 1, backgroundColor: '#000' }} />;
+  const next = () => {
+    setResult(null);
+    setAmount('');
+    setStars(0);
+    setComment('');
+    setRated(false);
+    lock.current = false;
+  };
+
+  const rateCustomer = async () => {
+    try {
+      await rpc('rate_customer', { p_request: result?.request_id, p_stars: stars, p_comment: comment });
+      setRated(true);
+    } catch (e) {
+      Alert.alert('Alınmadı', (e as Error).message);
+    }
+  };
+
+  // kameranın ölçüsü: istənilən ekranda (kiçik telefon, böyük telefon, planşet) sığsın
+  const box = Math.round(Math.max(200, Math.min(L.width - 48, L.height * 0.38, 380)));
+
+  if (!perm) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   if (!perm.granted)
     return (
       <SafeAreaView style={{ flex: 1, padding: 24, gap: 16, justifyContent: 'center', backgroundColor: C.bg }}>
-        <Text style={s.title}>Kameraya icazə lazımdır</Text>
+        <Stack.Screen options={{ title: 'QR oxut' }} />
+        <Ionicons name="camera-outline" size={64} color={C.teal} style={{ alignSelf: 'center' }} />
+        <Text style={[s.title, { textAlign: 'center' }]}>Kameraya icazə lazımdır</Text>
         <Btn title="İcazə ver" onPress={ask} />
         <Btn title="Bağla" kind="ghost" onPress={() => goBack()} />
       </SafeAreaView>
     );
 
+  if (loaded && !modes.length)
+    return (
+      <SafeAreaView style={{ flex: 1, padding: 24, gap: 16, justifyContent: 'center', backgroundColor: C.bg }} edges={['bottom']}>
+        <Stack.Screen options={{ title: 'QR oxut' }} />
+        <Text style={[s.title, { textAlign: 'center' }]}>QR oxutmaq üçün ya təsdiqlənmiş usta, ya da İcma partnyoru olmalısınız</Text>
+        <Btn title="Bağla" kind="ghost" onPress={() => goBack()} />
+      </SafeAreaView>
+    );
+
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }}>
-      {!result ? (
-        <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={(e) => onScan(e.data)} />
-      ) : (
-        <View style={{ flex: 1, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }}>
-          <Ionicons name="checkmark-circle" size={96} color={C.green} />
-          <Text style={[s.h1, { textAlign: 'center' }]}>{String(result.name || '')}</Text>
-          {result.building ? <Text style={s.body}>{String(result.building)}</Text> : null}
-          {mode === 'partner' ? (
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['bottom']}>
+      <Stack.Screen options={{ title: result ? 'Nəticə' : 'QR oxut' }} />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, width: '100%', maxWidth: 520, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        {result ? (
+          <Result result={result} mode={mode!} stars={stars} setStars={setStars} comment={comment} setComment={setComment} rated={rated} onRate={rateCustomer} />
+        ) : (
+          <>
+            {modes.length > 1 ? <Segmented value={mode || modes[0].key} onChange={(m) => setMode(m)} items={modes} /> : null}
+            {mode === 'partner' ? (
+              <View style={{ gap: 10 }}>
+                {places.length > 1 ? <Chips>{places.map((p) => <Chip key={p.id} label={p.name} active={place === p.id} onPress={() => setPlace(p.id)} />)}</Chips> : (
+                  <Text style={s.muted}>Obyekt: <Text style={{ fontWeight: '800', color: C.ink }}>{places[0]?.name}</Text></Text>
+                )}
+                <Field label="Hesabın məbləği (AZN)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="Məs.: 25.50" hint="Məbləği yazsanız endirim, bonus və ödəniləcək məbləğ avtomatik hesablanacaq" />
+              </View>
+            ) : mode === 'job' ? (
+              <Text style={s.muted}>Müştərinin sakin kartını oxutduqda iş bitmiş sayılır, siz də müştərini qiymətləndirə biləcəksiniz.</Text>
+            ) : (
+              <Text style={s.muted}>Sakinin kimliyini və ünvanını yoxlamaq üçün.</Text>
+            )}
+            <View style={{ width: box, height: box, alignSelf: 'center', borderRadius: 24, overflow: 'hidden', backgroundColor: '#000' }}>
+              <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={(e) => onScan(e.data)} />
+              <View pointerEvents="none" style={{ position: 'absolute', top: '15%', left: '15%', right: '15%', bottom: '15%', borderWidth: 3, borderColor: C.yellow, borderRadius: 18 }} />
+            </View>
+            <Text style={[s.muted, { textAlign: 'center' }]}>Sakinin telefonundakı canlı QR kodu çərçivəyə gətirin</Text>
+          </>
+        )}
+      </ScrollView>
+      <View style={{ padding: 16, gap: 8, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
+        {result ? <Btn title="Növbəti kart" icon="scan" onPress={next} /> : null}
+        <Btn title="Bağla" kind="ghost" onPress={() => goBack()} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+function Result({
+  result, mode, stars, setStars, comment, setComment, rated, onRate,
+}: {
+  result: Res; mode: Mode; stars: number; setStars: (n: number) => void; comment: string; setComment: (t: string) => void; rated: boolean; onRate: () => void;
+}) {
+  const n = (k: string) => Number(result[k] || 0);
+  return (
+    <View style={{ gap: 12, alignItems: 'stretch' }}>
+      <View style={{ alignItems: 'center', gap: 6, backgroundColor: C.greenSoft, borderRadius: 20, padding: 20 }}>
+        <Ionicons name="checkmark-circle" size={64} color={C.green} />
+        <Text style={[s.h1, { textAlign: 'center', fontSize: 22 }]}>{String(result.name || '')}</Text>
+        {result.building ? <Text style={s.body}>{String(result.building)}{result.apartment ? ` · mənzil ${result.apartment}` : ''}</Text> : null}
+      </View>
+      {mode === 'partner' ? (
+        <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 8 }}>
+          {n('amount') > 0 ? (
             <>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: C.green, textAlign: 'center' }}>✅ MİDA sakini təsdiqləndi</Text>
-              {result.discount ? <Text style={{ fontSize: 20, fontWeight: '900', textAlign: 'center' }}>🎁 {String(result.discount)}</Text> : null}
-              {Number(result.points) > 0 ? <Text style={s.muted}>Sakinə +{String(result.points)} bonus yazıldı</Text> : <Text style={s.muted}>Bu sakin bu gün artıq bonus alıb</Text>}
+              <Line label="Hesab" value={money(n('amount'))} />
+              {n('discount') > 0 ? <Line label={`Endirim ${n('discount_percent')}%`} value={`− ${money(n('discount'))}`} color={C.green} /> : null}
+              {n('bonus_used') > 0 ? <Line label={`Bonusla (${n('bonus_used')} bonus)`} value={`− ${money(n('bonus_azn'))}`} color={C.green} /> : null}
+              <View style={{ height: 1, backgroundColor: C.line }} />
+              <Text style={{ color: C.muted, textAlign: 'center' }}>Müştəri ödəyir</Text>
+              <Text style={{ fontSize: 40, fontWeight: '900', color: C.ink, textAlign: 'center' }}>{money(n('to_pay'))}</Text>
             </>
           ) : (
-            <Text style={{ fontSize: 18, fontWeight: '800', color: C.green, textAlign: 'center' }}>İş təsdiqləndi ✅{'\n'}{String(result.request || '')}{'\n'}+5 bonus</Text>
+            <Text style={{ fontSize: 18, fontWeight: '800', color: C.green, textAlign: 'center' }}>✅ İcma sakini təsdiqləndi{result.offer ? `\n🎁 ${result.offer}` : ''}</Text>
           )}
-          <Btn title="Növbəti kart" onPress={() => { setResult(null); lock.current = false; setAmount(''); }} style={{ alignSelf: 'stretch' }} />
-          <Btn title="Bağla" kind="ghost" onPress={() => goBack()} style={{ alignSelf: 'stretch' }} />
+          <Text style={[s.muted, { textAlign: 'center' }]}>{n('earned') > 0 ? `Sakinə +${n('earned')} bonus yazıldı` : 'Bu dəfə bonus yazılmadı'}</Text>
         </View>
-      )}
-      {!result ? (
-        <SafeAreaView style={{ position: 'absolute', top: 0, left: 0, right: 0, padding: 16, gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Pressable onPress={() => goBack()} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(0,0,0,.55)', alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="close" size={24} color="#fff" />
-            </Pressable>
-            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>Sakin kartını oxut</Text>
-          </View>
-          <View style={{ backgroundColor: 'rgba(255,255,255,.95)', borderRadius: 16, padding: 12, gap: 8 }}>
-            <Chips>
-              {places.length ? <Chip label="Partnyor endirimi" active={mode === 'partner'} onPress={() => setMode('partner')} /> : null}
-              {pro?.status === 'approved' ? <Chip label="Usta: iş bitdi" active={mode === 'job'} onPress={() => setMode('job')} /> : null}
-            </Chips>
-            {mode === 'partner' && places.length > 1 ? (
-              <Chips>{places.map((p) => <Chip key={p.id} label={p.name} active={place === p.id} onPress={() => setPlace(p.id)} />)}</Chips>
-            ) : null}
-            {mode === 'partner' ? <Field label="Məbləğ (istəyə görə)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="AZN" /> : null}
-          </View>
-        </SafeAreaView>
+      ) : mode === 'job' ? (
+        <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10 }}>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: C.green, textAlign: 'center' }}>İş təsdiqləndi ✅{'\n'}{String(result.request || '')}</Text>
+          {rated ? (
+            <Text style={{ textAlign: 'center', fontWeight: '800', color: C.teal }}>Təşəkkürlər! Müştəri qiymətləndirildi ⭐</Text>
+          ) : (
+            <>
+              <StarPicker label="Müştəri ilə iş necə keçdi?" value={stars} onChange={setStars} />
+              <Field label="Qeyd (istəyə görə)" value={comment} onChangeText={setComment} placeholder="Məs.: Vaxtında ödədi, nəzakətli idi" />
+              <Btn title="Müştərini qiymətləndir" disabled={!stars} onPress={onRate} />
+            </>
+          )}
+        </View>
       ) : null}
+    </View>
+  );
+}
+
+function Line({ label, value, color }: { label: string; value: string; color?: string }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <Text style={s.body}>{label}</Text>
+      <Text style={{ fontWeight: '800', color: color || C.ink }}>{value}</Text>
     </View>
   );
 }

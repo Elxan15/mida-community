@@ -1,0 +1,362 @@
+import { useEffect, useState } from 'react';
+import { Alert, Modal, Pressable, Text, View } from 'react-native';
+import { Stack, router } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { Badge, Btn, Card, Chip, Chips, Field, Loading, Note, Photo, Row, Screen, Segmented, Title, Toggle, s } from '@/components/ui';
+import { PackageCard, PartnerJoin } from '@/components/PartnerJoin';
+import { useAuth } from '@/lib/auth';
+import { useGeo } from '@/lib/geo';
+import { useLoad } from '@/lib/hooks';
+import { supabase } from '@/lib/supabase';
+import { askPhoto, rpc } from '@/lib/api';
+import { dateStr, isFuture, money, timeStr } from '@/lib/format';
+import { useLayout } from '@/lib/layout';
+import { C, MAX_W } from '@/lib/theme';
+import type { Package, Place } from '@/lib/types';
+import type { IonName } from '@/lib/labels';
+
+type Stats = {
+  scans: number; customers: number; returning: number; sales: number; paid: number; discounts: number; bonus_used: number; bonus_azn: number;
+  bonus_given: number; views: number; routes: number; calls: number; shares: number; all_time_scans: number; push_left: number;
+  daily: { d: string; n: number }[]; areas: { name: string | null; n: number }[];
+  recent: { created_at: string; amount: number | null; discount: number; bonus_used: number; paid: number | null; points: number; name: string; building: string | null }[];
+};
+
+/** İcma partnyorunun öz paneli: statistika, qaydalar, paket, push */
+export default function PartnerPanel() {
+  const { profile } = useAuth();
+  const { data, reload, loading } = useLoad(async () => {
+    const [pl, pk] = await Promise.all([
+      supabase.from('places').select('*').eq('owner_id', profile?.id || '').order('name'),
+      supabase.from('partner_packages').select('*').order('sort_order'),
+    ]);
+    return { places: (pl.data as Place[]) || [], pkgs: (pk.data as Package[]) || [] };
+  }, [profile?.id]);
+  const [sel, setSel] = useState<number | null>(null);
+  const places = data?.places || [];
+  const place = places.find((p) => p.id === sel) || places[0];
+
+  if (loading && !data) return <Loading />;
+  if (!places.length)
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: 'İcma partnyoru ol' }} />
+        <PartnerJoin />
+      </Screen>
+    );
+
+  return (
+    <Screen onRefresh={reload}>
+      <Stack.Screen options={{ title: 'Partnyor paneli' }} />
+      {places.length > 1 ? <Chips>{places.map((p) => <Chip key={p.id} label={p.name} active={place.id === p.id} onPress={() => setSel(p.id)} />)}</Chips> : null}
+      <Panel key={place.id} place={place} pkgs={data?.pkgs || []} onSaved={reload} />
+    </Screen>
+  );
+}
+
+function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSaved: () => void }) {
+  const L = useLayout();
+  const pkg = pkgs.find((k) => k.id === place.package_id);
+  const [days, setDays] = useState<'7' | '30' | '90'>('30');
+  const [st, setSt] = useState<Stats | null>(null);
+  const [tab, setTab] = useState<'stats' | 'rules' | 'info' | 'package'>('stats');
+  const [push, setPush] = useState(false);
+
+  useEffect(() => {
+    rpc<Stats>('partner_stats', { p_place: place.id, p_days: Number(days) }).then(setSt).catch((e) => Alert.alert('Statistika', e.message));
+  }, [place.id, days]);
+
+  const expired = place.package_until && !isFuture(place.package_until);
+
+  return (
+    <>
+      <View style={{ backgroundColor: C.teal, borderRadius: 22, padding: 16, gap: 8 }}>
+        <Row>
+          <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900', flex: 1 }} numberOfLines={2}>{place.name}</Text>
+          {place.is_partner ? <Badge text="İcma partnyoru" tone="yellow" /> : <Badge text="Partnyor deyil" tone="gray" />}
+        </Row>
+        <Text style={{ color: 'rgba(255,255,255,.9)' }}>
+          {pkg ? `${pkg.name} paketi` : 'Paket yoxdur'}
+          {place.package_until ? ` · ${expired ? 'bitib' : `${dateStr(place.package_until)}-dək`}` : ''}
+          {isFuture(place.featured_until) ? ' · ⭐ Seçilmiş' : ''}
+        </Text>
+        <Row style={{ flexWrap: 'wrap' }}>
+          <Quick icon="scan" label="QR oxut" onPress={() => router.push({ pathname: '/scan', params: { mode: 'partner', place: String(place.id) } })} />
+          <Quick icon="megaphone-outline" label={`Push (${st?.push_left ?? 0})`} onPress={() => setPush(true)} />
+          <Quick icon="eye-outline" label="Səhifəm" onPress={() => router.push(`/place/${place.id}`)} />
+        </Row>
+      </View>
+      {expired ? <Note icon="alert-circle-outline">Paketinizin müddəti bitib. "Paket" bölməsindən yeniləyin.</Note> : null}
+      {!place.is_partner ? <Note icon="time-outline">Obyekt hesabınıza bağlıdır, amma partnyorluq aktiv deyil. "Paket" bölməsindən müraciət edin.</Note> : null}
+
+      <Segmented
+        value={tab}
+        onChange={setTab}
+        items={[{ key: 'stats', label: 'Statistika' }, { key: 'rules', label: 'Qaydalar' }, { key: 'info', label: 'Məlumat' }, { key: 'package', label: 'Paket' }]}
+      />
+
+      {tab === 'stats' ? (
+        <>
+          <Segmented value={days} onChange={setDays} items={[{ key: '7', label: '7 gün' }, { key: '30', label: '30 gün' }, { key: '90', label: '90 gün' }]} />
+          {!st ? <Loading /> : (
+            <>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {[
+                  ['scan-outline', 'Kart oxutma', st.scans],
+                  ['people-outline', 'Müştəri', st.customers],
+                  ['repeat-outline', 'Təkrar gələn', st.returning],
+                  ['cash-outline', 'Satış', money(st.sales)],
+                  ['pricetag-outline', 'Verilən endirim', money(st.discounts)],
+                  ['gift-outline', 'Yazılan bonus', st.bonus_given],
+                  ['wallet-outline', 'Bonusla ödəniş', `${st.bonus_used} (${money(st.bonus_azn)})`],
+                  ['eye-outline', 'Səhifəyə baxış', st.views],
+                  ['navigate-outline', 'Yol tapan', st.routes],
+                  ['call-outline', 'Zəng / WhatsApp', st.calls],
+                ].map(([icon, label, v]) => (
+                  <View key={String(label)} style={{ width: (Math.min(L.width, MAX_W) - 42) / (L.isTablet ? 4 : 2), backgroundColor: '#fff', borderRadius: 16, padding: 12, gap: 4 }}>
+                    <Ionicons name={icon as IonName} size={18} color={C.teal} />
+                    <Text style={{ fontSize: 20, fontWeight: '900', color: C.ink }} numberOfLines={1} adjustsFontSizeToFit>{String(v)}</Text>
+                    <Text style={s.muted} numberOfLines={1}>{String(label)}</Text>
+                  </View>
+                ))}
+              </View>
+              <Card>
+                <Text style={s.title}>Son 14 gün — kart oxutma</Text>
+                <Bars data={st.daily} />
+              </Card>
+              {st.areas.length ? (
+                <Card>
+                  <Text style={s.title}>Müştərilər haradandır</Text>
+                  {st.areas.map((a) => (
+                    <Row key={String(a.name)}>
+                      <Text style={[s.body, { flex: 1 }]}>{a.name || 'Ünvansız'}</Text>
+                      <Text style={{ fontWeight: '800' }}>{a.n}</Text>
+                    </Row>
+                  ))}
+                </Card>
+              ) : null}
+              <Card>
+                <Text style={s.title}>Son alışlar</Text>
+                {st.recent.length ? st.recent.map((r, i) => (
+                  <Row key={i} style={{ borderBottomWidth: i < st.recent.length - 1 ? 1 : 0, borderBottomColor: C.line, paddingBottom: 6 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontWeight: '700', color: C.ink }}>{r.name}{r.building ? ` · ${r.building}` : ''}</Text>
+                      <Text style={s.muted}>{dateStr(r.created_at)} {timeStr(r.created_at)}{r.bonus_used ? ` · ${r.bonus_used} bonusla` : ''}</Text>
+                    </View>
+                    <Text style={{ fontWeight: '800', color: C.ink }}>{r.paid != null ? money(r.paid) : '—'}</Text>
+                  </Row>
+                )) : <Text style={s.muted}>Hələ alış yoxdur. Sakin kartını oxutmağa başlayın!</Text>}
+              </Card>
+              <Text style={[s.muted, { textAlign: 'center' }]}>Bütün dövr ərzində: {st.all_time_scans} kart oxutma</Text>
+            </>
+          )}
+        </>
+      ) : tab === 'rules' ? (
+        <Rules place={place} onSaved={onSaved} />
+      ) : tab === 'info' ? (
+        <Info place={place} pkg={pkg} onSaved={onSaved} />
+      ) : (
+        <>
+          {pkgs.filter((k) => k.is_active).map((k) => (
+            <PackageCard
+              key={k.id}
+              p={k}
+              active={k.id === place.package_id}
+              cta={k.id === place.package_id ? (expired ? 'Yenilə' : 'Hazırkı paket') : 'Bu paketə keç'}
+              onPick={() => router.push({ pathname: '/partner/apply', params: { place: String(place.id), package: String(k.id) } })}
+            />
+          ))}
+          <Note icon="information-circle-outline">Paket dəyişikliyi müraciət kimi adminə gedir. Ödəniş və aktivləşdirmə admin tərəfindən təsdiqlənir.</Note>
+        </>
+      )}
+      <PushModal visible={push} place={place} pkg={pkg} left={st?.push_left ?? 0} onClose={() => setPush(false)} onSent={() => rpc<Stats>('partner_stats', { p_place: place.id, p_days: Number(days) }).then(setSt)} />
+    </>
+  );
+}
+
+function Quick({ icon, label, onPress }: { icon: IonName; label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, minWidth: 90, alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,.15)', borderRadius: 14, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
+      <Ionicons name={icon} size={22} color={C.yellow} />
+      <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Bars({ data }: { data: { d: string; n: number }[] }) {
+  const max = Math.max(1, ...data.map((x) => x.n));
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 110, paddingTop: 10 }}>
+      {data.map((x) => (
+        <View key={x.d} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+          {x.n ? <Text style={{ fontSize: 9, color: C.muted }}>{x.n}</Text> : null}
+          <View style={{ width: '100%', height: Math.max(3, (x.n / max) * 70), backgroundColor: x.n ? C.teal : '#E3E8E7', borderRadius: 4 }} />
+          <Text style={{ fontSize: 9, color: C.muted }}>{new Date(x.d).getDate()}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const RATES = [
+  { v: 0.005, label: '100 bonus = 0.50 ₼' },
+  { v: 0.01, label: '100 bonus = 1 ₼' },
+  { v: 0.02, label: '100 bonus = 2 ₼' },
+];
+
+/** Partnyor öz endirim və bonus qaydalarını seçir */
+function Rules({ place, onSaved }: { place: Place; onSaved: () => void }) {
+  const [disc, setDisc] = useState(String(place.discount_percent ?? 0));
+  const [earn, setEarn] = useState(String(place.bonus_per_azn ?? 1));
+  const [accept, setAccept] = useState(place.bonus_accept ?? true);
+  const [rate, setRate] = useState(Number(place.bonus_rate ?? 0.01));
+  const [maxPct, setMaxPct] = useState(Number(place.bonus_max_pct ?? 50));
+  const [text, setText] = useState(place.discount_text || '');
+  const [busy, setBusy] = useState(false);
+  const d = Number(disc.replace(',', '.')) || 0;
+  const e = Number(earn.replace(',', '.')) || 0;
+  // nümunə hesab: 20 ₼ alış, sakinin 300 bonusu var
+  const bill = 20, after = bill - (bill * d) / 100;
+  const useAzn = accept ? Math.min((after * maxPct) / 100, 300 * rate) : 0;
+  const pay = after - useAzn;
+
+  const save = async () => {
+    setBusy(true);
+    const { error } = await supabase.from('places').update({
+      discount_percent: d, bonus_per_azn: e, bonus_accept: accept, bonus_rate: rate, bonus_max_pct: maxPct,
+      discount_text: text.trim() || (d ? `İcma sakinlərinə ${d}% endirim` : null),
+    }).eq('id', place.id);
+    setBusy(false);
+    if (error) return Alert.alert('Alınmadı', error.message);
+    Alert.alert('Yadda saxlandı ✅');
+    onSaved();
+  };
+
+  return (
+    <>
+      <Card>
+        <Text style={s.title}>Sakinə endirim</Text>
+        <Chips>{['0', '5', '10', '15', '20'].map((v) => <Chip key={v} label={v === '0' ? 'Yoxdur' : `${v}%`} active={disc === v} onPress={() => setDisc(v)} />)}</Chips>
+        <Field label="Və ya öz faiziniz" value={disc} onChangeText={setDisc} keyboardType="decimal-pad" />
+      </Card>
+      <Card>
+        <Text style={s.title}>Bonus qazanma</Text>
+        <Text style={s.muted}>Sakin hər 1 ₼ ödəyəndə neçə bonus qazansın?</Text>
+        <Chips>{['0', '1', '2', '5'].map((v) => <Chip key={v} label={v === '0' ? 'Bonus vermirəm' : `1 ₼ = ${v} bonus`} active={earn === v} onPress={() => setEarn(v)} />)}</Chips>
+      </Card>
+      <Card>
+        <Toggle label="Bonusla ödəniş qəbul edirəm" sub="Sakin topladığı bonusla hesabın bir hissəsini ödəyə bilər" value={accept} onChange={setAccept} />
+        {accept ? (
+          <>
+            <Text style={s.label}>Bonusun dəyəri</Text>
+            <Chips>{RATES.map((r) => <Chip key={r.v} label={r.label} active={rate === r.v} onPress={() => setRate(r.v)} />)}</Chips>
+            <Text style={s.label}>Hesabın ən çox neçə faizi bonusla ödənə bilər</Text>
+            <Chips>{[10, 25, 50, 100].map((v) => <Chip key={v} label={`${v}%`} active={maxPct === v} onPress={() => setMaxPct(v)} />)}</Chips>
+          </>
+        ) : null}
+      </Card>
+      <Field label="Təklif mətni (sakinlər görür)" value={text} onChangeText={setText} placeholder="Məs.: Sakinlərə 10% endirim + bonus" />
+      <View style={{ backgroundColor: C.yellowSoft, borderRadius: 16, padding: 14, gap: 4 }}>
+        <Text style={{ fontWeight: '900', color: C.ink }}>Nümunə: 20 ₼ alış, sakinin 300 bonusu var</Text>
+        <Text style={s.body}>Endirim: {money((bill * d) / 100)} · Bonusla: {money(useAzn)} ({Math.floor(useAzn / rate)} bonus)</Text>
+        <Text style={s.body}>Sakin ödəyir: <Text style={{ fontWeight: '900' }}>{money(pay)}</Text> · qazanır: {Math.floor(pay * e)} bonus</Text>
+      </View>
+      <Btn title="Qaydaları yadda saxla" onPress={save} loading={busy} />
+    </>
+  );
+}
+
+function Info({ place, pkg, onSaved }: { place: Place; pkg?: Package; onSaved: () => void }) {
+  const { profile } = useAuth();
+  const [desc, setDesc] = useState(place.description || '');
+  const [hours, setHours] = useState(place.hours || '');
+  const [phone, setPhone] = useState(place.phone || '');
+  const [wa, setWa] = useState(place.whatsapp || '');
+  const [ig, setIg] = useState(place.instagram || '');
+  const [addr, setAddr] = useState(place.address || '');
+  const [photos, setPhotos] = useState<string[]>(place.photos || []);
+  const [busy, setBusy] = useState(false);
+  const limit = pkg?.photo_limit ?? 3;
+  const save = async () => {
+    setBusy(true);
+    const { error } = await supabase.from('places').update({
+      description: desc.trim() || null, hours: hours.trim() || null, phone: phone.trim() || null, whatsapp: wa.trim() || null,
+      instagram: ig.trim() || null, address: addr.trim() || null, photos,
+    }).eq('id', place.id);
+    setBusy(false);
+    if (error) return Alert.alert('Alınmadı', error.message);
+    Alert.alert('Yadda saxlandı ✅');
+    onSaved();
+  };
+  return (
+    <>
+      <Field label="Təsvir" value={desc} onChangeText={setDesc} multiline />
+      <Field label="Ünvan" value={addr} onChangeText={setAddr} />
+      <Field label="İş saatları" value={hours} onChangeText={setHours} placeholder="09:00–23:00" />
+      <Field label="Telefon" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+      <Field label="WhatsApp" value={wa} onChangeText={setWa} keyboardType="phone-pad" />
+      <Field label="Instagram" value={ig} onChangeText={setIg} placeholder="@ad" autoCapitalize="none" />
+      <Title>Şəkillər ({photos.length}/{limit})</Title>
+      {photos.map((u) => (
+        <View key={u} style={{ gap: 4 }}>
+          <Photo uri={u} h={150} />
+          <Text style={{ color: C.red, fontWeight: '700' }} onPress={() => setPhotos(photos.filter((x) => x !== u))}>Şəkli sil</Text>
+        </View>
+      ))}
+      {photos.length < limit ? (
+        <Btn title="Şəkil əlavə et" kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'place', (u) => setPhotos((x) => [...x, u]))} />
+      ) : <Note icon="images-outline">Şəkil limiti dolub. Daha çox şəkil üçün paketi yüksəldin.</Note>}
+      <Btn title="Yadda saxla" onPress={save} loading={busy} />
+    </>
+  );
+}
+
+function PushModal({ visible, place, pkg, left, onClose, onSent }: { visible: boolean; place: Place; pkg?: Package; left: number; onClose: () => void; onSent: () => void }) {
+  const g = useGeo();
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [area, setArea] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      const n = await rpc<number>('partner_push', { p_place: place.id, p_title: title, p_body: body, p_area: area });
+      Alert.alert('Göndərildi ✅', `${n} sakinə çatdırıldı`);
+      setTitle('');
+      setBody('');
+      onSent();
+      onClose();
+    } catch (e) {
+      Alert.alert('Alınmadı', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+        <Screen footer={<Row><Btn title="Bağla" kind="ghost" onPress={onClose} style={{ flex: 1 }} /><Btn title="Göndər" icon="send" disabled={!pkg?.push_quota || !left} onPress={send} loading={busy} style={{ flex: 1 }} /></Row>}>
+          <Text style={s.h1}>Sakinlərə bildiriş</Text>
+          {!pkg?.push_quota ? (
+            <Note icon="lock-closed-outline">Push bildiriş Plus və Premium paketlərinə daxildir. "Paket" bölməsindən keçid edin.</Note>
+          ) : (
+            <Text style={s.muted}>Bu ay qalan: {left} / {pkg.push_quota}</Text>
+          )}
+          <Field label="Başlıq" value={title} onChangeText={setTitle} placeholder="Məs.: Bu gün bütün çörəklər 20% endirimlə" maxLength={80} />
+          <Field label="Mətn" value={body} onChangeText={setBody} multiline maxLength={400} />
+          {pkg?.targeted_push ? (
+            <>
+              <Text style={s.label}>Kimə</Text>
+              <Chips>
+                <Chip label="Hamıya" active={area === null} onPress={() => setArea(null)} />
+                {g.activeAreas.map((a) => <Chip key={a.id} label={a.name} active={area === a.id} onPress={() => setArea(a.id)} />)}
+              </Chips>
+            </>
+          ) : null}
+          <Note icon="information-circle-outline">Bildirişi söndürmüş sakinlərə göndərilmir. Spam etməyin — sakinlər bildirişləri bağlaya bilər.</Note>
+        </Screen>
+      </SafeAreaView>
+    </Modal>
+  );
+}

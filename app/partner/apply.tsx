@@ -1,0 +1,141 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { Badge, Btn, Card, Chip, Chips, Field, Note, Photo, Segmented, Screen, Title, s } from '@/components/ui';
+import { PackageCard } from '@/components/PartnerJoin';
+import { MapPicker } from '@/components/MapPicker';
+import { useAuth } from '@/lib/auth';
+import { useGeo } from '@/lib/geo';
+import { supabase } from '@/lib/supabase';
+import { askPhoto, rpc } from '@/lib/api';
+import { dateStr } from '@/lib/format';
+import { C } from '@/lib/theme';
+import type { Package, Place } from '@/lib/types';
+
+type App = { id: number; name: string | null; place_id: number | null; status: string; admin_note: string | null; created_at: string };
+
+export default function Apply() {
+  const q = useLocalSearchParams<{ place?: string; lat?: string; lng?: string; package?: string }>();
+  const { profile } = useAuth();
+  const g = useGeo();
+  const [kind, setKind] = useState<'existing' | 'new'>(q.place ? 'existing' : q.lat ? 'new' : 'existing');
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [pkgs, setPkgs] = useState<Package[]>([]);
+  const [apps, setApps] = useState<App[]>([]);
+  const [search, setSearch] = useState('');
+  const [placeId, setPlaceId] = useState<number | null>(q.place ? Number(q.place) : null);
+  const [name, setName] = useState('');
+  const [cat, setCat] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
+  const [desc, setDesc] = useState('');
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [pt, setPt] = useState<{ lat: number; lng: number } | null>(q.lat && q.lng ? { lat: Number(q.lat), lng: Number(q.lng) } : null);
+  const [pick, setPick] = useState(false);
+  const [pkg, setPkg] = useState<number | null>(q.package ? Number(q.package) : null);
+  const [disc, setDisc] = useState<number | null>(10);
+  const [offer, setOffer] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!profile) return;
+    Promise.all([
+      supabase.from('places').select('*').eq('is_active', true).order('name'),
+      supabase.from('partner_packages').select('*').eq('is_active', true).order('sort_order'),
+      supabase.from('partner_applications').select('id, name, place_id, status, admin_note, created_at').eq('user_id', profile.id).order('created_at', { ascending: false }),
+    ]).then(([p, k, a]) => {
+      setPlaces(((p.data as Place[]) || []).filter((x) => !x.owner_id || x.owner_id === profile.id));
+      const list = (k.data as Package[]) || [];
+      setPkgs(list);
+      setPkg((v) => v ?? list[0]?.id ?? null);
+      setApps((a.data as App[]) || []);
+    });
+  }, [profile]);
+
+  const found = useMemo(() => {
+    const t = search.trim().toLowerCase();
+    return places.filter((p) => !t || p.name.toLowerCase().includes(t)).slice(0, t ? 30 : 8);
+  }, [places, search]);
+  const chosen = places.find((p) => p.id === placeId);
+
+  const submit = async () => {
+    if (kind === 'existing' && !placeId) return Alert.alert('Obyekti seçin', 'Siyahıdan seçin və ya "Yeni obyekt" bölməsindən əlavə edin');
+    setBusy(true);
+    try {
+      await rpc('apply_partner', {
+        p_place: kind === 'existing' ? placeId : null,
+        p_name: kind === 'new' ? name : null, p_category: kind === 'new' ? cat : null, p_phone: phone, p_address: address,
+        p_desc: desc, p_lat: kind === 'new' ? pt?.lat ?? null : null, p_lng: kind === 'new' ? pt?.lng ?? null : null,
+        p_photo: photo, p_package: pkg, p_offer: offer || (disc ? `İcma sakinlərinə ${disc}% endirim` : null), p_discount: disc,
+      });
+      Alert.alert('Müraciət göndərildi ✅', 'Admin yoxlayıb təsdiqləyəndə bildiriş alacaqsınız.', [{ text: 'Oldu', onPress: () => router.back() }]);
+    } catch (e) {
+      Alert.alert('Alınmadı', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen footer={<Btn title="Müraciəti göndər" icon="send" onPress={submit} loading={busy} />}>
+      <Stack.Screen options={{ title: 'Partnyorluq müraciəti' }} />
+      {apps.length ? (
+        <Card>
+          <Text style={s.title}>Müraciətləriniz</Text>
+          {apps.map((a) => (
+            <View key={a.id} style={{ gap: 2 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{a.name || places.find((p) => p.id === a.place_id)?.name || `#${a.id}`}</Text>
+                <Badge text={{ pending: 'Yoxlanılır', approved: 'Təsdiqləndi', rejected: 'Rədd edildi' }[a.status] || a.status} tone={a.status === 'approved' ? 'green' : a.status === 'rejected' ? 'red' : 'yellow'} />
+              </View>
+              <Text style={s.muted}>{dateStr(a.created_at)}{a.admin_note ? ` · Admin: ${a.admin_note}` : ''}</Text>
+            </View>
+          ))}
+        </Card>
+      ) : null}
+
+      <Title>1. Obyektiniz</Title>
+      <Segmented value={kind} onChange={setKind} items={[{ key: 'existing', label: 'Xəritədə var' }, { key: 'new', label: 'Yeni obyekt' }]} />
+      {kind === 'existing' ? (
+        <>
+          <Field label="Obyektin adını axtarın" value={search} onChangeText={setSearch} placeholder="Məs.: market, aptek..." />
+          {found.map((p) => (
+            <Pressable key={p.id} onPress={() => setPlaceId(p.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 14, padding: 12, borderWidth: 2, borderColor: placeId === p.id ? C.teal : 'transparent' }}>
+              <Ionicons name={placeId === p.id ? 'radio-button-on' : 'radio-button-off'} size={20} color={C.teal} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800', color: C.ink }}>{p.name}</Text>
+                <Text style={s.muted}>{g.placeCats.find((c) => c.slug === p.category)?.name}{p.area_id ? ` · ${g.areaName(p.area_id)}` : ''}</Text>
+              </View>
+              {p.owner_id === profile?.id ? <Badge text="Sizin" tone="green" /> : null}
+            </Pressable>
+          ))}
+          {chosen ? <Note icon="checkmark-circle-outline">Seçildi: {chosen.name}. Admin obyektin sizə aid olduğunu yoxlayacaq.</Note> : null}
+          <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => setKind('new')}>Siyahıda yoxdur? Yeni obyekt əlavə edin →</Text>
+        </>
+      ) : (
+        <>
+          <Field label="Obyektin adı *" value={name} onChangeText={setName} placeholder="Məs.: Kamran Market" />
+          <Text style={s.label}>Növü</Text>
+          <Chips>{g.placeCats.map((c) => <Chip key={c.slug} label={c.name} active={cat === c.slug} onPress={() => setCat(c.slug)} />)}</Chips>
+          <Btn title={pt ? `Yer seçildi: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}` : 'Xəritədə yerini seçin *'} kind="ghost" icon="location" onPress={() => setPick(true)} />
+          <Field label="Ünvan" value={address} onChangeText={setAddress} placeholder="Məs.: Bina 17, 1-ci mərtəbə" />
+          <Field label="Qısa təsvir" value={desc} onChangeText={setDesc} multiline placeholder="Nə satırsınız / hansı xidmət göstərirsiniz?" />
+          {photo ? <Photo uri={photo} h={160} /> : null}
+          <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'partner', setPhoto)} />
+        </>
+      )}
+      <Field label="Əlaqə telefonu" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" />
+
+      <Title>2. Sakinlərə təklifiniz</Title>
+      <Text style={s.label}>Endirim</Text>
+      <Chips>{[0, 5, 10, 15, 20, 25].map((d) => <Chip key={d} label={d ? `${d}%` : 'Endirimsiz'} active={disc === d} onPress={() => setDisc(d)} />)}</Chips>
+      <Field label="Təklif mətni (istəyə görə)" value={offer} onChangeText={setOffer} placeholder="Məs.: Hər 5-ci qəhvə hədiyyə" />
+      <Text style={s.hint}>Bonus qaydalarını (hər 1 ₼-yə neçə bonus, bonusla ödəniş) təsdiqdən sonra panelinizdən özünüz tənzimləyəcəksiniz.</Text>
+
+      <Title>3. Paket</Title>
+      {pkgs.map((p) => <PackageCard key={p.id} p={p} active={pkg === p.id} onPick={() => setPkg(p.id)} cta={pkg === p.id ? 'Seçildi' : 'Seç'} />)}
+      <MapPicker visible={pick} initial={pt} onClose={() => setPick(false)} onPick={(lat, lng) => setPt({ lat, lng })} />
+    </Screen>
+  );
+}

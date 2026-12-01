@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
-import { Btn, Card, Field, Row, Screen, Toggle, s } from '@/components/ui';
+import { Btn, Card, Chip, Chips, Field, Row, Screen, Toggle, s } from '@/components/ui';
 import { MapPicker } from '@/components/MapPicker';
 import { loadGeo, useGeo } from '@/lib/geo';
 import { supabase } from '@/lib/supabase';
@@ -16,8 +16,8 @@ export default function Areas() {
   const [pick, setPick] = useState(false);
   const save = async () => {
     if (!edit?.name?.trim()) return Alert.alert('Ad yazın');
-    const row = { name: edit.name.trim(), color: edit.color || COLORS[0], sort_order: Number(edit.sort_order || 0), is_active: edit.is_active ?? true, center_lat: edit.center_lat ?? null, center_lng: edit.center_lng ?? null, description: edit.description || null };
-    const { error } = edit.id ? await supabase.from('areas').update(row).eq('id', edit.id) : await supabase.from('areas').insert({ ...row, complex_id: 1 });
+    const row = { name: edit.name.trim(), color: edit.color || COLORS[0], sort_order: Number(edit.sort_order || 0), is_active: edit.is_active ?? true, center_lat: edit.center_lat ?? null, center_lng: edit.center_lng ?? null, description: edit.description || null, complex_id: edit.complex_id ?? g.complexes[0]?.id ?? 1 };
+    const { error } = edit.id ? await supabase.from('areas').update(row).eq('id', edit.id) : await supabase.from('areas').insert(row);
     if (error) return Alert.alert('Alınmadı', error.message);
     setEdit(null);
     loadGeo(true);
@@ -29,6 +29,12 @@ export default function Areas() {
       {edit ? (
         <Card>
           <Field label="Ad" value={edit.name || ''} onChangeText={(t) => setEdit({ ...edit, name: t })} placeholder="Məs.: Gölpark" />
+          {g.complexes.length > 1 ? (
+            <>
+              <Text style={s.label}>Kompleks</Text>
+              <Chips>{g.complexes.map((c) => <Chip key={c.id} label={c.name} active={(edit.complex_id ?? g.complexes[0]?.id) === c.id} onPress={() => setEdit({ ...edit, complex_id: c.id })} />)}</Chips>
+            </>
+          ) : null}
           <Field label="Təsvir" value={edit.description || ''} onChangeText={(t) => setEdit({ ...edit, description: t })} />
           <Field label="Sıra" value={String(edit.sort_order ?? 0)} onChangeText={(t) => setEdit({ ...edit, sort_order: Number(t) || 0 })} keyboardType="number-pad" />
           <Text style={s.label}>Rəng</Text>

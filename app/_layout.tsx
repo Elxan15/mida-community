@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Text, View } from 'react-native';
 import { AuthProvider, nav, useAuth } from '@/lib/auth';
 import { listenNotificationTaps, registerPush } from '@/lib/push';
-import { Btn, Loading } from '@/components/ui';
+import { Btn, KeyboardDone, Loading } from '@/components/ui';
 import { C } from '@/lib/theme';
 
 // Dərin keçid / bildirişdən açılanda belə altda həmişə əsas tablar olsun — "geri" heç vaxt itməsin
@@ -37,6 +37,7 @@ function Gate() {
   const blocked = !!session && profile?.status === 'blocked';
   return (
     <>
+      <KeyboardDone />
       <Stack
         screenOptions={{
           headerTintColor: C.ink,

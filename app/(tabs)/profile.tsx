@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Avatar, Badge, Card, ListRow, Row, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { askPhoto, settings, shareApp } from '@/lib/api';
+import { askPhoto, settings, clearLocalCache } from '@/lib/api';
 import { prettyPhone, whatsapp } from '@/lib/phone';
 import { PRO_STATUS } from '@/lib/labels';
 import { useGeo } from '@/lib/geo';
@@ -49,21 +49,23 @@ export default function Profile() {
           <ListRow icon="qr-code" title="Sakin kartı" sub="Canlı QR — endirim və təsdiq üçün" onPress={() => router.push('/card')} />
           <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title="Bonuslarım" onPress={() => router.push('/points')} />
           <ListRow icon="notifications" title="Bildirişlər" badge={unread} onPress={() => router.push('/notifications')} />
+          <ListRow icon="options" title="Bildiriş ayarları" sub="Hansı bildirişlər gəlsin" onPress={() => router.push('/notif-settings')} />
+          <ListRow icon="people" title="Əlaqələrim" sub="Qarşılıqlı paylaşılan nömrələr" onPress={() => router.push('/contacts')} />
           <ListRow icon="warning" iconColor="#E67E22" iconBg={C.yellowSoft} title="Problemlərim" onPress={() => router.push('/problems')} />
         </Card>
 
         <Card style={{ gap: 0 }}>
           <ListRow icon="briefcase" title={pro ? 'Xidmət profilim' : 'Xidmət göstərirəm'} sub={pro ? PRO_STATUS[pro.status].label : 'Usta, müəllim, dayə... qeydiyyatdan keç'} onPress={() => router.push(pro ? '/(tabs)/services' : '/services/pro-setup')} />
-          {ownsPlaces ? <ListRow icon="storefront" title="Partnyor paneli" sub="Kart oxut, endirim, statistika" onPress={() => router.push('/partner')} /> : null}
+          <ListRow icon="storefront" iconColor="#7A4F00" iconBg={C.yellowSoft} title={ownsPlaces ? 'Partnyor paneli' : 'İcma partnyoru ol'} sub={ownsPlaces ? 'Statistika, qaydalar, kart oxut' : 'Biznesinizi sakinlərlə birləşdirin'} onPress={() => router.push(ownsPlaces ? '/partner' : '/partner/join')} />
           {isAdmin ? <ListRow icon="shield-checkmark" iconColor={C.red} iconBg={C.redSoft} title="Admin paneli" onPress={() => router.push('/admin')} /> : null}
         </Card>
 
         <Card style={{ gap: 0 }}>
-          <ListRow icon="share-social" iconColor="#25D366" iconBg="#E7F8EE" title="Tətbiqi paylaş" sub="Qonşuları dəvət et" onPress={shareApp} />
+          <ListRow icon="trash-bin" title="Keşi təmizlə" sub="Telefonda yer boşaldır, məlumatlarınız qalır" onPress={async () => { const n = await clearLocalCache().catch(() => 0); Alert.alert('Təmizləndi ✅', n ? `${n} müvəqqəti fayl silindi` : 'Keş artıq təmizdir'); }} />
           <ListRow icon="logo-whatsapp" iconColor="#25D366" iconBg="#E7F8EE" title="Adminlə əlaqə" onPress={async () => whatsapp((await settings()).admin_phone, 'Salam! MIDA Community tətbiqi haqqında yazıram.')} />
           <ListRow icon="log-out" iconColor={C.red} iconBg={C.redSoft} title="Çıxış" onPress={() => Alert.alert('Çıxmaq istəyirsiniz?', '', [{ text: 'Xeyr' }, { text: 'Çıxış', style: 'destructive', onPress: signOut }])} />
         </Card>
-        <Text style={[s.muted, { textAlign: 'center' }]}>MIDA Community · v2</Text>
+        <Text style={[s.muted, { textAlign: 'center' }]}>MIDA Community · v1.3</Text>
       </ScrollView>
     </SafeAreaView>
   );

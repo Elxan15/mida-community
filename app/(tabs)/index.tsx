@@ -11,7 +11,6 @@ import { useLayout } from '@/lib/layout';
 import { C, MAX_W, R, shadow } from '@/lib/theme';
 import { INCIDENT_KINDS, type IonName } from '@/lib/labels';
 import { isFuture } from '@/lib/format';
-import { shareApp } from '@/lib/api';
 import { Card, Row, Title, s } from '@/components/ui';
 import { IncidentCard, PollCard } from '@/components/cards';
 import type { Announcement, Incident, Place, Poll } from '@/lib/types';
@@ -27,15 +26,19 @@ export default function Home() {
     const [inc, ann, deals, polls, adm] = await Promise.all([
       supabase.from('incidents').select('*').in('status', ['active', 'pending']).order('created_at', { ascending: false }).limit(20),
       supabase.from('announcements').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(3),
-      supabase.from('places').select('*').eq('is_active', true).not('discount_text', 'is', null).limit(20),
+      supabase.from('places').select('*, partner_packages(home_banner)').eq('is_active', true).eq('is_partner', true).limit(40),
       supabase.from('polls').select('*').eq('is_active', true).order('created_at', { ascending: false }).limit(2),
       isAdmin ? supabase.rpc('admin_stats') : Promise.resolve({ data: null }),
     ]);
-    const d = ((deals.data as Place[]) || []).sort((a, b) => Number(isFuture(b.featured_until)) - Number(isFuture(a.featured_until)));
+    type P = Place & { partner_packages?: { home_banner: boolean } | null };
+    const rank = (p: P) => (p.partner_packages?.home_banner && (!p.package_until || isFuture(p.package_until)) ? 4 : 0) + (isFuture(p.featured_until) ? 2 : 0) + (Number(p.discount_percent) > 0 ? 1 : 0);
+    const d = ((deals.data as P[]) || []).sort((a, b) => rank(b) - rank(a) || Math.random() - 0.5);
+    const star = d.find((p) => rank(p) >= 4) || null;
     return {
       incidents: (inc.data as Incident[]) || [],
       ann: (ann.data as Announcement[]) || [],
       deals: d,
+      star,
       polls: (polls.data as Poll[]) || [],
       stats: adm.data as Record<string, number> | null,
     };
@@ -57,6 +60,8 @@ export default function Home() {
     { icon: 'megaphone-outline', label: 'Elanlar', color: C.purple, to: '/elanlar' },
     { icon: 'home-outline', label: 'Əmlak', color: C.green, to: '/emlak' },
     { icon: 'gift-outline', label: 'Bonuslarım', color: '#C08A00', to: '/points' },
+    { icon: 'storefront-outline', label: 'Partnyorlar', color: '#B8860B', to: '/partners' },
+    { icon: 'chatbubbles-outline', label: 'Binamdan soruş', color: C.blue, to: '/bq' },
   ];
   const t = L.tile(L.isTablet ? 120 : 76);
 
@@ -139,7 +144,7 @@ export default function Home() {
           <Card onPress={() => router.push('/partner')} style={{ backgroundColor: C.yellowSoft }}>
             <Row>
               <Ionicons name="storefront" size={20} color="#7A4F00" />
-              <Text style={{ fontWeight: '800', color: '#7A4F00', flex: 1 }}>Partnyor paneli — kart oxut, endirim</Text>
+              <Text style={{ fontWeight: '800', color: '#7A4F00', flex: 1 }}>Partnyor paneli — statistika, kart oxut</Text>
               <Ionicons name="chevron-forward" size={18} color="#7A4F00" />
             </Row>
           </Card>
@@ -152,18 +157,26 @@ export default function Home() {
           </>
         ) : null}
 
+        {data?.star ? (
+          <Pressable onPress={() => router.push(`/place/${data.star!.id}`)} style={hs.star}>
+            <Text style={{ color: C.yellow, fontWeight: '900', fontSize: 12, letterSpacing: 1 }}>⭐ HƏFTƏNİN PARTNYORU</Text>
+            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 20 }} numberOfLines={1}>{data.star.name}</Text>
+            {data.star.discount_text ? <Text style={{ color: '#fff' }} numberOfLines={2}>🎁 {data.star.discount_text}</Text> : null}
+          </Pressable>
+        ) : null}
+
         {data?.deals.length ? (
           <>
-            <Title right={<Text onPress={() => router.navigate('/(tabs)/map')} style={hs.link}>Xəritədə</Text>}>Sakinlərə endirimlər</Title>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-              {data.deals.map((p) => (
-                <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={[hs.deal, isFuture(p.featured_until) && { borderColor: C.yellow, borderWidth: 2 }]}>
-                  {isFuture(p.featured_until) ? <Text style={{ fontSize: 11, fontWeight: '900', color: '#7A4F00' }}>⭐ SEÇİLMİŞ PARTNYOR</Text> : null}
+            <Title right={<Text onPress={() => router.push('/partners')} style={hs.link}>Hamısı ({data.deals.length})</Text>}>Sakinlərə endirimlər</Title>
+            {data.deals.filter((p) => p.id !== data.star?.id).slice(0, 3).map((p) => (
+              <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={[hs.deal, isFuture(p.featured_until) && { borderColor: C.yellow, borderWidth: 2 }]}>
+                <View style={{ flex: 1 }}>
                   <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{p.name}</Text>
-                  <Text style={{ color: C.green, fontWeight: '800' }} numberOfLines={2}>🎁 {p.discount_text}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
+                  <Text style={{ color: C.green, fontWeight: '700' }} numberOfLines={1}>🎁 {p.discount_text || 'Sakin kartı ilə bonus'}</Text>
+                </View>
+                {Number(p.discount_percent) > 0 ? <Text style={{ fontWeight: '900', color: C.red, fontSize: 16 }}>−{Number(p.discount_percent)}%</Text> : <Ionicons name="chevron-forward" size={18} color={C.muted} />}
+              </Pressable>
+            ))}
           </>
         ) : null}
 
@@ -181,18 +194,18 @@ export default function Home() {
           </>
         ) : null}
 
-        <Card style={{ backgroundColor: '#E7F8EE' }}>
-          <Row>
-            <Ionicons name="logo-whatsapp" size={24} color="#25D366" />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '800', color: C.ink }}>Qonşularınızı dəvət edin</Text>
-              <Text style={s.muted}>WhatsApp qrupunda paylaşın — hamı bir yerdə olsun</Text>
-            </View>
-          </Row>
-          <Pressable onPress={shareApp} style={[hs.share]}>
-            <Text style={{ color: '#fff', fontWeight: '800' }}>Tətbiqi paylaş</Text>
-          </Pressable>
-        </Card>
+        {!ownsPlaces ? (
+          <Card onPress={() => router.push('/partner/join')} style={{ backgroundColor: C.yellowSoft }}>
+            <Row>
+              <Ionicons name="storefront-outline" size={22} color="#7A4F00" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800', color: C.ink }}>Biznesiniz var? İcma partnyoru olun</Text>
+                <Text style={s.muted}>Sakinlərə endirim verin — sizi daha çox qonşu tapsın</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#7A4F00" />
+            </Row>
+          </Card>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -206,6 +219,6 @@ const hs = {
   tileIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center' as const, justifyContent: 'center' as const },
   tileText: { fontSize: 12, fontWeight: '700' as const, color: C.ink, textAlign: 'center' as const, lineHeight: 15 },
   link: { color: C.teal, fontWeight: '800' as const },
-  deal: { width: 200, backgroundColor: '#fff', borderRadius: R.l, padding: 14, gap: 6, borderWidth: 1, borderColor: C.line },
-  share: { backgroundColor: '#25D366', borderRadius: 12, paddingVertical: 12, alignItems: 'center' as const },
+  deal: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, backgroundColor: '#fff', borderRadius: R.l, padding: 14, borderWidth: 1, borderColor: C.line },
+  star: { backgroundColor: C.dark, borderRadius: R.l, padding: 16, gap: 4, borderWidth: 2, borderColor: C.yellow },
 };

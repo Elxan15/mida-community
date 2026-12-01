@@ -1,6 +1,9 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  InputAccessoryView,
+  Keyboard,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -43,6 +46,8 @@ export function Screen({
         <ScrollView
           contentContainerStyle={inner}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          automaticallyAdjustKeyboardInsets
           refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={C.teal} /> : undefined}
         >
           {children}
@@ -120,11 +125,33 @@ export function Btn({
   );
 }
 
+/** iOS klaviaturasının üstündə "Bitdi" düyməsi — rəqəm və çoxsətirli sahələrdə klaviatura bağlanmırdı */
+export const KB_DONE = 'kbdone';
+export function KeyboardDone() {
+  if (Platform.OS !== 'ios') return null;
+  return (
+    <InputAccessoryView nativeID={KB_DONE}>
+      <View style={s.kbBar}>
+        <Pressable onPress={() => Keyboard.dismiss()} hitSlop={12} style={s.kbBtn}>
+          <Text style={{ color: C.teal, fontWeight: '800', fontSize: 16 }}>Bitdi</Text>
+        </Pressable>
+      </View>
+    </InputAccessoryView>
+  );
+}
+
 export function Field({ label, hint, ...p }: TextInputProps & { label: string; hint?: string }) {
   return (
     <View style={{ gap: 6 }}>
       <Text style={s.label}>{label}</Text>
-      <TextInput placeholderTextColor="#98A5A4" {...p} style={[s.input, p.multiline && { minHeight: 90, textAlignVertical: 'top' }, p.style]} />
+      <TextInput
+        placeholderTextColor="#98A5A4"
+        inputAccessoryViewID={KB_DONE}
+        returnKeyType={p.multiline ? 'default' : 'done'}
+        submitBehavior={p.multiline ? 'newline' : 'blurAndSubmit'}
+        {...p}
+        style={[s.input, p.multiline && { minHeight: 90, textAlignVertical: 'top' }, p.style]}
+      />
       {hint ? <Text style={s.hint}>{hint}</Text> : null}
     </View>
   );
@@ -143,11 +170,22 @@ export function Chip({ label, active, onPress, icon }: { label: string; active?:
   );
 }
 
-export function Chips({ children }: { children: React.ReactNode }) {
+/** Seçimlər: yana sürüşdürmək əvəzinə sətirlərə bölünür. Çox olanda "Daha çox" ilə açılır */
+export function Chips({ children, max = 12 }: { children: React.ReactNode; max?: number }) {
+  const [open, setOpen] = React.useState(false);
+  const items = React.Children.toArray(children);
+  const hidden = items.length - max;
+  const shown = open || hidden <= 1 ? items : items.slice(0, max);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-      {children}
-    </ScrollView>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {shown}
+      {hidden > 1 ? (
+        <Pressable onPress={() => setOpen(!open)} style={[s.chip, { borderStyle: 'dashed' }]}>
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={15} color={C.teal} />
+          <Text style={[s.chipText, { color: C.teal }]}>{open ? 'Az göstər' : `Daha ${hidden}`}</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -348,6 +386,8 @@ export const s = StyleSheet.create({
     paddingVertical: 9,
   },
   chipText: { fontSize: 14, fontWeight: '700', color: C.ink },
+  kbBar: { flexDirection: 'row', justifyContent: 'flex-end', backgroundColor: '#F4F6F6', borderTopWidth: 1, borderTopColor: '#DDE3E2', paddingHorizontal: 16, paddingVertical: 8 },
+  kbBtn: { paddingHorizontal: 8, paddingVertical: 4 },
   footer: { padding: 16, paddingTop: 10, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E3E8E7' },
   back: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   seg: { flexDirection: 'row', backgroundColor: '#E6ECEB', borderRadius: 14, padding: 4, gap: 4 },

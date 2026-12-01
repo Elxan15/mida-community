@@ -1,18 +1,25 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { Btn, Card, Chip, Chips, Field, Row, Screen, Toggle, s } from '@/components/ui';
 import { MapPicker } from '@/components/MapPicker';
 import { loadGeo, useGeo } from '@/lib/geo';
 import { supabase } from '@/lib/supabase';
 import { confirm } from '@/lib/api';
 import type { Building } from '@/lib/types';
+import { C } from '@/lib/theme';
 
 export default function Buildings() {
   const g = useGeo();
   const [area, setArea] = useState<number | null>(null);
   const [edit, setEdit] = useState<Partial<Building> | null>(null);
   const [pick, setPick] = useState(false);
+  const [draw, setDraw] = useState(false);
+  const q = useLocalSearchParams<{ lat?: string; lng?: string }>();
+  // xəritədə uzun basıb "Bina əlavə et" seçiləndə yer hazır gəlir
+  useEffect(() => {
+    if (q.lat && q.lng) setEdit({ is_active: true, center_lat: Number(q.lat), center_lng: Number(q.lng) });
+  }, [q.lat, q.lng]);
   const a = area ?? g.areas[0]?.id ?? null;
   const list = g.buildings.filter((b) => b.area_id === a);
 
@@ -21,8 +28,15 @@ export default function Buildings() {
     const row = {
       name: edit.name.trim(), number: edit.number?.toString().trim() || null, area_id: edit.area_id ?? a, floors: Number(edit.floors || 0),
       apartments: Number(edit.apartments || 0), is_active: edit.is_active ?? true, center_lat: edit.center_lat ?? null, center_lng: edit.center_lng ?? null,
+      polygon: edit.polygon?.length ? edit.polygon : null,
     };
-    const { error } = edit.id ? await supabase.from('buildings').update(row).eq('id', edit.id) : await supabase.from('buildings').insert({ ...row, complex_id: 1 });
+    if (row.center_lat == null && row.polygon) {
+      row.center_lat = row.polygon.reduce((t, p) => t + p[0], 0) / row.polygon.length;
+      row.center_lng = row.polygon.reduce((t, p) => t + p[1], 0) / row.polygon.length;
+    }
+    if (row.center_lat == null) return Alert.alert('Xəritədə yerini seçin və ya formasını çəkin');
+    const cx = g.areas.find((x) => x.id === row.area_id)?.complex_id ?? 1;
+    const { error } = edit.id ? await supabase.from('buildings').update(row).eq('id', edit.id) : await supabase.from('buildings').insert({ ...row, complex_id: cx });
     if (error) return Alert.alert('Alınmadı', error.message);
     setEdit(null);
     loadGeo(true);
@@ -44,7 +58,8 @@ export default function Buildings() {
           </Row>
           <Toggle label="Aktiv" value={edit.is_active ?? true} onChange={(v) => setEdit({ ...edit, is_active: v })} />
           <Btn title={edit.center_lat ? 'Yeri dəyiş' : 'Xəritədə yerini seç'} kind="ghost" icon="location" onPress={() => setPick(true)} />
-          {edit.polygon ? <Text style={s.muted}>Xəritədəki forma saytdan gəlib və saxlanılır.</Text> : null}
+          <Btn title={edit.polygon?.length ? `Forma: ${edit.polygon.length} künc — yenidən çək` : 'Binanın formasını çək (istəyə görə)'} kind="ghost" icon="shapes-outline" onPress={() => setDraw(true)} />
+          {edit.polygon?.length ? <Text style={{ color: C.red, fontWeight: '700' }} onPress={() => setEdit({ ...edit, polygon: null })}>Formanı sil (xəritədə nişan kimi görünəcək)</Text> : <Text style={s.muted}>Forma çəkilməsə, bina xəritədə nömrəli nişan kimi görünəcək.</Text>}
           <Row>
             <Btn title="Yadda saxla" onPress={save} style={{ flex: 1 }} />
             <Btn title="Ləğv" kind="ghost" onPress={() => setEdit(null)} style={{ flex: 1 }} />
@@ -57,6 +72,7 @@ export default function Buildings() {
               loadGeo(true);
             })} />
           ) : null}
+          <MapPicker visible={draw} poly initialPoly={edit.polygon || []} onClose={() => setDraw(false)} onPoly={(pts) => setEdit({ ...edit, polygon: pts })} />
           <MapPicker visible={pick} initial={edit.center_lat ? { lat: edit.center_lat, lng: edit.center_lng! } : null} onClose={() => setPick(false)} onPick={(lat, lng) => setEdit({ ...edit, center_lat: lat, center_lng: lng })} />
         </Card>
       ) : null}

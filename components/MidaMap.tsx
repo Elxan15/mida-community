@@ -21,6 +21,7 @@ export type MapHandle = {
   route: (from: { lat: number; lng: number }, to: { lat: number; lng: number }, mode: 'foot' | 'car') => void;
   clearRoute: () => void;
   setBase: (b: 'map' | 'sat') => void;
+  undoDraw: () => void;
 };
 export type RouteInfo = { dist: number; dur: number; approx?: boolean } | { error: true };
 
@@ -38,6 +39,10 @@ type Props = {
   onBuilding?: (id: number) => void;
   onPick?: (lat: number, lng: number) => void;
   onRoute?: (r: RouteInfo) => void;
+  drawMode?: boolean;
+  drawPts?: [number, number][];
+  onPoly?: (pts: [number, number][]) => void;
+  onLong?: (lat: number, lng: number) => void;
 };
 
 const EMOJI: Record<string, string> = {
@@ -58,15 +63,19 @@ html,body,#m{margin:0;height:100%;background:#eef2f1;font-family:-apple-system,s
 .cl{background:#0D5C63;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .me{width:16px;height:16px;border-radius:50%;background:#2F6FED;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,111,237,.25)}
 .pick{font-size:34px;line-height:34px}
+.bpin{min-width:30px;height:30px;padding:0 4px;box-sizing:border-box;border-radius:8px;border:2px solid #fff;color:#fff;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .dst{width:22px;height:22px;border-radius:50%;background:#C8372D;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 </style></head><body><div id="m"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
 var RN=window.ReactNativeWebView, map=L.map('m',{zoomControl:false,attributionControl:true}).setView([40.3730,49.7968],16);
-var baseMap=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO'}).addTo(map);
-var baseSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'© Esri'});
-var satLbl=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd'});
+// Açarsız xəritə: OpenStreetMap; yüklənməsə Esri küçə xəritəsinə keçir
+var baseMap=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+var baseAlt=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'© Esri'});
+var tileErr=0; baseMap.on('tileerror',function(){ if(++tileErr===4){ map.removeLayer(baseMap); baseAlt.addTo(map); baseAlt.bringToBack(); baseMap=baseAlt; } });
+var baseSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:18,attribution:'© Esri'});
+var satLbl=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:18});
 window.setBase=function(b){ if(b==='sat'){map.removeLayer(baseMap);baseSat.addTo(map);satLbl.addTo(map);baseSat.bringToBack()} else {map.removeLayer(baseSat);map.removeLayer(satLbl);baseMap.addTo(map);baseMap.bringToBack()} };
 var routeL=null,dstM=null;
 function hav(a,b){var R=6371000,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r,x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)*Math.sin(dLo/2);return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
@@ -97,7 +106,12 @@ function draw(fit){
  var down={};(D.incidents||[]).forEach(function(i){ if(i.status!=='active')return;
   D.buildings.forEach(function(b){ if(i.scope==='global'||(i.scope==='area'&&b.area_id===i.area_id)||(i.scope==='building'&&b.id===i.building_id)){(down[b.id]=down[b.id]||[]).push(i.kind)} }); });
  if(S.showBuildings||S.utility) D.buildings.forEach(function(b){
-  if(!b.is_active||!b.polygon)return; if(S.area&&S.area!==b.area_id)return;
+  if(!b.is_active)return; if(S.area&&S.area!==b.area_id)return;
+  if(!b.polygon||!b.polygon.length){ if(b.center_lat==null)return;
+   var arx=D.areas.find(function(a){return a.id===b.area_id})||{}, minex=b.id===D.my, kx=down[b.id];
+   var cx=S.utility?(kx?'#C8372D':'#1E7A4F'):(minex?'#F2B544':(arx.color||'#5b9bd5'));
+   var mk=L.marker([b.center_lat,b.center_lng],{icon:L.divIcon({html:'<div class="bpin" style="background:'+cx+'">'+esc(b.number||b.name.replace('Bina ',''))+'</div>',className:'',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(gB);
+   mk.on('click',function(){post({t:'building',id:b.id})}); bm[b.id]=mk; return; }
   var ar=D.areas.find(function(a){return a.id===b.area_id})||{}, mine=b.id===D.my, k=down[b.id];
   var col=S.utility?(k?'#C8372D':'#1E7A4F'):(mine?'#F2B544':(ar.color||'#5b9bd5'));
   var l=L.polygon(b.polygon,{color:col,weight:mine?3:1.5,fillColor:col,fillOpacity:S.utility?0.45:(mine?0.55:0.3)}).addTo(gB);
@@ -121,14 +135,24 @@ function draw(fit){
 window.setData=function(d){D=d;draw(true)};
 window.setState=function(s,fit){var f=fit||!S||S.area!==s.area;S=s;draw(f)};
 window.focusPlace=function(id){var m=pm[id];if(m){gP.zoomToShowLayer(m,function(){map.setView(m.getLatLng(),19)})}};
-window.focusBuilding=function(id){var l=bm[id];if(l)map.fitBounds(l.getBounds(),{maxZoom:19})};
+window.focusBuilding=function(id){var l=bm[id];if(!l)return; if(l.getBounds)map.fitBounds(l.getBounds(),{maxZoom:19}); else map.setView(l.getLatLng(),19)};
 window.setPick=function(on,lat,lng){ if(pickM){map.removeLayer(pickM);pickM=null}
  if(lat!=null){pickM=L.marker([lat,lng],{icon:L.divIcon({html:'<div class="pick">📍</div>',className:'',iconSize:[34,34],iconAnchor:[17,34]})}).addTo(map);if(on)map.setView([lat,lng],18)}
  window.picking=on };
 window.setMe=function(lat,lng,center){ if(meM)map.removeLayer(meM); meM=L.marker([lat,lng],{icon:L.divIcon({html:'<div class="me"></div>',className:'',iconSize:[16,16]}),zIndexOffset:2000}).addTo(map); if(center)map.setView([lat,lng],17) };
 window.locate=function(){ map.locate({setView:true,maxZoom:18}) };
 map.on('locationfound',function(e){ window.setMe(e.latlng.lat,e.latlng.lng,false) });
-map.on('click',function(e){ if(window.picking){ window.setPick(true,e.latlng.lat,e.latlng.lng); post({t:'pick',lat:e.latlng.lat,lng:e.latlng.lng}) } });
+var drawPts=[],drawL=null;
+function redraw(){ if(drawL){map.removeLayer(drawL);drawL=null} if(!drawPts.length)return;
+ var ls=[L.polygon(drawPts,{color:'#C8372D',weight:2,fillOpacity:.25})];
+ drawPts.forEach(function(p){ls.push(L.circleMarker(p,{radius:6,color:'#C8372D',weight:2,fillColor:'#fff',fillOpacity:1}))});
+ drawL=L.layerGroup(ls).addTo(map); }
+window.setDraw=function(on,pts){ window.drawing=on; drawPts=pts||[]; redraw(); if(on&&drawPts.length)map.fitBounds(L.latLngBounds(drawPts),{maxZoom:19,padding:[40,40]}) };
+window.undoDraw=function(){ drawPts.pop(); redraw(); post({t:'poly',pts:drawPts}) };
+map.on('click',function(e){
+ if(window.drawing){ drawPts.push([+e.latlng.lat.toFixed(7),+e.latlng.lng.toFixed(7)]); redraw(); post({t:'poly',pts:drawPts}); return }
+ if(window.picking){ window.setPick(true,e.latlng.lat,e.latlng.lng); post({t:'pick',lat:e.latlng.lat,lng:e.latlng.lng}) } });
+map.on('contextmenu',function(e){ if(!window.picking&&!window.drawing) post({t:'long',lat:e.latlng.lat,lng:e.latlng.lng}) });
 post({t:'ready'});
 </script></body></html>`;
 
@@ -165,6 +189,11 @@ export const MidaMap = forwardRef<MapHandle, Props>(function MidaMap(p, ref) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, p.pickMode]);
 
+  useEffect(() => {
+    if (ready && p.drawMode !== undefined) js(`setDraw(${!!p.drawMode},${JSON.stringify(p.drawPts || [])})`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, p.drawMode]);
+
   useImperativeHandle(ref, () => ({
     focusPlace: (id) => js(`focusPlace(${id})`),
     focusBuilding: (id) => js(`focusBuilding(${id})`),
@@ -173,6 +202,7 @@ export const MidaMap = forwardRef<MapHandle, Props>(function MidaMap(p, ref) {
     route: (a, b, mode) => js(`route([${a.lat},${a.lng}],[${b.lat},${b.lng}],'${mode}')`),
     clearRoute: () => js('clearRoute()'),
     setBase: (b) => js(`setBase('${b}')`),
+    undoDraw: () => js('undoDraw()'),
   }));
 
   return (
@@ -194,6 +224,8 @@ export const MidaMap = forwardRef<MapHandle, Props>(function MidaMap(p, ref) {
             else if (m.t === 'building') p.onBuilding?.(m.id);
             else if (m.t === 'pick') p.onPick?.(m.lat, m.lng);
             else if (m.t === 'route') p.onRoute?.({ dist: m.dist, dur: m.dur, approx: m.approx });
+            else if (m.t === 'poly') p.onPoly?.(m.pts);
+            else if (m.t === 'long') p.onLong?.(m.lat, m.lng);
           } catch {
             /* boş */
           }

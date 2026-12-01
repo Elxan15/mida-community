@@ -1,39 +1,78 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Modal, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MidaMap } from './MidaMap';
+import { MidaMap, type MapHandle } from './MidaMap';
 import { Btn, Row, s } from './ui';
 import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
 
-/** Admin üçün: xəritəyə toxunub nöqtə seçmək */
-export function MapPicker({ visible, initial, onClose, onPick }: { visible: boolean; initial?: { lat: number; lng: number } | null; onClose: () => void; onPick: (lat: number, lng: number) => void }) {
+type Pt = { lat: number; lng: number };
+
+/** Admin üçün: xəritəyə toxunub nöqtə seçmək və ya binanın künclərini toxunaraq formasını çəkmək */
+export function MapPicker({
+  visible,
+  initial,
+  onClose,
+  onPick,
+  poly,
+  initialPoly,
+  onPoly,
+}: {
+  visible: boolean;
+  initial?: Pt | null;
+  onClose: () => void;
+  onPick?: (lat: number, lng: number) => void;
+  poly?: boolean;
+  initialPoly?: [number, number][] | null;
+  onPoly?: (pts: [number, number][]) => void;
+}) {
   const g = useGeo();
-  const [pt, setPt] = useState<{ lat: number; lng: number } | null>(initial || null);
+  const map = useRef<MapHandle>(null);
+  const [pt, setPt] = useState<Pt | null>(initial || null);
+  const [pts, setPts] = useState<[number, number][]>(initialPoly || []);
+  const done = () => {
+    if (poly) {
+      if (pts.length >= 3) onPoly?.(pts);
+    } else if (pt) onPick?.(pt.lat, pt.lng);
+    onClose();
+  };
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
         <View style={{ padding: 12, gap: 4 }}>
-          <Text style={s.title}>Xəritədə yeri seçin</Text>
-          <Text style={s.muted}>{pt ? `${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}` : 'Xəritəyə toxunun'}</Text>
+          <Text style={s.title}>{poly ? 'Binanın formasını çəkin' : 'Xəritədə yeri seçin'}</Text>
+          <Text style={s.muted}>
+            {poly
+              ? pts.length < 3
+                ? `Binanın künclərinə ardıcıl toxunun (${pts.length}/3+)`
+                : `${pts.length} künc · hazırdırsa "Saxla" basın`
+              : pt
+                ? `${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}`
+                : 'Xəritəyə toxunun'}
+          </Text>
         </View>
         <View style={{ flex: 1 }}>
           {visible ? (
             <MidaMap
+              ref={map}
               areas={g.areas}
               buildings={g.buildings}
               places={[]}
               cats={g.placeCats}
               state={{ area: null, showBuildings: true, showPlaces: false, cats: [], utility: false, search: '' }}
-              pickMode
-              pickAt={pt}
+              pickMode={!poly}
+              pickAt={poly ? null : pt}
               onPick={(lat, lng) => setPt({ lat, lng })}
+              drawMode={!!poly}
+              drawPts={pts}
+              onPoly={setPts}
             />
           ) : null}
         </View>
-        <Row style={{ padding: 12 }}>
+        <Row style={{ padding: 12, flexWrap: 'wrap' }}>
           <Btn title="Ləğv" kind="ghost" onPress={onClose} style={{ flex: 1 }} />
-          <Btn title="Seç" disabled={!pt} onPress={() => { if (pt) onPick(pt.lat, pt.lng); onClose(); }} style={{ flex: 1 }} />
+          {poly ? <Btn title="Geri al" kind="ghost" icon="arrow-undo" disabled={!pts.length} onPress={() => map.current?.undoDraw()} style={{ flex: 1 }} /> : null}
+          <Btn title={poly ? 'Saxla' : 'Seç'} disabled={poly ? pts.length < 3 : !pt} onPress={done} style={{ flex: 1 }} />
         </Row>
       </SafeAreaView>
     </Modal>

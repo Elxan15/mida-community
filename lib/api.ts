@@ -1,11 +1,14 @@
 import { Alert, Linking, Share } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
+import * as FileSystem from 'expo-file-system/legacy';
 import { decode } from 'base64-arraybuffer';
 import { supabase } from './supabase';
 
-/** Qalereyadan və ya kameradan şəkil seçib "uploads" bucket-ə yükləyir */
+/** Qalereyadan və ya kameradan şəkil seçir, kiçildib sıxır və "uploads" bucket-ə yükləyir.
+ *  Kvadrat kəsmə yoxdur — şəkil olduğu kimi qalır, sadəcə 1600px-ə qədər kiçildilir (yer qənaəti). */
 export async function pickAndUpload(userId: string, folder = 'img', camera = false): Promise<string | null> {
-  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, base64: true, allowsEditing: true };
+  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1, allowsEditing: false, exif: false };
   let res: ImagePicker.ImagePickerResult;
   if (camera) {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
@@ -14,15 +17,31 @@ export async function pickAndUpload(userId: string, folder = 'img', camera = fal
   } else {
     res = await ImagePicker.launchImageLibraryAsync(opts);
   }
-  if (res.canceled || !res.assets?.[0]?.base64) return null;
+  if (res.canceled || !res.assets?.[0]?.uri) return null;
   const a = res.assets[0];
-  const ext = (a.mimeType || 'image/jpeg').includes('png') ? 'png' : 'jpg';
-  const path = `${userId}/${folder}/${Date.now()}.${ext}`;
-  const { error } = await supabase.storage
-    .from('uploads')
-    .upload(path, decode(a.base64!), { contentType: a.mimeType || 'image/jpeg', upsert: false });
+  const MAX = 1600;
+  const big = Math.max(a.width || 0, a.height || 0);
+  const resize = big > MAX ? [{ resize: (a.width || 0) >= (a.height || 0) ? { width: MAX } : { height: MAX } }] : [];
+  const out = await ImageManipulator.manipulateAsync(a.uri, resize, { compress: 0.72, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+  if (!out.base64) return null;
+  const path = `${userId}/${folder}/${Date.now()}.jpg`;
+  const { error } = await supabase.storage.from('uploads').upload(path, decode(out.base64), { contentType: 'image/jpeg', upsert: false });
   if (error) throw error;
   return supabase.storage.from('uploads').getPublicUrl(path).data.publicUrl;
+}
+
+/** Telefonun keşini təmizləyir (şəkillər, müvəqqəti fayllar). Giriş məlumatı silinmir. */
+export async function clearLocalCache(): Promise<number> {
+  let n = 0;
+  const dir = FileSystem.cacheDirectory;
+  if (dir) {
+    const items = await FileSystem.readDirectoryAsync(dir).catch(() => [] as string[]);
+    for (const it of items) {
+      await FileSystem.deleteAsync(dir + it, { idempotent: true }).then(() => n++).catch(() => null);
+    }
+  }
+  settingsCache = null;
+  return n;
 }
 
 /** Şəkli qalereyadan və ya kameradan seçmək üçün sual */

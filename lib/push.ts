@@ -64,6 +64,16 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
       return router.navigate('/(tabs)/services');
     case 'points':
       return router.push('/points');
+    case 'place':
+      return router.push(`/place/${id}`);
+    case 'partner':
+      return router.push('/partner');
+    case 'admin_partners':
+      return router.push('/admin/partners');
+    case 'bq':
+      return router.push('/bq');
+    case 'contacts':
+      return router.push('/contacts');
     default:
       return router.push('/notifications');
   }

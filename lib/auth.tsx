@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
@@ -24,6 +25,11 @@ export type Profile = {
   is_owner: boolean;
   avatar_url: string | null;
   created_at: string;
+  redeem_points?: number;
+  redeem_until?: string | null;
+  cust_rating_avg?: number;
+  cust_rating_count?: number;
+  notif_prefs?: Record<string, boolean>;
 };
 
 export type SignUp = {
@@ -123,14 +129,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!uid) return;
     const ch = supabase
       .channel('notif-' + uid)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` }, () =>
-        loadUnread(uid),
-      )
+      // bildiriş gələndə profil də yenilənir: məs. admin ustanı təsdiqləyəndə status dərhal dəyişsin
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` }, () => {
+        loadUnread(uid);
+        loadProfile(uid).catch(() => null);
+      })
       .subscribe();
+    // tətbiq arxa fondan qayıdanda da təzələ
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') loadProfile(uid).catch(() => null);
+    });
     return () => {
       supabase.removeChannel(ch);
+      sub.remove();
     };
-  }, [session?.user.id, loadUnread]);
+  }, [session?.user.id, loadUnread, loadProfile]);
 
   const signIn = async (phone: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email: phoneToEmail(phone), password });

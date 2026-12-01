@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { Stack } from 'expo-router';
-import { Btn, Card, Chip, Field, Note, Row, Screen, s } from '@/components/ui';
+import { Btn, Card, Chip, Field, Note, Photo, Row, Screen, s } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { BuildingPicker } from '@/components/BuildingPicker';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
-import { rpc } from '@/lib/api';
+import { askPhoto, rpc } from '@/lib/api';
 import type { ServiceCategory } from '@/lib/types';
 
-type T = 'all' | 'area' | 'building' | 'pros' | 'category' | 'owners';
+type T = 'all' | 'area' | 'building' | 'pros' | 'category' | 'owners' | 'partners';
 
 export default function Push() {
   const [target, setTarget] = useState<T>('all');
@@ -17,6 +18,9 @@ export default function Push() {
   const [cat, setCat] = useState<number | null>(null);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [url, setUrl] = useState('');
+  const [image, setImage] = useState<string | null>(null);
+  const { profile } = useAuth();
   const [busy, setBusy] = useState(false);
   const { data: cats } = useLoad(async () => {
     const { data } = await supabase.from('service_categories').select('*').order('sort_order');
@@ -30,10 +34,12 @@ export default function Push() {
     if (target === 'category' && !cat) return Alert.alert('Kateqoriyanı seçin');
     setBusy(true);
     try {
-      const n = await rpc<number>('admin_broadcast', { p_target: target, p_area: areaId, p_building: buildingId, p_category: cat, p_title: title, p_body: body });
+      const n = await rpc<number>('admin_broadcast', { p_target: target, p_area: areaId, p_building: buildingId, p_category: cat, p_title: title, p_body: body, p_url: url.trim() || null, p_image: image });
       Alert.alert('Göndərildi ✅', `${n} nəfərə`);
       setTitle('');
       setBody('');
+      setUrl('');
+      setImage(null);
     } catch (e) {
       Alert.alert('Alınmadı', (e as Error).message);
     } finally {
@@ -41,7 +47,7 @@ export default function Push() {
     }
   };
 
-  const targets: [T, string][] = [['all', 'Hamıya'], ['area', 'Əraziyə'], ['building', 'Binaya'], ['pros', 'Bütün ustalara'], ['category', 'Kateqoriya ustalarına'], ['owners', 'Obyekt sahiblərinə']];
+  const targets: [T, string][] = [['all', 'Hamıya'], ['area', 'Əraziyə'], ['building', 'Binaya'], ['pros', 'Bütün ustalara'], ['category', 'Kateqoriya ustalarına'], ['owners', 'Obyekt sahiblərinə'], ['partners', 'İcma partnyorlarına']];
   return (
     <Screen footer={<Btn title="Göndər" icon="paper-plane" onPress={send} loading={busy} />}>
       <Stack.Screen options={{ title: 'Bildiriş göndər' }} />
@@ -55,7 +61,13 @@ export default function Push() {
       ) : null}
       <Field label="Başlıq *" value={title} onChangeText={setTitle} maxLength={80} placeholder="Məs.: Sabah 10:00-14:00 su kəsiləcək" />
       <Field label="Mətn" value={body} onChangeText={setBody} multiline />
-      <Note>Bildiriş telefonlara push kimi gedir və tətbiqdəki Bildirişlər bölməsində qalır.</Note>
+      <Field label="Link (istəyə görə)" value={url} onChangeText={setUrl} autoCapitalize="none" keyboardType="url" placeholder="https://..." />
+      {image ? <Photo uri={image} h={160} /> : null}
+      <Row>
+        <Btn title={image ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="image-outline" onPress={() => profile && askPhoto(profile.id, 'push', setImage)} style={{ flex: 1 }} />
+        {image ? <Btn title="Şəkli sil" kind="ghost" onPress={() => setImage(null)} style={{ flex: 1 }} /> : null}
+      </Row>
+      <Note>Bildiriş telefonlara push kimi gedir. Şəkil və link tətbiqdəki Bildirişlər bölməsində görünür.</Note>
     </Screen>
   );
 }

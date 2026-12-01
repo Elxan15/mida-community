@@ -9,10 +9,10 @@ import { supabase } from '@/lib/supabase';
 import { askPhoto, confirm } from '@/lib/api';
 import { normalizePhone, prettyPhone } from '@/lib/phone';
 import { dateStr, daysFromNow, isFuture } from '@/lib/format';
-import type { Place } from '@/lib/types';
+import type { Package, Place } from '@/lib/types';
 
 export default function PlaceEdit() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, lat: qLat, lng: qLng } = useLocalSearchParams<{ id?: string; lat?: string; lng?: string }>();
   const { profile } = useAuth();
   const g = useGeo();
   const [p, setP] = useState<Partial<Place>>({ is_active: true, photos: [], category: 'diger' });
@@ -22,6 +22,12 @@ export default function PlaceEdit() {
   const [pick, setPick] = useState(false);
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<Place>) => setP((x) => ({ ...x, ...patch }));
+  const [pkgs, setPkgs] = useState<Package[]>([]);
+  const [months, setMonths] = useState<number | null>(null);
+  useEffect(() => {
+    supabase.from('partner_packages').select('*').order('sort_order').then(({ data }) => setPkgs((data as Package[]) || []));
+    if (!id && qLat && qLng) setP((x) => ({ ...x, lat: Number(qLat), lng: Number(qLng) }));
+  }, [id, qLat, qLng]);
 
   useEffect(() => {
     if (!id) return;
@@ -55,10 +61,13 @@ export default function PlaceEdit() {
         name: p.name.trim(), category: p.category, area_id: p.area_id ?? null, building_id: p.building_id ?? null, description: p.description || null,
         phone: p.phone ? normalizePhone(p.phone) : null, whatsapp: p.whatsapp || null, instagram: p.instagram || null, hours: p.hours || null,
         lat: p.lat, lng: p.lng, is_active: p.is_active ?? true, is_partner: !!p.is_partner, discount_text: p.discount_text || null,
-        photos: p.photos || [], owner_id,
+        photos: p.photos || [], owner_id, address: p.address || null,
+        package_id: p.package_id ?? null, discount_percent: Number(p.discount_percent || 0),
+        package_until: p.package_id && (pkgs.find((k) => k.id === p.package_id)?.price || 0) > 0 ? (months ? daysFromNow(30 * months) : p.package_until ?? daysFromNow(30)) : null,
+        partner_since: p.is_partner ? p.partner_since || new Date().toISOString() : p.partner_since ?? null,
         featured_until: featDays === 0 ? null : featDays ? daysFromNow(featDays) : p.featured_until ?? null,
       };
-      const { error } = id ? await supabase.from('places').update(row).eq('id', Number(id)) : await supabase.from('places').insert({ ...row, complex_id: 1 });
+      const { error } = id ? await supabase.from('places').update(row).eq('id', Number(id)) : await supabase.from('places').insert({ ...row, complex_id: g.areas.find((a) => a.id === row.area_id)?.complex_id ?? 1 });
       if (error) throw error;
       goBack();
     } catch (e) {
@@ -87,17 +96,31 @@ export default function PlaceEdit() {
       <Field label="Telefon" value={p.phone || ''} onChangeText={(t) => set({ phone: t })} keyboardType="phone-pad" />
       <Field label="WhatsApp" value={p.whatsapp || ''} onChangeText={(t) => set({ whatsapp: t })} keyboardType="phone-pad" />
       <Field label="Instagram" value={p.instagram || ''} onChangeText={(t) => set({ instagram: t })} autoCapitalize="none" />
+      <Field label="Ünvan" value={p.address || ''} onChangeText={(t) => set({ address: t })} placeholder="Məs.: Bina 17, 1-ci mərtəbə" />
       <Field label="İş saatları" value={p.hours || ''} onChangeText={(t) => set({ hours: t })} />
       <Toggle label="Aktiv (xəritədə görünür)" value={p.is_active ?? true} onChange={(v) => set({ is_active: v })} />
 
       <Card>
         <Text style={s.title}>Partnyorluq</Text>
-        <Toggle label="MİDA partnyoru" sub="Sakin kartı ilə endirim verir" value={!!p.is_partner} onChange={(v) => set({ is_partner: v })} />
+        <Toggle label="İcma partnyoru" sub="Sakin kartı ilə endirim və bonus verir" value={!!p.is_partner} onChange={(v) => set({ is_partner: v, package_id: v ? p.package_id ?? pkgs[0]?.id ?? null : p.package_id })} />
+        {p.is_partner ? (
+          <>
+            <Text style={s.label}>Paket</Text>
+            <Chips>{pkgs.map((k) => <Chip key={k.id} label={`${k.name}${k.price ? ` · ${k.price} ₼` : ' · pulsuz'}`} active={p.package_id === k.id} onPress={() => set({ package_id: k.id })} />)}</Chips>
+            {(pkgs.find((k) => k.id === p.package_id)?.price || 0) > 0 ? (
+              <>
+                <Text style={s.label}>Müddət{p.package_until ? ` (indi: ${dateStr(p.package_until)})` : ''}</Text>
+                <Chips>{[1, 3, 6, 12].map((m) => <Chip key={m} label={`${m} ay`} active={months === m} onPress={() => setMonths(m)} />)}</Chips>
+              </>
+            ) : null}
+            <Field label="Endirim %" value={String(p.discount_percent ?? '')} onChangeText={(t) => set({ discount_percent: Number(t.replace(',', '.')) || 0 })} keyboardType="decimal-pad" />
+          </>
+        ) : null}
         <Field label="Endirim mətni" value={p.discount_text || ''} onChangeText={(t) => set({ discount_text: t })} placeholder="Məs.: Sakinlərə 10% endirim" />
-        <Field label="Sahibin telefonu (hesabına bağla)" value={ownerPhone} onChangeText={setOwnerPhone} keyboardType="phone-pad" placeholder="050 123 45 67" hint={ownerName ? `Hazırkı sahib: ${ownerName}` : 'Sahib kartları oxuda və məlumatı redaktə edə biləcək'} />
-        <Text style={s.label}>Seçilmiş partnyor (ödənişli){isFuture(p.featured_until) ? ` — ${dateStr(p.featured_until)} tarixinə qədər` : ''}</Text>
+        <Field label="Sahibin telefonu (hesabına bağla)" value={ownerPhone} onChangeText={setOwnerPhone} keyboardType="phone-pad" placeholder="050 123 45 67" hint={ownerName ? `Hazırkı sahib: ${ownerName}` : 'Sahib kartları oxuda, paneli görə və məlumatı redaktə edə biləcək'} />
+        <Text style={s.label}>Seçilmiş obyekt (xəritədə böyük pin, siyahıda yuxarıda) — admin pulsuz da verə bilər{isFuture(p.featured_until) ? ` — ${dateStr(p.featured_until)} tarixinə qədər` : ''}</Text>
         <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-          {[7, 30, 90].map((d) => <Chip key={d} label={`${d} gün`} active={featDays === d} onPress={() => setFeatDays(d)} />)}
+          {[7, 30, 90, 365].map((d) => <Chip key={d} label={`${d} gün`} active={featDays === d} onPress={() => setFeatDays(d)} />)}
           <Chip label="Ləğv et" active={featDays === 0} onPress={() => setFeatDays(0)} />
         </Row>
       </Card>

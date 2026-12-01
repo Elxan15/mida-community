@@ -1,4 +1,5 @@
-import { Alert, Linking, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { Linking, Text, View } from 'react-native';
 import { openNavigation } from '@/lib/location';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,7 +7,7 @@ import { Badge, Btn, Card, Empty, IconBox, Loading, Photo, Row, Screen, s } from
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
-import { shareItem } from '@/lib/api';
+import { rpc, shareItem } from '@/lib/api';
 import { call, prettyPhone, whatsapp } from '@/lib/phone';
 import { ion } from '@/lib/labels';
 import { dateStr, isFuture } from '@/lib/format';
@@ -22,11 +23,20 @@ export default function PlaceScreen() {
     const { data } = await supabase.from('places').select('*').eq('id', Number(id)).maybeSingle();
     return data as Place | null;
   }, [id]);
+  // partnyor panelindəki statistika üçün (baxış, yol, zəng)
+  const ev = (k: 'view' | 'route' | 'call' | 'share' | 'whatsapp') => rpc('log_place_event', { p_place: Number(id), p_kind: k }).catch(() => null);
+  useEffect(() => {
+    if (id) ev('view');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
   if (loading) return <Loading />;
   if (!p) return <Screen><Empty text="Obyekt tapılmadı" /></Screen>;
   const cat = g.placeCats.find((c) => c.slug === p.category);
   const owner = p.owner_id === profile?.id;
-  const route = () => openNavigation({ lat: p.lat, lng: p.lng }, 'foot', p.name);
+  const route = () => {
+    ev('route');
+    openNavigation({ lat: p.lat, lng: p.lng }, 'foot', p.name);
+  };
 
   return (
     <Screen>
@@ -41,32 +51,46 @@ export default function PlaceScreen() {
           </View>
         </Row>
         <Row style={{ flexWrap: 'wrap', gap: 6 }}>
-          {isFuture(p.featured_until) ? <Badge text="⭐ Seçilmiş partnyor" tone="yellow" /> : null}
-          {p.is_partner ? <Badge text="MİDA partnyoru" tone="green" /> : null}
+          {isFuture(p.featured_until) ? <Badge text="⭐ Seçilmiş" tone="yellow" /> : null}
+          {p.is_partner ? <Badge text="İcma partnyoru" tone="green" /> : null}
         </Row>
         {p.description ? <Text style={s.body}>{p.description}</Text> : null}
         {p.hours ? <Text style={s.body}>🕒 {p.hours}</Text> : null}
+        {p.address ? <Text style={s.body}>📍 {p.address}</Text> : null}
         {p.phone ? <Text style={s.body}>📞 {prettyPhone(p.phone)}</Text> : null}
       </Card>
-      {p.discount_text ? (
+      {p.is_partner ? (
         <Card style={{ backgroundColor: C.greenSoft }}>
-          <Text style={{ fontWeight: '900', color: C.green, fontSize: 18 }}>🎁 {p.discount_text}</Text>
-          <Text style={s.muted}>Kassada Sakin Kartınızı göstərin — endirim + bonus qazanın</Text>
+          <Text style={{ fontWeight: '900', color: C.green, fontSize: 18 }}>🎁 {p.discount_text || 'İcma sakinlərinə xüsusi təklif'}</Text>
+          {Number(p.discount_percent) > 0 ? <Text style={s.body}>• Endirim: {Number(p.discount_percent)}%</Text> : null}
+          {Number(p.bonus_per_azn) > 0 ? <Text style={s.body}>• Hər 1 ₼-yə {Number(p.bonus_per_azn)} bonus qazanırsınız</Text> : null}
+          {p.bonus_accept ? <Text style={s.body}>• Bonusla ödəniş qəbul olunur (100 bonus = {(Number(p.bonus_rate ?? 0.01) * 100).toFixed(2).replace(/\.00$/, '')} ₼, hesabın {Number(p.bonus_max_pct ?? 50)}%-nə qədər)</Text> : null}
+          <Text style={s.muted}>Kassada Sakin Kartınızı göstərin</Text>
           <Btn title="Sakin kartımı aç" icon="qr-code" onPress={() => router.push('/card')} />
         </Card>
       ) : null}
       <Row>
-        {p.phone ? <Btn title="Zəng" icon="call" onPress={() => call(p.phone)} style={{ flex: 1 }} /> : null}
-        {p.whatsapp || p.phone ? <Btn title="WhatsApp" icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(p.whatsapp || p.phone)} style={{ flex: 1 }} /> : null}
+        {p.phone ? <Btn title="Zəng" icon="call" onPress={() => { ev('call'); call(p.phone); }} style={{ flex: 1 }} /> : null}
+        {p.whatsapp || p.phone ? <Btn title="WhatsApp" icon="logo-whatsapp" kind="ghost" onPress={() => { ev('whatsapp'); whatsapp(p.whatsapp || p.phone); }} style={{ flex: 1 }} /> : null}
       </Row>
       <Row>
         <Btn title="Yol göstər" icon="navigate" kind="soft" onPress={route} style={{ flex: 1 }} />
-        <Btn title="Paylaş" icon="share-social" kind="soft" onPress={() => shareItem(`📍 ${p.name}${p.discount_text ? `\n🎁 ${p.discount_text}` : ''}`, `place/${p.id}`)} style={{ flex: 1 }} />
+        <Btn title="AR" icon="camera-outline" kind="soft" onPress={() => { ev('route'); router.push({ pathname: '/ar', params: { lat: String(p.lat), lng: String(p.lng), name: p.name } }); }} style={{ flex: 1 }} />
+      </Row>
+      <Row>
+        <Btn title="Paylaş" icon="share-social" kind="soft" onPress={() => { ev('share'); shareItem(`📍 ${p.name}${p.discount_text ? `\n🎁 ${p.discount_text}` : ''}`, `place/${p.id}`); }} style={{ flex: 1 }} />
       </Row>
       {p.instagram ? (
         <Btn title="Instagram" kind="ghost" icon="logo-instagram" onPress={() => Linking.openURL(`https://instagram.com/${p.instagram!.replace('@', '')}`)} />
       ) : null}
-      {owner ? <Btn title="Obyektimi idarə et" kind="yellow" icon="storefront" onPress={() => router.push('/partner')} /> : null}
+      {owner ? <Btn title="Partnyor panelim" kind="yellow" icon="stats-chart" onPress={() => router.push('/partner')} /> : null}
+      {!p.owner_id && !isAdmin ? (
+        <Card>
+          <Text style={{ fontWeight: '800', color: C.ink }}>Bu obyekt sizindir?</Text>
+          <Text style={s.muted}>Hesabınıza bağlayın: statistikanı görün, məlumatı yeniləyin, İcma partnyoru olun.</Text>
+          <Btn title="Bu obyekt mənimdir" kind="soft" icon="key-outline" onPress={() => router.push({ pathname: '/partner/apply', params: { place: String(p.id) } })} />
+        </Card>
+      ) : null}
       {isAdmin ? (
         <Btn title={`Admin: redaktə et${isFuture(p.featured_until) ? ` (seçilmiş: ${dateStr(p.featured_until)})` : ''}`} kind="ghost" icon="create" onPress={() => router.push({ pathname: '/admin/place-edit', params: { id: String(p.id) } })} />
       ) : null}

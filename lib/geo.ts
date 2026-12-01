@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
-import type { Area, Building, PlaceCategory } from './types';
+import type { Area, Building, Complex, PlaceCategory } from './types';
 
-type Geo = { areas: Area[]; buildings: Building[]; placeCats: PlaceCategory[] };
+type Geo = { areas: Area[]; buildings: Building[]; placeCats: PlaceCategory[]; complexes: Complex[] };
 let cache: Geo | null = null;
 let pending: Promise<Geo> | null = null;
 const listeners = new Set<(g: Geo) => void>();
@@ -11,16 +11,18 @@ export async function loadGeo(force = false): Promise<Geo> {
   if (cache && !force) return cache;
   if (pending && !force) return pending;
   pending = (async () => {
-    const [a, b, c] = await Promise.all([
+    const [a, b, c, x] = await Promise.all([
       supabase.from('areas').select('*').order('sort_order').order('id'),
       supabase.from('buildings').select('*').order('area_id').order('sort_order').order('id'),
       supabase.from('place_categories').select('*').order('sort_order'),
+      supabase.from('complexes').select('*').order('sort_order').order('id'),
     ]);
     const sortNum = (x: Building) => parseInt(x.number || x.name.replace(/\D/g, '') || '0', 10);
     cache = {
       areas: (a.data as Area[]) || [],
       buildings: ((b.data as Building[]) || []).sort((x, y) => (x.area_id || 0) - (y.area_id || 0) || sortNum(x) - sortNum(y)),
       placeCats: (c.data as PlaceCategory[]) || [],
+      complexes: (x.data as Complex[]) || [],
     };
     pending = null;
     listeners.forEach((l) => l(cache!));
@@ -46,6 +48,7 @@ export function useGeo() {
     activeAreas: areas.filter((a) => a.is_active),
     buildings,
     placeCats: g?.placeCats || [],
+    complexes: g?.complexes || [],
     areaName: (id?: number | null) => areas.find((a) => a.id === id)?.name || '',
     buildingName: (id?: number | null) => buildings.find((b) => b.id === id)?.name || '',
     address: (bid?: number | null, apt?: string | null) => {

@@ -13,8 +13,8 @@ const LEVELS = [
   { min: 0, name: 'Yeni qonşu' },
   { min: 30, name: 'Fəal qonşu' },
   { min: 100, name: 'Etibarlı qonşu' },
-  { min: 250, name: 'MİDA dostu' },
-  { min: 500, name: 'MİDA ağsaqqalı' },
+  { min: 250, name: 'İcma dostu' },
+  { min: 500, name: 'İcma ağsaqqalı' },
 ];
 
 export default function Points() {
@@ -36,7 +36,7 @@ export default function Points() {
         <Text style={{ color: 'rgba(255,255,255,.85)' }}>bonus xal{next ? ` · “${next.name}” üçün ${next.min - pts} qaldı` : ''}</Text>
       </Card>
       <Note icon="gift-outline">
-        Bonus qazanmaq: partnyorda kart göstər (+2), xidmət al (+2) və rəy yaz (+5), təsdiqlənən problem bildir (+5), problemin həllini bildir (+3), qonşuya kömək et (+10).
+        Bonus qazanmaq: İcma partnyorlarında alış edin (hər partnyor öz qaydası ilə, məs. 1 ₼ = 1 bonus), xidmət alıb rəy yazın (+5), təsdiqlənən problem bildirin (+5), qonşuya kömək edin (+10).{'\n\n'}İstifadə etmək: Sakin kartında “Bonusla ödəmək” seçin və kartı partnyora göstərin.
       </Note>
       {(data || []).map((l) => (
         <Row key={l.id} style={{ backgroundColor: '#fff', borderRadius: 12, padding: 12 }}>

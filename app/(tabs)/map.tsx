@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { FlatList, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,12 +19,35 @@ import type { Incident, Place } from '@/lib/types';
 
 export default function MapTab() {
   const g = useGeo();
-  const { profile } = useAuth();
+  const { profile, isAdmin } = useAuth();
   const L = useLayout();
   const map = useRef<MapHandle>(null);
   const [st, setSt] = useState<MapState>({ area: null, showBuildings: true, showPlaces: true, cats: [], utility: false, search: '' });
   const [sel, setSel] = useState<{ t: 'place' | 'building'; id: number } | null>(null);
   const [list, setList] = useState(false);
+  const [catOpen, setCatOpen] = useState(false);
+  const complexes = g.complexes.filter((c) => c.is_active);
+  const [cx, setCx] = useState<number | null>(profile?.complex_id ?? null);
+  const curCx = cx ?? complexes[0]?.id ?? 1;
+  const areasHere = complexes.length > 1 ? g.activeAreas.filter((a) => (a.complex_id ?? 1) === curCx) : g.activeAreas;
+  const pickComplex = () =>
+    Alert.alert('Kompleks seçin', '', [
+      ...complexes.map((c) => ({ text: c.name, onPress: () => { setCx(c.id); set({ area: null }); } })),
+      { text: 'Bağla', style: 'cancel' as const },
+    ]);
+  const onLong = (lat: number, lng: number) => {
+    if (isAdmin)
+      Alert.alert('Bura nə əlavə edək?', 'Admin: seçdiyiniz nöqtədə', [
+        { text: 'Bina', onPress: () => router.push({ pathname: '/admin/buildings', params: { lat: String(lat), lng: String(lng) } }) },
+        { text: 'Obyekt / məkan', onPress: () => router.push({ pathname: '/admin/place-edit', params: { lat: String(lat), lng: String(lng) } }) },
+        { text: 'Bağla', style: 'cancel' },
+      ]);
+    else
+      Alert.alert('Burada biznesiniz var?', 'Obyektinizi xəritəyə əlavə edin və İcma partnyoru olun', [
+        { text: 'Bəli, əlavə et', onPress: () => router.push({ pathname: '/partner/apply', params: { lat: String(lat), lng: String(lng) } }) },
+        { text: 'Bağla', style: 'cancel' },
+      ]);
+  };
   const [base, setBase] = useState<'map' | 'sat'>('map');
   const [nav, setNav] = useState<{ to: LatLng; label: string; mode: 'foot' | 'car'; info: RouteInfo | null } | null>(null);
 
@@ -93,26 +116,36 @@ export default function MapTab() {
               </Pressable>
             ) : null}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-            {[{ id: null as number | null, name: 'Ümumi' }, ...g.activeAreas].map((a) => {
+          {complexes.length > 1 ? (
+            <Pressable onPress={pickComplex} style={ms.cx}>
+              <Ionicons name="business" size={16} color={C.teal} />
+              <Text style={{ fontWeight: '800', color: C.ink, flex: 1 }} numberOfLines={1}>{complexes.find((c) => c.id === cx)?.name || 'Kompleks'}</Text>
+              <Ionicons name="chevron-down" size={16} color={C.muted} />
+            </Pressable>
+          ) : null}
+          <View style={ms.seg}>
+            {[{ id: null as number | null, name: 'Ümumi' }, ...areasHere].map((a) => {
               const on = st.area === a.id;
               return (
-                <Pressable key={String(a.id)} onPress={() => set({ area: a.id })} style={[ms.tab, on && { backgroundColor: C.teal }]}>
-                  <Text style={{ fontWeight: '800', color: on ? '#fff' : C.ink }}>{a.name}</Text>
+                <Pressable key={String(a.id)} onPress={() => set({ area: a.id })} style={[ms.segItem, on && ms.segOn]}>
+                  <Text style={{ fontWeight: '800', color: on ? '#fff' : C.ink, fontSize: 13 }} numberOfLines={1} adjustsFontSizeToFit>{a.name}</Text>
                 </Pressable>
               );
             })}
-            <View style={{ width: 8 }} />
-            <Pressable onPress={() => set({ showBuildings: !st.showBuildings })} style={[ms.tab, st.showBuildings && ms.on]}>
-              <Text style={ms.layer}>{st.showBuildings ? '☑' : '☐'} Binalar</Text>
-            </Pressable>
-            <Pressable onPress={() => set({ showPlaces: !st.showPlaces })} style={[ms.tab, st.showPlaces && ms.on]}>
-              <Text style={ms.layer}>{st.showPlaces ? '☑' : '☐'} Obyektlər</Text>
-            </Pressable>
-            <Pressable onPress={() => set({ utility: !st.utility })} style={[ms.tab, st.utility && { backgroundColor: C.redSoft, borderColor: C.red }]}>
-              <Text style={ms.layer}>💧⚡🔥 Kommunal</Text>
-            </Pressable>
-          </ScrollView>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {[
+              { k: 'b', icon: 'business-outline' as const, label: 'Binalar', on: st.showBuildings, press: () => set({ showBuildings: !st.showBuildings }) },
+              { k: 'p', icon: 'storefront-outline' as const, label: 'Obyektlər', on: st.showPlaces, press: () => set({ showPlaces: !st.showPlaces }) },
+              { k: 'u', icon: 'water-outline' as const, label: 'Kommunal', on: st.utility, press: () => set({ utility: !st.utility }) },
+              { k: 'c', icon: 'apps-outline' as const, label: st.cats.length ? `Növ (${st.cats.length})` : 'Növlər', on: st.cats.length > 0, press: () => setCatOpen(true) },
+            ].map((x) => (
+              <Pressable key={x.k} onPress={x.press} style={[ms.layerBtn, x.on && (x.k === 'u' ? { backgroundColor: C.redSoft, borderColor: C.red } : ms.on)]}>
+                <Ionicons name={x.icon} size={18} color={x.on ? (x.k === 'u' ? C.red : C.teal) : C.muted} />
+                <Text style={[ms.layer, { fontSize: 11 }]} numberOfLines={1}>{x.label}</Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
       </View>
 
@@ -130,6 +163,7 @@ export default function MapTab() {
             onPlace={(id) => setSel({ t: 'place', id })}
             onBuilding={(id) => setSel({ t: 'building', id })}
             onRoute={(info) => setNav((n) => (n ? { ...n, info } : n))}
+            onLong={onLong}
           />
         ) : null}
 
@@ -169,24 +203,6 @@ export default function MapTab() {
           ) : null}
         </View>
 
-        {!st.utility && st.showPlaces ? (
-          <View style={ms.catBar}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 10 }}>
-              <Pressable onPress={() => set({ cats: [] })} style={[ms.cat, !st.cats.length && { backgroundColor: C.teal }]}>
-                <Text style={{ color: !st.cats.length ? '#fff' : C.ink, fontWeight: '800' }}>Hamısı</Text>
-              </Pressable>
-              {g.placeCats.map((c) => {
-                const on = st.cats.includes(c.slug);
-                return (
-                  <Pressable key={c.slug} onPress={() => toggleCat(c.slug)} style={[ms.cat, on && { backgroundColor: c.color }]}>
-                    <Ionicons name={ion(c.icon)} size={15} color={on ? '#fff' : c.color} />
-                    <Text style={{ color: on ? '#fff' : C.ink, fontWeight: '800' }}>{c.name}</Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-        ) : null}
 
         {place || building ? (
           <View style={[ms.sheet, { maxWidth: L.isTablet ? 480 : undefined }]}>
@@ -210,7 +226,10 @@ export default function MapTab() {
                   <Btn title="Yol göstər" icon="navigate" onPress={() => startRoute({ lat: place.lat, lng: place.lng }, place.name)} style={{ flex: 1 }} />
                   {place.phone ? <Btn title="Zəng" kind="ghost" icon="call" onPress={() => call(place.phone)} style={{ flex: 1 }} /> : null}
                 </Row>
-                <Btn title="Ətraflı" kind="soft" icon="information-circle" onPress={() => router.push(`/place/${place.id}`)} />
+                <Row>
+                  <Btn title="Ətraflı" kind="soft" icon="information-circle" onPress={() => router.push(`/place/${place.id}`)} style={{ flex: 1 }} />
+                  <Btn title="AR" kind="ghost" icon="camera-outline" onPress={() => router.push({ pathname: '/ar', params: { lat: String(place.lat), lng: String(place.lng), name: place.name } })} style={{ flex: 1 }} />
+                </Row>
               </>
             ) : building ? (
               <>
@@ -265,10 +284,50 @@ export default function MapTab() {
                 {nav.info.approx ? <Text style={s.muted}>  (təxmini, düz xətt)</Text> : null}
               </Text>
             )}
-            <Btn title="Naviqasiyanı başlat" icon="navigate-circle" onPress={() => openNavigation(nav.to, nav.mode, nav.label)} />
+            <Row>
+              <Btn title="AR ilə tap" kind="soft" icon="camera-outline" onPress={() => router.push({ pathname: '/ar', params: { lat: String(nav.to.lat), lng: String(nav.to.lng), name: nav.label } })} style={{ flex: 1 }} />
+              <Btn title="Naviqasiya" icon="navigate-circle" onPress={() => openNavigation(nav.to, nav.mode, nav.label)} style={{ flex: 1 }} />
+            </Row>
           </View>
         ) : null}
       </View>
+
+      <Modal visible={catOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setCatOpen(false)}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+          <Row style={{ padding: 16 }}>
+            <Text style={[s.h1, { flex: 1, fontSize: 22 }]}>Nə axtarırsınız?</Text>
+            <Pressable onPress={() => setCatOpen(false)} hitSlop={10}>
+              <Ionicons name="close-circle" size={28} color={C.muted} />
+            </Pressable>
+          </Row>
+          <FlatList
+            data={g.placeCats}
+            key={L.isTablet ? 't' : 'p'}
+            numColumns={L.isTablet ? 5 : 3}
+            keyExtractor={(c) => c.slug}
+            contentContainerStyle={{ paddingHorizontal: 12, gap: 10, paddingBottom: 20, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}
+            columnWrapperStyle={{ gap: 10 }}
+            renderItem={({ item: c }) => {
+              const on = st.cats.includes(c.slug);
+              const n = places.filter((p) => p.category === c.slug).length;
+              return (
+                <Pressable onPress={() => toggleCat(c.slug)} style={[ms.catTile, on && { borderColor: c.color, backgroundColor: c.color + '14' }]}>
+                  <View style={[ms.catIcon, { backgroundColor: on ? c.color : c.color + '1F' }]}>
+                    <Ionicons name={ion(c.icon, 'storefront')} size={22} color={on ? '#fff' : c.color} />
+                  </View>
+                  <Text style={{ fontWeight: '800', color: C.ink, fontSize: 12, textAlign: 'center' }} numberOfLines={2}>{c.name}</Text>
+                  <Text style={{ color: C.muted, fontSize: 11 }}>{n} yer</Text>
+                  {on ? <Ionicons name="checkmark-circle" size={18} color={c.color} style={{ position: 'absolute', top: 6, right: 6 }} /> : null}
+                </Pressable>
+              );
+            }}
+          />
+          <Row style={{ padding: 16, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: '#fff' }}>
+            <Btn title="Hamısı" kind="ghost" onPress={() => set({ cats: [] })} style={{ flex: 1 }} />
+            <Btn title={`Göstər (${visible.length})`} onPress={() => { set({ showPlaces: true, utility: false }); setCatOpen(false); }} style={{ flex: 2 }} />
+          </Row>
+        </SafeAreaView>
+      </Modal>
 
       <Modal visible={list} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setList(false)}>
         <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
@@ -321,9 +380,14 @@ const ms = {
   fabs: { position: 'absolute' as const, right: 12, top: 12, gap: 10 },
   fab: { width: 48, height: 48, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const, ...shadow },
   count: { position: 'absolute' as const, top: -5, right: -5, backgroundColor: C.red, borderRadius: 10, minWidth: 22, height: 20, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 4 },
-  catBar: { position: 'absolute' as const, left: 0, right: 0, bottom: 10 },
-  cat: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, backgroundColor: '#fff', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 999, ...shadow },
-  sheet: { position: 'absolute' as const, left: 12, right: 12, bottom: 64, backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10, alignSelf: 'center' as const, ...shadow },
+  cx: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: C.line },
+  seg: { flexDirection: 'row' as const, backgroundColor: '#fff', borderRadius: 12, padding: 3, borderWidth: 1, borderColor: C.line },
+  segItem: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 9 },
+  segOn: { backgroundColor: C.teal },
+  layerBtn: { flex: 1, alignItems: 'center' as const, gap: 2, paddingVertical: 6, borderRadius: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line },
+  catTile: { flex: 1, alignItems: 'center' as const, gap: 6, padding: 12, borderRadius: 16, backgroundColor: '#fff', borderWidth: 2, borderColor: 'transparent' },
+  catIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center' as const, justifyContent: 'center' as const },
+  sheet: { position: 'absolute' as const, left: 12, right: 12, bottom: 12, backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10, alignSelf: 'center' as const, ...shadow },
   close: { position: 'absolute' as const, right: 12, top: 12, zIndex: 2 },
   dot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center' as const, justifyContent: 'center' as const },
   item: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: '#fff', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: C.line },

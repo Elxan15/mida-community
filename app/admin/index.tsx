@@ -12,6 +12,8 @@ export default function AdminHome() {
   const { isAdmin } = useAuth();
   const L = useLayout();
   const { data: st, refresh, refreshing } = useLoad(() => rpc<Record<string, number>>('admin_stats'));
+  const { data: po } = useLoad(() => rpc<{ pending: number }>('admin_partner_overview').catch(() => ({ pending: 0 })));
+  const pendingPartners = po?.pending || 0;
   if (!isAdmin) return <Screen><Text>İcazə yoxdur</Text></Screen>;
   const t = L.tile(L.isTablet ? 150 : 100);
   const stats: [string, number | undefined, string][] = [
@@ -29,12 +31,15 @@ export default function AdminHome() {
     ['megaphone', 'Elan yaz', 'Push ilə birlikdə', '/admin/announce'],
     ['stats-chart', 'Sorğular', 'Sakinlərdən səs topla', '/admin/polls'],
     ['map', 'Ərazilər (tablar)', 'MİDA 1, MİDA 2, Kristal...', '/admin/areas'],
-    ['business', 'Binalar', 'Ad, nömrə, ərazi', '/admin/buildings'],
-    ['storefront', 'Obyektlər və partnyorlar', 'Endirim, sahib, seçilmiş status', '/admin/places'],
+    ['business', 'Binalar', 'Ad, nömrə, forma, xəritədə yeri', '/admin/buildings'],
+    ['globe', 'Komplekslər', 'MİDA Yasamal, MİDA Hövsan...', '/admin/complexes'],
+    ['ribbon', 'İcma partnyorları', 'Müraciətlər, paketlər, statistika', '/admin/partners', pendingPartners],
+    ['storefront', 'Obyektlər', 'Endirim, sahib, seçilmiş status', '/admin/places'],
     ['pricetags', 'Kateqoriyalar', 'Xidmət, obyekt, kitabça', '/admin/categories'],
     ['call', 'Telefon kitabçası', 'Nömrələri idarə et', '/admin/phonebook'],
     ['home', 'Əmlak elanları', 'Yalnız admin verir', '/emlak'],
     ['analytics', 'Hesabatlar', 'QR istifadəsi, bonuslar, reytinq', '/admin/reports'],
+    ['images', 'Fayl yaddaşı', 'İstifadəsiz şəkilləri təmizlə', '/admin/storage'],
     ['settings', 'Parametrlər', 'Əlaqə nömrəsi, paylaşma mətni', '/admin/settings'],
   ];
   return (
