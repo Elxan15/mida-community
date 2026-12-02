@@ -71,10 +71,11 @@ html,body,#m{margin:0;height:100%;background:#eef2f1;font-family:-apple-system,s
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
 var RN=window.ReactNativeWebView, map=L.map('m',{zoomControl:false,attributionControl:true,maxZoom:20,minZoom:3}).setView([40.3730,49.7968],16);
-// Açarsız xəritə: CARTO (OSM məlumatı) — Android WebView-da OSM serveri bloklayır; yüklənməsə Esri küçə xəritəsinə keçir
-var baseMap=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,maxNativeZoom:20,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
-var baseAlt=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'© Esri'});
-var tileErr=0; baseMap.on('tileerror',function(){ if(++tileErr===4&&baseMap!==baseAlt){ baseAlt.addTo(map); baseAlt.bringToBack(); map.removeLayer(baseMap); baseMap=baseAlt; } });
+// Açarsız xəritə: Esri küçə xəritəsi (açar tələb etmir, Android/iOS WebView-da işləyir).
+// CARTO artıq "API KEY REQUIRED" plitəsi qaytarır; OSM bəzi Android WebView sorğularını bloklayır — ehtiyat kimi saxlanılır.
+var baseMap=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'© Esri, OpenStreetMap'}).addTo(map);
+var baseAlt=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap'});
+var tileErr=0; baseMap.on('tileerror',function(){ if(++tileErr===6&&baseMap!==baseAlt){ baseAlt.addTo(map); baseAlt.bringToBack(); map.removeLayer(baseMap); baseMap=baseAlt; } });
 var baseSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:18,attribution:'© Esri'});
 var satLbl=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:18});
 window.setBase=function(b){ if(b==='sat'){baseSat.addTo(map);satLbl.addTo(map);baseSat.bringToBack();map.removeLayer(baseMap)} else {baseMap.addTo(map);baseMap.bringToBack();map.removeLayer(baseSat);map.removeLayer(satLbl)} };
