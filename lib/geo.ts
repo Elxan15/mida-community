@@ -17,6 +17,12 @@ export async function loadGeo(force = false): Promise<Geo> {
       supabase.from('place_categories').select('*').order('sort_order'),
       supabase.from('complexes').select('*').order('sort_order').order('id'),
     ]);
+    // şəbəkə xətası olarsa boş siyahını yaddaşa yazma — yenidən cəhd etmək olsun
+    const err = a.error || b.error;
+    if (err || !(a.data as Area[] | null)?.length) {
+      pending = null;
+      throw err || new Error('Ərazilər yüklənmədi');
+    }
     const sortNum = (x: Building) => parseInt(x.number || x.name.replace(/\D/g, '') || '0', 10);
     cache = {
       areas: (a.data as Area[]) || [],
@@ -28,6 +34,9 @@ export async function loadGeo(force = false): Promise<Geo> {
     listeners.forEach((l) => l(cache!));
     return cache;
   })();
+  pending.catch(() => {
+    pending = null;
+  });
   return pending;
 }
 
@@ -35,8 +44,18 @@ export function useGeo() {
   const [g, setG] = useState<Geo | null>(cache);
   useEffect(() => {
     listeners.add(setG);
-    loadGeo().then(setG).catch(() => null);
+    let alive = true;
+    let tries = 0;
+    const go = () =>
+      loadGeo()
+        .then((x) => alive && setG(x))
+        .catch(() => {
+          // zəif internetdə 2s, 4s, 8s... sonra yenidən yoxla
+          if (alive && tries < 6) setTimeout(go, 2000 * 2 ** tries++);
+        });
+    go();
     return () => {
+      alive = false;
       listeners.delete(setG);
     };
   }, []);
@@ -44,6 +63,7 @@ export function useGeo() {
   const buildings = g?.buildings || [];
   return {
     ready: !!g,
+    reload: () => loadGeo(true).then(setG).catch(() => null),
     areas,
     activeAreas: areas.filter((a) => a.is_active),
     buildings,

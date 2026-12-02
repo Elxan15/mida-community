@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
 import { Chip, Chips, s } from './ui';
@@ -18,6 +18,20 @@ export function BuildingPicker({
   const g = useGeo();
   const area = areaId ?? g.activeAreas[0]?.id ?? null;
   const list = g.buildings.filter((b) => b.area_id === area && b.is_active);
+  if (!g.activeAreas.length) {
+    return (
+      <View style={{ gap: 10, alignItems: 'flex-start' }}>
+        <Text style={s.label}>Ərazi</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <ActivityIndicator color={C.teal} />
+          <Text style={s.muted}>Ərazilər yüklənir… İnternet bağlantınızı yoxlayın.</Text>
+        </View>
+        <Pressable onPress={g.reload} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.teal }}>
+          <Text style={{ color: C.teal, fontWeight: '800' }}>Yenidən yüklə</Text>
+        </Pressable>
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 10 }}>
       <Text style={s.label}>Ərazi</Text>
