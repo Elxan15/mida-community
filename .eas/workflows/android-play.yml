@@ -1,0 +1,13 @@
+name: Android → Google Play (AAB)
+
+on:
+  push:
+    branches: ['main']
+
+jobs:
+  build_android:
+    name: Android build
+    type: build
+    params:
+      platform: android
+      profile: production
