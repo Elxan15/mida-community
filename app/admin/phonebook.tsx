@@ -12,7 +12,7 @@ import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { PhoneCategory, PhoneEntry, ServiceCategory } from '@/lib/types';
 
-type Sub = { id: number; user_id: string; name: string; phone: string; whatsapp: string | null; description: string | null; work_hours: string | null; category_id: number | null; new_category: string | null; created_at: string };
+type Sub = { id: number; user_id: string; name: string; phone: string; whatsapp: string | null; description: string | null; work_hours: string | null; category_id: number | null; new_category: string | null; created_at: string; votes?: number };
 type Claim = { id: number; entry_id: number; user_id: string; phone_match: boolean; note: string | null; created_at: string };
 type Tab = 'subs' | 'claims' | 'list';
 
@@ -126,6 +126,7 @@ function SubCard({ x, cats, items, person, onDone }: { x: Sub; cats: PhoneCatego
       <Row>
         <Text style={[s.title, { flex: 1 }]}>{x.name}</Text>
         {x.new_category ? <Badge text="Yeni kateqoriya" tone="yellow" /> : null}
+        {(x.votes || 1) > 1 ? <Badge text={`👥 ${x.votes} sakin təklif edib`} tone="teal" /> : null}
       </Row>
       <Text style={s.body}>{prettyPhone(x.phone)}{x.whatsapp ? ` · WA ${prettyPhone(x.whatsapp)}` : ''}</Text>
       {x.description ? <Text style={s.body}>{x.description}</Text> : null}

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "736776967896",
+    "project_id": "mida-sakinleri",
+    "storage_bucket": "mida-sakinleri.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:736776967896:android:14fdb5eaa3e33c1acf69ad",
+        "android_client_info": {
+          "package_name": "com.mida.mida_sakinleri"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC1Rn4C_oLY92h33iocpzoDOUi5e4HeXQQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:736776967896:android:0af4d0c3300658b5cf69ad",
+        "android_client_info": {
+          "package_name": "com.midacommunity.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC1Rn4C_oLY92h33iocpzoDOUi5e4HeXQQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

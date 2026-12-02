@@ -16,6 +16,11 @@ export const INCIDENT_KINDS: { key: string; label: string; down: string; up: str
 ];
 export const kindOf = (k: string) => INCIDENT_KINDS.find((x) => x.key === k) || INCIDENT_KINDS[INCIDENT_KINDS.length - 1];
 
+export const INCIDENT_LEVEL: Record<string, { label: string; color: string; bg: string; hint: string }> = {
+  mass: { label: 'Kütləvi', color: '#fff', bg: '#D7263D', hint: 'Çox sakin və ya bir neçə bina bildirib' },
+  confirmed: { label: 'Təsdiqlənib', color: '#fff', bg: '#E8772E', hint: 'Bir neçə qonşu təsdiqləyib' },
+  signal: { label: 'Siqnal', color: '#7A5B00', bg: '#FFF1C2', hint: 'Bir sakin bildirib — sizdə də varsa təsdiqləyin' },
+};
 export const INCIDENT_STATUS: Record<string, { label: string; tone: 'yellow' | 'red' | 'green' | 'gray' }> = {
   pending: { label: 'Yoxlanılır', tone: 'yellow' },
   active: { label: 'Aktiv', tone: 'red' },

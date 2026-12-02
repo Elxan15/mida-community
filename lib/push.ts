@@ -44,6 +44,8 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
   switch (data.screen) {
     case 'incident':
       return router.push(`/problems/${id}`);
+    case 'problems':
+      return router.push('/problems');
     case 'request':
       return router.push(`/services/request/${id}`);
     case 'review':
@@ -86,6 +88,8 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
       return router.push('/admin/phonebook');
     case 'admin_reports':
       return router.push('/admin/moderation');
+    case 'admin_automation':
+      return router.push('/admin/automation');
     case 'admin':
       return router.push('/admin');
     case 'pro_panel':

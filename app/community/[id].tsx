@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar, Badge, Btn, Card, Empty, Field, Loading, Photo, Row, Screen, Title, s, goBack } from '@/components/ui';
@@ -67,7 +67,7 @@ export default function PostScreen() {
     });
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+    <>
       <Screen
         onRefresh={reload}
         footer={
@@ -169,7 +169,7 @@ export default function PostScreen() {
         })}
         {!data!.comments.length ? <Text style={s.muted}>İlk şərhi siz yazın</Text> : null}
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }
 

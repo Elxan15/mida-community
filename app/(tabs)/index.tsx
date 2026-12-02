@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
+import { rpc } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { useGeo } from '@/lib/geo';
 import { useLayout } from '@/lib/layout';
@@ -13,7 +14,7 @@ import { INCIDENT_KINDS, type IonName } from '@/lib/labels';
 import { isFuture } from '@/lib/format';
 import { Card, Row, Title, s } from '@/components/ui';
 import { IncidentCard, PollCard } from '@/components/cards';
-import type { Announcement, Incident, Place, Poll } from '@/lib/types';
+import type { Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
 
 type Tile = { icon: IonName; label: string; color: string; to: string };
 
@@ -24,7 +25,7 @@ export default function Home() {
 
   const { data, refresh, refreshing } = useLoad(async () => {
     const [inc, ann, deals, polls, adm] = await Promise.all([
-      supabase.from('incidents').select('*').in('status', ['active', 'pending']).order('created_at', { ascending: false }).limit(20),
+      rpc<IncidentFeed>('incident_feed').then((f) => ({ data: f.items })).catch(() => supabase.from('incidents').select('*').in('status', ['active', 'pending']).order('created_at', { ascending: false }).limit(20)),
       supabase.from('announcements').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(3),
       supabase.from('places').select('*, partner_packages(home_banner)').eq('is_active', true).eq('is_partner', true).limit(40),
       supabase.from('polls').select('*').eq('is_active', true).order('created_at', { ascending: false }).limit(2),

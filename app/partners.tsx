@@ -1,51 +1,114 @@
-import { type ReactNode, useMemo, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Badge, Btn, Chip, Chips, Empty, Loading, Screen, s } from '@/components/ui';
+import { Badge, Btn, Chip, Chips, Empty, Loading, Screen, Segmented, s } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { useGeo } from '@/lib/geo';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
+import { rpc } from '@/lib/api';
 import { ion } from '@/lib/labels';
 import { isFuture } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { Package, Place } from '@/lib/types';
 
-/** "Bizim partnyorlar" — sakinlər üçün endirim verən yerlərin siyahısı */
+type Pub = { scans_month: number; people_month: number; partners: number; popular: Record<string, number> };
+type Sort = 'best' | 'popular' | 'discount' | 'new';
+
+const NEW_DAYS = 21;
+const isNew = (p: Place) => !!p.partner_since && Date.now() - new Date(p.partner_since).getTime() < NEW_DAYS * 864e5;
+const flashOn = (p: Place) => !!p.flash_text && isFuture(p.flash_until);
+
+function left(until?: string | null) {
+  if (!until) return '';
+  const m = Math.max(0, Math.round((new Date(until).getTime() - Date.now()) / 60000));
+  return m >= 60 ? `${Math.floor(m / 60)} saat ${m % 60 ? `${m % 60} dəq` : ''}`.trim() : `${m} dəq`;
+}
+
+/** "İcma partnyorları" — sakinlər üçün endirim, bonus və flash təkliflər */
 export default function Partners() {
   const g = useGeo();
+  const { profile } = useAuth();
   const [cat, setCat] = useState<string | null>(null);
+  const [sort, setSort] = useState<Sort>('best');
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 60000); return () => clearInterval(t); }, []);
   const { data, loading, reload } = useLoad(async () => {
-    const [p, k] = await Promise.all([
+    const [p, k, pub] = await Promise.all([
       supabase.from('places').select('*').eq('is_partner', true).eq('is_active', true),
       supabase.from('partner_packages').select('*'),
+      rpc<Pub>('partners_public').catch(() => null),
     ]);
-    return { places: (p.data as Place[]) || [], pkgs: (k.data as Package[]) || [] };
+    return { places: (p.data as Place[]) || [], pkgs: (k.data as Package[]) || [], pub };
   });
+  const pop = (p: Place) => Number(data?.pub?.popular?.[String(p.id)] || 0);
   const rank = (p: Place) => {
     const k = data?.pkgs.find((x) => x.id === p.package_id);
     const paid = !p.package_until || isFuture(p.package_until);
-    return (k?.home_banner && paid ? 4 : 0) + (isFuture(p.featured_until) ? 2 : 0) + (Number(p.discount_percent) > 0 ? 1 : 0);
+    return (flashOn(p) ? 8 : 0) + (k?.home_banner && paid ? 4 : 0) + (isFuture(p.featured_until) ? 2 : 0) + (Number(p.discount_percent) > 0 ? 1 : 0);
   };
-  const list = useMemo(
-    () => (data?.places || []).filter((p) => !cat || p.category === cat).sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name)),
+  const near = (p: Place) => (profile?.area_id && p.area_id === profile.area_id ? 1 : 0);
+  const list = useMemo(() => {
+    const arr = (data?.places || []).filter((p) => !cat || p.category === cat);
+    const by: Record<Sort, (a: Place, b: Place) => number> = {
+      best: (a, b) => rank(b) - rank(a) || near(b) - near(a) || pop(b) - pop(a) || a.name.localeCompare(b.name),
+      popular: (a, b) => pop(b) - pop(a) || rank(b) - rank(a),
+      discount: (a, b) => Number(b.discount_percent || 0) - Number(a.discount_percent || 0) || Number(b.bonus_per_azn || 0) - Number(a.bonus_per_azn || 0),
+      new: (a, b) => new Date(b.partner_since || 0).getTime() - new Date(a.partner_since || 0).getTime(),
+    };
+    return arr.sort(by[sort]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, cat],
-  );
+  }, [data, cat, sort, profile?.area_id]);
+  const flashes = (data?.places || []).filter(flashOn);
   const cats = g.placeCats.filter((c) => (data?.places || []).some((p) => p.category === c.slug));
+  const topPop = Math.max(0, ...(data?.places || []).map(pop));
 
   if (loading && !data) return <Loading />;
   return (
     <Screen onRefresh={reload}>
       <Stack.Screen options={{ title: 'İcma partnyorları' }} />
-      <View style={{ backgroundColor: C.tealSoft, borderRadius: 18, padding: 14, gap: 6 }}>
-        <Text style={{ fontWeight: '900', color: C.teal, fontSize: 16 }}>Sakin kartınızla endirim + bonus</Text>
-        <Text style={s.muted}>Kassada kartınızı göstərin. Topladığınız bonusla da ödəyə bilərsiniz.</Text>
+
+      {/* İcmanın gücü: real rəqəmlər */}
+      <View style={{ backgroundColor: C.teal, borderRadius: 22, padding: 16, gap: 10 }}>
+        <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>Qonşular birlikdə qazanır 💚</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Stat n={data?.pub?.partners ?? data?.places.length ?? 0} l="partnyor" />
+          <Stat n={data?.pub?.scans_month ?? 0} l="endirim bu ay" />
+          <Stat n={data?.pub?.people_month ?? 0} l="sakin istifadə edib" />
+        </View>
+        <Text style={{ color: 'rgba(255,255,255,.85)' }}>Kassada sakin kartınızı göstərin — endirim alın, bonus toplayın, bonusla ödəyin.</Text>
         <Row2>
-          <Btn title="Kartım" icon="qr-code" onPress={() => router.push('/card')} style={{ flex: 1 }} />
-          <Btn title="Partnyor ol" kind="ghost" icon="storefront" onPress={() => router.push('/partner/join')} style={{ flex: 1 }} />
+          <Btn title="Kartım" icon="qr-code" kind="yellow" onPress={() => router.push('/card')} style={{ flex: 1 }} />
+          <Btn title="Bonuslarım" icon="gift" kind="ghost" onPress={() => router.push('/points')} style={{ flex: 1, backgroundColor: '#fff' }} />
         </Row2>
       </View>
+
+      {/* Flash: vaxtla məhdud təkliflər */}
+      {flashes.length ? (
+        <View style={{ gap: 8 }}>
+          <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>🔥 İndi keçərli</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+            {flashes.map((p) => (
+              <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={({ pressed }) => ({ width: 240, backgroundColor: '#FFF4E5', borderRadius: 18, padding: 14, gap: 6, borderWidth: 2, borderColor: '#F2994A', opacity: pressed ? 0.85 : 1 })}>
+                <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{p.name}</Text>
+                <Text style={{ color: '#B25A00', fontWeight: '800' }} numberOfLines={3}>{p.flash_text}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Ionicons name="time-outline" size={14} color="#B25A00" />
+                  <Text style={{ color: '#B25A00', fontSize: 13 }}>{left(p.flash_until)} qalıb</Text>
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      <Segmented<Sort> value={sort} onChange={setSort} items={[
+        { key: 'best', label: 'Tövsiyə' },
+        { key: 'popular', label: 'Populyar' },
+        { key: 'discount', label: 'Endirim' },
+        { key: 'new', label: 'Yeni' },
+      ]} />
       {cats.length > 1 ? (
         <Chips>
           <Chip label="Hamısı" active={!cat} onPress={() => setCat(null)} />
@@ -57,6 +120,7 @@ export default function Partners() {
         const c = g.placeCats.find((x) => x.slug === p.category);
         const img = p.photos?.[0] || p.image_url;
         const feat = isFuture(p.featured_until);
+        const n = pop(p);
         return (
           <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, overflow: 'hidden', borderWidth: feat ? 2 : 0, borderColor: C.yellow }, pressed && { opacity: 0.85 }]}>
             {img ? <Image source={{ uri: img }} style={{ width: '100%', height: 130 }} resizeMode="cover" /> : null}
@@ -67,7 +131,7 @@ export default function Partners() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }} numberOfLines={1}>{p.name}</Text>
-                  <Text style={s.muted} numberOfLines={1}>{[c?.name, g.areaName(p.area_id)].filter(Boolean).join(' · ')}</Text>
+                  <Text style={s.muted} numberOfLines={1}>{[c?.name, g.areaName(p.area_id), near(p) ? 'yaxınınızda' : null].filter(Boolean).join(' · ')}</Text>
                 </View>
                 {Number(p.discount_percent) > 0 ? (
                   <View style={{ backgroundColor: C.red, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 }}>
@@ -75,9 +139,12 @@ export default function Partners() {
                   </View>
                 ) : null}
               </View>
+              {flashOn(p) ? <Text style={{ color: '#B25A00', fontWeight: '800' }} numberOfLines={2}>🔥 {p.flash_text} · {left(p.flash_until)}</Text> : null}
               {p.discount_text ? <Text style={{ color: C.green, fontWeight: '700' }} numberOfLines={2}>🎁 {p.discount_text}</Text> : null}
               <Row2>
                 {feat ? <Badge text="⭐ Seçilmiş" tone="yellow" /> : null}
+                {isNew(p) ? <Badge text="🆕 Yeni partnyor" tone="teal" /> : null}
+                {n > 0 && n === topPop ? <Badge text="🏆 Ən çox seçilən" tone="green" /> : n >= 5 ? <Badge text={`👥 ${n} dəfə bu ay`} tone="gray" /> : null}
                 {Number(p.bonus_per_azn) > 0 ? <Badge text={`1 ₼ = ${Number(p.bonus_per_azn)} bonus`} tone="teal" /> : null}
                 {p.bonus_accept ? <Badge text="Bonusla ödəniş" tone="green" /> : null}
               </Row2>
@@ -85,7 +152,23 @@ export default function Partners() {
           </Pressable>
         );
       })}
+
+      {/* Biznes sahibləri üçün */}
+      <Pressable onPress={() => router.push('/partner/join')} style={({ pressed }) => ({ backgroundColor: C.tealSoft, borderRadius: 18, padding: 14, gap: 6, opacity: pressed ? 0.85 : 1 })}>
+        <Text style={{ fontWeight: '900', color: C.teal, fontSize: 16 }}>Biznesiniz var? Partnyor olun 🤝</Text>
+        <Text style={s.muted}>Minlərlə qonşuya birbaşa çıxış: xəritədə vurğulanma, "🔥 İndi keçərli" təkliflər, push bildiriş, statistika — kim gəldi, nə qədər satış oldu.</Text>
+        <Text style={{ color: C.teal, fontWeight: '800' }}>Ətraflı ›</Text>
+      </Pressable>
     </Screen>
+  );
+}
+
+function Stat({ n, l }: { n: number; l: string }) {
+  return (
+    <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,.14)', borderRadius: 14, padding: 10 }}>
+      <Text style={{ color: '#fff', fontWeight: '900', fontSize: 22 }}>{n}</Text>
+      <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 12 }} numberOfLines={2}>{l}</Text>
+    </View>
   );
 }
 

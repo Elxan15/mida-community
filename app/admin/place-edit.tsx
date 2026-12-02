@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Btn, Card, Chip, Chips, Field, Photo, Row, Screen, Toggle, s, goBack } from '@/components/ui';
+import { Btn, Card, Chip, Chips, Field, Note, Photo, Row, Screen, Toggle, s, goBack } from '@/components/ui';
+import { ion } from '@/lib/labels';
 import { MapPicker } from '@/components/MapPicker';
 import { useAuth } from '@/lib/auth';
 import { useGeo } from '@/lib/geo';
@@ -12,10 +13,11 @@ import { dateStr, daysFromNow, isFuture } from '@/lib/format';
 import type { Package, Place } from '@/lib/types';
 
 export default function PlaceEdit() {
-  const { id, lat: qLat, lng: qLng } = useLocalSearchParams<{ id?: string; lat?: string; lng?: string }>();
+  const { id, lat: qLat, lng: qLng, partner } = useLocalSearchParams<{ id?: string; lat?: string; lng?: string; partner?: string }>();
+  const asPartner = !id && partner === '1';
   const { profile } = useAuth();
   const g = useGeo();
-  const [p, setP] = useState<Partial<Place>>({ is_active: true, photos: [], category: 'diger' });
+  const [p, setP] = useState<Partial<Place>>({ is_active: true, photos: [], category: 'diger', is_partner: partner === '1' });
   const [ownerPhone, setOwnerPhone] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [featDays, setFeatDays] = useState<number | null>(null);
@@ -25,7 +27,11 @@ export default function PlaceEdit() {
   const [pkgs, setPkgs] = useState<Package[]>([]);
   const [months, setMonths] = useState<number | null>(null);
   useEffect(() => {
-    supabase.from('partner_packages').select('*').order('sort_order').then(({ data }) => setPkgs((data as Package[]) || []));
+    supabase.from('partner_packages').select('*').order('sort_order').then(({ data }) => {
+      const list = (data as Package[]) || [];
+      setPkgs(list);
+      if (partner === '1' && !id) setP((x) => ({ ...x, package_id: x.package_id ?? list[0]?.id ?? null }));
+    });
     if (!id && qLat && qLng) setP((x) => ({ ...x, lat: Number(qLat), lng: Number(qLng) }));
   }, [id, qLat, qLng]);
 
@@ -65,6 +71,7 @@ export default function PlaceEdit() {
         package_id: p.package_id ?? null, discount_percent: Number(p.discount_percent || 0),
         package_until: p.package_id && (pkgs.find((k) => k.id === p.package_id)?.price || 0) > 0 ? (months ? daysFromNow(30 * months) : p.package_until ?? daysFromNow(30)) : null,
         partner_since: p.is_partner ? p.partner_since || new Date().toISOString() : p.partner_since ?? null,
+        partner_status: p.is_partner ? 'active' : ((p as { partner_status?: string | null }).partner_status === 'active' ? 'cancelled' : (p as { partner_status?: string | null }).partner_status ?? null),
         featured_until: featDays === 0 ? null : featDays ? daysFromNow(featDays) : p.featured_until ?? null,
       };
       const { error } = id ? await supabase.from('places').update(row).eq('id', Number(id)) : await supabase.from('places').insert({ ...row, complex_id: g.areas.find((a) => a.id === row.area_id)?.complex_id ?? 1 });
@@ -79,11 +86,12 @@ export default function PlaceEdit() {
 
   return (
     <Screen footer={<Btn title="Yadda saxla" onPress={save} loading={busy} />}>
-      <Stack.Screen options={{ title: id ? 'Obyekti redaktə et' : 'Yeni obyekt' }} />
-      <Field label="Ad *" value={p.name || ''} onChangeText={(t) => set({ name: t })} />
-      <Text style={s.label}>Kateqoriya</Text>
-      <Chips>{g.placeCats.map((c) => <Chip key={c.slug} label={c.name} active={p.category === c.slug} onPress={() => set({ category: c.slug })} />)}</Chips>
-      <Text style={s.label}>Ərazi</Text>
+      <Stack.Screen options={{ title: id ? 'Obyekti redaktə et' : asPartner ? 'Yeni partnyor' : 'Yeni obyekt' }} />
+      {asPartner ? <Note icon="information-circle-outline">Biznesi (aptek, market, bərbər…) əl ilə partnyor kimi əlavə edirsiniz. Ad, biznes növü və xəritədə yeri mütləqdir. Sahibin nömrəsini yazsanız, o öz partnyor panelini görəcək.</Note> : null}
+      <Field label={asPartner || p.is_partner ? 'Biznesin adı *' : 'Ad *'} value={p.name || ''} onChangeText={(t) => set({ name: t })} placeholder="Məs.: Aptek Sağlam" />
+      <Text style={s.label}>Biznes növü (xəritədə hansı ikonla görünsün)</Text>
+      <Chips>{g.placeCats.map((c) => <Chip key={c.slug} label={c.name} icon={ion(c.icon, 'storefront')} active={p.category === c.slug} onPress={() => set({ category: c.slug })} />)}</Chips>
+      <Text style={s.label}>Hansı ərazidədir</Text>
       <Chips>{g.areas.map((a) => <Chip key={a.id} label={a.name} active={p.area_id === a.id} onPress={() => set({ area_id: a.id, building_id: null })} />)}</Chips>
       {p.area_id ? (
         <Chips>

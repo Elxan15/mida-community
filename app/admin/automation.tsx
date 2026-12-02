@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
+import { Stack } from 'expo-router';
+import { Btn, Card, Note, Row, Screen, Title, Toggle, s } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { useLoad } from '@/lib/hooks';
+import { supabase } from '@/lib/supabase';
+import { rpc } from '@/lib/api';
+import { ago } from '@/lib/format';
+import { C } from '@/lib/theme';
+
+type Cfg = Record<string, boolean | number>;
+type Log = { id: number; rule: string; ref: string | null; note: string | null; created_at: string };
+
+type Item =
+  | { key: string; type: 'bool'; label: string; sub: string }
+  | { key: string; type: 'num'; label: string; sub: string; min: number; max: number; step?: number; unit: string; dep?: string };
+
+const GROUPS: { title: string; icon: string; items: Item[] }[] = [
+  {
+    title: 'Problemlər', icon: '⚡',
+    items: [
+      { key: 'incident_auto_activate', type: 'bool', label: 'Avtomatik təsdiq', sub: 'Kifayət qədər sakin eyni problemi bildirəndə admin gözləmədən aktiv olur' },
+      { key: 'incident_confirm_threshold', type: 'num', label: 'Neçə bildirişdə təsdiqlənsin', sub: '1 nəfər — siqnal, bu say — təsdiqli', min: 2, max: 10, unit: 'nəfər', dep: 'incident_auto_activate' },
+      { key: 'incident_mass_threshold', type: 'num', label: 'Kütləvi hədd', sub: 'Bu qədər bildiriş olanda problem "kütləvi" sayılır və ən yuxarıya çıxır', min: 3, max: 50, unit: 'nəfər' },
+      { key: 'incident_mass_notify', type: 'bool', label: 'Kütləvi olanda bildiriş', sub: 'Problem kütləvi olanda həmin bina/ərazi sakinlərinə push gedir' },
+      { key: 'incident_cluster', type: 'bool', label: 'Binalar üzrə birləşmə', sub: 'Eyni ərazidə bir neçə binada eyni problem — tək "kütləvi" kart kimi göstərilir' },
+      { key: 'incident_cluster_min', type: 'num', label: 'Neçə binada olsa kütləvi', sub: 'Məs.: MİDA 1-də 2 binada su yoxdursa', min: 2, max: 10, unit: 'bina', dep: 'incident_cluster' },
+      { key: 'incident_cluster_notify_area', type: 'bool', label: 'Ərazi sakinlərinə xəbər', sub: 'Kütləvi klaster yarananda bütün ərazi sakinlərinə bildiriş (12 saatda 1 dəfə)', },
+      { key: 'incident_auto_restore', type: 'bool', label: '"Gəldi" deyəndə bağla', sub: 'Ən azı 2 sakin və bildirənlərin yarısı "həll olundu" desə — avtomatik həll olunur' },
+      { key: 'incident_auto_close', type: 'bool', label: 'Köhnə problemləri bağla', sub: 'Uzun müddət yeni bildiriş gəlməyən aktiv problem bağlanır (admin vaxt yazıbsa toxunulmur)' },
+      { key: 'incident_close_hours', type: 'num', label: 'Neçə saatdan sonra', sub: 'Son bildirişdən keçən vaxt', min: 4, max: 168, step: 4, unit: 'saat', dep: 'incident_auto_close' },
+      { key: 'incident_pending_expire_hours', type: 'num', label: 'Siqnalın ömrü', sub: 'Təsdiq toplamayan tək bildiriş bu müddətdən sonra sönür', min: 2, max: 72, step: 2, unit: 'saat' },
+    ],
+  },
+  {
+    title: 'Telefon kitabçası', icon: '📒',
+    items: [
+      { key: 'phonebook_auto_merge', type: 'bool', label: 'Eyni nömrəni birləşdir', sub: 'Kitabçada olan və ya yoxlanılan nömrə təkrar təklif olunanda xəta yox — səs kimi əlavə olunur' },
+      { key: 'phonebook_auto_approve', type: 'bool', label: 'Səslə avtomatik əlavə', sub: 'Eyni nömrəni bir neçə sakin təklif edəndə admin gözləmədən kitabçaya düşür' },
+      { key: 'phonebook_approve_votes', type: 'num', label: 'Neçə sakin təklif etsin', sub: 'Kateqoriyası seçilmiş olmalıdır', min: 2, max: 10, unit: 'sakin', dep: 'phonebook_auto_approve' },
+    ],
+  },
+  {
+    title: 'Partnyorlar', icon: '🤝',
+    items: [
+      { key: 'flash_max_hours', type: 'num', label: 'Flash təklifin maks. müddəti', sub: 'Partnyorun "bu gün xüsusi" təklifi ən çox bu qədər görünür', min: 2, max: 72, step: 2, unit: 'saat' },
+    ],
+  },
+];
+
+const RULE: Record<string, string> = {
+  incident_activate: '⚡ Problem avtomatik təsdiqləndi', incident_mass: '🔴 Problem kütləvi oldu', incident_cluster: '🔴 Binalar üzrə kütləvi',
+  incident_restored: '✅ Qonşular həll olunduğunu dedi', incident_close: '🕒 Köhnə problemlər bağlandı', incident_expire: '💤 Siqnallar söndü',
+  phonebook_merge: '📒 Nömrə birləşdirildi', phonebook_vote: '👥 Nömrəyə səs əlavə olundu', phonebook_approve: '✅ Nömrə avtomatik əlavə olundu',
+};
+
+export default function Automation() {
+  const { isAdmin } = useAuth();
+  const [cfg, setCfg] = useState<Cfg | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const { data: log, refresh, refreshing } = useLoad(async () => ((await supabase.from('automation_log').select('*').order('created_at', { ascending: false }).limit(40)).data as Log[]) || []);
+  useEffect(() => { rpc<Cfg>('auto_cfg').then(setCfg).catch((e) => Alert.alert('Yüklənmədi', e.message)); }, []);
+  if (!isAdmin) return <Screen><Text>İcazə yoxdur</Text></Screen>;
+
+  const set = (k: string, v: boolean | number) => { setCfg((c) => ({ ...(c || {}), [k]: v })); setDirty(true); };
+  const save = async () => {
+    setBusy(true);
+    try {
+      setCfg(await rpc<Cfg>('admin_set_automation', { p_cfg: cfg }));
+      setDirty(false);
+      Alert.alert('Yadda saxlandı ✅', 'Qaydalar dərhal işə düşdü.');
+    } catch (e) {
+      Alert.alert('Alınmadı', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen onRefresh={refresh} refreshing={refreshing} footer={dirty ? <Btn title="Yadda saxla" icon="checkmark" loading={busy} onPress={save} /> : undefined}>
+      <Stack.Screen options={{ title: 'Avtomatlaşdırma' }} />
+      <Note icon="flash-outline">Tətbiq bu qaydalarla özü qərar verir. İstənilən qaydanı söndürə bilərsiniz — onda həmin iş yenə admin təsdiqinə düşür. Edilən hər avtomatik addım aşağıdakı jurnalda görünür.</Note>
+      {!cfg ? <Text style={s.muted}>Yüklənir…</Text> : GROUPS.map((g) => (
+        <View key={g.title} style={{ gap: 8 }}>
+          <Title>{g.icon} {g.title}</Title>
+          <Card style={{ gap: 4 }}>
+            {g.items.map((it) => {
+              if (it.type === 'bool') return <Toggle key={it.key} label={it.label} sub={it.sub} value={!!cfg[it.key]} onChange={(v) => set(it.key, v)} />;
+              const off = it.dep ? !cfg[it.dep] : false;
+              const v = Number(cfg[it.key] || it.min);
+              const step = it.step || 1;
+              return (
+                <View key={it.key} style={{ paddingVertical: 8, gap: 6, opacity: off ? 0.4 : 1 }}>
+                  <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>{it.label}</Text>
+                  <Text style={s.muted}>{it.sub}</Text>
+                  <Row style={{ gap: 10 }}>
+                    <Stepper label="−" disabled={off || v <= it.min} onPress={() => set(it.key, Math.max(it.min, v - step))} />
+                    <Text style={{ fontSize: 20, fontWeight: '900', color: C.ink, minWidth: 90, textAlign: 'center' }}>{v} {it.unit}</Text>
+                    <Stepper label="+" disabled={off || v >= it.max} onPress={() => set(it.key, Math.min(it.max, v + step))} />
+                  </Row>
+                </View>
+              );
+            })}
+          </Card>
+        </View>
+      ))}
+      <Title>Son avtomatik əməliyyatlar</Title>
+      <Card style={{ gap: 6 }}>
+        {(log || []).map((l) => (
+          <View key={l.id} style={{ gap: 1 }}>
+            <Text style={{ fontWeight: '700', color: C.ink }}>{RULE[l.rule] || l.rule}</Text>
+            <Text style={s.muted}>{l.note ? `${l.note} · ` : ''}{ago(l.created_at)}</Text>
+          </View>
+        ))}
+        {log && !log.length ? <Text style={s.muted}>Hələ avtomatik əməliyyat olmayıb</Text> : null}
+      </Card>
+    </Screen>
+  );
+}
+
+function Stepper({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => ({ width: 48, height: 44, borderRadius: 12, backgroundColor: disabled ? C.line : C.tealSoft, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+      <Text style={{ fontSize: 24, fontWeight: '900', color: C.teal }}>{label}</Text>
+    </Pressable>
+  );
+}

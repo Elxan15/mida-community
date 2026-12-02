@@ -21,6 +21,11 @@ export default function Approvals() {
       supabase.from('password_requests').select('*').eq('status', 'new').order('created_at'),
       supabase.from('pro_categories').select('user_id, service_categories(name)'),
     ]);
+    const [pa, ps, pcl] = await Promise.all([
+      supabase.from('partner_applications').select('id, name, status, created_at').in('status', ['pending', 'reviewing', 'info_requested']).order('created_at'),
+      supabase.from('phonebook_submissions').select('id, name, phone, votes, created_at').eq('status', 'pending').order('created_at'),
+      supabase.from('phonebook_claims').select('id, created_at').eq('status', 'pending'),
+    ]);
     const pros = (p.data as Pro[]) || [];
     const ppl = pros.length ? await supabase.from('people').select('*').in('id', pros.map((x) => x.user_id)) : { data: [] };
     return {
@@ -29,6 +34,9 @@ export default function Approvals() {
       pw: (w.data as PwReq[]) || [],
       people: Object.fromEntries(((ppl.data as Person[]) || []).map((x) => [x.id, x])),
       cats: (pc.data as unknown as { user_id: string; service_categories: { name: string } | null }[]) || [],
+      partnerApps: (pa.data as { id: number; name: string | null; status: string; created_at: string }[]) || [],
+      phoneSubs: (ps.data as { id: number; name: string; phone: string; votes?: number; created_at: string }[]) || [],
+      claims: ((pcl.data as { id: number }[]) || []).length,
     };
   });
 
@@ -58,6 +66,27 @@ export default function Approvals() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: 'Təsdiq gözləyənlər' }} />
+      {data && !data.pros.length && !data.incidents.length && !data.pw.length && !data.partnerApps.length && !data.phoneSubs.length && !data.claims ? (
+        <Empty icon="checkmark-done-outline" text="Gözləyən iş yoxdur 🎉" />
+      ) : null}
+      {data?.partnerApps.length ? (
+        <Card onPress={() => router.push('/admin/partners')} style={{ borderWidth: 2, borderColor: C.yellow }}>
+          <Row>
+            <Text style={[s.title, { flex: 1 }]}>🤝 Partnyorluq müraciətləri ({data.partnerApps.length})</Text>
+            <Text style={{ color: C.teal, fontWeight: '800' }}>Aç ›</Text>
+          </Row>
+          {data.partnerApps.slice(0, 4).map((a) => <Text key={a.id} style={s.muted}>• {a.name || `#${a.id}`} · {ago(a.created_at)}</Text>)}
+        </Card>
+      ) : null}
+      {data?.phoneSubs.length || data?.claims ? (
+        <Card onPress={() => router.push('/admin/phonebook')} style={{ borderWidth: 2, borderColor: C.blue }}>
+          <Row>
+            <Text style={[s.title, { flex: 1 }]}>📒 Kitabça: {data.phoneSubs.length} nömrə{data.claims ? `, ${data.claims} sahiblik` : ''}</Text>
+            <Text style={{ color: C.teal, fontWeight: '800' }}>Aç ›</Text>
+          </Row>
+          {data.phoneSubs.slice(0, 4).map((x) => <Text key={x.id} style={s.muted}>• {x.name}{(x.votes || 1) > 1 ? ` · 👥 ${x.votes}` : ''} · {ago(x.created_at)}</Text>)}
+        </Card>
+      ) : null}
       <Title>Ustalar ({data?.pros.length || 0})</Title>
       {(data?.pros || []).map((p) => {
         const u = data!.people[p.user_id];

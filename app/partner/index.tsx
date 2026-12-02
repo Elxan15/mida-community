@@ -277,6 +277,21 @@ function Info({ place, pkg, onSaved }: { place: Place; pkg?: Package; onSaved: (
   const [addr, setAddr] = useState(place.address || '');
   const [photos, setPhotos] = useState<string[]>(place.photos || []);
   const [busy, setBusy] = useState(false);
+  const flashActive = !!place.flash_text && isFuture(place.flash_until);
+  const [flash, setFlash] = useState(flashActive ? place.flash_text || '' : '');
+  const [flashH, setFlashH] = useState(6);
+  const saveFlash = async (stop = false) => {
+    if (!stop && flash.trim().length < 4) return Alert.alert('Təklifi yazın', 'Məs.: "Bu gün bütün çörəklərə 20% endirim"');
+    setBusy(true);
+    const { error } = await supabase.from('places').update(stop ? { flash_text: null, flash_until: null } : {
+      flash_text: flash.trim(), flash_until: new Date(Date.now() + flashH * 3600e3).toISOString(),
+    }).eq('id', place.id);
+    setBusy(false);
+    if (error) return Alert.alert('Alınmadı', error.message);
+    if (stop) setFlash('');
+    Alert.alert(stop ? 'Təklif dayandırıldı' : 'Təklif yayımlandı 🔥', stop ? '' : 'Sakinlər "İcma partnyorları" səhifəsində ən yuxarıda görəcək.');
+    onSaved();
+  };
   const limit = pkg?.photo_limit ?? 3;
   const save = async () => {
     setBusy(true);
@@ -291,6 +306,18 @@ function Info({ place, pkg, onSaved }: { place: Place; pkg?: Package; onSaved: (
   };
   return (
     <>
+      {place.is_partner ? (
+        <View style={{ backgroundColor: '#FFF4E5', borderRadius: 18, padding: 14, gap: 8, borderWidth: 2, borderColor: '#F2994A' }}>
+          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>🔥 Flash təklif</Text>
+          <Text style={s.muted}>Qısa müddətli xüsusi təklif — partnyorlar səhifəsində ən yuxarıda, geri sayımla görünür.{flashActive ? ` İndi aktivdir: ${timeStr(place.flash_until!)} tarixinə qədər.` : ''}</Text>
+          <Field label="Təklif" value={flash} onChangeText={setFlash} placeholder="Məs.: Bu gün 18:00-a qədər bütün tortlara 20%" maxLength={120} />
+          <Chips>{[2, 6, 12, 24].map((h) => <Chip key={h} label={`${h} saat`} active={flashH === h} onPress={() => setFlashH(h)} />)}</Chips>
+          <Row>
+            <Btn title={flashActive ? 'Yenilə' : 'Yayımla'} icon="flame" loading={busy} onPress={() => saveFlash(false)} style={{ flex: 1 }} />
+            {flashActive ? <Btn title="Dayandır" kind="ghost" loading={busy} onPress={() => saveFlash(true)} style={{ flex: 1 }} /> : null}
+          </Row>
+        </View>
+      ) : null}
       <Field label="Təsvir" value={desc} onChangeText={setDesc} multiline />
       <Field label="Ünvan" value={addr} onChangeText={setAddr} />
       <Field label="İş saatları" value={hours} onChangeText={setHours} placeholder="09:00–23:00" />

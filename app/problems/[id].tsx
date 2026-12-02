@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Text, TextInput, View, Pressable } from 'react-native';
+import { Alert, Platform, Text, TextInput, View, Pressable } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar, Badge, Btn, Card, Chip, Empty, Field, IconBox, Loading, Photo, Row, Screen, Title, s, goBack } from '@/components/ui';
@@ -11,7 +11,7 @@ import { INCIDENT_STATUS, kindOf } from '@/lib/labels';
 import { ago, timeStr } from '@/lib/format';
 import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
-import type { Comment, Incident } from '@/lib/types';
+import type { Comment, Incident, IncidentFeed } from '@/lib/types';
 
 export default function ProblemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,11 +28,17 @@ export default function ProblemScreen() {
       supabase.from('incident_comments').select('*').eq('incident_id', Number(id)).order('created_at'),
       supabase.from('incident_reports').select('type').eq('incident_id', Number(id)).eq('user_id', profile?.id || ''),
     ]);
+    // siqnal (təsdiqlənməmiş) problemi sakin cədvəldən görə bilmir — ağıllı lentdən götürülür
+    let inc = i.data as Incident | null;
+    if (!inc) {
+      const feed = await rpc<IncidentFeed>('incident_feed').catch(() => null);
+      inc = feed?.items.find((x) => x.id === Number(id)) || null;
+    }
     const comments = (c.data as Comment[]) || [];
     const ids = [...new Set(comments.map((x) => x.user_id))];
     const ppl = ids.length ? await supabase.from('people').select('id, full_name, avatar_url').in('id', ids) : { data: [] };
     return {
-      i: i.data as Incident | null,
+      i: inc,
       comments,
       people: Object.fromEntries(((ppl.data as { id: string; full_name: string; avatar_url: string | null }[]) || []).map((p) => [p.id, p])),
       mine: ((r.data as { type: string }[]) || []).map((x) => x.type),
@@ -69,7 +75,7 @@ export default function ProblemScreen() {
   const setStatus = (status: string) => run(() => rpc('admin_set_incident', { p_id: i.id, p_status: status, p_message: msg, p_eta: eta }), 'Yeniləndi, bildiriş göndərildi');
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+    <>
       <Screen
         onRefresh={reload}
         footer={
@@ -167,7 +173,7 @@ export default function ProblemScreen() {
         })}
         {!data!.comments.length ? <Text style={s.muted}>Hələ şərh yoxdur</Text> : null}
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }
 

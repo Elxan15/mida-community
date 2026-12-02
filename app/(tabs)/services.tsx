@@ -11,6 +11,8 @@ import { C, MAX_W, R, shadow } from '@/lib/theme';
 import { AVAIL, PRO_STATUS, availOf, ion, requestLabel } from '@/lib/labels';
 import { ago, isFuture, money, slotStr } from '@/lib/format';
 import { useLayout } from '@/lib/layout';
+import { settings } from '@/lib/api';
+import { whatsapp } from '@/lib/phone';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import type { Offer, Person, Pro, ServiceCategory, ServiceRequest } from '@/lib/types';
 
@@ -180,7 +182,7 @@ export default function Services() {
                     <View style={{ flex: 1, gap: 2 }}>
                       <Row style={{ gap: 6 }}>
                         <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1}>{person?.full_name || 'Xidmət göstərən'}</Text>
-                        {isFuture(p.boost_until) ? <Badge text="TOP" tone="yellow" /> : null}
+                        {isFuture(p.boost_until) ? <Badge text="⭐ PRO" tone="yellow" /> : null}
                       </Row>
                       <Text style={s.muted} numberOfLines={1}>{p.title || cats.join(' · ')}</Text>
                       <Text style={{ color: av.color, fontWeight: '800', fontSize: 12 }}>● {av.label}</Text>
@@ -265,7 +267,7 @@ function SellTab({
               <View><Text style={sv.big}>{pro.rating_count ? Number(pro.rating_avg).toFixed(1) : '—'}</Text><Text style={s.muted}>reytinq</Text></View>
               <View><Text style={sv.big}>{pro.jobs_done}</Text><Text style={s.muted}>iş</Text></View>
               <View><Text style={sv.big}>{pro.rating_count}</Text><Text style={s.muted}>rəy</Text></View>
-              {isFuture(pro.boost_until) ? <Badge text="TOP aktivdir" tone="yellow" /> : null}
+              {isFuture(pro.boost_until) ? <Badge text="⭐ PRO aktivdir" tone="yellow" /> : null}
             </Row>
           </>
         ) : null}
@@ -273,6 +275,17 @@ function SellTab({
         {pro.admin_note && pro.status !== 'approved' ? <Note icon="chatbox-ellipses-outline">Admin: {pro.admin_note}</Note> : null}
         <Btn title="Xidmət panelim" kind="soft" icon="speedometer" onPress={() => router.push('/services/panel')} />
       </Card>
+      {pro.status === 'approved' && !isFuture(pro.boost_until) ? (
+        <Pressable onPress={async () => {
+          const st = await settings().catch(() => ({} as Record<string, string>));
+          const ph = (st.admin_phone || '').replace(/\D/g, '');
+          if (ph) whatsapp(ph, 'Salam! MIDA Community-də ⭐ PRO usta olmaq istəyirəm.');
+        }} style={({ pressed }) => ({ backgroundColor: '#FFF7E0', borderRadius: 18, padding: 14, gap: 6, borderWidth: 2, borderColor: C.yellow, opacity: pressed ? 0.85 : 1 })}>
+          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>⭐ PRO usta olun</Text>
+          <Text style={s.muted}>• Siyahıda ən yuxarıda və qızılı çərçivə ilə görünürsünüz{'\n'}• "PRO" nişanı — sakinlər daha çox etibar edir{'\n'}• Profiliniz xəritədə və axtarışda önə çıxır</Text>
+          <Text style={{ color: C.teal, fontWeight: '800' }}>Adminlə əlaqə ›</Text>
+        </Pressable>
+      ) : null}
 
       {pro.status === 'approved' ? (
         <>

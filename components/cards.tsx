@@ -3,7 +3,7 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge, Card, IconBox, Row, s } from './ui';
-import { INCIDENT_STATUS, kindOf, postKind } from '@/lib/labels';
+import { INCIDENT_LEVEL, INCIDENT_STATUS, kindOf, postKind } from '@/lib/labels';
 import { ago } from '@/lib/format';
 import { useGeo } from '@/lib/geo';
 import { rpc } from '@/lib/api';
@@ -14,16 +14,21 @@ export function IncidentCard({ i }: { i: Incident }) {
   const k = kindOf(i.kind);
   const g = useGeo();
   const st = INCIDENT_STATUS[i.status];
+  const lv = i.level && i.status !== 'resolved' ? INCIDENT_LEVEL[i.level] : null;
   const where = i.scope === 'global' ? 'Bütün MİDA' : i.scope === 'area' ? g.areaName(i.area_id) : `${g.areaName(i.area_id)} · ${g.buildingName(i.building_id)}`;
   return (
-    <Card onPress={() => router.push(`/problems/${i.id}`)}>
+    <Card onPress={() => router.push(`/problems/${i.id}`)} style={i.level === 'mass' && i.status !== 'resolved' ? { borderWidth: 2, borderColor: '#D7263D' } : i.level === 'signal' ? { borderWidth: 1, borderColor: '#F2D27A', borderStyle: 'dashed' } : undefined}>
       <Row>
         <IconBox name={k.icon} color="#fff" bg={i.status === 'resolved' ? C.green : k.color} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={s.title} numberOfLines={2}>{i.title || k.down}</Text>
-          <Text style={s.muted} numberOfLines={1}>{where} · {ago(i.created_at)}</Text>
+          <Text style={s.muted} numberOfLines={1}>{where} · {ago(i.last_report_at || i.created_at)}</Text>
         </View>
-        <Badge text={st?.label || i.status} tone={st?.tone || 'gray'} />
+        {lv ? (
+          <View style={{ backgroundColor: lv.bg, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 }}>
+            <Text style={{ color: lv.color, fontWeight: '900', fontSize: 12 }}>{i.level === 'mass' ? '🔴 ' : ''}{lv.label}</Text>
+          </View>
+        ) : <Badge text={st?.label || i.status} tone={st?.tone || 'gray'} />}
       </Row>
       {i.admin_message || i.eta ? (
         <Text style={{ color: C.ink2, fontSize: 14 }} numberOfLines={2}>
@@ -31,7 +36,8 @@ export function IncidentCard({ i }: { i: Incident }) {
         </Text>
       ) : null}
       <Row style={{ gap: 16 }}>
-        <Text style={s.muted}>👥 {i.confirm_count} nəfər</Text>
+        <Text style={s.muted}>👥 {i.confirm_count} nəfər{i.mine ? ' · siz də' : ''}</Text>
+        {i.level === 'signal' ? <Text style={{ color: '#7A5B00', fontSize: 13 }}>Sizdə də varsa təsdiqləyin</Text> : null}
         {i.comments_count ? <Text style={s.muted}>💬 {i.comments_count}</Text> : null}
       </Row>
     </Card>

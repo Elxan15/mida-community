@@ -117,7 +117,7 @@ export default function AdminPartners() {
             <Chip label="Hamısı" active={!filter} onPress={() => setFilter(null)} />
             {Object.entries(P_ST).map(([k, v]) => <Chip key={k} label={v.label} active={filter === k} onPress={() => setFilter(filter === k ? null : k)} />)}
           </Row>
-          <Btn title="Partnyoru əl ilə əlavə et" icon="add" kind="soft" onPress={() => router.push('/admin/place-edit')} />
+          <Btn title="Partnyoru əl ilə əlavə et" icon="add" kind="soft" onPress={() => router.push({ pathname: '/admin/place-edit', params: { partner: '1' } })} />
           {data?.ov.top.length && !filter ? (
             <Card>
               <Text style={s.title}>Son 30 gün — ən aktiv</Text>

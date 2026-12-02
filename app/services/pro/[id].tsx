@@ -73,7 +73,7 @@ export default function ProProfile() {
         <Text style={[s.body, { textAlign: 'center', fontWeight: '700' }]}>{title}</Text>
         <Row style={{ gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
           {working ? <Badge text="Təsdiqlənmiş xidmət göstərən" tone="green" /> : <Badge text={PRO_STATUS[pro.status]?.label || pro.status} tone={PRO_STATUS[pro.status]?.tone || 'gray'} />}
-          {isFuture(pro.boost_until) ? <Badge text="TOP" tone="yellow" /> : null}
+          {isFuture(pro.boost_until) ? <Badge text="⭐ PRO" tone="yellow" /> : null}
         </Row>
         {working ? (
           <Row style={{ gap: 6 }}>
@@ -173,11 +173,11 @@ export default function ProProfile() {
       {isAdmin ? (
         <Card style={{ backgroundColor: C.dark }}>
           <Text style={{ color: '#fff', fontWeight: '900' }}>Admin</Text>
-          <Text style={{ color: 'rgba(255,255,255,.8)' }}>TOP: {isFuture(pro.boost_until) ? `${dateStr(pro.boost_until)} tarixinə qədər` : 'yox'}</Text>
+          <Text style={{ color: 'rgba(255,255,255,.8)' }}>⭐ PRO: {isFuture(pro.boost_until) ? `${dateStr(pro.boost_until)} tarixinə qədər` : 'yox'}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-            <Btn title="TOP 7 gün" kind="yellow" onPress={() => boost(7)} />
-            <Btn title="TOP 30 gün" kind="yellow" onPress={() => boost(30)} />
-            <Btn title="TOP-u sil" kind="ghost" onPress={() => boost(0)} />
+            <Btn title="PRO 7 gün" kind="yellow" onPress={() => boost(7)} />
+            <Btn title="PRO 30 gün" kind="yellow" onPress={() => boost(30)} />
+            <Btn title="PRO-nu sil" kind="ghost" onPress={() => boost(0)} />
           </Row>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             {pro.status !== 'approved' ? <Btn title="Təsdiqlə" onPress={() => adminAct(() => rpc('admin_set_pro', { p_user: pro.user_id, p_status: 'approved' }))} /> : null}

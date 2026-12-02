@@ -85,7 +85,7 @@ export default function Register() {
   const last3 = step === 3;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Screen
         footer={
           <View style={{ flexDirection: 'row', gap: 10 }}>

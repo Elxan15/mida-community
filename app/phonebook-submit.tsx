@@ -13,8 +13,8 @@ import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { PhoneCategory } from '@/lib/types';
 
-type Sub = { id: number; name: string; phone: string; status: 'pending' | 'approved' | 'rejected'; admin_note: string | null; new_category: string | null; created_at: string };
-const ST = { pending: { label: 'Yoxlanılır', tone: 'yellow' as const }, approved: { label: 'Əlavə edildi', tone: 'green' as const }, rejected: { label: 'Qəbul edilmədi', tone: 'gray' as const } };
+type Sub = { id: number; name: string; phone: string; status: 'pending' | 'approved' | 'rejected' | 'merged'; admin_note: string | null; new_category: string | null; created_at: string };
+const ST = { pending: { label: 'Yoxlanılır', tone: 'yellow' as const }, approved: { label: 'Əlavə edildi', tone: 'green' as const }, rejected: { label: 'Qəbul edilmədi', tone: 'gray' as const }, merged: { label: 'Birləşdirildi', tone: 'green' as const } };
 
 /** İstifadəçi kitabçaya nömrə təklif edir; uyğun kateqoriya yoxdursa yenisini təklif edir (admin təsdiqi ilə) */
 export default function PhoneSubmit() {
@@ -43,11 +43,22 @@ export default function PhoneSubmit() {
     if (!cat && !(suggest && newCat.trim())) return Alert.alert('Kateqoriya seçin', 'Uyğun kateqoriya yoxdursa, yenisini təklif edin.');
     setBusy(true);
     try {
-      await rpc('submit_phone', {
+      const args = {
         p_name: name, p_phone: phone, p_whatsapp: wa, p_desc: desc, p_hours: hours,
         p_category: suggest ? null : cat, p_new_category: suggest ? newCat : null,
+      };
+      type R = { status: string; name?: string; votes?: number };
+      const r: R | null = await rpc<R | null>('submit_phone_v2', args).catch(async (e): Promise<R> => {
+        // köhnə server (v2 yoxdursa)
+        if (/submit_phone_v2/.test((e as Error).message)) { await rpc('submit_phone', args); return { status: 'new' }; }
+        throw e;
       });
-      Alert.alert('Göndərildi ✅', 'Admin yoxlayandan sonra kitabçada görünəcək. Nəticə barədə bildiriş alacaqsınız.');
+      const st = r?.status || 'new';
+      if (st === 'merged_entry') Alert.alert('Bu nömrə artıq kitabçadadır ✅', `"${r?.name}" adı ilə mövcuddur. Təsdiqiniz qeydə əlavə olundu, boş məlumatlar sizin yazdığınızla tamamlandı.`);
+      else if (st === 'merged_pending') Alert.alert('Birləşdirildi ✅', `Bu nömrəni artıq başqa sakin də təklif edib. Səsiniz əlavə olundu (${r?.votes} sakin). Admin daha tez təsdiqləyəcək.`);
+      else if (st === 'auto_approved') Alert.alert('Kitabçaya əlavə olundu 🎉', `${r?.votes} sakin eyni nömrəni təklif etdi — avtomatik təsdiqləndi.`);
+      else if (st === 'already') Alert.alert('Artıq təklif etmisiniz', 'Bu nömrə üçün təklifiniz qeydə alınıb.');
+      else Alert.alert('Göndərildi ✅', 'Admin yoxlayandan sonra kitabçada görünəcək. Nəticə barədə bildiriş alacaqsınız.');
       goBack();
     } catch (e) {
       Alert.alert('Göndərilmədi', (e as Error).message);

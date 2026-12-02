@@ -10,7 +10,7 @@ import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
 import type { IonName } from '@/lib/labels';
 
-type Counts = { pros: number; partners: number; phones: number; claims: number; reports: number; incidents: number; requests: number };
+type Counts = { pros: number; partners: number; phones: number; claims: number; reports: number; incidents: number; requests: number; auto_today?: number };
 type Item = [IonName, string, string, string, number?];
 
 export default function AdminHome() {
@@ -31,7 +31,7 @@ export default function AdminHome() {
   ];
   const sections: [string, Item[]][] = [
     ['Gözləyən işlər', [
-      ['checkmark-done', 'Təsdiq gözləyənlər', 'Xidmət göstərənlər, problemlər, şifrə sorğuları', '/admin/approvals', (c?.pros ?? st?.pros_pending ?? 0) + (c?.incidents ?? st?.incidents_pending ?? 0) + (st?.password_requests || 0)],
+      ['checkmark-done', 'Təsdiq gözləyənlər', 'Hamısı bir yerdə: usta, problem, partnyor, kitabça, şifrə', '/admin/approvals', (c?.pros ?? st?.pros_pending ?? 0) + (c?.incidents ?? st?.incidents_pending ?? 0) + (st?.password_requests || 0) + (c?.partners || 0) + (c?.phones || 0) + (c?.claims || 0)],
       ['ribbon', 'Partnyorluq müraciətləri', 'Yeni, baxılır, məlumat istənib', '/admin/partners', c?.partners],
       ['call', 'Kitabça təklifləri', 'Yeni nömrə, kateqoriya, sahiblik', '/admin/phonebook', (c?.phones || 0) + (c?.claims || 0)],
       ['flag', 'Şikayətlər və tarixçə', 'Mesaj şikayətləri, admin əməliyyatları', '/admin/moderation', c?.reports],
@@ -55,6 +55,7 @@ export default function AdminHome() {
       ['home', 'Əmlak elanları', 'Yalnız admin verir', '/emlak'],
       ['analytics', 'Hesabatlar', 'QR istifadəsi, bonuslar, reytinq', '/admin/reports'],
       ['images', 'Fayl yaddaşı', 'İstifadəsiz şəkilləri təmizlə', '/admin/storage'],
+      ['flash', 'Avtomatlaşdırma', 'Avtomatik qərarlar — aç/bağla, hədlər, jurnal', '/admin/automation', c?.auto_today],
       ['settings', 'Parametrlər', 'Əlaqə nömrəsi, paylaşma mətni', '/admin/settings'],
     ]],
   ];
