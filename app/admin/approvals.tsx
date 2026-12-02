@@ -9,7 +9,9 @@ import { shareCreds } from '@/lib/admin';
 import { prettyPhone } from '@/lib/phone';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
-import type { Incident, Person, Pro } from '@/lib/types';
+import type { Incident, Listing, Person, Pro } from '@/lib/types';
+import { Thumb } from '@/components/Media';
+import { LISTING_KINDS, listingTitle, priceLine } from '@/lib/labels';
 
 type PwReq = { id: number; phone: string; full_name: string | null; note: string | null; created_at: string };
 
@@ -26,6 +28,10 @@ export default function Approvals() {
       supabase.from('phonebook_submissions').select('id, name, phone, votes, created_at').eq('status', 'pending').order('created_at'),
       supabase.from('phonebook_claims').select('id, created_at').eq('status', 'pending'),
     ]);
+    const [ls, pl] = await Promise.all([
+      supabase.from('listings').select('id, title, kind, deal, brand, model, year, rooms, property_type, price, currency, photos, created_at').eq('status', 'pending').order('created_at'),
+      supabase.from('places').select('id, name, category, photos, address, description, phone, submitted_by, created_at:updated_at').eq('review_status', 'pending').order('id'),
+    ]);
     const pros = (p.data as Pro[]) || [];
     const ppl = pros.length ? await supabase.from('people').select('*').in('id', pros.map((x) => x.user_id)) : { data: [] };
     return {
@@ -37,6 +43,8 @@ export default function Approvals() {
       partnerApps: (pa.data as { id: number; name: string | null; status: string; created_at: string }[]) || [],
       phoneSubs: (ps.data as { id: number; name: string; phone: string; votes?: number; created_at: string }[]) || [],
       claims: ((pcl.data as { id: number }[]) || []).length,
+      listings: (ls.data as (Pick<Listing, 'id' | 'title' | 'kind' | 'deal' | 'brand' | 'model' | 'year' | 'rooms' | 'property_type' | 'price' | 'currency' | 'photos' | 'created_at'>)[]) || [],
+      places: (pl.data as { id: number; name: string; category: string; photos: string[] | null; address: string | null; description: string | null; phone: string | null; created_at: string }[]) || [],
     };
   });
 
@@ -66,8 +74,50 @@ export default function Approvals() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: 'Təsdiq gözləyənlər' }} />
-      {data && !data.pros.length && !data.incidents.length && !data.pw.length && !data.partnerApps.length && !data.phoneSubs.length && !data.claims ? (
+      {data && !data.pros.length && !data.incidents.length && !data.pw.length && !data.partnerApps.length && !data.phoneSubs.length && !data.claims && !data.listings.length && !data.places.length ? (
         <Empty icon="checkmark-done-outline" text="Gözləyən iş yoxdur 🎉" />
+      ) : null}
+      {data?.listings.length ? (
+        <>
+          <Title>🏷 Elanlar ({data.listings.length})</Title>
+          {data.listings.map((l) => (
+            <Card key={l.id} onPress={() => router.push(`/emlak/${l.id}`)}>
+              <Row>
+                {l.photos?.[0] ? <Thumb uri={l.photos[0]} size={56} /> : null}
+                <View style={{ flex: 1 }}>
+                  <Text style={s.title} numberOfLines={1}>{listingTitle(l)}</Text>
+                  <Text style={s.muted}>{LISTING_KINDS.find((k) => k.key === l.kind)?.label} · {priceLine(l)} · {ago(l.created_at)}</Text>
+                </View>
+              </Row>
+              <Row>
+                <Btn title="Təsdiqlə (30 gün)" icon="checkmark" onPress={() => act(() => rpc('admin_listing', { p_id: l.id, p_action: 'approve', p_days: 30 }))} style={{ flex: 2 }} />
+                <Btn title="Rədd" kind="danger" onPress={() => act(() => rpc('admin_listing', { p_id: l.id, p_action: 'reject' }))} style={{ flex: 1 }} />
+              </Row>
+            </Card>
+          ))}
+        </>
+      ) : null}
+      {data?.places.length ? (
+        <>
+          <Title>📍 Xəritə üçün obyekt təklifləri ({data.places.length})</Title>
+          {data.places.map((p) => (
+            <Card key={p.id}>
+              <Row>
+                {p.photos?.[0] ? <Thumb uri={p.photos[0]} size={56} /> : null}
+                <View style={{ flex: 1 }}>
+                  <Text style={s.title}>{p.name}</Text>
+                  <Text style={s.muted}>{p.category}{p.address ? ` · ${p.address}` : ''}{p.phone ? ` · ${prettyPhone(p.phone)}` : ''}</Text>
+                  {p.description ? <Text style={s.body} numberOfLines={3}>{p.description}</Text> : null}
+                </View>
+              </Row>
+              <Row>
+                <Btn title="Təsdiqlə" icon="checkmark" onPress={() => act(() => rpc('admin_review_place', { p_id: p.id, p_ok: true }))} style={{ flex: 1 }} />
+                <Btn title="Redaktə" kind="ghost" onPress={() => router.push({ pathname: '/admin/place-edit', params: { id: String(p.id) } })} style={{ flex: 1 }} />
+                <Btn title="Rədd" kind="danger" onPress={() => act(() => rpc('admin_review_place', { p_id: p.id, p_ok: false }))} style={{ flex: 1 }} />
+              </Row>
+            </Card>
+          ))}
+        </>
       ) : null}
       {data?.partnerApps.length ? (
         <Card onPress={() => router.push('/admin/partners')} style={{ borderWidth: 2, borderColor: C.yellow }}>

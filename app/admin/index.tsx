@@ -19,6 +19,7 @@ export default function AdminHome() {
   const [q, setQ] = useState('');
   const { data: st, refresh, refreshing } = useLoad(() => rpc<Record<string, number>>('admin_stats'));
   const { data: c } = useLoad(() => rpc<Counts>('admin_counts').catch(() => null));
+  const { data: v17 } = useLoad(() => rpc<{ listings: number; places: number }>('admin_pending_v17').catch(() => null));
   if (!isAdmin) return <Screen><Text>İcazə yoxdur</Text></Screen>;
   const t = L.tile(L.isTablet ? 150 : 100);
   const stats: [string, number | undefined, string][] = [
@@ -31,7 +32,7 @@ export default function AdminHome() {
   ];
   const sections: [string, Item[]][] = [
     ['Gözləyən işlər', [
-      ['checkmark-done', 'Təsdiq gözləyənlər', 'Hamısı bir yerdə: usta, problem, partnyor, kitabça, şifrə', '/admin/approvals', (c?.pros ?? st?.pros_pending ?? 0) + (c?.incidents ?? st?.incidents_pending ?? 0) + (st?.password_requests || 0) + (c?.partners || 0) + (c?.phones || 0) + (c?.claims || 0)],
+      ['checkmark-done', 'Təsdiq gözləyənlər', 'Hamısı bir yerdə: usta, problem, elan, obyekt, partnyor, kitabça, şifrə', '/admin/approvals', (v17?.listings || 0) + (v17?.places || 0) + (c?.pros ?? st?.pros_pending ?? 0) + (c?.incidents ?? st?.incidents_pending ?? 0) + (st?.password_requests || 0) + (c?.partners || 0) + (c?.phones || 0) + (c?.claims || 0)],
       ['ribbon', 'Partnyorluq müraciətləri', 'Yeni, baxılır, məlumat istənib', '/admin/partners', c?.partners],
       ['call', 'Kitabça təklifləri', 'Yeni nömrə, kateqoriya, sahiblik', '/admin/phonebook', (c?.phones || 0) + (c?.claims || 0)],
       ['flag', 'Şikayətlər və tarixçə', 'Mesaj şikayətləri, admin əməliyyatları', '/admin/moderation', c?.reports],

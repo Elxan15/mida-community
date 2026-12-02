@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Alert, Text } from 'react-native';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Btn, Field, Note, Screen, s, goBack } from '@/components/ui';
+import { PhotoField } from '@/components/Media';
+import { isFuture } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -11,11 +13,16 @@ import type { ServiceCategory } from '@/lib/types';
 
 export default function ProSetup() {
   const { profile, pro, refresh } = useAuth();
+  const q = useLocalSearchParams<{ pb?: string; title?: string; bio?: string }>();
   const [sel, setSel] = useState<number[]>([]);
-  const [bio, setBio] = useState(pro?.bio || '');
+  const [bio, setBio] = useState(pro?.bio || q.bio || '');
+  const [insta, setInsta] = useState(pro?.instagram || '');
+  const [portfolio, setPortfolio] = useState<string[]>(pro?.portfolio || []);
+  const [uploading, setUploading] = useState(false);
+  const isPro = isFuture(pro?.boost_until);
   const [exp, setExp] = useState(pro?.experience || '');
   const [hours, setHours] = useState(pro?.work_hours || '');
-  const [title, setTitle] = useState(pro?.title || '');
+  const [title, setTitle] = useState(pro?.title || q.title || '');
   const [busy, setBusy] = useState(false);
 
   const { data: cats } = useLoad(async () => {
@@ -32,9 +39,11 @@ export default function ProSetup() {
   const save = async () => {
     if (!sel.length) return Alert.alert('Ən azı bir sahə seçin');
     if (bio.trim().length < 10) return Alert.alert('Özünüz haqda bir neçə cümlə yazın');
+    if (uploading) return Alert.alert('Şəkillər yüklənir', 'Bir neçə saniyə gözləyin.');
     setBusy(true);
     try {
       await rpc('become_pro', { p_bio: bio, p_experience: exp, p_hours: hours, p_categories: sel, p_title: title.trim() || null });
+      await rpc('pro_profile_extra', { p_instagram: insta.trim() || null, p_portfolio: portfolio, p_phonebook: q.pb ? Number(q.pb) : null }).catch(() => null);
       await refresh();
       const { data: fresh } = await supabase.from('pros').select('status').eq('user_id', profile!.id).maybeSingle();
       const ok = (fresh as { status: string } | null)?.status === 'approved';
@@ -57,6 +66,10 @@ export default function ProSetup() {
       <Field label="Özünüz haqda *" value={bio} onChangeText={setBio} multiline placeholder="Məs.: Santexnika və kombi təmiri, keyfiyyətə zəmanət" />
       <Field label="Təcrübə" value={exp} onChangeText={setExp} placeholder="Məs.: 8 il" />
       <Field label="İş saatları" value={hours} onChangeText={setHours} placeholder="Məs.: Hər gün 09:00–21:00" />
+      <Field label="Instagram (işlərinizi göstərmək üçün)" value={insta} onChangeText={setInsta} autoCapitalize="none" placeholder="@sizin_sehifeniz" />
+      {profile ? (
+        <PhotoField userId={profile.id} folder="portfolio" value={portfolio} onChange={setPortfolio} max={isPro ? 20 : 6} label={`Gördüyünüz işlərin şəkilləri${isPro ? ' (PRO: 20-yə qədər)' : ' (6 şəkil · PRO ustalar 20)'}`} onBusy={setUploading} />
+      ) : null}
       <Note>Adınız və reytinqiniz sakinlərə görünəcək. Telefonunuz yalnız razılaşdığınız sakinə açılır (profildə gizlətmisinizsə). İş rejimi, qrafik və xidmətləri ayrıca söndürmək "Xidmət panelim" bölməsindədir.</Note>
     </Screen>
   );

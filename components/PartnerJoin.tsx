@@ -90,9 +90,8 @@ export function PackageCard({ p, onPick, active, cta = 'Bu paketi seç' }: { p: 
         <Text style={{ fontSize: 20, fontWeight: '900', color: p.color, flex: 1 }}>{p.name}</Text>
         {active ? <Ionicons name="checkmark-circle" size={22} color={p.color} /> : null}
       </View>
-      <Text style={{ fontSize: 26, fontWeight: '900', color: C.ink }}>
-        {Number(p.price) > 0 ? `${Number(p.price)} ₼` : 'Pulsuz'}
-        {Number(p.price) > 0 ? <Text style={{ fontSize: 14, color: C.muted }}> / ay</Text> : null}
+      <Text style={{ fontSize: 14, fontWeight: '800', color: Number(p.price) > 0 ? C.muted : C.green }}>
+        {Number(p.price) > 0 ? 'Şərtlər üçün adminlə əlaqə' : 'Pulsuz başlanğıc'}
       </Text>
       {p.tagline ? <Text style={s.muted}>{p.tagline}</Text> : null}
       {p.features.map((f) => (

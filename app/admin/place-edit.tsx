@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Btn, Card, Chip, Chips, Field, Note, Photo, Row, Screen, Toggle, s, goBack } from '@/components/ui';
+import { Btn, Card, Chip, Chips, Field, Note, Row, Screen, Toggle, s, goBack } from '@/components/ui';
 import { ion } from '@/lib/labels';
 import { MapPicker } from '@/components/MapPicker';
 import { useAuth } from '@/lib/auth';
 import { useGeo } from '@/lib/geo';
 import { supabase } from '@/lib/supabase';
-import { askPhoto, confirm } from '@/lib/api';
+import { confirm } from '@/lib/api';
+import { PhotoField } from '@/components/Media';
 import { normalizePhone, prettyPhone } from '@/lib/phone';
 import { dateStr, daysFromNow, isFuture } from '@/lib/format';
 import type { Package, Place } from '@/lib/types';
+
+const PST: [string, string][] = [['active', '✅ Aktiv partnyor'], ['suspended', '⏸ Dayandırılıb'], ['cancelled', '✖ Ləğv edilib'], ['none', 'Partnyor deyil']];
 
 export default function PlaceEdit() {
   const { id, lat: qLat, lng: qLng, partner } = useLocalSearchParams<{ id?: string; lat?: string; lng?: string; partner?: string }>();
@@ -26,6 +29,9 @@ export default function PlaceEdit() {
   const set = (patch: Partial<Place>) => setP((x) => ({ ...x, ...patch }));
   const [pkgs, setPkgs] = useState<Package[]>([]);
   const [months, setMonths] = useState<number | null>(null);
+  const [pst, setPst] = useState<string>(partner === '1' ? 'active' : 'none');
+  const [flashText, setFlashText] = useState('');
+  const [flashH, setFlashH] = useState<number | null>(null);
   useEffect(() => {
     supabase.from('partner_packages').select('*').order('sort_order').then(({ data }) => {
       const list = (data as Package[]) || [];
@@ -40,6 +46,9 @@ export default function PlaceEdit() {
     supabase.from('places').select('*').eq('id', Number(id)).maybeSingle().then(async ({ data }) => {
       if (!data) return;
       setP(data as Place);
+      const d = data as Place & { partner_status?: string | null };
+      setPst(d.is_partner ? 'active' : d.partner_status && d.partner_status !== 'active' ? d.partner_status === 'expired' ? 'cancelled' : d.partner_status : 'none');
+      setFlashText(isFuture(d.flash_until) ? d.flash_text || '' : '');
       const oid = (data as Place).owner_id;
       if (oid) {
         const { data: o } = await supabase.from('profiles').select('phone, full_name').eq('id', oid).maybeSingle();
@@ -66,12 +75,16 @@ export default function PlaceEdit() {
       const row = {
         name: p.name.trim(), category: p.category, area_id: p.area_id ?? null, building_id: p.building_id ?? null, description: p.description || null,
         phone: p.phone ? normalizePhone(p.phone) : null, whatsapp: p.whatsapp || null, instagram: p.instagram || null, hours: p.hours || null,
-        lat: p.lat, lng: p.lng, is_active: p.is_active ?? true, is_partner: !!p.is_partner, discount_text: p.discount_text || null,
+        lat: p.lat, lng: p.lng, is_active: p.is_active ?? true, discount_text: p.discount_text || null,
         photos: p.photos || [], owner_id, address: p.address || null,
         package_id: p.package_id ?? null, discount_percent: Number(p.discount_percent || 0),
         package_until: p.package_id && (pkgs.find((k) => k.id === p.package_id)?.price || 0) > 0 ? (months ? daysFromNow(30 * months) : p.package_until ?? daysFromNow(30)) : null,
-        partner_since: p.is_partner ? p.partner_since || new Date().toISOString() : p.partner_since ?? null,
-        partner_status: p.is_partner ? 'active' : ((p as { partner_status?: string | null }).partner_status === 'active' ? 'cancelled' : (p as { partner_status?: string | null }).partner_status ?? null),
+        partner_since: pst === 'active' ? p.partner_since || new Date().toISOString() : p.partner_since ?? null,
+        partner_status: pst === 'none' ? null : pst,
+        is_partner: pst === 'active',
+        review_status: (p.is_active ?? true) ? 'approved' : (p as { review_status?: string }).review_status ?? 'approved',
+        flash_text: pst === 'active' && flashText.trim() ? flashText.trim() : null,
+        flash_until: pst === 'active' && flashText.trim() ? (flashH ? new Date(Date.now() + flashH * 3600e3).toISOString() : p.flash_until ?? new Date(Date.now() + 6 * 3600e3).toISOString()) : null,
         featured_until: featDays === 0 ? null : featDays ? daysFromNow(featDays) : p.featured_until ?? null,
       };
       const { error } = id ? await supabase.from('places').update(row).eq('id', Number(id)) : await supabase.from('places').insert({ ...row, complex_id: g.areas.find((a) => a.id === row.area_id)?.complex_id ?? 1 });
@@ -110,8 +123,14 @@ export default function PlaceEdit() {
 
       <Card>
         <Text style={s.title}>Partnyorluq</Text>
-        <Toggle label="İcma partnyoru" sub="Sakin kartı ilə endirim və bonus verir" value={!!p.is_partner} onChange={(v) => set({ is_partner: v, package_id: v ? p.package_id ?? pkgs[0]?.id ?? null : p.package_id })} />
-        {p.is_partner ? (
+        <Text style={s.label}>Status</Text>
+        <Chips>
+          {PST.map(([k, t]) => (
+            <Chip key={k} label={t} active={pst === k} onPress={() => { setPst(k); if (k === 'active') set({ is_partner: true, package_id: p.package_id ?? pkgs[0]?.id ?? null }); else set({ is_partner: false }); }} />
+          ))}
+        </Chips>
+        {pst !== 'active' && pst !== 'none' ? <Note icon="pause-circle-outline">{pst === 'suspended' ? 'Dayandırılıb: endirim, bonus və flash təklif sakinlərə görünmür. İstədiyiniz vaxt "Aktiv" edə bilərsiniz.' : 'Ləğv edilib: partnyorluq bitib, endirimlər silinir. Obyekt xəritədə adi obyekt kimi qalır (istəsəniz "Aktiv" söndürün).'}</Note> : null}
+        {pst === 'active' ? (
           <>
             <Text style={s.label}>Paket</Text>
             <Chips>{pkgs.map((k) => <Chip key={k.id} label={`${k.name}${k.price ? ` · ${k.price} ₼` : ' · pulsuz'}`} active={p.package_id === k.id} onPress={() => set({ package_id: k.id })} />)}</Chips>
@@ -121,7 +140,10 @@ export default function PlaceEdit() {
                 <Chips>{[1, 3, 6, 12].map((m) => <Chip key={m} label={`${m} ay`} active={months === m} onPress={() => setMonths(m)} />)}</Chips>
               </>
             ) : null}
-            <Field label="Endirim %" value={String(p.discount_percent ?? '')} onChangeText={(t) => set({ discount_percent: Number(t.replace(',', '.')) || 0 })} keyboardType="decimal-pad" />
+            <Field label="Endirim % (0 = endirim yoxdur)" value={String(p.discount_percent ?? '')} onChangeText={(t) => set({ discount_percent: Math.abs(Number(t.replace(',', '.').replace('-', ''))) || 0 })} keyboardType="decimal-pad" />
+            <Chips>{[0, 5, 10, 15, 20].map((d) => <Chip key={d} label={d ? `${d}%` : 'Endirim yoxdur'} active={Number(p.discount_percent || 0) === d} onPress={() => set({ discount_percent: d, discount_text: d ? p.discount_text : null })} />)}</Chips>
+            <Field label="⚡ Flash təklif (boş = yoxdur)" value={flashText} onChangeText={setFlashText} placeholder="Məs.: Bu gün bütün çörəklərə 20% endirim" maxLength={120} hint={isFuture(p.flash_until) ? `İndi aktivdir: ${dateStr(p.flash_until)}-dək` : undefined} />
+            {flashText.trim() ? <Chips>{[2, 6, 12, 24, 48].map((h) => <Chip key={h} label={`${h} saat`} active={flashH === h} onPress={() => setFlashH(h)} />)}</Chips> : null}
           </>
         ) : null}
         <Field label="Endirim mətni" value={p.discount_text || ''} onChangeText={(t) => set({ discount_text: t })} placeholder="Məs.: Sakinlərə 10% endirim" />
@@ -133,13 +155,7 @@ export default function PlaceEdit() {
         </Row>
       </Card>
 
-      {(p.photos || []).map((u) => (
-        <Card key={u}>
-          <Photo uri={u} h={140} />
-          <Text style={{ color: 'red', fontWeight: '700' }} onPress={() => set({ photos: (p.photos || []).filter((x) => x !== u) })}>Şəkli sil</Text>
-        </Card>
-      ))}
-      <Btn title="Şəkil əlavə et" kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'place', (u) => setP((x) => ({ ...x, photos: [...(x.photos || []), u] })))} />
+      {profile ? <PhotoField userId={profile.id} folder="place" value={p.photos || []} onChange={(v) => set({ photos: v })} max={12} label="Şəkillər" /> : null}
       {id ? (
         <Btn title="Obyekti sil" kind="danger" icon="trash" onPress={() => confirm('Silinsin?', p.name || '', async () => {
           const { error } = await supabase.from('places').delete().eq('id', Number(id));

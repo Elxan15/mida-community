@@ -1,26 +1,41 @@
 import { useEffect, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Btn, Chip, Field, Photo, Row, Screen, Toggle, s, goBack } from '@/components/ui';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { Btn, Chip, Field, Note, Row, Screen, Toggle, s, goBack } from '@/components/ui';
+import { PhotoField } from '@/components/Media';
+import { MapPicker } from '@/components/MapPicker';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { askPhoto } from '@/lib/api';
-import { DEALS } from '@/lib/labels';
-import { daysFromNow, isFuture } from '@/lib/format';
-import { normalizePhone } from '@/lib/phone';
+import { rpc } from '@/lib/api';
+import { DEALS, ESTATE_TYPES, FUELS, GEARBOXES, LISTING_KINDS, WANT_AREAS } from '@/lib/labels';
+import { dateStr, daysFromNow, isFuture } from '@/lib/format';
+import { normalizePhone, prettyPhone } from '@/lib/phone';
 import { C } from '@/lib/theme';
-import type { Listing } from '@/lib/types';
+import type { Listing, ListingKind } from '@/lib/types';
+
+const PART_TYPES = ['Təkər / disk', 'Ehtiyat hissə', 'Audio / elektronika', 'Aksesuar', 'Digər'];
+const AUTO_TYPES = ['Sedan', 'Hetçbek', 'Universal', 'SUV / Krossover', 'Miniven', 'Yük maşını', 'Moto'];
 
 export default function EditListing() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
-  const { profile } = useAuth();
+  const q = useLocalSearchParams<{ id?: string; kind?: string }>();
+  const id = q.id;
+  const { profile, isAdmin } = useAuth();
   const [f, setF] = useState({
-    title: '', deal: 'sale', property_type: 'mənzil', rooms: '', area: '', floor: '', floors_total: '', building: '', price: '',
-    description: '', contact_name: '', contact_phone: '', is_repaired: true, has_document: true, from_owner: true, status: 'active',
+    kind: ((q.kind as ListingKind) || 'estate') as ListingKind,
+    title: '', deal: 'sale', property_type: 'mənzil', rooms: '', area: '', floor: '', floors_total: '', building: '', price: '', currency: 'AZN',
+    description: '', contact_name: profile?.full_name || '', contact_phone: profile?.phone ? prettyPhone(profile.phone) : '',
+    is_repaired: true, has_document: true, from_owner: true, status: 'active',
+    want_area: '', brand: '', model: '', year: '', mileage: '', fuel: '', gearbox: '',
   });
+  const [pt, setPt] = useState<{ lat: number; lng: number } | null>(null);
+  const [pick, setPick] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [vipDays, setVipDays] = useState<number | null>(null);
   const [vipUntil, setVipUntil] = useState<string | null>(null);
+  const [expires, setExpires] = useState<string | null>(null);
+  const [days, setDays] = useState<number | null>(null);
+  const [customArea, setCustomArea] = useState(false);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f, v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
 
@@ -29,75 +44,192 @@ export default function EditListing() {
     supabase.from('listings').select('*').eq('id', Number(id)).maybeSingle().then(({ data }) => {
       const l = data as Listing | null;
       if (!l) return;
+      const str = (v: number | null) => (v != null ? String(v) : '');
       setF({
-        title: l.title || '', deal: l.deal, property_type: l.property_type, rooms: l.rooms ? String(l.rooms) : '', area: l.area ? String(l.area) : '',
-        floor: l.floor ? String(l.floor) : '', floors_total: l.floors_total ? String(l.floors_total) : '', building: l.building || '',
-        price: String(l.price), description: l.description || '', contact_name: l.contact_name || '', contact_phone: l.contact_phone,
+        kind: l.kind || 'estate', title: l.title || '', deal: l.deal, property_type: l.property_type, rooms: str(l.rooms), area: str(l.area),
+        floor: str(l.floor), floors_total: str(l.floors_total), building: l.building || '', price: str(l.price), currency: l.currency || 'AZN',
+        description: l.description || '', contact_name: l.contact_name || '', contact_phone: prettyPhone(l.contact_phone),
         is_repaired: l.is_repaired, has_document: l.has_document, from_owner: l.from_owner, status: l.status,
+        want_area: l.want_area || '', brand: l.brand || '', model: l.model || '', year: str(l.year), mileage: str(l.mileage),
+        fuel: l.fuel || '', gearbox: l.gearbox || '',
       });
+      if (l.want_area && !WANT_AREAS.includes(l.want_area)) setCustomArea(true);
+      if (l.lat && l.lng) setPt({ lat: l.lat, lng: l.lng });
       setPhotos(l.photos || []);
       setVipUntil(l.featured_until);
+      setExpires(l.expires_at);
     });
   }, [id]);
 
-  const num = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : null);
+  const num = (v: string) => (v.trim() ? Number(v.replace(',', '.').replace(/\s/g, '')) : null);
+  const estate = f.kind === 'estate';
+  const auto = f.kind === 'auto';
+  const buy = f.deal === 'buy';
+
   const save = async () => {
-    if (!num(f.price)) return Alert.alert('Qiyməti yazın');
+    if (uploading) return Alert.alert('Şəkillər yüklənir', 'Bir neçə saniyə gözləyin.');
+    if (!buy && !num(f.price)) return Alert.alert('Qiyməti yazın');
     if (!f.contact_phone.trim()) return Alert.alert('Əlaqə nömrəsini yazın');
+    if (auto && !f.brand.trim()) return Alert.alert('Markanı yazın');
+    if (!estate && !auto && !f.title.trim()) return Alert.alert('Nə satdığınızı başlıqda yazın');
     setBusy(true);
-    const row = {
-      title: f.title.trim() || null, deal: f.deal, property_type: f.property_type, rooms: num(f.rooms), area: num(f.area), floor: num(f.floor),
-      floors_total: num(f.floors_total), building: f.building.trim() || null, price: num(f.price), description: f.description.trim() || null,
-      contact_name: f.contact_name.trim() || null, contact_phone: normalizePhone(f.contact_phone), is_repaired: f.is_repaired,
-      has_document: f.has_document, from_owner: f.from_owner, status: f.status, photos,
-      featured_until: vipDays === 0 ? null : vipDays ? daysFromNow(vipDays) : vipUntil,
-      owner_id: profile?.id,
+    const row: Record<string, unknown> = {
+      kind: f.kind, title: f.title.trim() || null, deal: f.deal, property_type: f.property_type,
+      rooms: estate ? num(f.rooms) : null, area: estate ? num(f.area) : null, floor: estate ? num(f.floor) : null,
+      floors_total: estate ? num(f.floors_total) : null, building: f.building.trim() || null, price: num(f.price), currency: f.currency,
+      description: f.description.trim() || null, contact_name: f.contact_name.trim() || null, contact_phone: normalizePhone(f.contact_phone),
+      is_repaired: f.is_repaired, has_document: f.has_document, from_owner: f.from_owner, photos,
+      want_area: f.want_area.trim() || null, lat: pt?.lat ?? null, lng: pt?.lng ?? null,
+      brand: auto ? f.brand.trim() || null : null, model: auto ? f.model.trim() || null : null, year: auto ? num(f.year) : null,
+      mileage: auto ? num(f.mileage) : null, fuel: auto ? f.fuel || null : null, gearbox: auto ? f.gearbox || null : null,
+      complex_id: profile?.complex_id ?? null, area_id: profile?.area_id ?? null,
     };
+    if (isAdmin) {
+      row.status = f.status;
+      row.featured_until = vipDays === 0 ? null : vipDays ? daysFromNow(vipDays) : vipUntil;
+      if (days) row.expires_at = daysFromNow(days);
+    }
+    if (!id) row.owner_id = profile?.id;
     const { error } = id ? await supabase.from('listings').update(row).eq('id', Number(id)) : await supabase.from('listings').insert(row);
     setBusy(false);
     if (error) return Alert.alert('Alınmadı', error.message);
+    if (!id && !isAdmin) Alert.alert('Göndərildi ✅', 'Admin yoxlayıb təsdiqləyən kimi elanınız görünəcək və bildiriş alacaqsınız.');
     goBack();
   };
 
   return (
-    <Screen footer={<Btn title="Yadda saxla" onPress={save} loading={busy} />}>
-      <Stack.Screen options={{ title: id ? 'Elanı redaktə et' : 'Yeni əmlak elanı' }} />
-      <Row style={{ flexWrap: 'wrap', gap: 8 }}>{DEALS.map((d) => <Chip key={d.key} label={d.label} active={f.deal === d.key} onPress={() => set('deal', d.key)} />)}</Row>
-      <Row style={{ flexWrap: 'wrap', gap: 8 }}>{['mənzil', 'həyət evi', 'obyekt', 'ofis', 'qaraj'].map((t) => <Chip key={t} label={t} active={f.property_type === t} onPress={() => set('property_type', t)} />)}</Row>
-      <Field label="Başlıq" value={f.title} onChangeText={(v) => set('title', v)} placeholder="Məs.: Təmirli 3 otaqlı mənzil, MİDA 1" />
-      <Field label="Qiymət (AZN) *" value={f.price} onChangeText={(v) => set('price', v)} keyboardType="decimal-pad" />
-      <Row>
-        <View style={{ flex: 1 }}><Field label="Otaq" value={f.rooms} onChangeText={(v) => set('rooms', v)} keyboardType="number-pad" /></View>
-        <View style={{ flex: 1 }}><Field label="Sahə m²" value={f.area} onChangeText={(v) => set('area', v)} keyboardType="decimal-pad" /></View>
-      </Row>
-      <Row>
-        <View style={{ flex: 1 }}><Field label="Mərtəbə" value={f.floor} onChangeText={(v) => set('floor', v)} keyboardType="number-pad" /></View>
-        <View style={{ flex: 1 }}><Field label="Bina mərtəbəsi" value={f.floors_total} onChangeText={(v) => set('floors_total', v)} keyboardType="number-pad" /></View>
-      </Row>
-      <Field label="Bina / ünvan" value={f.building} onChangeText={(v) => set('building', v)} placeholder="Məs.: MİDA 1, Bina 12" />
-      <Field label="Təsvir" value={f.description} onChangeText={(v) => set('description', v)} multiline />
-      <Field label="Əlaqə adı" value={f.contact_name} onChangeText={(v) => set('contact_name', v)} />
-      <Field label="Əlaqə nömrəsi *" value={f.contact_phone} onChangeText={(v) => set('contact_phone', v)} keyboardType="phone-pad" />
-      <Toggle label="Təmirli" value={f.is_repaired} onChange={(v) => set('is_repaired', v)} />
-      <Toggle label="Çıxarış var" value={f.has_document} onChange={(v) => set('has_document', v)} />
-      <Toggle label="Mülkiyyətçidən" value={f.from_owner} onChange={(v) => set('from_owner', v)} />
-      <Toggle label="Aktiv (görünür)" value={f.status === 'active'} onChange={(v) => set('status', v ? 'active' : 'closed')} />
-      <Text style={s.label}>VIP (yuxarıda göstər){isFuture(vipUntil) ? ' — hazırda aktivdir' : ''}</Text>
+    <Screen footer={<Btn title={id ? 'Yadda saxla' : isAdmin ? 'Dərc et' : 'Təsdiqə göndər'} onPress={save} loading={busy} />}>
+      <Stack.Screen options={{ title: id ? 'Elanı redaktə et' : 'Yeni elan' }} />
+      {!id ? (
+        <Row style={{ flexWrap: 'wrap', gap: 8 }}>
+          {LISTING_KINDS.map((k) => <Chip key={k.key} icon={k.icon} label={k.label} active={f.kind === k.key} onPress={() => setF((x) => ({ ...x, kind: k.key, deal: 'sale', property_type: k.key === 'estate' ? 'mənzil' : k.key === 'auto' ? 'Sedan' : 'Aksesuar' }))} />)}
+        </Row>
+      ) : null}
       <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-        {[7, 30].map((d) => <Chip key={d} label={`${d} gün`} active={vipDays === d} onPress={() => setVipDays(d)} />)}
-        <Chip label="VIP yox" active={vipDays === 0} onPress={() => setVipDays(0)} />
+        {(estate ? DEALS : DEALS.filter((d) => d.key === 'sale' || d.key === 'buy')).map((d) => (
+          <Chip key={d.key} label={d.label} active={f.deal === d.key} onPress={() => set('deal', d.key)} />
+        ))}
       </Row>
-      <Text style={s.label}>Şəkillər ({photos.length})</Text>
-      {photos.map((u, i) => (
-        <View key={u} style={{ gap: 4 }}>
-          <Photo uri={u} h={160} />
+      <Row style={{ flexWrap: 'wrap', gap: 8 }}>
+        {(estate ? ESTATE_TYPES : auto ? AUTO_TYPES : PART_TYPES).map((t) => <Chip key={t} label={t} active={f.property_type === t} onPress={() => set('property_type', t)} />)}
+      </Row>
+
+      {auto ? (
+        <>
           <Row>
-            {i > 0 ? <Text style={{ color: C.teal, fontWeight: '700' }} onPress={() => setPhotos([u, ...photos.filter((x) => x !== u)])}>Əsas şəkil et</Text> : <Text style={s.muted}>Əsas şəkil</Text>}
-            <Text style={{ color: C.red, fontWeight: '700' }} onPress={() => setPhotos(photos.filter((x) => x !== u))}>Sil</Text>
+            <View style={{ flex: 1 }}><Field label="Marka *" value={f.brand} onChangeText={(v) => set('brand', v)} placeholder="Toyota" /></View>
+            <View style={{ flex: 1 }}><Field label="Model" value={f.model} onChangeText={(v) => set('model', v)} placeholder="Prius" /></View>
+          </Row>
+          <Row>
+            <View style={{ flex: 1 }}><Field label="İl" value={f.year} onChangeText={(v) => set('year', v)} keyboardType="number-pad" maxLength={4} /></View>
+            <View style={{ flex: 1 }}><Field label="Yürüş (km)" value={f.mileage} onChangeText={(v) => set('mileage', v)} keyboardType="number-pad" /></View>
+          </Row>
+          <Row style={{ flexWrap: 'wrap', gap: 8 }}>{FUELS.map((t) => <Chip key={t} label={t} active={f.fuel === t} onPress={() => set('fuel', f.fuel === t ? '' : t)} />)}</Row>
+          <Row style={{ flexWrap: 'wrap', gap: 8 }}>{GEARBOXES.map((t) => <Chip key={t} label={t} active={f.gearbox === t} onPress={() => set('gearbox', f.gearbox === t ? '' : t)} />)}</Row>
+        </>
+      ) : null}
+
+      <Field
+        label={estate || auto ? 'Başlıq' : 'Nə satırsınız? *'}
+        value={f.title}
+        onChangeText={(v) => set('title', v)}
+        placeholder={buy ? 'Məs.: 2 otaqlı təmirli mənzil alıram' : estate ? 'Məs.: Təmirli 3 otaqlı mənzil, MİDA 1' : auto ? 'Boş qalsa marka/model/il yazılacaq' : 'Məs.: 4 ədəd qış təkəri R16'}
+      />
+      <Row>
+        <View style={{ flex: 2 }}>
+          <Field label={buy ? 'Büdcə (istəyə görə)' : 'Qiymət *'} value={f.price} onChangeText={(v) => set('price', v)} keyboardType="decimal-pad" />
+        </View>
+        <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 4 }}>
+          <Row style={{ gap: 6 }}>
+            {['AZN', 'USD'].map((c) => <Chip key={c} label={c === 'AZN' ? '₼' : '$'} active={f.currency === c} onPress={() => set('currency', c)} />)}
           </Row>
         </View>
-      ))}
-      <Btn title="Şəkil əlavə et" kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'emlak', (u) => setPhotos((p) => [...p, u]))} />
+      </Row>
+
+      {estate ? (
+        <>
+          {f.property_type !== 'torpaq' ? (
+            <>
+              <Row>
+                <View style={{ flex: 1 }}><Field label="Otaq" value={f.rooms} onChangeText={(v) => set('rooms', v)} keyboardType="number-pad" /></View>
+                <View style={{ flex: 1 }}><Field label="Sahə m²" value={f.area} onChangeText={(v) => set('area', v)} keyboardType="decimal-pad" /></View>
+              </Row>
+              {f.property_type !== 'həyət evi' ? (
+                <Row>
+                  <View style={{ flex: 1 }}><Field label="Mərtəbə" value={f.floor} onChangeText={(v) => set('floor', v)} keyboardType="number-pad" /></View>
+                  <View style={{ flex: 1 }}><Field label="Bina mərtəbəsi" value={f.floors_total} onChangeText={(v) => set('floors_total', v)} keyboardType="number-pad" /></View>
+                </Row>
+              ) : null}
+            </>
+          ) : (
+            <Field label="Torpaq sahəsi (sot)" value={f.area} onChangeText={(v) => set('area', v)} keyboardType="decimal-pad" />
+          )}
+          <Text style={s.label}>{buy ? 'Harada axtarırsınız?' : 'Harada yerləşir?'}</Text>
+          <Row style={{ flexWrap: 'wrap', gap: 8 }}>
+            {WANT_AREAS.map((a) => <Chip key={a} label={a} active={!customArea && f.want_area === a} onPress={() => { setCustomArea(false); set('want_area', f.want_area === a ? '' : a); }} />)}
+            <Chip label="Başqa yer…" active={customArea} onPress={() => { setCustomArea(true); set('want_area', ''); }} />
+          </Row>
+          {customArea ? <Field label="Yer" value={f.want_area} onChangeText={(v) => set('want_area', v)} placeholder="Məs.: Nəsimi, 28 May yaxınlığı" /> : null}
+          {!buy ? <Field label="Bina / ünvan" value={f.building} onChangeText={(v) => set('building', v)} placeholder="Məs.: MİDA 1, Bina 12" /> : null}
+        </>
+      ) : (
+        <Field label="Ünvan / yer" value={f.building} onChangeText={(v) => set('building', v)} placeholder="Məs.: MİDA 2" />
+      )}
+
+      {!buy ? (
+        <>
+          <Text style={s.label}>Xəritədə yeri {pt ? '✅' : '(istəyə görə)'}</Text>
+          <Row>
+            <Btn title={pt ? 'Yeri dəyiş' : 'Xəritədə göstər'} icon="location" kind="ghost" onPress={() => setPick(true)} style={{ flex: 1 }} />
+            {pt ? <Btn title="Sil" kind="ghost" onPress={() => setPt(null)} /> : null}
+          </Row>
+          <MapPicker visible={pick} initial={pt} onClose={() => setPick(false)} onPick={(lat, lng) => { setPt({ lat, lng }); setPick(false); }} />
+        </>
+      ) : null}
+
+      <Field label="Təsvir" value={f.description} onChangeText={(v) => set('description', v)} multiline />
+      {profile ? <PhotoField userId={profile.id} folder="emlak" value={photos} onChange={setPhotos} max={12} label="Şəkillər (bir dəfəyə bir neçəsini seçə bilərsiniz)" onBusy={setUploading} /> : null}
+      <Field label="Əlaqə adı" value={f.contact_name} onChangeText={(v) => set('contact_name', v)} />
+      <Field label="Əlaqə nömrəsi *" value={f.contact_phone} onChangeText={(v) => set('contact_phone', v)} keyboardType="phone-pad" />
+      {estate && !buy ? (
+        <>
+          <Toggle label="Təmirli" value={f.is_repaired} onChange={(v) => set('is_repaired', v)} />
+          <Toggle label="Çıxarış var" value={f.has_document} onChange={(v) => set('has_document', v)} />
+        </>
+      ) : null}
+      {!buy ? <Toggle label="Sahibindən (vasitəçi deyil)" value={f.from_owner} onChange={(v) => set('from_owner', v)} /> : null}
+
+      {isAdmin ? (
+        <View style={{ gap: 10, padding: 12, borderRadius: 14, backgroundColor: C.tealSoft }}>
+          <Text style={[s.title, { color: C.teal }]}>Admin</Text>
+          <Row style={{ flexWrap: 'wrap', gap: 8 }}>
+            {[['active', 'Aktiv'], ['pending', 'Gözləyir'], ['closed', 'Gizli'], ['rejected', 'Rədd']].map(([k, t]) => (
+              <Chip key={k} label={t} active={f.status === k} onPress={() => set('status', k)} />
+            ))}
+          </Row>
+          <Text style={s.label}>Neçə gün qalsın?{expires ? ` İndi: ${dateStr(expires)}-dək` : ''}</Text>
+          <Row style={{ flexWrap: 'wrap', gap: 8 }}>
+            {[7, 14, 30, 60, 90].map((d) => <Chip key={d} label={`${d} gün`} active={days === d} onPress={() => setDays(days === d ? null : d)} />)}
+          </Row>
+          <Text style={s.label}>VIP (yuxarıda göstər){isFuture(vipUntil) ? ' — hazırda aktivdir' : ''}</Text>
+          <Row style={{ flexWrap: 'wrap', gap: 8 }}>
+            {[7, 30].map((d) => <Chip key={d} label={`${d} gün`} active={vipDays === d} onPress={() => setVipDays(d)} />)}
+            <Chip label="VIP yox" active={vipDays === 0} onPress={() => setVipDays(0)} />
+          </Row>
+        </View>
+      ) : (
+        <Note icon="time-outline">Elan admin təsdiqindən sonra görünür və {id ? '' : 'adətən '}30 gün aktiv qalır. Satılanda elanı özünüz bağlaya bilərsiniz.</Note>
+      )}
+      {id && !isAdmin ? (
+        <Btn title="Elanı bağla (satıldı / aktual deyil)" kind="danger" icon="close-circle" onPress={async () => {
+          const { error } = await supabase.from('listings').update({ status: 'closed' }).eq('id', Number(id));
+          if (error) return Alert.alert(error.message);
+          goBack();
+        }} />
+      ) : null}
+      {id && isAdmin ? (
+        <Btn title="Müddəti uzat (+30 gün)" kind="ghost" icon="time" onPress={() => rpc('admin_listing', { p_id: Number(id), p_action: 'extend', p_days: 30 }).then(() => Alert.alert('Uzadıldı ✅')).catch((e) => Alert.alert(e.message))} />
+      ) : null}
     </Screen>
   );
 }

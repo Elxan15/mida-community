@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Btn, Field, s } from '@/components/ui';
+import { Btn, Field, KeyboardView, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { errText } from '@/lib/supabase';
 import { isValidPhone } from '@/lib/phone';
@@ -32,7 +32,7 @@ export default function Login() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.teal }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <KeyboardView>
         <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
           <View style={{ padding: 28, paddingTop: 48, gap: 10, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
             <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center' }}>
@@ -57,7 +57,7 @@ export default function Login() {
             </View>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardView>
     </SafeAreaView>
   );
 }

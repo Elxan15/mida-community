@@ -34,7 +34,7 @@ export default function Apply() {
   const [pt, setPt] = useState<{ lat: number; lng: number } | null>(q.lat && q.lng ? { lat: Number(q.lat), lng: Number(q.lng) } : null);
   const [pick, setPick] = useState(false);
   const [pkg, setPkg] = useState<number | null>(q.package ? Number(q.package) : null);
-  const [disc, setDisc] = useState<number | null>(10);
+  const [disc, setDisc] = useState<number | null>(0);
   const [offer, setOffer] = useState('');
   const [busy, setBusy] = useState(false);
 

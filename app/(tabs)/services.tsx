@@ -279,10 +279,10 @@ function SellTab({
         <Pressable onPress={async () => {
           const st = await settings().catch(() => ({} as Record<string, string>));
           const ph = (st.admin_phone || '').replace(/\D/g, '');
-          if (ph) whatsapp(ph, 'Salam! MIDA Community-də ⭐ PRO usta olmaq istəyirəm.');
+          if (ph) whatsapp(ph, 'Salam! MIDA Community-də ⭐ PRO olmaq istəyirəm.');
         }} style={({ pressed }) => ({ backgroundColor: '#FFF7E0', borderRadius: 18, padding: 14, gap: 6, borderWidth: 2, borderColor: C.yellow, opacity: pressed ? 0.85 : 1 })}>
-          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>⭐ PRO usta olun</Text>
-          <Text style={s.muted}>• Siyahıda ən yuxarıda və qızılı çərçivə ilə görünürsünüz{'\n'}• "PRO" nişanı — sakinlər daha çox etibar edir{'\n'}• Profiliniz xəritədə və axtarışda önə çıxır</Text>
+          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>⭐ PRO ol</Text>
+          <Text style={s.muted}>• Siyahıda ən yuxarıda və qızılı çərçivə ilə görünürsünüz{'\n'}• "PRO" nişanı — sakinlər daha çox etibar edir{'\n'}• Profiliniz axtarışda önə çıxır{'\n'}• 20-yə qədər iş şəkli və Instagram linki</Text>
           <Text style={{ color: C.teal, fontWeight: '800' }}>Adminlə əlaqə ›</Text>
         </Pressable>
       ) : null}

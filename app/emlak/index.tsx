@@ -1,75 +1,161 @@
 import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge, Btn, Chip, Chips, Empty, Row, Screen, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
-import { DEALS } from '@/lib/labels';
-import { isFuture, money } from '@/lib/format';
+import { DEALS, LISTING_KINDS, WANT_AREAS, listingTitle, priceLine } from '@/lib/labels';
+import { ago, isFuture, money } from '@/lib/format';
 import { useLayout } from '@/lib/layout';
 import { C, R, shadow } from '@/lib/theme';
-import type { Listing } from '@/lib/types';
+import type { Listing, ListingKind } from '@/lib/types';
+
+const STATUS: Record<string, { t: string; tone: 'gray' | 'yellow' | 'red' }> = {
+  pending: { t: 'Təsdiq gözləyir', tone: 'yellow' },
+  closed: { t: 'Bağlı', tone: 'gray' },
+  rejected: { t: 'Rədd edilib', tone: 'red' },
+};
 
 export default function Emlak() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, profile } = useAuth();
   const L = useLayout();
+  const q = useLocalSearchParams<{ kind?: string }>();
+  const [kind, setKind] = useState<ListingKind>((q.kind as ListingKind) || 'estate');
   const [deal, setDeal] = useState<string | null>(null);
   const [rooms, setRooms] = useState<number | null>(null);
+  const [area, setArea] = useState<string | null>(null);
+  const [tab, setTab] = useState<'all' | 'fav' | 'mine'>('all');
+
   const { data, refresh, refreshing } = useLoad(async () => {
-    let q = supabase.from('listings').select('*').order('created_at', { ascending: false }).limit(100);
-    if (!isAdmin) q = q.eq('status', 'active');
-    const { data } = await q;
-    return ((data as Listing[]) || []).sort((a, b) => Number(isFuture(b.featured_until) || b.featured) - Number(isFuture(a.featured_until) || a.featured));
-  }, [isAdmin]);
-  const list = (data || []).filter((l) => (!deal || l.deal === deal) && (!rooms || (rooms === 4 ? (l.rooms || 0) >= 4 : l.rooms === rooms)));
+    const [{ data }, fav] = await Promise.all([
+      supabase.from('listings').select('*').order('created_at', { ascending: false }).limit(300),
+      profile ? supabase.from('listing_favorites').select('listing_id').eq('user_id', profile.id) : Promise.resolve({ data: [] }),
+    ]);
+    const favs = new Set(((fav.data as { listing_id: number }[]) || []).map((f) => f.listing_id));
+    const list = ((data as Listing[]) || []).sort(
+      (a, b) => Number(isFuture(b.featured_until) || b.featured) - Number(isFuture(a.featured_until) || a.featured),
+    );
+    return { list, favs };
+  }, [isAdmin, profile?.id]);
+
+  const all = (data?.list || []).filter((l) => (l.kind || 'estate') === kind);
+  const list = all.filter((l) => {
+    if (tab === 'fav') return data?.favs.has(l.id);
+    if (tab === 'mine') return l.owner_id === profile?.id;
+    if (l.status !== 'active' && !(isAdmin && l.status === 'pending')) return false;
+    if (deal && l.deal !== deal) return false;
+    if (kind === 'estate' && rooms && (rooms === 4 ? (l.rooms || 0) < 4 : l.rooms !== rooms)) return false;
+    if (area && !`${l.want_area || ''} ${l.building || ''} ${l.title || ''}`.toLowerCase().includes(area.toLowerCase())) return false;
+    return true;
+  });
+  const pendingN = isAdmin ? all.filter((l) => l.status === 'pending').length : 0;
   const cols = L.isTablet ? 2 : 1;
   const w = cols === 2 ? (L.content - 12) / 2 : L.content;
+  const deals = kind === 'estate' ? DEALS : DEALS.filter((d) => d.key === 'sale' || d.key === 'buy');
 
   return (
-    <Screen onRefresh={refresh} refreshing={refreshing} footer={isAdmin ? <Btn title="Yeni elan" icon="add" onPress={() => router.push('/emlak/edit')} /> : undefined}>
-      <Stack.Screen options={{ title: 'Əmlak' }} />
+    <Screen
+      onRefresh={refresh}
+      refreshing={refreshing}
+      footer={<Btn title="Elan yerləşdir" icon="add" onPress={() => router.push({ pathname: '/emlak/edit', params: { kind } })} />}
+    >
+      <Stack.Screen options={{ title: 'Elanlar: əmlak və avto' }} />
+      <Row style={{ gap: 8 }}>
+        {LISTING_KINDS.map((k) => (
+          <Pressable
+            key={k.key}
+            onPress={() => { setKind(k.key); setDeal(null); }}
+            style={[es.kind, kind === k.key && { backgroundColor: C.teal, borderColor: C.teal }]}
+            accessibilityState={{ selected: kind === k.key }}
+          >
+            <Ionicons name={k.icon} size={20} color={kind === k.key ? '#fff' : C.teal} />
+            <Text style={{ fontWeight: '800', fontSize: 12, color: kind === k.key ? '#fff' : C.ink }} numberOfLines={1}>{k.label}</Text>
+          </Pressable>
+        ))}
+      </Row>
       <Chips>
-        <Chip label="Hamısı" active={!deal} onPress={() => setDeal(null)} />
-        {DEALS.map((d) => <Chip key={d.key} label={d.label} active={deal === d.key} onPress={() => setDeal(deal === d.key ? null : d.key)} />)}
+        <Chip label="Hamısı" active={tab === 'all'} onPress={() => setTab('all')} />
+        <Chip label={`♥ Seçilmişlər${data?.favs.size ? ` (${data.favs.size})` : ''}`} active={tab === 'fav'} onPress={() => setTab('fav')} />
+        <Chip label="Mənim elanlarım" active={tab === 'mine'} onPress={() => setTab('mine')} />
       </Chips>
-      <Chips>
-        {[1, 2, 3, 4].map((r) => <Chip key={r} label={r === 4 ? '4+ otaq' : `${r} otaq`} active={rooms === r} onPress={() => setRooms(rooms === r ? null : r)} />)}
-      </Chips>
+      {tab === 'all' ? (
+        <>
+          <Chips>
+            <Chip label="Hamısı" active={!deal} onPress={() => setDeal(null)} />
+            {deals.map((d) => <Chip key={d.key} label={d.label} active={deal === d.key} onPress={() => setDeal(deal === d.key ? null : d.key)} />)}
+          </Chips>
+          {kind === 'estate' ? (
+            <>
+              <Chips>
+                {[1, 2, 3, 4].map((r) => <Chip key={r} label={r === 4 ? '4+ otaq' : `${r} otaq`} active={rooms === r} onPress={() => setRooms(rooms === r ? null : r)} />)}
+              </Chips>
+              <Chips>
+                {WANT_AREAS.filter((a) => a !== 'Fərqi yoxdur').map((a) => <Chip key={a} label={`📍 ${a}`} active={area === a} onPress={() => setArea(area === a ? null : a)} />)}
+              </Chips>
+            </>
+          ) : null}
+        </>
+      ) : null}
+      {pendingN && tab === 'all' ? <Badge text={`${pendingN} elan təsdiq gözləyir — sarı çərçivəlilər`} tone="yellow" /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {list.map((l) => {
           const vip = isFuture(l.featured_until) || l.featured;
+          const dropped = l.price_old && l.price != null && l.price < l.price_old && isFuture(new Date(new Date(l.price_dropped_at || 0).getTime() + 14 * 864e5).toISOString());
+          const st = STATUS[l.status];
           return (
-            <Pressable key={l.id} onPress={() => router.push(`/emlak/${l.id}`)} style={[es.card, { width: w }, vip && { borderColor: C.yellow, borderWidth: 2 }]}>
+            <Pressable
+              key={l.id}
+              onPress={() => router.push(`/emlak/${l.id}`)}
+              style={[es.card, { width: w }, vip && { borderColor: C.yellow, borderWidth: 2 }, l.status === 'pending' && { borderColor: '#E0B000', borderWidth: 2 }]}
+            >
               <View>
                 {l.photos?.[0] ? (
                   <Image source={{ uri: l.photos[0] }} style={es.img} />
                 ) : (
-                  <View style={[es.img, { alignItems: 'center', justifyContent: 'center' }]}><Ionicons name="business" size={48} color="#A9B5B4" /></View>
+                  <View style={[es.img, { alignItems: 'center', justifyContent: 'center' }]}>
+                    <Ionicons name={l.kind === 'auto' ? 'car-sport' : l.kind === 'part' ? 'construct' : l.deal === 'buy' ? 'search' : 'business'} size={48} color="#A9B5B4" />
+                  </View>
                 )}
                 <View style={es.tags}>
-                  <Badge text={DEALS.find((d) => d.key === l.deal)?.label || ''} tone="teal" />
+                  <Badge text={DEALS.find((d) => d.key === l.deal)?.label || ''} tone={l.deal === 'buy' ? 'yellow' : 'teal'} />
                   {vip ? <Badge text="VIP" tone="yellow" /> : null}
-                  {l.status !== 'active' ? <Badge text={l.status === 'closed' ? 'Bağlı' : l.status} tone="gray" /> : null}
+                  {dropped ? <Badge text="📉 Qiymət düşdü" tone="green" /> : null}
+                  {st ? <Badge text={st.t} tone={st.tone} /> : null}
                 </View>
                 {l.photos?.length > 1 ? <View style={es.count}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>📷 {l.photos.length}</Text></View> : null}
+                {data?.favs.has(l.id) ? <View style={es.heart}><Ionicons name="heart" size={18} color={C.red} /></View> : null}
               </View>
               <View style={{ padding: 14, gap: 4 }}>
-                <Text style={{ fontSize: 22, fontWeight: '900', color: C.teal }}>{money(l.price, l.currency)}{l.deal === 'rent' ? ' /ay' : l.deal === 'daily' ? ' /gün' : ''}</Text>
-                <Text style={s.title} numberOfLines={1}>{l.title || `${l.rooms || ''} otaqlı ${l.property_type}`}</Text>
-                <Row style={{ gap: 12 }}>
-                  {l.rooms ? <Text style={es.meta}>🛏 {l.rooms} otaq</Text> : null}
-                  {l.area ? <Text style={es.meta}>📐 {l.area} m²</Text> : null}
-                  {l.floor ? <Text style={es.meta}>🏢 {l.floor}/{l.floors_total || '?'}</Text> : null}
+                <Row style={{ gap: 8 }}>
+                  <Text style={{ fontSize: 21, fontWeight: '900', color: C.teal, flexShrink: 1 }}>{priceLine(l)}</Text>
+                  {dropped ? <Text style={{ color: C.muted, textDecorationLine: 'line-through' }}>{money(l.price_old, l.currency)}</Text> : null}
                 </Row>
-                {l.building ? <Text style={s.muted}>{l.building}</Text> : null}
+                <Text style={s.title} numberOfLines={1}>{listingTitle(l)}</Text>
+                <Row style={{ gap: 12, flexWrap: 'wrap' }}>
+                  {l.kind === 'estate' && l.rooms ? <Text style={es.meta}>🛏 {l.rooms} otaq</Text> : null}
+                  {l.kind === 'estate' && l.area ? <Text style={es.meta}>📐 {l.area} m²</Text> : null}
+                  {l.kind === 'auto' && l.mileage != null ? <Text style={es.meta}>🛣 {l.mileage.toLocaleString()} km</Text> : null}
+                  {l.kind === 'auto' && l.fuel ? <Text style={es.meta}>⛽ {l.fuel}</Text> : null}
+                  {l.want_area ? <Text style={es.meta}>📍 {l.want_area}</Text> : null}
+                </Row>
+                <Row style={{ gap: 12 }}>
+                  <Text style={[s.muted, { flex: 1 }]} numberOfLines={1}>{l.building || ago(l.created_at)}</Text>
+                  <Text style={s.muted}>👁 {l.views || 0}</Text>
+                  <Text style={s.muted}>♥ {l.fav_count || 0}</Text>
+                </Row>
               </View>
             </Pressable>
           );
         })}
       </View>
-      {data && !list.length ? <Empty icon="business-outline" text="Uyğun elan yoxdur" /> : null}
+      {data && !list.length ? (
+        <Empty
+          icon={kind === 'auto' ? 'car-sport-outline' : 'business-outline'}
+          text={tab === 'fav' ? 'Seçilmiş elan yoxdur — ♥ basıb yadda saxlayın, qiymət düşəndə xəbər verəcəyik' : tab === 'mine' ? 'Hələ elanınız yoxdur' : 'Uyğun elan yoxdur'}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -77,7 +163,9 @@ export default function Emlak() {
 const es = {
   card: { backgroundColor: '#fff', borderRadius: R.l, overflow: 'hidden' as const, borderWidth: 1, borderColor: C.line, ...shadow },
   img: { width: '100%' as const, height: 190, backgroundColor: '#E6ECEB' },
-  tags: { position: 'absolute' as const, top: 10, left: 10, flexDirection: 'row' as const, gap: 6 },
+  tags: { position: 'absolute' as const, top: 10, left: 10, right: 10, flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },
   count: { position: 'absolute' as const, bottom: 10, right: 10, backgroundColor: 'rgba(0,0,0,.55)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  heart: { position: 'absolute' as const, bottom: 10, left: 10, backgroundColor: '#fff', borderRadius: 16, padding: 5 },
   meta: { color: C.ink2, fontWeight: '700' as const },
+  kind: { flex: 1, alignItems: 'center' as const, gap: 4, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff' },
 };

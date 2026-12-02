@@ -44,8 +44,9 @@ export default function MapTab() {
         { text: 'Bağla', style: 'cancel' },
       ]);
     else
-      Alert.alert('Burada biznesiniz var?', 'Obyektinizi xəritəyə əlavə edin və İcma partnyoru olun', [
-        { text: 'Bəli, əlavə et', onPress: () => router.push({ pathname: '/partner/apply', params: { lat: String(lat), lng: String(lng) } }) },
+      Alert.alert('Bura obyekt əlavə edək?', 'Dükan, aptek, kafe… Admin təsdiqləyəndən sonra hamı görəcək.', [
+        { text: 'Obyekt əlavə et', onPress: () => router.push({ pathname: '/place-suggest', params: { lat: String(lat), lng: String(lng) } }) },
+        { text: 'Mənim biznesimdir — partnyor ol', onPress: () => router.push({ pathname: '/partner/apply', params: { lat: String(lat), lng: String(lng) } }) },
         { text: 'Bağla', style: 'cancel' },
       ]);
   };
@@ -218,6 +219,9 @@ export default function MapTab() {
             accessibilityLabel="Peyk görüntüsü"
           >
             <Ionicons name={base === 'sat' ? 'map-outline' : 'earth-outline'} size={22} color={base === 'sat' ? '#fff' : C.teal} />
+          </Pressable>
+          <Pressable onPress={() => router.push(isAdmin ? '/admin/place-edit' : '/place-suggest')} style={ms.fab} accessibilityLabel="Xəritəyə obyekt əlavə et">
+            <Ionicons name="add-circle" size={24} color={C.green} />
           </Pressable>
           <Pressable onPress={locateMe} style={ms.fab} accessibilityLabel="Mənim yerim">
             <Ionicons name="locate" size={22} color={C.teal} />

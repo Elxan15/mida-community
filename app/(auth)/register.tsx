@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Btn, Card, Field, Note, Screen, Title, Toggle, s } from '@/components/ui';
 import { BuildingPicker } from '@/components/BuildingPicker';
@@ -85,7 +85,7 @@ export default function Register() {
   const last3 = step === 3;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+    <>
       <Screen
         footer={
           <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -149,6 +149,6 @@ export default function Register() {
 
         {err ? <Text style={{ color: C.redDark, fontWeight: '700' }}>{err}</Text> : null}
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }

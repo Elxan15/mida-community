@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, Text, View } from 'react-native';
+import { PhotoField } from '@/components/Media';
 import { Stack, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Badge, Btn, Card, Chip, Chips, Field, Loading, Note, Photo, Row, Screen, Segmented, Title, Toggle, s } from '@/components/ui';
+import { Badge, Btn, Card, Chip, Chips, Field, Loading, Note, Row, Screen, Segmented, Title, Toggle, s } from '@/components/ui';
 import { PackageCard, PartnerJoin } from '@/components/PartnerJoin';
 import { useAuth } from '@/lib/auth';
 import { useGeo } from '@/lib/geo';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
-import { askPhoto, rpc } from '@/lib/api';
+import { rpc } from '@/lib/api';
 import { dateStr, isFuture, money, timeStr } from '@/lib/format';
 import { useLayout } from '@/lib/layout';
 import { C, MAX_W } from '@/lib/theme';
@@ -324,16 +325,8 @@ function Info({ place, pkg, onSaved }: { place: Place; pkg?: Package; onSaved: (
       <Field label="Telefon" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <Field label="WhatsApp" value={wa} onChangeText={setWa} keyboardType="phone-pad" />
       <Field label="Instagram" value={ig} onChangeText={setIg} placeholder="@ad" autoCapitalize="none" />
-      <Title>Şəkillər ({photos.length}/{limit})</Title>
-      {photos.map((u) => (
-        <View key={u} style={{ gap: 4 }}>
-          <Photo uri={u} h={150} />
-          <Text style={{ color: C.red, fontWeight: '700' }} onPress={() => setPhotos(photos.filter((x) => x !== u))}>Şəkli sil</Text>
-        </View>
-      ))}
-      {photos.length < limit ? (
-        <Btn title="Şəkil əlavə et" kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'place', (u) => setPhotos((x) => [...x, u]))} />
-      ) : <Note icon="images-outline">Şəkil limiti dolub. Daha çox şəkil üçün paketi yüksəldin.</Note>}
+      {profile ? <PhotoField userId={profile.id} folder="place" value={photos} onChange={setPhotos} max={limit} label="Şəkillər" /> : null}
+      {photos.length >= limit ? <Note icon="images-outline">Şəkil limiti dolub. Daha çox şəkil üçün paketi yüksəldin.</Note> : null}
       <Btn title="Yadda saxla" onPress={save} loading={busy} />
     </>
   );

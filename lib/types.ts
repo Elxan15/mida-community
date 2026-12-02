@@ -32,7 +32,8 @@ export type Person = { id: string; full_name: string; avatar_url: string | null;
 export type ServiceCategory = { id: number; name: string; icon: string; color: string; sort_order: number; is_active: boolean; grp?: string };
 export type Pro = { user_id: string; bio: string | null; experience: string | null; work_hours: string | null; status: string; rating_avg: number; rating_count: number; jobs_done: number; boost_until: string | null; admin_note: string | null; created_at: string;
   avail?: 'active' | 'busy' | 'paused' | 'off' | 'booking'; pause_until?: string | null; auto_resume?: boolean;
-  weekly?: Record<string, [string, string] | null>; slot_min?: number; travel_min?: number; title?: string | null };
+  weekly?: Record<string, [string, string] | null>; slot_min?: number; travel_min?: number; title?: string | null;
+  instagram?: string | null; portfolio?: string[] | null; phonebook_id?: number | null };
 export type ProCat = { user_id: string; category_id: number; is_active?: boolean; price_from?: string | null };
 export type ServiceRequest = {
   id: number; customer_id: string; category_id: number; title: string; details: string | null; photo_url: string | null;
@@ -59,11 +60,22 @@ export type Poll = { id: number; question: string; options: string[]; area_id: n
 
 export type Announcement = { id: number; kind: string; title: string; body: string | null; pinned: boolean; area_id: number | null; photo_url: string | null; expires_at: string | null; created_at: string };
 
+export type ListingKind = 'estate' | 'auto' | 'part';
 export type Listing = {
-  id: number; title: string | null; deal: 'sale' | 'rent' | 'daily'; property_type: string; rooms: number | null; area: number | null;
-  floor: number | null; floors_total: number | null; building: string | null; area_id: number | null; price: number; currency: string;
+  id: number; title: string | null; deal: 'sale' | 'rent' | 'daily' | 'buy'; property_type: string; rooms: number | null; area: number | null;
+  floor: number | null; floors_total: number | null; building: string | null; area_id: number | null; price: number | null; currency: string;
   is_repaired: boolean; has_document: boolean; from_owner: boolean; description: string | null; contact_name: string | null;
   contact_phone: string; photos: string[]; status: string; featured: boolean; featured_until: string | null; views: number; created_at: string;
+  kind: ListingKind; lat: number | null; lng: number | null; want_area: string | null; expires_at: string | null; fav_count: number;
+  price_old: number | null; price_dropped_at: string | null; brand: string | null; model: string | null; year: number | null;
+  mileage: number | null; fuel: string | null; gearbox: string | null; reject_note: string | null; owner_id: string | null;
+};
+
+export type Ride = {
+  id: number; user_id: string; kind: 'offer' | 'need'; from_text: string; to_text: string; depart_at: string; seats: number; taken: number;
+  note: string | null; status: string; full_name: string | null; avatar_url: string | null; building_id: number | null; area_id: number | null;
+  phone: string | null; my_status: string | null;
+  joins: { user_id: string; status: string; note: string | null; full_name: string | null; phone: string | null }[] | null;
 };
 
 export type Notification = { id: number; title: string; body: string; data: Record<string, unknown>; read_at: string | null; created_at: string };

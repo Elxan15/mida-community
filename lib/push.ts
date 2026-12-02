@@ -58,6 +58,8 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
       return router.push(`/poll/${id}`);
     case 'announcement':
       return router.push('/elanlar');
+    case 'ride':
+      return router.push('/rides');
     case 'listing':
       return router.push(`/emlak/${id}`);
     case 'admin_approvals':

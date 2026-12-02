@@ -1,3 +1,4 @@
+import { money } from './format';
 import type { ComponentProps } from 'react';
 import type { Ionicons } from '@expo/vector-icons';
 
@@ -101,11 +102,30 @@ export const PRICE_FAIR: { key: 'ucuz' | 'normal' | 'baha'; label: string }[] = 
   { key: 'baha', label: 'Baha' },
 ];
 
-export const DEALS: { key: 'sale' | 'rent' | 'daily'; label: string }[] = [
-  { key: 'sale', label: 'Satış' },
+export const DEALS: { key: 'sale' | 'rent' | 'daily' | 'buy'; label: string }[] = [
+  { key: 'sale', label: 'Satıram' },
   { key: 'rent', label: 'Kirayə' },
   { key: 'daily', label: 'Günlük' },
+  { key: 'buy', label: 'Alıram' },
 ];
+export const LISTING_KINDS: { key: 'estate' | 'auto' | 'part'; label: string; icon: IonName }[] = [
+  { key: 'estate', label: 'Əmlak', icon: 'home-outline' },
+  { key: 'auto', label: 'Avtomobil', icon: 'car-sport-outline' },
+  { key: 'part', label: 'Avto aksesuar', icon: 'construct-outline' },
+];
+export const ESTATE_TYPES = ['mənzil', 'həyət evi', 'torpaq', 'obyekt', 'ofis', 'qaraj'];
+export const WANT_AREAS = ['MİDA', 'Park Yasamal', 'Kristal', 'Yasamal', 'Fərqi yoxdur'];
+export const FUELS = ['Benzin', 'Dizel', 'Qaz', 'Hibrid', 'Elektrik'];
+export const GEARBOXES = ['Avtomat', 'Mexanika'];
+export function priceLine(l: { price: number | null; deal: string; currency: string }) {
+  if (l.price == null) return l.deal === 'buy' ? 'Büdcə razılaşma ilə' : 'Qiymət razılaşma ilə';
+  return `${l.deal === 'buy' ? 'Büdcə: ' : ''}${money(l.price, l.currency || 'AZN')}${l.deal === 'rent' ? ' /ay' : l.deal === 'daily' ? ' /gün' : ''}`;
+}
+export const listingTitle = (l: { title: string | null; kind?: string; rooms?: number | null; property_type?: string; brand?: string | null; model?: string | null; year?: number | null; deal?: string }) =>
+  l.title ||
+  (l.kind === 'auto' ? [l.brand, l.model, l.year].filter(Boolean).join(' ') || 'Avtomobil'
+    : l.kind === 'part' ? 'Avto aksesuar'
+    : `${l.deal === 'buy' ? 'Alıram: ' : ''}${l.rooms ? `${l.rooms} otaqlı ` : ''}${l.property_type || 'əmlak'}`);
 
 export const ANN_KINDS: { key: string; label: string; icon: IonName; tone: 'teal' | 'red' | 'yellow' | 'green' }[] = [
   { key: 'elan', label: 'Elan', icon: 'megaphone', tone: 'teal' },

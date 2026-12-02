@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Linking, Text, View } from 'react-native';
+import { Thumbs } from '@/components/Media';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar, Badge, Btn, Card, Empty, Loading, Row, Screen, Stars, Title, s } from '@/components/ui';
@@ -117,6 +118,16 @@ export default function ProProfile() {
         {pro.bio ? <Text style={[s.body, { marginTop: 6 }]}>{pro.bio}</Text> : null}
         {pro.experience ? <Text style={s.muted}>Təcrübə: {pro.experience}</Text> : null}
       </Card>
+
+      {pro.portfolio?.length || pro.instagram ? (
+        <Card>
+          <Text style={s.title}>Gördüyü işlər</Text>
+          {pro.portfolio?.length ? <Thumbs urls={pro.portfolio} size={96} /> : null}
+          {pro.instagram ? (
+            <Btn title={`@${pro.instagram}`} icon="logo-instagram" kind="ghost" onPress={() => Linking.openURL(`https://instagram.com/${pro.instagram}`)} />
+          ) : null}
+        </Card>
+      ) : null}
 
       {working && pro.weekly ? (
         <Card>

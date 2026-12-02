@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   InputAccessoryView,
@@ -25,6 +25,32 @@ import { initials } from '@/lib/format';
 import { ImageViewer } from './Media';
 import type { IonName } from '@/lib/labels';
 
+
+/** Klaviatura: iOS — KeyboardAvoidingView; Android (edge-to-edge) — klaviatura hündürlüyü qədər aşağıdan boşluq.
+ *  Android-da KAV + header offset ikiqat qaldırırdı və ya boşluq qoyurdu. */
+export function useKeyboardHeight() {
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const a = Keyboard.addListener('keyboardDidShow', (e) => setH(e.endCoordinates?.height || 0));
+    const b = Keyboard.addListener('keyboardDidHide', () => setH(0));
+    return () => {
+      a.remove();
+      b.remove();
+    };
+  }, []);
+  return h;
+}
+export function KeyboardView({ children, offset = 0 }: { children: React.ReactNode; offset?: number }) {
+  const kb = useKeyboardHeight();
+  if (Platform.OS === 'android') return <View style={{ flex: 1, paddingBottom: kb }}>{children}</View>;
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={offset}>
+      {children}
+    </KeyboardAvoidingView>
+  );
+}
+
 export function Screen({
   children,
   scroll = true,
@@ -47,7 +73,7 @@ export function Screen({
   const headerH = useContext(HeaderHeightContext) ?? 0;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['bottom']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={headerH}>
+      <KeyboardView offset={Number(headerH) || 0}>
         {scroll ? (
           <ScrollView
             style={{ flex: 1 }}
@@ -66,7 +92,7 @@ export function Screen({
             <View style={{ width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>{footer}</View>
           </View>
         ) : null}
-      </KeyboardAvoidingView>
+      </KeyboardView>
     </SafeAreaView>
   );
 }

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Loading, s } from '@/components/ui';
+import { Avatar, KeyboardView, Loading, s } from '@/components/ui';
 import { ImageViewer, Thumb } from '@/components/Media';
 import { MapPicker } from '@/components/MapPicker';
 import { useAuth } from '@/lib/auth';
@@ -259,7 +259,7 @@ export default function ChatScreen() {
           ),
         }}
       />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 44 : 0}>
+      <KeyboardView offset={insets.top + 44}>
         <FlatList
           inverted
           data={msgs}
@@ -343,7 +343,7 @@ export default function ChatScreen() {
             </View>
           </View>
         )}
-      </KeyboardAvoidingView>
+      </KeyboardView>
       <ImageViewer urls={viewer?.urls || []} index={viewer?.i || 0} visible={!!viewer} onClose={() => setViewer(null)} />
       <MapPicker visible={mapOpen} onClose={() => setMapOpen(false)} onPick={(lat, lng) => send('location', { lat, lng }).catch((e) => Alert.alert('Göndərilmədi', (e as Error).message))} />
     </View>

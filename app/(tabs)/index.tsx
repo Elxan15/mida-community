@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -12,7 +13,7 @@ import { useLayout } from '@/lib/layout';
 import { C, MAX_W, R, shadow } from '@/lib/theme';
 import { INCIDENT_KINDS, type IonName } from '@/lib/labels';
 import { isFuture } from '@/lib/format';
-import { Card, Row, Title, s } from '@/components/ui';
+import { Btn, Card, Row, Title, s } from '@/components/ui';
 import { IncidentCard, PollCard } from '@/components/cards';
 import type { Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
 
@@ -23,6 +24,8 @@ export default function Home() {
   const g = useGeo();
   const L = useLayout();
 
+  const [pbHide, setPbHide] = useState(false);
+  const { data: pbMatch } = useLoad(async () => (await rpc<{ id: number; name: string; description: string | null } | null>('my_phonebook_match').catch(() => null)), [profile?.id]);
   const { data, refresh, refreshing } = useLoad(async () => {
     const [inc, ann, deals, polls, adm] = await Promise.all([
       rpc<IncidentFeed>('incident_feed').then((f) => ({ data: f.items })).catch(() => supabase.from('incidents').select('*').in('status', ['active', 'pending']).order('created_at', { ascending: false }).limit(20)),
@@ -53,13 +56,13 @@ export default function Home() {
   const myDown = new Set(inc.filter(mine).map((i) => i.kind));
 
   const tiles: Tile[] = [
-    { icon: 'alert-circle-outline', label: 'Problem bildir', color: C.red, to: '/problems/new' },
     { icon: 'hammer-outline', label: 'Xidmət sifariş et', color: C.teal, to: '/services/new' },
     { icon: 'call-outline', label: 'Telefon kitabçası', color: C.blue, to: '/phonebook' },
     { icon: 'qr-code-outline', label: 'Sakin kartı', color: C.ink, to: '/card' },
     { icon: 'flash-outline', label: 'Problemlər', color: '#D9731A', to: '/problems' },
     { icon: 'megaphone-outline', label: 'Elanlar', color: C.purple, to: '/elanlar' },
-    { icon: 'home-outline', label: 'Əmlak', color: C.green, to: '/emlak' },
+    { icon: 'home-outline', label: 'Əmlak və avto', color: C.green, to: '/emlak' },
+    { icon: 'car-outline', label: 'Yolüstü', color: '#2F6FED', to: '/rides' },
     { icon: 'gift-outline', label: 'Bonuslarım', color: '#C08A00', to: '/points' },
     { icon: 'storefront-outline', label: 'Partnyorlar', color: '#B8860B', to: '/partners' },
     { icon: 'chatbubbles-outline', label: 'Binamdan soruş', color: C.blue, to: '/bq' },
@@ -93,6 +96,36 @@ export default function Home() {
             <Ionicons name="qr-code-outline" size={20} color="#fff" />
           </Pressable>
         </Row>
+
+        <Pressable
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => null); router.push('/problems/new'); }}
+          style={({ pressed }) => [hs.sos, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}
+          accessibilityRole="button"
+          accessibilityLabel="Problem bildir"
+        >
+          <View style={hs.sosIcon}><Ionicons name="megaphone" size={26} color={C.red} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>Problem bildir</Text>
+            <Text style={{ color: '#FFE3E0', fontSize: 13 }}>Su, işıq, qaz, lift, təmizlik… 1 dəqiqəyə</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={22} color="#fff" />
+        </Pressable>
+
+        {pbMatch && !pbHide ? (
+          <Card style={{ borderWidth: 2, borderColor: C.teal }}>
+            <Row>
+              <Text style={{ fontSize: 26 }}>🛠</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={s.title}>Siz telefon kitabçasında varsınız</Text>
+                <Text style={s.muted}>"{pbMatch.name}" kimi qeyd olunmusunuz. Xidmət göstərirsinizsə, profil açın — sakinlər sizə birbaşa sifariş versin.</Text>
+              </View>
+            </Row>
+            <Row>
+              <Btn title="Xidmət profili aç" icon="hammer" onPress={() => router.push({ pathname: '/services/pro-setup', params: { pb: String(pbMatch.id), title: pbMatch.name, bio: pbMatch.description || '' } })} style={{ flex: 2 }} />
+              <Btn title="Yox" kind="ghost" onPress={() => setPbHide(true)} style={{ flex: 1 }} />
+            </Row>
+          </Card>
+        ) : null}
 
         <Card onPress={() => router.push('/problems')} style={{ backgroundColor: myDown.size ? C.redSoft : C.greenSoft }}>
           <Row>
@@ -219,6 +252,8 @@ export default function Home() {
 }
 
 const hs = {
+  sos: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: C.red, borderRadius: 18, padding: 14, ...shadow },
+  sosIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const },
   round: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const, ...shadow },
   badge: { position: 'absolute' as const, top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 4 },
   util: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10 },
