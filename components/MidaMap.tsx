@@ -70,14 +70,14 @@ html,body,#m{margin:0;height:100%;background:#eef2f1;font-family:-apple-system,s
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
-var RN=window.ReactNativeWebView, map=L.map('m',{zoomControl:false,attributionControl:true}).setView([40.3730,49.7968],16);
-// Açarsız xəritə: OpenStreetMap; yüklənməsə Esri küçə xəritəsinə keçir
-var baseMap=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+var RN=window.ReactNativeWebView, map=L.map('m',{zoomControl:false,attributionControl:true,maxZoom:20,minZoom:3}).setView([40.3730,49.7968],16);
+// Açarsız xəritə: CARTO (OSM məlumatı) — Android WebView-da OSM serveri bloklayır; yüklənməsə Esri küçə xəritəsinə keçir
+var baseMap=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,maxNativeZoom:20,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
 var baseAlt=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'© Esri'});
-var tileErr=0; baseMap.on('tileerror',function(){ if(++tileErr===4){ map.removeLayer(baseMap); baseAlt.addTo(map); baseAlt.bringToBack(); baseMap=baseAlt; } });
+var tileErr=0; baseMap.on('tileerror',function(){ if(++tileErr===4&&baseMap!==baseAlt){ baseAlt.addTo(map); baseAlt.bringToBack(); map.removeLayer(baseMap); baseMap=baseAlt; } });
 var baseSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:18,attribution:'© Esri'});
 var satLbl=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:18});
-window.setBase=function(b){ if(b==='sat'){map.removeLayer(baseMap);baseSat.addTo(map);satLbl.addTo(map);baseSat.bringToBack()} else {map.removeLayer(baseSat);map.removeLayer(satLbl);baseMap.addTo(map);baseMap.bringToBack()} };
+window.setBase=function(b){ if(b==='sat'){baseSat.addTo(map);satLbl.addTo(map);baseSat.bringToBack();map.removeLayer(baseMap)} else {baseMap.addTo(map);baseMap.bringToBack();map.removeLayer(baseSat);map.removeLayer(satLbl)} };
 var routeL=null,dstM=null;
 function hav(a,b){var R=6371000,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r,x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)*Math.sin(dLo/2);return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
 window.clearRoute=function(){ if(routeL){map.removeLayer(routeL);routeL=null} if(dstM){map.removeLayer(dstM);dstM=null} };
@@ -133,8 +133,9 @@ function draw(fit){
  if(fit){ var all=bounds.reduce(function(acc,b){return acc?acc.extend(b):L.latLngBounds(b.getSouthWest(),b.getNorthEast())},null);
   if(all)map.fitBounds(all,{padding:[24,24]}); }
 }
-window.setData=function(d){D=d;draw(true)};
-window.setState=function(s,fit){var f=fit||!S||S.area!==s.area;S=s;draw(f)};
+function safe(f){try{f()}catch(e){post({t:'err',m:String(e&&e.message||e)})}}
+window.setData=function(d){D=d;safe(function(){draw(true)})};
+window.setState=function(s,fit){var f=fit||!S||S.area!==s.area;S=s;safe(function(){draw(f)})};
 window.focusPlace=function(id){var m=pm[id];if(m){gP.zoomToShowLayer(m,function(){map.setView(m.getLatLng(),19)})}};
 window.focusBuilding=function(id){var l=bm[id];if(!l)return; if(l.getBounds)map.fitBounds(l.getBounds(),{maxZoom:19}); else map.setView(l.getLatLng(),19)};
 window.setPick=function(on,lat,lng,center){ if(lat!=null&&pickM){pickM.setLatLng([lat,lng])} else { if(pickM){map.removeLayer(pickM);pickM=null}
