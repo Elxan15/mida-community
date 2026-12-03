@@ -89,7 +89,7 @@ export default function ProblemScreen() {
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             <Badge text={st.label} tone={st.tone} />
             <Badge text={`👥 ${i.confirm_count} nəfər`} tone="gray" />
-            {mb?.building ? <Badge text={`🏢 ${mb.building}: ${mb.same_building} nəfər`} tone={mb.same_building ? 'red' : 'gray'} /> : null}
+            {mb?.building && mb.same_building > 0 ? <Badge text={`🏢 ${mb.building}: ${mb.same_building} nəfər`} tone={mb.same_building ? 'red' : 'gray'} /> : null}
             {i.restored_count ? <Badge text={`✅ ${i.restored_count} "gəldi" deyib`} tone="green" /> : null}
           </Row>
           {i.note ? <Text style={s.body}>{i.note}</Text> : null}
