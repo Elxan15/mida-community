@@ -50,9 +50,9 @@ export default function Scan() {
   }, [profile?.id]);
 
   const modes: { key: Mode; label: string }[] = [
-    ...(places.length ? [{ key: 'partner' as Mode, label: 'Müştəri (endirim)' }] : []),
-    ...(pro?.status === 'approved' ? [{ key: 'job' as Mode, label: 'İş bitdi' }] : []),
-    ...(isAdmin ? [{ key: 'verify' as Mode, label: 'Sakini yoxla' }] : []),
+    ...(places.length ? [{ key: 'partner' as Mode, label: tr('Müştəri (endirim)') }] : []),
+    ...(pro?.status === 'approved' ? [{ key: 'job' as Mode, label: tr('İş bitdi') }] : []),
+    ...(isAdmin ? [{ key: 'verify' as Mode, label: tr('Sakini yoxla') }] : []),
   ];
   useEffect(() => {
     if (!loaded || mode) return;

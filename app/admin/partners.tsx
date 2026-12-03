@@ -87,9 +87,9 @@ export default function AdminPartners() {
       ) : null}
       <Segmented value={tab} onChange={setTab} items={[
         { key: 'apps', label: `Müraciət (${data?.apps.length ?? 0})` },
-        { key: 'list', label: 'Partnyorlar' },
-        { key: 'done', label: 'Arxiv' },
-        { key: 'pkgs', label: 'Paketlər' },
+        { key: 'list', label: tr('Partnyorlar') },
+        { key: 'done', label: tr('Arxiv') },
+        { key: 'pkgs', label: tr('Paketlər') },
       ]} />
 
       {tab === 'apps' ? (

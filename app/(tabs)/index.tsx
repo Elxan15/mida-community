@@ -26,6 +26,13 @@ export default function Home() {
   const L = useLayout();
 
   const [pbHide, setPbHide] = useState(false);
+  const { data: flags } = useLoad(async () => {
+    const [a, e] = await Promise.all([
+      rpc<{ assistant: boolean }>('ai_status').catch(() => ({ assistant: true })),
+      rpc<{ enabled: boolean; auto_enabled: boolean }>('estate_settings').catch(() => ({ enabled: true, auto_enabled: true })),
+    ]);
+    return { ai: a?.assistant !== false, listings: e?.enabled !== false || e?.auto_enabled !== false };
+  }, [profile?.id]);
   const { data: wn } = useLoad(() => rpc<{ user_id: string; name: string; avatar: string | null; reason: string | null; building: string | null } | null>('weekly_neighbor').catch(() => null), [profile?.id]);
   const { data: pbMatch } = useLoad(async () => (await rpc<{ id: number; name: string; description: string | null } | null>('my_phonebook_match').catch(() => null)), [profile?.id]);
   const { data, refresh, refreshing } = useLoad(async () => {
@@ -58,16 +65,16 @@ export default function Home() {
   const myDown = new Set(inc.filter(mine).map((i) => i.kind));
 
   const tiles: Tile[] = [
-    { icon: 'hammer-outline', label: 'Xidmət sifariş et', color: C.teal, to: '/services/new' },
-    { icon: 'call-outline', label: 'Telefon kitabçası', color: C.blue, to: '/phonebook' },
-    { icon: 'qr-code-outline', label: 'Sakin kartı', color: C.ink, to: '/card' },
-    { icon: 'flash-outline', label: 'Problemlər', color: '#D9731A', to: '/problems' },
-    { icon: 'megaphone-outline', label: 'Elanlar', color: C.purple, to: '/elanlar' },
-    { icon: 'home-outline', label: 'Əmlak və avto', color: C.green, to: '/emlak' },
-    { icon: 'car-outline', label: 'Yolüstü', color: '#2F6FED', to: '/rides' },
-    { icon: 'gift-outline', label: 'Bonuslarım', color: '#C08A00', to: '/points' },
-    { icon: 'storefront-outline', label: 'Partnyorlar', color: '#B8860B', to: '/partners' },
-    { icon: 'chatbubbles-outline', label: 'Binamdan soruş', color: C.blue, to: '/bq' },
+    { icon: 'hammer-outline', label: tr('Xidmət sifariş et'), color: C.teal, to: '/services/new' },
+    { icon: 'call-outline', label: tr('Telefon kitabçası'), color: C.blue, to: '/phonebook' },
+    { icon: 'qr-code-outline', label: tr('Sakin kartı'), color: C.ink, to: '/card' },
+    { icon: 'flash-outline', label: tr('Problemlər'), color: '#D9731A', to: '/problems' },
+    { icon: 'megaphone-outline', label: tr('Elanlar'), color: C.purple, to: '/elanlar' },
+    { icon: 'home-outline', label: tr('Əmlak və avto'), color: C.green, to: '/emlak' },
+    { icon: 'car-outline', label: tr('Yolüstü'), color: '#2F6FED', to: '/rides' },
+    { icon: 'gift-outline', label: tr('Bonuslarım'), color: '#C08A00', to: '/points' },
+    { icon: 'storefront-outline', label: tr('Partnyorlar'), color: '#B8860B', to: '/partners' },
+    { icon: 'chatbubbles-outline', label: tr('Binamdan soruş'), color: C.blue, to: '/bq' },
   ];
   const t = L.tile(L.isTablet ? 120 : 76);
 
@@ -113,6 +120,7 @@ export default function Home() {
           <Ionicons name="chevron-forward" size={22} color="#fff" />
         </Pressable>
 
+        {flags?.ai === false ? null : (
         <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderColor: C.teal }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('MİDA Asistan')}>
           <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 24 }}>🤖</Text></View>
           <View style={{ flex: 1 }}>
@@ -121,6 +129,7 @@ export default function Home() {
           </View>
           <Ionicons name="sparkles" size={20} color={C.teal} />
         </Pressable>
+        )}
 
         {pbMatch && !pbHide ? (
           <Card style={{ borderWidth: 2, borderColor: C.teal }}>

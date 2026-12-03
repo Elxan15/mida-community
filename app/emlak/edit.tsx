@@ -22,7 +22,7 @@ export default function EditListing() {
   const q = useLocalSearchParams<{ id?: string; kind?: string }>();
   const id = q.id;
   const { profile, isAdmin } = useAuth();
-  const { data: ecfg } = useLoad(() => rpc<{ resident_post: boolean; agents: boolean; me: { status: string } | null }>('estate_settings').catch(() => null), []);
+  const { data: ecfg } = useLoad(() => rpc<{ enabled: boolean; auto_enabled: boolean; resident_post: boolean; agents: boolean; me: { status: string; vip: number; vip_used: number } | null }>('estate_settings').catch(() => null), []);
   const agentMode = !!ecfg?.agents && ecfg?.me?.status === 'active';
   const canEstate = isAdmin || !!ecfg?.resident_post || agentMode;
   const [f, setF] = useState({
@@ -107,7 +107,7 @@ export default function EditListing() {
       <Stack.Screen options={{ title: id ? 'Elanı redaktə et' : 'Yeni elan' }} />
       {!id ? (
         <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-          {LISTING_KINDS.filter((k) => canEstate || k.key !== 'estate' || !!id).map((k) => <Chip key={k.key} icon={k.icon} label={k.label} active={f.kind === k.key} onPress={() => setF((x) => ({ ...x, kind: k.key, deal: 'sale', property_type: k.key === 'estate' ? 'mənzil' : k.key === 'auto' ? 'Sedan' : 'Aksesuar' }))} />)}
+          {LISTING_KINDS.filter((k) => (canEstate || k.key !== 'estate' || !!id) && (isAdmin || !ecfg || (k.key === 'estate' ? ecfg.enabled !== false : ecfg.auto_enabled !== false))).map((k) => <Chip key={k.key} icon={k.icon} label={k.label} active={f.kind === k.key} onPress={() => setF((x) => ({ ...x, kind: k.key, deal: 'sale', property_type: k.key === 'estate' ? 'mənzil' : k.key === 'auto' ? 'Sedan' : 'Aksesuar' }))} />)}
         </Row>
       ) : null}
       <Row style={{ flexWrap: 'wrap', gap: 8 }}>
@@ -225,7 +225,21 @@ export default function EditListing() {
       ) : (
         <Note icon="time-outline">{agentMode ? tr('Əmlakçı partnyor kimi elanınız dərhal dərc olunur və 30 gün aktiv qalır.') : tr('Elan admin təsdiqindən sonra görünür və 30 gün aktiv qalır. Satılanda elanı özünüz bağlaya bilərsiniz.')}</Note>
       )}
-      {id ? (
+      {id && f.status === 'closed' ? (
+        <Btn title={tr('Yenidən aç')} icon="refresh" onPress={() => rpc<string>('listing_reopen', { p_id: Number(id) })
+          .then((st) => { Alert.alert(st === 'active' ? tr('Elan yenidən aktivdir ✅') : tr('Göndərildi ✅'), st === 'active' ? '' : tr('Admin yoxlayıb təsdiqləyən kimi elanınız görünəcək və bildiriş alacaqsınız.')); goBack(); })
+          .catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message))} />
+      ) : null}
+      {id && agentMode && !isAdmin && f.status === 'active' ? (
+        <Btn
+          title={isFuture(vipUntil) ? tr('VIP-i götür') : `⭐ ${tr('VIP et (7 gün)')} · ${ecfg?.me?.vip_used ?? 0}/${ecfg?.me?.vip ?? 0}`}
+          kind="ghost"
+          onPress={() => rpc('agent_feature', { p_id: Number(id), p_on: !isFuture(vipUntil) })
+            .then(() => { setVipUntil(isFuture(vipUntil) ? null : daysFromNow(7)); Alert.alert(tr('Yadda saxlandı ✅')); })
+            .catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message))}
+        />
+      ) : null}
+      {id && f.status !== 'closed' ? (
         <Row>
           <Btn
             title={f.deal === 'rent' || f.deal === 'daily' ? tr('Kirayə verildi') : f.deal === 'buy' ? tr('Tapdım') : tr('Satıldı')}

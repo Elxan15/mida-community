@@ -99,7 +99,7 @@ export default function Apply() {
       ) : null}
 
       <Title>{tr('1. Obyektiniz')}</Title>
-      <Segmented value={kind} onChange={setKind} items={[{ key: 'existing', label: 'Xəritədə var' }, { key: 'new', label: 'Yeni obyekt' }]} />
+      <Segmented value={kind} onChange={setKind} items={[{ key: 'existing', label: tr('Xəritədə var') }, { key: 'new', label: tr('Yeni obyekt') }]} />
       {kind === 'existing' ? (
         <>
           <Field label={tr('Obyektin adını axtarın')} value={search} onChangeText={setSearch} placeholder={tr('Məs.: market, aptek...')} />

@@ -87,7 +87,7 @@ export default function Register() {
     setErr('');
     setBusy(true);
     try {
-      nav.afterSignup = pro ? '/services/pro-setup' : '';
+      nav.afterSignup = pro ? '/services/pro-setup' : '/notif-settings?welcome=1';
       await signUp({
         full_name: `${first.trim()} ${last.trim()}`,
         phone,

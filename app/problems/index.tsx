@@ -43,8 +43,8 @@ export default function Problems() {
   const clusters = (data?.feed?.clusters || []).filter((c) => !kind || c.kind === kind);
   const items: { key: F; label: string }[] = [
     { key: 'active', label: `Aktiv${active.length ? ` (${active.length})` : ''}` },
-    { key: 'mine', label: 'Mənim' },
-    { key: 'resolved', label: 'Həll olunan' },
+    { key: 'mine', label: tr('Mənim') },
+    { key: 'resolved', label: tr('Həll olunan') },
   ];
   if (isAdmin) items.push({ key: 'pending', label: `Təsdiq (${all.filter((i) => i.status === 'pending').length})` });
   const counts = { mass: active.filter((i) => i.level === 'mass').length, signal: active.filter((i) => i.level === 'signal').length };

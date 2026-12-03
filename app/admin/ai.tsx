@@ -9,7 +9,9 @@ import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
-type Intent = { id: number; key: string; title: string; emoji: string; keywords: string[]; reply: string | null; enabled: boolean; hits: number };
+type Intent = { id: number; key: string; title: string; emoji: string; keywords: string[]; reply: string | null; enabled: boolean; hits: number; phonebook_ids: number[] };
+type PB = { id: number; name: string; phone: string };
+const PHONE_INTENTS = ['su', 'isiq', 'qaz', 'lift', 'istilik', 'internet'];
 type O = {
   settings: Record<string, boolean | string[]>; intents: Intent[];
   kb: { id: number; question: string; answer: string; keywords: string[]; enabled: boolean; hits: number }[];
@@ -49,6 +51,14 @@ export default function AdminAi() {
           </Card>
         ))}
       </Row>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: o.settings.assistant === false ? C.redSoft : C.tealSoft }}>
+        <Text style={{ fontSize: 24 }}>🤖</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={s.title}>{tr('MİDA Asistan')} — {o.settings.assistant === false ? tr('bağlı') : tr('açıq')}</Text>
+          <Text style={s.muted}>{tr('Bağlı olsa — ana səhifədə görünmür, sakinlər istifadə edə bilmir.')}</Text>
+        </View>
+        <Switch value={o.settings.assistant !== false} onValueChange={(v) => rpc('ai_set_settings', { p: { assistant: v } }).then(reload).catch(err)} trackColor={{ true: C.teal }} />
+      </Card>
       <Chips>{TABS.map((t) => <Chip key={t} label={t} active={tab === t} onPress={() => setTab(t)} />)}</Chips>
 
       {tab === 'Suallar' ? (
@@ -111,6 +121,7 @@ export default function AdminAi() {
                   <>
                     <Field label={tr('Açar sözlər (vergüllə)')} value={e.kw} onChangeText={(v) => setEdit({ ...edit, [i.id]: { ...e, kw: v } })} multiline />
                     <Field label={tr('Əlavə cavab mətni')} value={e.reply} onChangeText={(v) => setEdit({ ...edit, [i.id]: { ...e, reply: v } })} multiline />
+                    {PHONE_INTENTS.includes(i.key) ? <PhonePick ids={i.phonebook_ids || []} onChange={(ids) => supabase.from('ai_intents').update({ phonebook_ids: ids }).eq('id', i.id).then(reload)} /> : null}
                     <Btn title={tr('Yadda saxla')} onPress={() => supabase.from('ai_intents').update({ keywords: words(e.kw), reply: e.reply.trim() || null }).eq('id', i.id).then(() => { const n = { ...edit }; delete n[i.id]; setEdit(n); reload(); })} />
                   </>
                 ) : (
@@ -166,5 +177,28 @@ export default function AdminAi() {
         </>
       ) : null}
     </Screen>
+  );
+}
+
+/** Asistanın bu mövzuda göstərəcəyi rəsmi nömrələr — admin özü seçir (səhv nömrə çıxmasın) */
+function PhonePick({ ids, onChange }: { ids: number[]; onChange: (ids: number[]) => void }) {
+  const [q, setQ] = useState('');
+  const { data: chosen } = useLoad(async () => (ids.length ? ((await supabase.from('phonebook').select('id,name,phone').in('id', ids)).data as PB[]) || [] : []), [ids.join(',')]);
+  const { data: found } = useLoad(async () => (q.trim().length >= 2 ? ((await supabase.from('phonebook').select('id,name,phone').ilike('name', `%${q.trim()}%`).eq('is_active', true).limit(6)).data as PB[]) || [] : []), [q]);
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={s.label}>{tr('Göstəriləcək nömrələr')}</Text>
+      {!ids.length ? <Text style={s.muted}>{tr('Seçilməyib — yalnız rəsmi qurumlar (Azərsu, Azərişıq, Azəriqaz) avtomatik tapılır.')}</Text> : null}
+      {(chosen || []).map((c) => (
+        <Row key={c.id}>
+          <Text style={[s.body, { flex: 1 }]}>📞 {c.name} · {c.phone}</Text>
+          <Text style={{ color: C.red, fontWeight: '800' }} onPress={() => onChange(ids.filter((x) => x !== c.id))}>{tr('Sil')}</Text>
+        </Row>
+      ))}
+      <Field label="" value={q} onChangeText={setQ} placeholder={tr('Kitabçada axtar və əlavə et')} />
+      {(found || []).filter((f) => !ids.includes(f.id)).map((f) => (
+        <Text key={f.id} style={{ color: C.teal, fontWeight: '700', paddingVertical: 4 }} onPress={() => { onChange([...ids, f.id]); setQ(''); }}>＋ {f.name} · {f.phone}</Text>
+      ))}
+    </View>
   );
 }

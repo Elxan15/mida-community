@@ -105,10 +105,10 @@ export default function Partners() {
       ) : null}
 
       <Segmented<Sort> value={sort} onChange={setSort} items={[
-        { key: 'best', label: 'Tövsiyə' },
-        { key: 'popular', label: 'Populyar' },
-        { key: 'discount', label: 'Endirim' },
-        { key: 'new', label: 'Yeni' },
+        { key: 'best', label: tr('Tövsiyə') },
+        { key: 'popular', label: tr('Populyar') },
+        { key: 'discount', label: tr('Endirim') },
+        { key: 'new', label: tr('Yeni') },
       ]} />
       {cats.length > 1 ? (
         <Chips>

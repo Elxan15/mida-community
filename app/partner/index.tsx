@@ -95,12 +95,12 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
       <Segmented
         value={tab}
         onChange={setTab}
-        items={[{ key: 'stats', label: 'Statistika' }, { key: 'rules', label: 'Qaydalar' }, { key: 'info', label: 'Məlumat' }, { key: 'package', label: 'Paket' }]}
+        items={[{ key: 'stats', label: tr('Statistika') }, { key: 'rules', label: tr('Qaydalar') }, { key: 'info', label: tr('Məlumat') }, { key: 'package', label: tr('Paket') }]}
       />
 
       {tab === 'stats' ? (
         <>
-          <Segmented value={days} onChange={setDays} items={[{ key: '7', label: '7 gün' }, { key: '30', label: '30 gün' }, { key: '90', label: '90 gün' }]} />
+          <Segmented value={days} onChange={setDays} items={[{ key: '7', label: tr('7 gün') }, { key: '30', label: tr('30 gün') }, { key: '90', label: tr('90 gün') }]} />
           {!st ? <Loading /> : (
             <>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

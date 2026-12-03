@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Image, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,7 +20,8 @@ const STATUS: Record<string, { t: string; tone: 'gray' | 'yellow' | 'red' }> = {
   rejected: { t: 'Rədd edilib', tone: 'red' },
 };
 
-type EstateCfg = { resident_post: boolean; agents: boolean; me: { status: string; max: number; used: number } | null };
+type Pkg = { name: string; emoji: string; max: number; vip: number; days: number };
+type EstateCfg = { enabled: boolean; auto_enabled: boolean; resident_post: boolean; agents: boolean; packages: Record<string, Pkg> | null; me: { status: string; package: string; max: number; used: number; vip: number; vip_used: number } | null };
 
 export default function Emlak() {
   const { isAdmin, profile } = useAuth();
@@ -47,6 +48,12 @@ export default function Emlak() {
   const { data: ecfg, reload: esReload } = useLoad(() => rpc<EstateCfg>('estate_settings').catch(() => null), [profile?.id]);
   const agent = ecfg?.agents && ecfg?.me?.status === 'active';
   const canEstate = isAdmin || !!ecfg?.resident_post || !!agent;
+  const kindOn = (k: string) => isAdmin || !ecfg || (k === 'estate' ? ecfg.enabled !== false : ecfg.auto_enabled !== false);
+  useEffect(() => {
+    if (ecfg && !kindOn(kind)) { const k = LISTING_KINDS.find((x) => kindOn(x.key)); if (k) setKind(k.key); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ecfg]);
+  const pkg = ecfg?.me?.package ? ecfg?.packages?.[ecfg.me.package] : null;
   const all = (data?.list || []).filter((l) => (l.kind || 'estate') === kind);
   const list = all.filter((l) => {
     if (tab === 'fav') return data?.favs.has(l.id);
@@ -66,11 +73,11 @@ export default function Emlak() {
     <Screen
       onRefresh={refresh}
       refreshing={refreshing}
-      footer={kind === 'estate' && !canEstate ? undefined : <Btn title={tr('Elan yerləşdir')} icon="add" onPress={() => router.push({ pathname: '/emlak/edit', params: { kind } })} />}
+      footer={(kind === 'estate' && !canEstate) || !kindOn(kind) ? undefined : <Btn title={tr('Elan yerləşdir')} icon="add" onPress={() => router.push({ pathname: '/emlak/edit', params: { kind } })} />}
     >
       <Stack.Screen options={{ title: tr('Elanlar: əmlak və avto') }} />
       <Row style={{ gap: 8 }}>
-        {LISTING_KINDS.map((k) => (
+        {LISTING_KINDS.filter((k) => kindOn(k.key)).map((k) => (
           <Pressable
             key={k.key}
             onPress={() => { setKind(k.key); setDeal(null); }}
@@ -83,9 +90,18 @@ export default function Emlak() {
         ))}
       </Row>
       {kind === 'estate' && agent ? (
-        <Note icon="business-outline">{tr('Əmlakçı partnyor')} · {ecfg?.me?.used}/{ecfg?.me?.max} {tr('aktiv elan')}</Note>
+        <View style={{ backgroundColor: '#0D5C63', borderRadius: 18, padding: 14, gap: 6 }}>
+          <Text style={{ color: '#FFE9A8', fontWeight: '900', fontSize: 12, letterSpacing: 1 }}>{tr('ƏMLAKÇI PANELİ')}</Text>
+          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{pkg?.emoji} {pkg ? tr(pkg.name) : ''}</Text>
+          <Row style={{ gap: 14 }}>
+            <Text style={{ color: '#D8F1EE' }}>📋 {ecfg?.me?.used}/{ecfg?.me?.max} {tr('aktiv elan')}</Text>
+            <Text style={{ color: '#D8F1EE' }}>⭐ {ecfg?.me?.vip_used}/{ecfg?.me?.vip} VIP</Text>
+            {pkg ? <Text style={{ color: '#D8F1EE' }}>⏳ {pkg.days} {tr('gün')}</Text> : null}
+          </Row>
+          <Text style={{ color: '#D8F1EE', fontSize: 12 }}>{tr('"Mənim elanlarım"da elanı açın: redaktə, VIP, satıldı, yenidən aç.')}</Text>
+        </View>
       ) : null}
-      {kind === 'estate' && ecfg?.agents && !isAdmin && !agent ? (
+      {kind === 'estate' && kindOn('estate') && ecfg?.agents && !isAdmin && !agent ? (
         ecfg?.me?.status === 'pending' ? (
           <Note icon="time-outline">{tr('Əmlakçı müraciətiniz admin tərəfindən yoxlanılır.')}</Note>
         ) : (
@@ -104,6 +120,9 @@ export default function Emlak() {
             <Ionicons name="chevron-forward" size={18} color={C.teal} />
           </Pressable>
         )
+      ) : null}
+      {!kindOn(kind) || (ecfg && !isAdmin && ecfg.enabled === false && ecfg.auto_enabled === false) ? (
+        <Empty icon="lock-closed-outline" text={tr('Bu bölmə hazırda bağlıdır')} />
       ) : null}
       <Chips>
         <Chip label={tr('Hamısı')} active={tab === 'all'} onPress={() => setTab('all')} />

@@ -48,7 +48,7 @@ export default function Moderation() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('Şikayətlər və tarixçə') }} />
-      <Segmented value={tab} onChange={setTab} items={[{ key: 'reports', label: `Şikayətlər (${data?.reports.filter((r) => r.status === 'open').length ?? 0})` }, { key: 'log', label: 'Admin tarixçəsi' }]} />
+      <Segmented value={tab} onChange={setTab} items={[{ key: 'reports', label: `Şikayətlər (${data?.reports.filter((r) => r.status === 'open').length ?? 0})` }, { key: 'log', label: tr('Admin tarixçəsi') }]} />
       {tab === 'reports' ? (
         <>
           <Row><Chip label={tr('Yalnız açıq')} active={!all} onPress={() => setAll(false)} /><Chip label={tr('Hamısı')} active={all} onPress={() => setAll(true)} /></Row>

@@ -82,7 +82,7 @@ export default function BuildingQuestions() {
             setScope(v);
           }}
           items={[
-            { key: 'building', label: 'Bütün bina' },
+            { key: 'building', label: tr('Bütün bina') },
             { key: 'entrance', label: profile.entrance ? `${profile.entrance}-cü giriş` : 'Mənim girişim' },
           ]}
         />

@@ -60,7 +60,7 @@ function Gate() {
         }}
       >
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Əsas' }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: tr('Əsas') }} />
         <Stack.Screen name="scan" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="card" options={{ title: tr('Sakin Kartı') }} />
       </Stack>

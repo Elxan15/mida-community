@@ -46,9 +46,9 @@ export default function Reports() {
   return (
     <Screen>
       <Stack.Screen options={{ title: tr('Hesabatlar') }} />
-      <Segmented<T> value={t} onChange={setT} items={[{ key: 'scans', label: 'QR tarixçəsi' }, { key: 'places', label: 'Partnyorlar' }, { key: 'top', label: 'Bonus reytinqi' }]} />
+      <Segmented<T> value={t} onChange={setT} items={[{ key: 'scans', label: tr('QR tarixçəsi') }, { key: 'places', label: tr('Partnyorlar') }, { key: 'top', label: tr('Bonus reytinqi') }]} />
       {t !== 'top' ? (
-        <Segmented<string> value={String(days)} onChange={(v) => setDays(Number(v))} items={[{ key: '1', label: 'Bu gün' }, { key: '7', label: '7 gün' }, { key: '30', label: '30 gün' }, { key: '365', label: 'İl' }]} />
+        <Segmented<string> value={String(days)} onChange={(v) => setDays(Number(v))} items={[{ key: '1', label: tr('Bu gün') }, { key: '7', label: tr('7 gün') }, { key: '30', label: tr('30 gün') }, { key: '365', label: tr('İl') }]} />
       ) : null}
       {t === 'scans' ? (
         <>

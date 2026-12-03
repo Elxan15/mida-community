@@ -159,9 +159,9 @@ export default function MapTab() {
           </View>
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {[
-              { k: 'b', icon: 'business-outline' as const, label: 'Binalar', on: st.showBuildings, press: () => set({ showBuildings: !st.showBuildings }) },
-              { k: 'p', icon: 'storefront-outline' as const, label: 'Obyektlər', on: st.showPlaces, press: () => set({ showPlaces: !st.showPlaces }) },
-              { k: 'u', icon: 'water-outline' as const, label: 'Kommunal', on: st.utility, press: () => set({ utility: !st.utility }) },
+              { k: 'b', icon: 'business-outline' as const, label: tr('Binalar'), on: st.showBuildings, press: () => set({ showBuildings: !st.showBuildings }) },
+              { k: 'p', icon: 'storefront-outline' as const, label: tr('Obyektlər'), on: st.showPlaces, press: () => set({ showPlaces: !st.showPlaces }) },
+              { k: 'u', icon: 'water-outline' as const, label: tr('Kommunal'), on: st.utility, press: () => set({ utility: !st.utility }) },
               { k: 'c', icon: 'apps-outline' as const, label: st.cats.length ? `Növ (${st.cats.length})` : 'Növlər', on: st.cats.length > 0, press: () => setCatOpen(true) },
             ].map((x) => (
               <Pressable key={x.k} onPress={x.press} style={[ms.layerBtn, x.on && (x.k === 'u' ? { backgroundColor: C.redSoft, borderColor: C.red } : ms.on)]}>

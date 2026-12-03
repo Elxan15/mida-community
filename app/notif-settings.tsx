@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
-import { Stack } from 'expo-router';
-import { Card, Note, Screen, Toggle } from '@/components/ui';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Text } from 'react-native';
+import { Btn, Card, Note, Screen, Toggle, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { tr } from '@/lib/i18n';
@@ -20,6 +21,7 @@ const KINDS: { key: string; label: string; sub: string }[] = [
 
 export default function NotifSettings() {
   const { profile, refresh } = useAuth();
+  const { welcome } = useLocalSearchParams<{ welcome?: string }>();
   const [prefs, setPrefs] = useState<Record<string, boolean>>(profile?.notif_prefs || {});
   const set = async (k: string, v: boolean) => {
     const next = { ...prefs, [k]: v };
@@ -29,12 +31,18 @@ export default function NotifSettings() {
     else refresh();
   };
   return (
-    <Screen>
+    <Screen footer={welcome ? <Btn title={tr('Hazırdır, davam et')} icon="checkmark" onPress={() => router.replace('/(tabs)')} /> : undefined}>
       <Stack.Screen options={{ title: tr('Bildiriş ayarları') }} />
+      {welcome ? (
+        <Card>
+          <Text style={[s.h1, { fontSize: 20 }]}>🔔 {tr('Hansı bildirişlər gəlsin?')}</Text>
+          <Text style={s.muted}>{tr('Lazım olmayanları indi söndürün — sonra Profil → Bildiriş ayarlarından dəyişə bilərsiniz.')}</Text>
+        </Card>
+      ) : null}
       <Card>
-        {KINDS.map((k) => <Toggle key={k.key} label={k.label} sub={k.sub} value={prefs[k.key] !== false} onChange={(v) => set(k.key, v)} />)}
+        {KINDS.map((k) => <Toggle key={k.key} label={tr(k.label)} sub={tr(k.sub)} value={prefs[k.key] !== false} onChange={(v) => set(k.key, v)} />)}
       </Card>
-      <Note icon="information-circle-outline">Bonus, əlaqə istəkləri və hesabınızla bağlı vacib bildirişlər həmişə gəlir.</Note>
+      <Note icon="information-circle-outline">{tr('Bonus, əlaqə istəkləri və hesabınızla bağlı vacib bildirişlər həmişə gəlir.')}</Note>
     </Screen>
   );
 }

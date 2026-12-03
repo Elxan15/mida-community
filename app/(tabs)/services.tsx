@@ -92,7 +92,7 @@ export default function Services() {
             <Text style={{ color: C.blue, fontWeight: '800' }}>{tr('Telefon kitabçası')}</Text>
           </Pressable>
         </Row>
-        <Segmented<Tab> value={tab} onChange={setTab} items={[{ key: 'buy', label: 'Xidmət alıram' }, { key: 'sell', label: 'Xidmət göstərirəm' }]} />
+        <Segmented<Tab> value={tab} onChange={setTab} items={[{ key: 'buy', label: tr('Xidmət alıram') }, { key: 'sell', label: tr('Xidmət göstərirəm') }]} />
 
         {tab === 'buy' ? (
           <>
