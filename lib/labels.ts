@@ -146,3 +146,20 @@ export function ion(name?: string | null, fallback: IonName = 'ellipse'): IonNam
   if (!name) return fallback;
   return (map[name] || name) as IonName;
 }
+
+/** Fəallıq titulları — adın qabağında görünür */
+export const TITLES: Record<string, { e: string; t: string; how: string }> = {
+  weekly: { e: '🏆', t: 'Həftənin qonşusu', how: 'Həftə ərzində icmaya ən çox töhfə verən' },
+  legend: { e: '👑', t: 'Məhəllə əfsanəsi', how: '3 dəfə həftənin qonşusu seçilib' },
+  guardian: { e: '🛡', t: 'Məhəllə gözətçisi', how: '50+ problemi təsdiqləyib' },
+  watch: { e: '🦉', t: 'Göz-qulaq', how: '10+ problemi təsdiqləyib' },
+  helper: { e: '🤝', t: 'Köməkçi qonşu', how: '3+ dəfə qonşusuna kömək edib' },
+  reporter: { e: '📣', t: 'İlk xəbər verən', how: '5+ problem bildirib' },
+  pro: { e: '⭐', t: 'Usta', how: 'Xidmət göstərir' },
+  partner: { e: '🏪', t: 'Partnyor', how: 'İcma partnyorudur' },
+  shopper: { e: '🛍', t: 'Partnyor dostu', how: '10+ dəfə sakin kartı ilə alış-veriş' },
+  talker: { e: '💬', t: 'Söhbətcil', how: '20+ şərh yazıb' },
+  veteran: { e: '🏡', t: 'Köhnə sakin', how: '6 aydan çoxdur icmadadır' },
+  new: { e: '🌱', t: 'Yeni qonşu', how: 'İcmaya yeni qoşulub' },
+};
+export const titleOf = (k?: string | null) => (k ? TITLES[k] : undefined);

@@ -25,6 +25,7 @@ export default function Home() {
   const L = useLayout();
 
   const [pbHide, setPbHide] = useState(false);
+  const { data: wn } = useLoad(() => rpc<{ user_id: string; name: string; avatar: string | null; reason: string | null; building: string | null } | null>('weekly_neighbor').catch(() => null), [profile?.id]);
   const { data: pbMatch } = useLoad(async () => (await rpc<{ id: number; name: string; description: string | null } | null>('my_phonebook_match').catch(() => null)), [profile?.id]);
   const { data, refresh, refreshing } = useLoad(async () => {
     const [inc, ann, deals, polls, adm] = await Promise.all([
@@ -111,6 +112,15 @@ export default function Home() {
           <Ionicons name="chevron-forward" size={22} color="#fff" />
         </Pressable>
 
+        <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderColor: C.teal }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel="MİDA AI">
+          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 24 }}>🤖</Text></View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: C.teal, fontWeight: '900', fontSize: 16 }}>MİDA AI-dən soruş</Text>
+            <Text style={s.muted} numberOfLines={1}>"su yoxdur", "kran axır", "aptek", "endirim"…</Text>
+          </View>
+          <Ionicons name="sparkles" size={20} color={C.teal} />
+        </Pressable>
+
         {pbMatch && !pbHide ? (
           <Card style={{ borderWidth: 2, borderColor: C.teal }}>
             <Row>
@@ -195,6 +205,18 @@ export default function Home() {
             <Title right={<Text onPress={() => router.push('/problems')} style={hs.link}>Hamısı</Text>}>Aktiv problemlər</Title>
             {inc.filter((i) => i.status === 'active').slice(0, 3).map((i) => <IncidentCard key={i.id} i={i} />)}
           </>
+        ) : null}
+
+        {wn ? (
+          <Pressable onPress={() => router.push(`/user/${wn.user_id}`)} style={{ backgroundColor: '#FFF4DD', borderRadius: 18, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center', borderWidth: 2, borderColor: C.yellow }} accessibilityRole="button">
+            <Text style={{ fontSize: 34 }}>🏆</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#7A4F00', fontWeight: '900', fontSize: 12, letterSpacing: 1 }}>HƏFTƏNİN QONŞUSU</Text>
+              <Text style={{ color: C.ink, fontWeight: '900', fontSize: 18 }} numberOfLines={1}>{wn.name}</Text>
+              <Text style={s.muted} numberOfLines={2}>{[wn.building, wn.reason].filter(Boolean).join(' · ')}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#7A4F00" />
+          </Pressable>
         ) : null}
 
         {data?.star ? (

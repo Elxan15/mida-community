@@ -11,13 +11,14 @@ import { INCIDENT_STATUS, kindOf } from '@/lib/labels';
 import { ago, timeStr } from '@/lib/format';
 import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
+import { Composer, ThreadView, useThread, type ThreadItem } from '@/components/Thread';
 import type { Comment, Incident, IncidentFeed } from '@/lib/types';
 
 export default function ProblemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile, isAdmin } = useAuth();
   const g = useGeo();
-  const [text, setText] = useState('');
+  const [replyTo, setReplyTo] = useState<ThreadItem | null>(null);
   const [msg, setMsg] = useState('');
   const [eta, setEta] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,6 +45,8 @@ export default function ProblemScreen() {
       mine: ((r.data as { type: string }[]) || []).map((x) => x.type),
     };
   }, [id]);
+  const th = useThread('incident', Number(id));
+  const { data: mb, reload: reloadMb } = useLoad(() => rpc<{ same_building: number; building: string | null; total: number }>('incident_my_building', { p_id: Number(id) }).catch(() => null), [id]);
 
   if (loading) return <Loading />;
   const i = data?.i;
@@ -58,19 +61,12 @@ export default function ProblemScreen() {
       await fn();
       if (ok) Alert.alert(ok);
       reload();
+      reloadMb();
     } catch (e) {
       Alert.alert('Alınmadı', (e as Error).message);
     } finally {
       setBusy(false);
     }
-  };
-  const send = () => {
-    if (!text.trim()) return;
-    run(async () => {
-      const { error } = await supabase.from('incident_comments').insert({ incident_id: i.id, user_id: profile!.id, body: text.trim() });
-      if (error) throw error;
-      setText('');
-    });
   };
   const setStatus = (status: string) => run(() => rpc('admin_set_incident', { p_id: i.id, p_status: status, p_message: msg, p_eta: eta }), 'Yeniləndi, bildiriş göndərildi');
 
@@ -78,14 +74,7 @@ export default function ProblemScreen() {
     <>
       <Screen
         onRefresh={reload}
-        footer={
-          <Row>
-            <TextInput value={text} onChangeText={setText} placeholder="Şərh yazın..." placeholderTextColor="#98A5A4" style={[s.input, { flex: 1 }]} multiline />
-            <Pressable onPress={send} style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="send" size={20} color="#fff" />
-            </Pressable>
-          </Row>
-        }
+        footer={<Composer kind="incident" id={Number(id)} replyTo={replyTo} setReplyTo={setReplyTo} onSent={th.reload} />}
       >
         <Stack.Screen options={{ title: k.label }} />
         <Card>
@@ -99,6 +88,7 @@ export default function ProblemScreen() {
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             <Badge text={st.label} tone={st.tone} />
             <Badge text={`👥 ${i.confirm_count} nəfər`} tone="gray" />
+            {mb?.building ? <Badge text={`🏢 ${mb.building}: ${mb.same_building} nəfər`} tone={mb.same_building ? 'red' : 'gray'} /> : null}
             {i.restored_count ? <Badge text={`✅ ${i.restored_count} "gəldi" deyib`} tone="green" /> : null}
           </Row>
           {i.note ? <Text style={s.body}>{i.note}</Text> : null}
@@ -150,28 +140,9 @@ export default function ProblemScreen() {
           </Card>
         ) : null}
 
-        <Title>Şərhlər ({data!.comments.length})</Title>
-        {data!.comments.map((c) => {
-          const p = data!.people[c.user_id];
-          return (
-            <Row key={c.id} style={{ alignItems: 'flex-start' }}>
-              <Avatar name={p?.full_name} url={p?.avatar_url} size={34} />
-              <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 14, padding: 10, gap: 2 }}>
-                <Text style={{ fontWeight: '800', color: C.ink }}>{p?.full_name || 'Sakin'} <Text style={s.muted}>· {ago(c.created_at)}</Text></Text>
-                <Text style={s.body}>{c.body}</Text>
-                {c.user_id === profile?.id || isAdmin ? (
-                  <Text
-                    style={{ color: C.red, fontWeight: '700', fontSize: 12 }}
-                    onPress={() => confirm('Şərh silinsin?', '', () => run(async () => { await supabase.from('incident_comments').delete().eq('id', c.id); }))}
-                  >
-                    Sil
-                  </Text>
-                ) : null}
-              </View>
-            </Row>
-          );
-        })}
-        {!data!.comments.length ? <Text style={s.muted}>Hələ şərh yoxdur</Text> : null}
+        <Title>Şərhlər ({th.data?.length ?? 0})</Title>
+        <ThreadView items={th.data || []} kind="incident" onReply={setReplyTo} onChanged={th.reload} />
+        {th.data && !th.data.length ? <Text style={s.muted}>Hələ şərh yoxdur</Text> : null}
       </Screen>
     </>
   );

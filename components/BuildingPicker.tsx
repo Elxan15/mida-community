@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
 import { Chip, Chips, s } from './ui';
@@ -9,11 +9,16 @@ export function BuildingPicker({
   buildingId,
   onChange,
   allowAreaOnly = false,
+  manual,
+  onManual,
 }: {
   areaId: number | null;
   buildingId: number | null;
   onChange: (areaId: number | null, buildingId: number | null) => void;
   allowAreaOnly?: boolean;
+  /** siyahıda olmayan bina üçün əl ilə yazılan ad (yalnız qeydiyyatda) */
+  manual?: string | null;
+  onManual?: (v: string | null) => void;
 }) {
   const g = useGeo();
   const area = areaId ?? g.activeAreas[0]?.id ?? null;
@@ -47,7 +52,7 @@ export function BuildingPicker({
           return (
             <Pressable
               key={b.id}
-              onPress={() => onChange(area, on && allowAreaOnly ? null : b.id)}
+              onPress={() => { onManual?.(null); onChange(area, on && allowAreaOnly ? null : b.id); }}
               style={{
                 minWidth: 64,
                 paddingHorizontal: 10,
@@ -64,8 +69,24 @@ export function BuildingPicker({
             </Pressable>
           );
         })}
-        {!list.length ? <Text style={s.muted}>Bu ərazidə bina yoxdur</Text> : null}
+        {onManual ? (
+          <Pressable
+            onPress={() => { onChange(area, null); onManual(manual == null ? '' : null); }}
+            style={{ paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: manual != null ? C.teal : C.line, backgroundColor: manual != null ? C.tealSoft : '#fff' }}
+            accessibilityState={{ selected: manual != null }}
+          >
+            <Text style={{ fontWeight: '800', color: C.teal }}>Siyahıda yoxdur</Text>
+          </Pressable>
+        ) : null}
+        {!list.length && !onManual ? <Text style={s.muted}>Bu ərazidə bina yoxdur</Text> : null}
       </View>
+      {onManual && manual != null ? (
+        <View style={{ gap: 6 }}>
+          <Text style={s.label}>Binanızın adı və ya nömrəsi</Text>
+          <TextInput value={manual} onChangeText={onManual} placeholder="Məs.: Kristal Abşeron, 3-cü korpus" placeholderTextColor="#98A5A4" style={s.input} />
+          <Text style={s.muted}>Admin binanızı siyahıya əlavə edəcək.</Text>
+        </View>
+      ) : null}
     </View>
   );
 }

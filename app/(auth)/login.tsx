@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,7 +24,9 @@ export default function Login() {
     try {
       await signIn(phone, password);
     } catch (e) {
-      setErr(errText(e));
+      const m = errText(e);
+      setErr(m);
+      Alert.alert('Daxil olmaq alınmadı', m);
     } finally {
       setBusy(false);
     }

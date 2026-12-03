@@ -26,6 +26,10 @@ export type Profile = {
   avatar_url: string | null;
   created_at: string;
   redeem_points?: number;
+  username?: string | null;
+  title?: string | null;
+  lang?: string;
+  building_text?: string | null;
   redeem_until?: string | null;
   cust_rating_avg?: number;
   cust_rating_count?: number;
@@ -45,6 +49,9 @@ export type SignUp = {
   is_owner: boolean;
   hide_phone: boolean;
   hide_address: boolean;
+  username?: string;
+  building_text?: string;
+  lang?: string;
 };
 
 type Ctx = {
@@ -183,6 +190,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           is_owner: String(d.is_owner),
           hide_phone: String(d.hide_phone),
           hide_address: String(d.hide_address),
+          username: d.username || '',
+          building_text: d.building_text || '',
+          lang: d.lang || 'az',
         },
       },
     });

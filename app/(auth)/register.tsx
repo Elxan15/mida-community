@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Btn, Card, Field, Note, Screen, Title, Toggle, s } from '@/components/ui';
 import { BuildingPicker } from '@/components/BuildingPicker';
 import { nav, useAuth } from '@/lib/auth';
 import { errText } from '@/lib/supabase';
+import { rpc } from '@/lib/api';
 import { isValidPhone } from '@/lib/phone';
 import { C } from '@/lib/theme';
 import type { IonName } from '@/lib/labels';
@@ -34,6 +35,10 @@ export default function Register() {
   const [last, setLast] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [password2, setPassword2] = useState('');
+  const [username, setUsername] = useState('');
+  const [manual, setManual] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   const [resident, setResident] = useState(true);
   const [pro, setPro] = useState(false);
   const [owner, setOwner] = useState(false);
@@ -45,15 +50,35 @@ export default function Register() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
-  const next = () => {
+  const fail = (m: string) => {
+    setErr(m);
+    Alert.alert('Diqqət', m);
+  };
+  const next = async () => {
     setErr('');
     if (step === 0) {
-      if (first.trim().length < 2 || last.trim().length < 2) return setErr('Ad və soyad mütləqdir');
-      if (!isValidPhone(phone)) return setErr('Telefon nömrəsini düzgün yazın, məs.: 050 123 45 67');
-      if (password.length < 6) return setErr('Şifrə ən azı 6 simvol olmalıdır');
+      if (first.trim().length < 2 || last.trim().length < 2) return fail('Ad və soyad mütləqdir');
+      if (!isValidPhone(phone)) return fail('Telefon nömrəsini düzgün yazın, məs.: 050 123 45 67');
+      if (password.length < 6) return fail('Şifrə ən azı 6 simvol olmalıdır');
+      if (password !== password2) return fail('Şifrələr uyğun gəlmir. Eyni şifrəni iki dəfə yazın.');
+      const u = username.trim().replace(/^@/, '');
+      if (u && !/^[a-zA-Z0-9_.]{3,20}$/.test(u)) return fail('İstifadəçi adı 3–20 simvol: hərf, rəqəm, _ və . ola bilər');
+      setChecking(true);
+      try {
+        const [exists, free] = await Promise.all([
+          rpc<boolean>('phone_exists', { p_phone: phone }),
+          u ? rpc<boolean>('username_available', { p_name: u }) : Promise.resolve(true),
+        ]);
+        if (exists) return fail('Bu nömrə ilə artıq hesab var. "Daxil ol" bölməsindən girin və ya şifrəni bərpa edin.');
+        if (!free) return fail(`@${u} artıq tutulub, başqa ad seçin`);
+      } catch {
+        // yoxlama alınmasa da davam et — qeydiyyat zamanı yenə yoxlanılacaq
+      } finally {
+        setChecking(false);
+      }
     }
-    if (step === 1 && !resident && !pro && !owner) return setErr('Ən azı birini seçin');
-    if (step === 2 && resident && !buildingId) return setErr('Binanızı seçin');
+    if (step === 1 && !resident && !pro && !owner) return fail('Ən azı birini seçin');
+    if (step === 2 && resident && !buildingId && !(manual && manual.trim().length >= 2)) return fail('Binanızı seçin və ya "Siyahıda yoxdur" basıb adını yazın');
     setStep(step + 1);
   };
 
@@ -73,9 +98,11 @@ export default function Register() {
         is_owner: owner,
         hide_phone: hidePhone,
         hide_address: hideAddr,
+        username: username.trim().replace(/^@/, ''),
+        building_text: !buildingId && manual ? manual.trim() : '',
       });
     } catch (e) {
-      setErr(errText(e));
+      fail(errText(e));
     } finally {
       setBusy(false);
     }
@@ -90,7 +117,7 @@ export default function Register() {
         footer={
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {step > 0 ? <Btn title="Geri" kind="ghost" onPress={() => setStep(step - 1)} style={{ flex: 1 }} /> : null}
-            <Btn title={last3 ? 'Qeydiyyatı bitir' : 'Davam et'} onPress={last3 ? submit : next} loading={busy} style={{ flex: 2 }} />
+            <Btn title={last3 ? 'Qeydiyyatı bitir' : 'Davam et'} onPress={last3 ? submit : next} loading={busy || checking} style={{ flex: 2 }} />
           </View>
         }
       >
@@ -106,10 +133,13 @@ export default function Register() {
         {step === 0 ? (
           <>
             <Title>Sizi tanıyaq</Title>
-            <Field label="Ad *" value={first} onChangeText={setFirst} placeholder="Aysel" autoComplete="given-name" />
-            <Field label="Soyad *" value={last} onChangeText={setLast} placeholder="Məmmədova" autoComplete="family-name" />
+            <Field label="Ad *" value={first} onChangeText={setFirst} placeholder="Elxan" autoComplete="given-name" />
+            <Field label="Soyad *" value={last} onChangeText={setLast} placeholder="Qəniyev" autoComplete="family-name" />
             <Field label="Telefon *" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" autoComplete="tel" />
             <Field label="Şifrə *" value={password} onChangeText={setPassword} secureTextEntry placeholder="ən azı 6 simvol" />
+            <Field label="Şifrəni təkrarla *" value={password2} onChangeText={setPassword2} secureTextEntry placeholder="eyni şifrə" />
+            {password2 && password !== password2 ? <Text style={{ color: C.redDark, fontWeight: '700' }}>Şifrələr uyğun gəlmir</Text> : null}
+            <Field label="İstifadəçi adı (istəyə görə)" value={username} onChangeText={setUsername} autoCapitalize="none" placeholder="@elxan" />
           </>
         ) : null}
 
@@ -130,7 +160,7 @@ export default function Register() {
             <Title>Harada yaşayırsınız?</Title>
             {!resident ? <Text style={s.muted}>Sakin deyilsinizsə bu addımı keçə bilərsiniz.</Text> : null}
             <Card>
-              <BuildingPicker areaId={areaId} buildingId={buildingId} onChange={(a, b) => { setAreaId(a); setBuildingId(b); }} />
+              <BuildingPicker areaId={areaId} buildingId={buildingId} onChange={(a, b) => { setAreaId(a); setBuildingId(b); }} manual={manual} onManual={setManual} />
             </Card>
             <Field label="Mənzil (istəyə görə)" value={apt} onChangeText={setApt} keyboardType="number-pad" placeholder="45" />
           </>

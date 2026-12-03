@@ -12,13 +12,15 @@ import { ago } from '@/lib/format';
 import { call, whatsapp } from '@/lib/phone';
 import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
+import { Composer, NameTag, ThreadView, useThread, type ThreadItem } from '@/components/Thread';
 import type { Comment, Person, Post } from '@/lib/types';
 
 export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile, isAdmin } = useAuth();
   const g = useGeo();
-  const [text, setText] = useState('');
+  const [replyTo, setReplyTo] = useState<ThreadItem | null>(null);
+  const [rx, setRx] = useState<{ up: number; down: number; mine: number | null } | null>(null);
   const [editing, setEditing] = useState(false);
   const [et, setEt] = useState('');
   const [eb, setEb] = useState('');
@@ -35,6 +37,7 @@ export default function PostScreen() {
     const ppl = ids.length ? await supabase.from('people').select('*').in('id', ids) : { data: [] };
     return { post, comments, liked: !!l.data?.length, people: Object.fromEntries(((ppl.data as Person[]) || []).map((x) => [x.id, x])) };
   }, [id]);
+  const th = useThread('post', Number(id));
 
   if (loading) return <Loading />;
   const p = data?.post;
@@ -52,14 +55,13 @@ export default function PostScreen() {
       Alert.alert('Alınmadı', (e as Error).message);
     }
   };
-  const send = () => {
-    if (!text.trim()) return;
-    run(async () => {
-      const { error } = await supabase.from('post_comments').insert({ post_id: p.id, user_id: profile!.id, body: text.trim() });
-      if (error) throw error;
-      setText('');
-    });
-  };
+  const react = (v: 1 | -1) =>
+    rpc<{ up: number; down: number; mine: number | null }>('react', { p_target: 'post', p_id: p.id, p_value: v })
+      .then((r) => r && setRx(r))
+      .catch((e) => Alert.alert((e as Error).message));
+  const up = rx ? rx.up : p.likes_count;
+  const down = rx ? rx.down : (p as Post & { dislikes_count?: number }).dislikes_count || 0;
+  const myRx = rx ? rx.mine : data!.liked ? 1 : null;
   const update = (patch: Partial<Post>) =>
     run(async () => {
       const { error } = await supabase.from('posts').update(patch).eq('id', p.id);
@@ -70,21 +72,14 @@ export default function PostScreen() {
     <>
       <Screen
         onRefresh={reload}
-        footer={
-          <Row>
-            <TextInput value={text} onChangeText={setText} placeholder="Şərh yazın..." placeholderTextColor="#98A5A4" style={[s.input, { flex: 1 }]} multiline />
-            <Pressable onPress={send} style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="send" size={20} color="#fff" />
-            </Pressable>
-          </Row>
-        }
+        footer={<Composer kind="post" id={Number(id)} replyTo={replyTo} setReplyTo={setReplyTo} onSent={th.reload} />}
       >
         <Stack.Screen options={{ title: k.label }} />
         <Card>
           <Row>
             <Avatar name={author?.full_name} url={author?.avatar_url} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '800', color: C.ink }}>{author?.full_name || 'Sakin'}</Text>
+              <NameTag id={p.author_id} name={author?.full_name || 'Sakin'} title={(author as { title?: string | null } | undefined)?.title} />
               <Text style={s.muted}>{[g.areaName(p.area_id), ago(p.created_at)].filter(Boolean).join(' · ')}</Text>
             </View>
             <Badge text={k.short} tone="teal" />
@@ -107,9 +102,13 @@ export default function PostScreen() {
           <Photo uri={p.photo_url} h={240} />
           {p.status === 'closed' ? <Badge text={p.kind === 'komek' ? '🤝 Kömək olundu' : 'Bağlıdır'} tone="green" /> : null}
           <Row style={{ gap: 10 }}>
-            <Pressable onPress={() => run(() => rpc('toggle_like', { p_post: p.id }))} style={pst.act}>
-              <Ionicons name={data!.liked ? 'thumbs-up' : 'thumbs-up-outline'} size={18} color={C.teal} />
-              <Text style={{ fontWeight: '800', color: C.teal }}>{p.likes_count} Razıyam</Text>
+            <Pressable onPress={() => react(1)} style={pst.act} accessibilityLabel="Razıyam">
+              <Ionicons name={myRx === 1 ? 'thumbs-up' : 'thumbs-up-outline'} size={18} color={C.teal} />
+              <Text style={{ fontWeight: '800', color: C.teal }}>{up} Razıyam</Text>
+            </Pressable>
+            <Pressable onPress={() => react(-1)} style={[pst.act, { backgroundColor: '#EEF1F0' }]} accessibilityLabel="Razı deyiləm">
+              <Ionicons name={myRx === -1 ? 'thumbs-down' : 'thumbs-down-outline'} size={18} color={C.muted} />
+              <Text style={{ fontWeight: '800', color: C.muted }}>{down || ''}</Text>
             </Pressable>
             <Pressable onPress={() => shareItem(`${k.label}: ${p.title}${p.body ? `\n${p.body}` : ''}`, `community/${p.id}`, true)} style={pst.act}>
               <Ionicons name="logo-whatsapp" size={18} color="#25D366" />
@@ -151,23 +150,9 @@ export default function PostScreen() {
           </Row>
         ) : null}
 
-        <Title>Şərhlər ({data!.comments.length})</Title>
-        {data!.comments.map((c) => {
-          const u = data!.people[c.user_id];
-          return (
-            <Row key={c.id} style={{ alignItems: 'flex-start' }}>
-              <Avatar name={u?.full_name} url={u?.avatar_url} size={34} />
-              <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 14, padding: 10, gap: 2 }}>
-                <Text style={{ fontWeight: '800', color: C.ink }}>{u?.full_name || 'Sakin'} <Text style={s.muted}>· {ago(c.created_at)}</Text></Text>
-                <Text style={s.body}>{c.body}</Text>
-                {c.user_id === profile?.id || isAdmin ? (
-                  <Text style={{ color: C.red, fontWeight: '700', fontSize: 12 }} onPress={() => confirm('Şərh silinsin?', '', () => run(async () => { await supabase.from('post_comments').delete().eq('id', c.id); }))}>Sil</Text>
-                ) : null}
-              </View>
-            </Row>
-          );
-        })}
-        {!data!.comments.length ? <Text style={s.muted}>İlk şərhi siz yazın</Text> : null}
+        <Title>Şərhlər ({th.data?.length ?? 0})</Title>
+        <ThreadView items={th.data || []} kind="post" onReply={setReplyTo} onChanged={th.reload} />
+        {th.data && !th.data.length ? <Text style={s.muted}>İlk şərhi siz yazın</Text> : null}
       </Screen>
     </>
   );

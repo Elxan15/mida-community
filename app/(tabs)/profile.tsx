@@ -6,14 +6,18 @@ import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { askPhoto, settings, clearLocalCache, rpc } from '@/lib/api';
 import { prettyPhone, whatsapp } from '@/lib/phone';
-import { PRO_STATUS } from '@/lib/labels';
+import { PRO_STATUS, titleOf } from '@/lib/labels';
+import { useLoad } from '@/lib/hooks';
 import { useGeo } from '@/lib/geo';
 import { C, MAX_W } from '@/lib/theme';
 
 export default function Profile() {
   const { profile, pro, ownsPlaces, isAdmin, isSuper, unread, unreadChats, signOut, refresh } = useAuth();
   const g = useGeo();
+  const { data: bs } = useLoad(() => rpc<{ residents: number; area_residents: number; building: string | null }>('my_building_stats').catch(() => null), [profile?.id]);
   if (!profile) return null;
+  const tt = titleOf((profile as { title?: string | null }).title);
+  const uname = (profile as { username?: string | null }).username;
 
   const setAvatar = () =>
     askPhoto(profile.id, 'avatar', async (url) => {
@@ -58,7 +62,9 @@ export default function Profile() {
               <Text style={{ fontWeight: '900' }}>✎</Text>
             </View>
           </Pressable>
+          {tt ? <Text style={{ fontWeight: '800', color: '#7A4F00' }}>{tt.e} {tt.t}</Text> : null}
           <Text style={[s.h1, { fontSize: 22, textAlign: 'center' }]}>{profile.full_name}</Text>
+          {uname ? <Text style={{ color: C.teal, fontWeight: '700' }}>@{uname}</Text> : null}
           <Text style={s.muted}>{prettyPhone(profile.phone)}{profile.hide_phone ? ' · gizli' : ''}</Text>
           <Text style={s.muted}>{g.address(profile.building_id, profile.apartment) || 'Ünvan seçilməyib'}{profile.hide_address ? ' · gizli' : ''}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
@@ -70,14 +76,28 @@ export default function Profile() {
           </Row>
         </Card>
 
+        {bs?.building ? (
+          <Card style={{ backgroundColor: C.tealSoft }}>
+            <Row>
+              <Text style={{ fontSize: 28 }}>🏢</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[s.title, { color: C.teal }]}>{bs.building}: {bs.residents} sakin tətbiqdədir</Text>
+                <Text style={s.muted}>Ərazidə cəmi {bs.area_residents} nəfər. Kimlərin olduğu gizli saxlanılır.</Text>
+              </View>
+            </Row>
+          </Card>
+        ) : null}
+
         <Card style={{ gap: 0 }}>
+          <ListRow icon="id-card" title="Açıq profilim" sub="Qonşular sizi necə görür · titullarınız" onPress={() => router.push(`/user/${profile.id}`)} />
           <ListRow icon="person" title="Məlumatlarım və gizlilik" sub="Ad, ünvan, nömrəni gizlət, şifrə" onPress={() => router.push('/profile-edit')} />
           <ListRow icon="qr-code" title="Sakin kartı" sub="Canlı QR — endirim və təsdiq üçün" onPress={() => router.push('/card')} />
           <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title="Bonuslarım" onPress={() => router.push('/points')} />
           <ListRow icon="chatbubbles" title="Mesajlar" badge={unreadChats} onPress={() => router.push('/chats')} />
           <ListRow icon="notifications" title="Bildirişlər" badge={unread} onPress={() => router.push('/notifications')} />
           <ListRow icon="options" title="Bildiriş ayarları" sub="Hansı bildirişlər gəlsin" onPress={() => router.push('/notif-settings')} />
-          <ListRow icon="people" title="Əlaqələrim" sub="Qarşılıqlı paylaşılan nömrələr" onPress={() => router.push('/contacts')} />
+          <ListRow icon="people" title="Əlaqələrim" sub="Nömrə istəkləri və paylaşılan nömrələr" onPress={() => router.push('/contacts')} />
+          <ListRow icon="ban" iconColor={C.red} iconBg={C.redSoft} title="Bloklananlar" sub="Bloklanan istifadəçilər · blokdan çıxar" onPress={() => router.push('/blocks')} />
           <ListRow icon="warning" iconColor="#E67E22" iconBg={C.yellowSoft} title="Problemlərim" onPress={() => router.push('/problems')} />
         </Card>
 

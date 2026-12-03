@@ -4,11 +4,12 @@ import type { Area, Building, Complex, PlaceCategory } from './types';
 
 type Geo = { areas: Area[]; buildings: Building[]; placeCats: PlaceCategory[]; complexes: Complex[] };
 let cache: Geo | null = null;
+let cacheAt = 0;
 let pending: Promise<Geo> | null = null;
 const listeners = new Set<(g: Geo) => void>();
 
 export async function loadGeo(force = false): Promise<Geo> {
-  if (cache && !force) return cache;
+  if (cache && !force && Date.now() - cacheAt < 120000) return cache;
   if (pending && !force) return pending;
   pending = (async () => {
     const [a, b, c, x] = await Promise.all([
@@ -30,6 +31,7 @@ export async function loadGeo(force = false): Promise<Geo> {
       placeCats: (c.data as PlaceCategory[]) || [],
       complexes: (x.data as Complex[]) || [],
     };
+    cacheAt = Date.now();
     pending = null;
     listeners.forEach((l) => l(cache!));
     return cache;

@@ -56,6 +56,7 @@ export default function AdminHome() {
       ['home', 'Əmlak elanları', 'Yalnız admin verir', '/emlak'],
       ['analytics', 'Hesabatlar', 'QR istifadəsi, bonuslar, reytinq', '/admin/reports'],
       ['images', 'Fayl yaddaşı', 'İstifadəsiz şəkilləri təmizlə', '/admin/storage'],
+      ['sparkles', 'MİDA AI', 'Köməkçi, bilik bazası, gecə növbətçisi, moderator', '/admin/ai'],
       ['flash', 'Avtomatlaşdırma', 'Avtomatik qərarlar — aç/bağla, hədlər, jurnal', '/admin/automation', c?.auto_today],
       ['settings', 'Parametrlər', 'Əlaqə nömrəsi, paylaşma mətni', '/admin/settings'],
     ]],

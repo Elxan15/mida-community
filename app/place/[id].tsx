@@ -14,9 +14,10 @@ import { dateStr, isFuture } from '@/lib/format';
 import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
 import type { Place } from '@/lib/types';
+import { PlaceReviews, Stars } from '@/components/Reviews';
 
 export default function PlaceScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, review } = useLocalSearchParams<{ id: string; review?: string }>();
   const { profile, isAdmin } = useAuth();
   const g = useGeo();
   const { data: p, loading } = useLoad(async () => {
@@ -53,6 +54,7 @@ export default function PlaceScreen() {
         <Row style={{ flexWrap: 'wrap', gap: 6 }}>
           {isFuture(p.featured_until) ? <Badge text="⭐ Seçilmiş" tone="yellow" /> : null}
           {p.is_partner ? <Badge text="İcma partnyoru" tone="green" /> : null}
+          {(p as Place & { rating_count?: number }).rating_count ? <Row style={{ gap: 4 }}><Stars n={Number((p as Place & { rating_avg?: number }).rating_avg)} size={14} /><Text style={s.muted}>({(p as Place & { rating_count?: number }).rating_count})</Text></Row> : null}
         </Row>
         {p.description ? <Text style={s.body}>{p.description}</Text> : null}
         {p.hours ? <Text style={s.body}>🕒 {p.hours}</Text> : null}
@@ -98,6 +100,7 @@ export default function PlaceScreen() {
       <View style={{ alignItems: 'center', paddingTop: 8 }}>
         <Ionicons name="location" size={16} color={C.muted} />
       </View>
+      {p.is_partner ? <PlaceReviews placeId={p.id} owner={owner || isAdmin} autoOpen={review === '1'} /> : null}
     </Screen>
   );
 }
