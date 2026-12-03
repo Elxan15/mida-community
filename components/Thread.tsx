@@ -3,7 +3,6 @@ import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar, Row, s } from './ui';
-import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { confirm, rpc } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
@@ -34,13 +33,11 @@ export function NameTag({ id, name, title, size = 15 }: { id: string; name: stri
 }
 
 function Comment({ c, kind, reply, onReply, onChanged }: { c: ThreadItem; kind: Kind; reply?: boolean; onReply: (c: ThreadItem) => void; onChanged: () => void }) {
-  const { profile } = useAuth();
   const [st, setSt] = useState({ up: c.up, down: c.down, mine: c.mine });
   const react = (v: 1 | -1) =>
     rpc<{ up: number; down: number; mine: number | null }>('react', { p_target: kind === 'incident' ? 'ic' : 'pc', p_id: c.id, p_value: v })
       .then((r) => r && setSt(r))
       .catch((e) => Alert.alert((e as Error).message));
-  const mine = c.user_id === profile?.id;
   const t = titleOf(c.title);
   return (
     <Row style={{ alignItems: 'flex-start', marginLeft: reply ? 40 : 0 }}>
@@ -63,18 +60,7 @@ function Comment({ c, kind, reply, onReply, onChanged }: { c: ThreadItem; kind: 
             <Ionicons name={st.mine === -1 ? 'thumbs-down' : 'thumbs-down-outline'} size={16} color={C.muted} />
             <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12 }}>{st.down || ''}</Text>
           </Pressable>
-          {!reply ? <Text onPress={() => onReply(c)} style={{ color: C.teal, fontWeight: '800', fontSize: 12 }}>Cavab yaz</Text> : null}
-          {!mine ? (
-            <Text
-              onPress={() => confirm(tr('Nömrə istənsin?'), `${c.name} istəyinizi qəbul etsə, nömrəsini görəcəksiniz.`, () =>
-                rpc('ask_contact', { p_to: c.user_id, p_context: kind === 'incident' ? 'Problem barədə' : 'İcma yazısı barədə' })
-                  .then(() => Alert.alert(tr('Göndərildi 📇'), tr('Cavab verən kimi bildiriş alacaqsınız.')))
-                  .catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)))}
-              style={{ color: C.muted, fontWeight: '800', fontSize: 12 }}
-            >
-              📇 Nömrə istə
-            </Text>
-          ) : null}
+          {!reply ? <Text onPress={() => onReply(c)} style={{ color: C.teal, fontWeight: '800', fontSize: 12 }}>{tr('Cavab yaz')}</Text> : null}
           {c.can_delete ? (
             <Text
               style={{ color: C.red, fontWeight: '700', fontSize: 12 }}
@@ -83,7 +69,7 @@ function Comment({ c, kind, reply, onReply, onChanged }: { c: ThreadItem; kind: 
                 if (error) Alert.alert(error.message); else onChanged();
               })}
             >
-              Sil
+              {tr('Sil')}
             </Text>
           ) : null}
         </Row>
@@ -93,7 +79,11 @@ function Comment({ c, kind, reply, onReply, onChanged }: { c: ThreadItem; kind: 
 }
 
 export function ThreadView({ items, kind, onReply, onChanged }: { items: ThreadItem[]; kind: Kind; onReply: (c: ThreadItem) => void; onChanged: () => void }) {
-  const top = items.filter((c) => !c.parent_id || !items.some((x) => x.id === c.parent_id));
+  // ən çox bəyənilən şərh yuxarıda, bərabərdirsə — köhnədən yeniyə
+  const score = (c: ThreadItem) => (c.up || 0) - (c.down || 0);
+  const top = items
+    .filter((c) => !c.parent_id || !items.some((x) => x.id === c.parent_id))
+    .sort((a, b) => score(b) - score(a) || a.created_at.localeCompare(b.created_at));
   return (
     <View style={{ gap: 10 }}>
       {top.map((c) => (

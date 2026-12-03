@@ -1,4 +1,4 @@
--- MİDA AI: API-siz köməkçi. Niyyət lüğəti + ağıllı axtarış + bilik bazası + admin modulları (gecə növbətçisi, moderator, hesabat)
+-- MİDA Asistan: API-siz köməkçi. Niyyət lüğəti + ağıllı axtarış + bilik bazası + admin modulları (gecə növbətçisi, moderator, hesabat)
 create extension if not exists pg_trgm;
 
 -- mətni sadələşdir: kiçik hərf, ə→e, ş→s ..., durğu işarələri → boşluq
@@ -108,7 +108,7 @@ begin
   select * into me from profiles where id = auth.uid();
   if me.id is null then raise exception 'Giriş edin'; end if;
   if not public.ai_on('assistant') then
-    return json_build_object('reply', 'MİDA AI hazırda söndürülüb.', 'cards', '[]'::json, 'actions', '[]'::json);
+    return json_build_object('reply', 'MİDA Asistan hazırda söndürülüb.', 'cards', '[]'::json, 'actions', '[]'::json);
   end if;
   select name into v_bname from buildings where id = me.building_id;
   -- 1) bilik bazası (admin cavabları hazır niyyətlərdən üstündür)
@@ -183,7 +183,7 @@ begin
     v_actions := json_build_array(json_build_object('label', '☀️ Bu günün xülasəsi', 'ask', 'xülasə'), json_build_object('label', '🤖 Nə bacarırsan?', 'ask', 'kömək'));
 
   elsif v_int.key = 'help' then
-    v_reply := 'Mən MİDA AI-yam 🤖 Bunları bacarıram:' || chr(10) || '• "su yoxdur" — binanızdakı vəziyyəti deyib təsdiqləyərəm' || chr(10) ||
+    v_reply := 'Mən MİDA Asistanam 🤖 Bunları bacarıram:' || chr(10) || '• "su yoxdur" — binanızdakı vəziyyəti deyib təsdiqləyərəm' || chr(10) ||
       '• "kran axır", "tort" — usta taparam' || chr(10) || '• "aptek", "market" — yaxınlıqdakı yerləri göstərərəm' || chr(10) ||
       '• "su idarəsinin nömrəsi" — kitabçadan taparam' || chr(10) || '• "endirim" — bu günün təkliflərini deyərəm' || chr(10) || '• "xülasə" — bu günün qısa icmalı';
 
@@ -209,8 +209,13 @@ begin
          and exists (select 1 from pro_categories pc join service_categories c on c.id = pc.category_id
                       where pc.user_id = p.user_id and (similarity(public.ai_norm(c.name), v_words) > 0.15 or v_words like '%' || left(public.ai_norm(c.name), 4) || '%'))
        order by (p.boost_until > now()) desc nulls last, p.rating_avg desc nulls last limit 3) x;
-    v_reply := case when json_array_length(v_cards) > 0 then '🔧 Bu işi görən qonşu ustalar:' else '🔧 Sorğu göndərin — uyğun ustalar sizə qiymət təklif edəcək.' end;
-    v_actions := json_build_array(json_build_object('label', '🛠 Sorğu göndər', 'route', '/services/new'));
+    v_reply := case when json_array_length(v_cards) > 0 then '🔧 Bu işi görən qonşular:' else '🔧 Hansı xidmət lazımdır? Seçin və ya sorğu göndərin — uyğun mütəxəssislər qiymət təklif edəcək.' end;
+    select json_build_array(json_build_object('label', '🛠 Sorğu göndər', 'route', '/services/new'))::jsonb
+           || coalesce((select jsonb_agg(jsonb_build_object('label', c.name, 'ask', 'usta ' || c.name)) from (
+                select c.name from service_categories c where c.is_active
+                  and exists (select 1 from pro_categories pc join pros p on p.user_id = pc.user_id where pc.category_id = c.id and p.status = 'approved')
+                order by c.sort_order limit 6) c), '[]'::jsonb)
+      into v_actions;
 
   elsif v_int.key = 'place' then
     select coalesce(json_agg(x), '[]'::json) into v_cards from (
@@ -222,8 +227,14 @@ begin
        where p.is_active and (similarity(public.ai_norm(c.name), v_words) > 0.2 or similarity(public.ai_norm(p.name), v_words) > 0.25
              or v_words like '%' || left(public.ai_norm(coalesce(c.name, '')), 4) || '%')
        order by p.is_partner desc, similarity(public.ai_norm(p.name), v_words) desc limit 4) x;
-    v_reply := case when json_array_length(v_cards) > 0 then '📍 Yaxınlıqda:' else '📍 Xəritədə baxın — bütün obyektlər oradadır.' end;
-    v_actions := json_build_array(json_build_object('label', '🗺 Xəritə', 'route', '/(tabs)/map'));
+    v_reply := case when json_array_length(v_cards) > 0 then '📍 Yaxınlıqda:' else '📍 Nə axtarırsınız? Birini seçin:' end;
+    select coalesce((select jsonb_agg(jsonb_build_object('label', c.name, 'ask', 'harada ' || c.name)) from (
+              select c.name from place_categories c
+               where exists (select 1 from places p where p.category = c.slug and p.is_active)
+                 and position(left(public.ai_norm(c.name), 4) in v_words) = 0
+               order by c.sort_order limit 6) c), '[]'::jsonb)
+           || jsonb_build_array(jsonb_build_object('label', '🗺 Xəritə', 'route', '/(tabs)/map'))
+      into v_actions;
 
   elsif v_int.key = 'phone' then
     select coalesce(json_agg(x), '[]'::json) into v_cards from (
@@ -267,7 +278,7 @@ begin
   update ai_unanswered set status = 'answered', answer = p_answer where id = p_id;
   if p_to_kb then insert into ai_kb(question, answer, created_by) values (u.text, p_answer, auth.uid()); end if;
   if u.user_id is not null then
-    perform public.notify_users(array[u.user_id], '🤖 MİDA AI cavab verdi', left(u.text, 60) || ' → ' || left(p_answer, 120),
+    perform public.notify_users(array[u.user_id], '🤖 MİDA Asistan cavab verdi', left(u.text, 60) || ' → ' || left(p_answer, 120),
       jsonb_build_object('screen', 'ai', 'cat', 'system'));
   end if;
 end $$;
@@ -287,7 +298,7 @@ begin
       on conflict do nothing;
     if found then
       v_urgent := v_urgent + 1;
-      perform public.notify_admins('🚨 Təcili: ' || coalesce(r.title, r.kind), coalesce(left(r.note, 120), 'MİDA AI təcili problem aşkarladı'),
+      perform public.notify_admins('🚨 Təcili: ' || coalesce(r.title, r.kind), coalesce(left(r.note, 120), 'MİDA Asistan təcili problem aşkarladı'),
         jsonb_build_object('screen', 'incident', 'id', r.id));
     end if;
   end loop;
@@ -296,7 +307,7 @@ begin
     v_stale := v_stale + (select count(*) from listings where status = 'pending' and created_at < now() - interval '24 hours')
                        + (select count(*) from pros where status = 'pending' and created_at < now() - interval '24 hours');
     if v_stale > 0 then
-      perform public.notify_admins('⏳ ' || v_stale || ' sorğu 24 saatdan çoxdur gözləyir', 'MİDA AI: təsdiqlər bölməsinə baxın',
+      perform public.notify_admins('⏳ ' || v_stale || ' sorğu 24 saatdan çoxdur gözləyir', 'MİDA Asistan: təsdiqlər bölməsinə baxın',
         jsonb_build_object('screen', 'admin_approvals'));
     end if;
   end if;

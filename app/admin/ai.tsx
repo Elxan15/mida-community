@@ -27,7 +27,7 @@ const MODS: [string, string, string][] = [
 const REASON: Record<string, string> = { bad_word: 'Pis söz', link: 'Link', urgent: 'Təcili' };
 const TABS = ['Suallar', 'Bilik bazası', 'Bacarıqlar', 'Moderasiya', 'Modullar'] as const;
 
-/** MİDA AI idarəetməsi: modullar, bacarıqlar, bilik bazası, cavabsız suallar */
+/** MİDA Asistan idarəetməsi: modullar, bacarıqlar, bilik bazası, cavabsız suallar */
 export default function AdminAi() {
   const { data: o, reload, refresh, refreshing } = useLoad(() => rpc<O>('ai_admin_overview'));
   const [tab, setTab] = useState<(typeof TABS)[number]>('Suallar');
@@ -35,12 +35,12 @@ export default function AdminAi() {
   const [kq, setKq] = useState(''); const [ka, setKa] = useState(''); const [kk, setKk] = useState('');
   const [edit, setEdit] = useState<Record<number, { kw: string; reply: string }>>({});
   const err = (e: unknown) => Alert.alert(tr('Alınmadı'), (e as Error).message);
-  if (!o) return <Screen><Stack.Screen options={{ title: tr('MİDA AI') }} /></Screen>;
+  if (!o) return <Screen><Stack.Screen options={{ title: tr('MİDA Asistan') }} /></Screen>;
   const words = (v: string) => v.split(',').map((x) => x.trim()).filter(Boolean);
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
-      <Stack.Screen options={{ title: tr('MİDA AI') }} />
+      <Stack.Screen options={{ title: tr('MİDA Asistan') }} />
       <Row style={{ gap: 8 }}>
         {[['Bu gün', o.stats.today], ['Həftə', o.stats.week], ['Cavabsız', o.unanswered.length], ['İşarə', o.flags.length]].map(([k, v]) => (
           <Card key={String(k)} style={{ flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 4 }}>
@@ -53,7 +53,7 @@ export default function AdminAi() {
 
       {tab === 'Suallar' ? (
         <>
-          <Text style={s.muted}>{tr('MİDA AI-nin bilmədiyi suallar. Cavab yazın — sakinə bildiriş gedəcək, cavab bilik bazasına düşəcək və növbəti dəfə AI özü cavab verəcək.')}</Text>
+          <Text style={s.muted}>{tr('MİDA Asistanın bilmədiyi suallar. Cavab yazın — sakinə bildiriş gedəcək, cavab bilik bazasına düşəcək və növbəti dəfə AI özü cavab verəcək.')}</Text>
           {o.unanswered.map((u) => (
             <Card key={u.id}>
               <Text style={s.title}>“{u.text}”</Text>

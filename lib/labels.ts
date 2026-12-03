@@ -155,7 +155,7 @@ export const TITLES: Record<string, { e: string; t: string; how: string }> = {
   watch: { e: '🦉', t: 'Göz-qulaq', how: '10+ problemi təsdiqləyib' },
   helper: { e: '🤝', t: 'Köməkçi qonşu', how: '3+ dəfə qonşusuna kömək edib' },
   reporter: { e: '📣', t: 'İlk xəbər verən', how: '5+ problem bildirib' },
-  pro: { e: '⭐', t: 'Usta', how: 'Xidmət göstərir' },
+  pro: { e: '💎', t: 'Bacarıqlı qonşu', how: 'Tətbiqdə xidmət göstərir' },
   partner: { e: '🏪', t: 'Partnyor', how: 'İcma partnyorudur' },
   shopper: { e: '🛍', t: 'Partnyor dostu', how: '10+ dəfə sakin kartı ilə alış-veriş' },
   talker: { e: '💬', t: 'Söhbətcil', how: '20+ şərh yazıb' },

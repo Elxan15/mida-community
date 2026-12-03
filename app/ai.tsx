@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { HeaderHeightContext } from '@react-navigation/elements';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardView } from '@/components/ui';
 import { rpc } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
 import { call } from '@/lib/phone';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
@@ -14,22 +15,35 @@ type Card = { type: 'place' | 'phone' | 'pro'; id: string; title: string; sub?: 
 type Action = { label: string; route?: string; params?: Record<string, string>; rpc?: string; args?: Record<string, unknown>; ok?: string; ask?: string };
 type Msg = { id: number; me: boolean; text: string; cards?: Card[]; actions?: Action[] };
 
-const CHIPS = ['☀️ Bu günün xülasəsi', '💧 Su var?', '🔧 Usta lazımdır', '💊 Aptek', '🎁 Endirimlər', '📞 Qəza nömrələri'];
-const ASK: Record<string, string> = { '☀️ Bu günün xülasəsi': 'xülasə', '💧 Su var?': 'su yoxdur', '🔧 Usta lazımdır': 'usta', '💊 Aptek': 'aptek', '🎁 Endirimlər': 'endirim', '📞 Qəza nömrələri': 'qəza nömrə' };
+// Bir toxunuşla hazır suallar — yazmağa ehtiyac yoxdur
+const QUICK: { e: string; t: string; q: string; c: string }[] = [
+  { e: '☀️', t: 'Bu gün nə var?', q: 'xülasə', c: '#FFF4DD' },
+  { e: '💧', t: 'Su var?', q: 'su', c: '#E3F0FD' },
+  { e: '⚡', t: 'İşıq var?', q: 'işıq', c: '#FFF0E0' },
+  { e: '🔥', t: 'Qaz var?', q: 'qaz', c: '#FDE8E8' },
+  { e: '💊', t: 'Aptek', q: 'aptek', c: '#E6F6EF' },
+  { e: '🛒', t: 'Market', q: 'market', c: '#EEF2FF' },
+  { e: '🛠', t: 'Xidmət lazımdır', q: 'usta', c: '#E5F3F3' },
+  { e: '🎁', t: 'Endirimlər', q: 'endirim', c: '#FBEAF3' },
+  { e: '📞', t: 'Təcili nömrələr', q: 'nömrə qəza', c: '#F1F1F1' },
+  { e: '🚗', t: 'Yolüstü', q: 'yolüstü', c: '#E8F0FE' },
+];
 
-/** MİDA AI — API-siz ağıllı köməkçi (niyyət + axtarış + bilik bazası) */
+/** MİDA Asistan — API-siz ağıllı köməkçi (niyyət + axtarış + bilik bazası) */
 export default function Ai() {
-  const { profile } = useAuth();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const sv = useRef<ScrollView>(null);
   const seq = useRef(1);
+  const [menu, setMenu] = useState(true);
+  const headerH = Number(useContext(HeaderHeightContext) ?? 0) || 0;
 
   const ask = async (raw: string) => {
     const t = raw.trim();
     if (!t || busy) return;
     setText('');
+    setMenu(false);
     setMsgs((m) => [...m, { id: seq.current++, me: true, text: t }]);
     setBusy(true);
     try {
@@ -43,7 +57,7 @@ export default function Ai() {
     }
   };
   useEffect(() => {
-    ask('salam');
+    ask('salam').then(() => setMenu(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { setTimeout(() => sv.current?.scrollToEnd({ animated: true }), 80); }, [msgs.length, busy]);
@@ -60,16 +74,17 @@ export default function Ai() {
   };
 
   return (
-    <KeyboardView>
-      <Stack.Screen options={{ title: tr('MİDA AI') }} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['bottom']}>
+    <KeyboardView offset={headerH}>
+      <Stack.Screen options={{ title: tr('MİDA Asistan') }} />
       <ScrollView ref={sv} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 14, gap: 10 }} keyboardShouldPersistTaps="handled">
-        <View style={{ backgroundColor: C.teal, borderRadius: 20, padding: 16, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 26 }}>🤖</Text>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 4 }}>
+          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 20 }}>🤖</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{tr('MİDA AI')}</Text>
-            <Text style={{ color: '#D8F1EE', fontSize: 13 }}>{tr('Problem, usta, nömrə, endirim — sadəcə yazın')}</Text>
+            <Text style={{ color: C.ink, fontWeight: '900', fontSize: 16 }}>{tr('MİDA Asistan')}</Text>
+            <Text style={{ color: C.muted, fontSize: 12 }}>{tr('Bir toxunuşla soruşun və ya özünüz yazın')}</Text>
           </View>
         </View>
         {msgs.map((m) => (
@@ -98,20 +113,35 @@ export default function Ai() {
             ) : null}
           </View>
         ))}
-        {busy ? <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><ActivityIndicator color={C.teal} /><Text style={{ color: C.muted }}>{tr('MİDA AI düşünür…')}</Text></View> : null}
-      </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, backgroundColor: C.bg }} contentContainerStyle={{ gap: 6, paddingHorizontal: 12, paddingBottom: 6 }} keyboardShouldPersistTaps="handled">
-        {CHIPS.map((c) => (
-          <Pressable key={c} onPress={() => ask(ASK[c] || c)} style={{ backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 }}>
-            <Text style={{ color: C.ink, fontWeight: '700' }}>{c}</Text>
+        {busy ? <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><ActivityIndicator color={C.teal} /><Text style={{ color: C.muted }}>{tr('MİDA Asistan düşünür…')}</Text></View> : null}
+        {menu && !busy ? (
+          <View style={{ gap: 8, marginTop: 4 }}>
+            <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12, letterSpacing: 0.5 }}>{tr('HAZIR SUALLAR')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {QUICK.map((x) => (
+                <Pressable
+                  key={x.q}
+                  onPress={() => ask(x.q)}
+                  style={({ pressed }) => [{ width: '48.5%', backgroundColor: x.c, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.7 }]}
+                  accessibilityRole="button"
+                >
+                  <Text style={{ fontSize: 22 }}>{x.e}</Text>
+                  <Text style={{ flex: 1, color: C.ink, fontWeight: '800', fontSize: 14 }} numberOfLines={2}>{tr(x.t)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : !busy && msgs.length > 1 ? (
+          <Pressable onPress={() => setMenu(true)} style={{ alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff' }}>
+            <Text style={{ color: C.teal, fontWeight: '800' }}>＋ {tr('Başqa sual')}</Text>
           </Pressable>
-        ))}
+        ) : null}
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 8, padding: 10, backgroundColor: '#fff', borderTopWidth: 1, borderColor: C.line, alignItems: 'flex-end' }}>
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder={`${profile?.full_name?.split(' ')[0] || ''}, nə lazımdır?`}
+          placeholder={tr('Sualınızı yazın…')}
           placeholderTextColor="#98A5A4"
           multiline
           onSubmitEditing={() => ask(text)}
@@ -122,5 +152,6 @@ export default function Ai() {
         </Pressable>
       </View>
     </KeyboardView>
+    </SafeAreaView>
   );
 }

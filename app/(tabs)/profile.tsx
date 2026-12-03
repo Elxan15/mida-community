@@ -1,7 +1,7 @@
 import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Avatar, Badge, Card, ListRow, Row, s } from '@/components/ui';
+import { Avatar, Badge, Btn, Card, ListRow, Row, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { askPhoto, settings, clearLocalCache, rpc } from '@/lib/api';
@@ -87,6 +87,7 @@ export default function Profile() {
                 <Text style={s.muted}>Ərazidə cəmi {bs.area_residents} nəfər. Kimlərin olduğu gizli saxlanılır.</Text>
               </View>
             </Row>
+            <Btn title={tr('Qonşulardan soruş')} icon="chatbubbles" kind="ghost" onPress={() => router.push('/bq')} />
           </Card>
         ) : null}
 

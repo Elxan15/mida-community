@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Alert, Image, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Badge, Btn, Chip, Chips, Empty, Row, Screen, s } from '@/components/ui';
+import { Badge, Btn, Chip, Chips, Empty, Note, Row, Screen, s } from '@/components/ui';
+import { rpc } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -18,6 +19,8 @@ const STATUS: Record<string, { t: string; tone: 'gray' | 'yellow' | 'red' }> = {
   closed: { t: 'Bağlı', tone: 'gray' },
   rejected: { t: 'Rədd edilib', tone: 'red' },
 };
+
+type EstateCfg = { resident_post: boolean; agents: boolean; me: { status: string; max: number; used: number } | null };
 
 export default function Emlak() {
   const { isAdmin, profile } = useAuth();
@@ -41,6 +44,9 @@ export default function Emlak() {
     return { list, favs };
   }, [isAdmin, profile?.id]);
 
+  const { data: ecfg, reload: esReload } = useLoad(() => rpc<EstateCfg>('estate_settings').catch(() => null), [profile?.id]);
+  const agent = ecfg?.agents && ecfg?.me?.status === 'active';
+  const canEstate = isAdmin || !!ecfg?.resident_post || !!agent;
   const all = (data?.list || []).filter((l) => (l.kind || 'estate') === kind);
   const list = all.filter((l) => {
     if (tab === 'fav') return data?.favs.has(l.id);
@@ -60,7 +66,7 @@ export default function Emlak() {
     <Screen
       onRefresh={refresh}
       refreshing={refreshing}
-      footer={<Btn title={tr('Elan yerləşdir')} icon="add" onPress={() => router.push({ pathname: '/emlak/edit', params: { kind } })} />}
+      footer={kind === 'estate' && !canEstate ? undefined : <Btn title={tr('Elan yerləşdir')} icon="add" onPress={() => router.push({ pathname: '/emlak/edit', params: { kind } })} />}
     >
       <Stack.Screen options={{ title: tr('Elanlar: əmlak və avto') }} />
       <Row style={{ gap: 8 }}>
@@ -76,6 +82,29 @@ export default function Emlak() {
           </Pressable>
         ))}
       </Row>
+      {kind === 'estate' && agent ? (
+        <Note icon="business-outline">{tr('Əmlakçı partnyor')} · {ecfg?.me?.used}/{ecfg?.me?.max} {tr('aktiv elan')}</Note>
+      ) : null}
+      {kind === 'estate' && ecfg?.agents && !isAdmin && !agent ? (
+        ecfg?.me?.status === 'pending' ? (
+          <Note icon="time-outline">{tr('Əmlakçı müraciətiniz admin tərəfindən yoxlanılır.')}</Note>
+        ) : (
+          <Pressable
+            onPress={() => Alert.prompt
+              ? Alert.prompt(tr('Əmlakçı partnyor ol'), tr('Agentliyin və ya sizin adınız'), (v) => rpc('agent_apply', { p_company: v || profile?.full_name || '' }).then(() => { Alert.alert(tr('Müraciət göndərildi ✅')); esReload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)))
+              : rpc('agent_apply', { p_company: profile?.full_name || '' }).then(() => { Alert.alert(tr('Müraciət göndərildi ✅')); esReload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message))}
+            style={{ backgroundColor: C.tealSoft, borderRadius: 16, padding: 14, flexDirection: 'row', gap: 10, alignItems: 'center' }}
+            accessibilityRole="button"
+          >
+            <Text style={{ fontSize: 24 }}>🏢</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '900', color: C.teal }}>{tr('Əmlakçısınız? Partnyor olun')}</Text>
+              <Text style={{ color: C.muted, fontSize: 13 }}>{tr('Təsdiqdən sonra əmlak elanlarınız dərhal dərc olunur')}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={C.teal} />
+          </Pressable>
+        )
+      ) : null}
       <Chips>
         <Chip label={tr('Hamısı')} active={tab === 'all'} onPress={() => setTab('all')} />
         <Chip label={`♥ Seçilmişlər${data?.favs.size ? ` (${data.favs.size})` : ''}`} active={tab === 'fav'} onPress={() => setTab('fav')} />
@@ -104,7 +133,8 @@ export default function Emlak() {
         {list.map((l) => {
           const vip = isFuture(l.featured_until) || l.featured;
           const dropped = l.price_old && l.price != null && l.price < l.price_old && isFuture(new Date(new Date(l.price_dropped_at || 0).getTime() + 14 * 864e5).toISOString());
-          const st = STATUS[l.status];
+          const cr = (l as Listing & { closed_reason?: string | null }).closed_reason;
+          const st = l.status === 'closed' && cr ? { t: cr === 'sold' ? tr('Satıldı') : cr === 'rented' ? tr('Kirayə verildi') : tr('Bağlı'), tone: 'gray' as const } : STATUS[l.status];
           return (
             <Pressable
               key={l.id}

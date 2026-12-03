@@ -6,7 +6,8 @@ import { PhotoField } from '@/components/Media';
 import { MapPicker } from '@/components/MapPicker';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { rpc } from '@/lib/api';
+import { confirm, rpc } from '@/lib/api';
+import { useLoad } from '@/lib/hooks';
 import { DEALS, ESTATE_TYPES, FUELS, GEARBOXES, LISTING_KINDS, WANT_AREAS } from '@/lib/labels';
 import { dateStr, daysFromNow, isFuture } from '@/lib/format';
 import { normalizePhone, prettyPhone } from '@/lib/phone';
@@ -21,8 +22,11 @@ export default function EditListing() {
   const q = useLocalSearchParams<{ id?: string; kind?: string }>();
   const id = q.id;
   const { profile, isAdmin } = useAuth();
+  const { data: ecfg } = useLoad(() => rpc<{ resident_post: boolean; agents: boolean; me: { status: string } | null }>('estate_settings').catch(() => null), []);
+  const agentMode = !!ecfg?.agents && ecfg?.me?.status === 'active';
+  const canEstate = isAdmin || !!ecfg?.resident_post || agentMode;
   const [f, setF] = useState({
-    kind: ((q.kind as ListingKind) || 'estate') as ListingKind,
+    kind: ((q.kind as ListingKind) || 'auto') as ListingKind,
     title: '', deal: 'sale', property_type: 'mənzil', rooms: '', area: '', floor: '', floors_total: '', building: '', price: '', currency: 'AZN',
     description: '', contact_name: profile?.full_name || '', contact_phone: profile?.phone ? prettyPhone(profile.phone) : '',
     is_repaired: true, has_document: true, from_owner: true, status: 'active',
@@ -94,7 +98,7 @@ export default function EditListing() {
     const { error } = id ? await supabase.from('listings').update(row).eq('id', Number(id)) : await supabase.from('listings').insert(row);
     setBusy(false);
     if (error) return Alert.alert(tr('Alınmadı'), error.message);
-    if (!id && !isAdmin) Alert.alert(tr('Göndərildi ✅'), tr('Admin yoxlayıb təsdiqləyən kimi elanınız görünəcək və bildiriş alacaqsınız.'));
+    if (!id && !isAdmin) Alert.alert(tr('Göndərildi ✅'), agentMode && f.kind === 'estate' ? tr('Elan dərc olundu ✅') : tr('Admin yoxlayıb təsdiqləyən kimi elanınız görünəcək və bildiriş alacaqsınız.'));
     goBack();
   };
 
@@ -103,7 +107,7 @@ export default function EditListing() {
       <Stack.Screen options={{ title: id ? 'Elanı redaktə et' : 'Yeni elan' }} />
       {!id ? (
         <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-          {LISTING_KINDS.map((k) => <Chip key={k.key} icon={k.icon} label={k.label} active={f.kind === k.key} onPress={() => setF((x) => ({ ...x, kind: k.key, deal: 'sale', property_type: k.key === 'estate' ? 'mənzil' : k.key === 'auto' ? 'Sedan' : 'Aksesuar' }))} />)}
+          {LISTING_KINDS.filter((k) => canEstate || k.key !== 'estate' || !!id).map((k) => <Chip key={k.key} icon={k.icon} label={k.label} active={f.kind === k.key} onPress={() => setF((x) => ({ ...x, kind: k.key, deal: 'sale', property_type: k.key === 'estate' ? 'mənzil' : k.key === 'auto' ? 'Sedan' : 'Aksesuar' }))} />)}
         </Row>
       ) : null}
       <Row style={{ flexWrap: 'wrap', gap: 8 }}>
@@ -219,14 +223,26 @@ export default function EditListing() {
           </Row>
         </View>
       ) : (
-        <Note icon="time-outline">Elan admin təsdiqindən sonra görünür və {id ? '' : 'adətən '}30 gün aktiv qalır. Satılanda elanı özünüz bağlaya bilərsiniz.</Note>
+        <Note icon="time-outline">{agentMode ? tr('Əmlakçı partnyor kimi elanınız dərhal dərc olunur və 30 gün aktiv qalır.') : tr('Elan admin təsdiqindən sonra görünür və 30 gün aktiv qalır. Satılanda elanı özünüz bağlaya bilərsiniz.')}</Note>
       )}
-      {id && !isAdmin ? (
-        <Btn title={tr('Elanı bağla (satıldı / aktual deyil)')} kind="danger" icon="close-circle" onPress={async () => {
-          const { error } = await supabase.from('listings').update({ status: 'closed' }).eq('id', Number(id));
-          if (error) return Alert.alert(error.message);
-          goBack();
-        }} />
+      {id ? (
+        <Row>
+          <Btn
+            title={f.deal === 'rent' || f.deal === 'daily' ? tr('Kirayə verildi') : f.deal === 'buy' ? tr('Tapdım') : tr('Satıldı')}
+            icon="checkmark-circle"
+            kind="ghost"
+            style={{ flex: 1 }}
+            onPress={() => confirm(tr('Elan bağlansın?'), tr('Elan siyahıdan çıxacaq, "Mənim elanlarım"da qalacaq.'), () =>
+              rpc('listing_close', { p_id: Number(id), p_reason: f.deal === 'rent' || f.deal === 'daily' ? 'rented' : 'sold' }).then(goBack).catch((e) => Alert.alert((e as Error).message)))}
+          />
+          <Btn
+            title={tr('Aktual deyil')}
+            icon="close-circle"
+            kind="danger"
+            style={{ flex: 1 }}
+            onPress={() => rpc('listing_close', { p_id: Number(id), p_reason: 'other' }).then(goBack).catch((e) => Alert.alert((e as Error).message))}
+          />
+        </Row>
       ) : null}
       {id && isAdmin ? (
         <Btn title={tr('Müddəti uzat (+30 gün)')} kind="ghost" icon="time" onPress={() => rpc('admin_listing', { p_id: Number(id), p_action: 'extend', p_days: 30 }).then(() => Alert.alert(tr('Uzadıldı ✅'))).catch((e) => Alert.alert(e.message))} />

@@ -113,10 +113,10 @@ export default function Home() {
           <Ionicons name="chevron-forward" size={22} color="#fff" />
         </Pressable>
 
-        <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderColor: C.teal }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('MİDA AI')}>
+        <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderColor: C.teal }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('MİDA Asistan')}>
           <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 24 }}>🤖</Text></View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: C.teal, fontWeight: '900', fontSize: 16 }}>{tr('MİDA AI-dən soruş')}</Text>
+            <Text style={{ color: C.teal, fontWeight: '900', fontSize: 16 }}>{tr('MİDA Asistandan soruş')}</Text>
             <Text style={s.muted} numberOfLines={1}>{tr('"su yoxdur", "kran axır", "aptek", "endirim"…')}</Text>
           </View>
           <Ionicons name="sparkles" size={20} color={C.teal} />

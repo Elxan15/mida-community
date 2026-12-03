@@ -72,6 +72,10 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
       return router.push({ pathname: '/place/[id]', params: { id: String(id), review: data?.review ? '1' : '' } });
     case 'user':
       return router.push(`/user/${id}`);
+    case 'listings':
+      return router.push('/emlak');
+    case 'admin_estate':
+      return router.push('/admin/estate');
     case 'ai':
       return router.push('/ai');
     case 'admin_ai':
