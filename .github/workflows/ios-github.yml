@@ -1,0 +1,37 @@
+# iOS build GitHub-ın pulsuz macOS kompüterində (açıq repo üçün limitsiz) — Expo-nun pulsuz iOS limiti bitəndə.
+# Sertifikatlar Expo hesabından götürülür, hazır .ipa TestFlight-a göndərilir.
+# Lazımdır: GitHub → Settings → Secrets → Actions → EXPO_TOKEN (expo.dev → Access tokens)
+name: iOS (GitHub macOS) → TestFlight
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main']
+
+concurrency:
+  group: ios-github
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Token yoxlanışı
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then echo "::error::EXPO_TOKEN secret əlavə olunmayıb"; exit 1; fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Xcode seç
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app || sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | tail -1)"
+      - run: npm ci
+      - run: npm install -g eas-cli
+      - name: iOS build (lokal, Expo kvotası işlənmir)
+        run: eas build --platform ios --profile production --local --non-interactive --output ${{ github.workspace }}/app.ipa
+      - name: TestFlight-a göndər
+        run: eas submit --platform ios --profile production --path ${{ github.workspace }}/app.ipa --non-interactive
