@@ -4,9 +4,7 @@
 name: iOS (GitHub macOS) → TestFlight
 
 on:
-  workflow_dispatch:
-  push:
-    branches: ['main']
+  workflow_dispatch: # yalnız əl ilə — əsas build Expo-da gedir, bu ehtiyat yoldur
 
 concurrency:
   group: ios-github
