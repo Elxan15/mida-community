@@ -1,5 +1,7 @@
 // tr('az') → rus tərcüməsi
 export const RU: Record<string, string> = {
+ "Qısaca nə baş verib? *": "Кратко: что случилось? *",
+ "Qonşular nə baş verdiyini bilsin — məs.: \"Girişdə lampa yanmır\"": "Чтобы соседи понимали, что случилось — напр.: «В подъезде не горит лампа»",
  "bağlı": "выключен",
  "açıq": "включён",
  "Bağlı olsa — ana səhifədə görünmür, sakinlər istifadə edə bilmir.": "Если выключен — не виден на главной, жители не могут пользоваться.",

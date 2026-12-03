@@ -3,7 +3,7 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge, Card, IconBox, Row, s } from './ui';
-import { INCIDENT_LEVEL, INCIDENT_STATUS, kindOf, postKind } from '@/lib/labels';
+import { INCIDENT_LEVEL, INCIDENT_STATUS, kindOf, postKind, incTitle } from '@/lib/labels';
 import { ago } from '@/lib/format';
 import { useGeo } from '@/lib/geo';
 import { rpc } from '@/lib/api';
@@ -22,8 +22,9 @@ export function IncidentCard({ i }: { i: Incident }) {
       <Row>
         <IconBox name={k.icon} color="#fff" bg={i.status === 'resolved' ? C.green : k.color} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={s.title} numberOfLines={2}>{i.title || k.down}</Text>
-          <Text style={s.muted} numberOfLines={1}>{where} · {ago(i.last_report_at || i.created_at)}</Text>
+          <Text style={s.title} numberOfLines={2}>{incTitle(i)}</Text>
+          <Text style={s.muted} numberOfLines={1}>{k.label} · {where} · {ago(i.last_report_at || i.created_at)}</Text>
+          {i.title && i.note ? <Text style={{ color: C.ink2, fontSize: 14 }} numberOfLines={2}>{i.note}</Text> : null}
         </View>
         {lv ? (
           <View style={{ backgroundColor: lv.bg, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 }}>

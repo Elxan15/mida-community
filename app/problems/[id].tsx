@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { confirm, rpc, shareItem } from '@/lib/api';
-import { INCIDENT_STATUS, kindOf } from '@/lib/labels';
+import { INCIDENT_STATUS, kindOf, incTitle } from '@/lib/labels';
 import { ago, timeStr } from '@/lib/format';
 import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
@@ -82,7 +82,7 @@ export default function ProblemScreen() {
           <Row>
             <IconBox name={k.icon} color="#fff" bg={i.status === 'resolved' ? C.green : k.color} size={52} />
             <View style={{ flex: 1 }}>
-              <Text style={[s.h1, { fontSize: 21 }]}>{i.title || k.down}</Text>
+              <Text style={[s.h1, { fontSize: 21 }]}>{incTitle(i)}</Text>
               <Text style={s.muted}>{where}</Text>
             </View>
           </Row>
@@ -116,7 +116,7 @@ export default function ProblemScreen() {
             ) : null}
           </Row>
         ) : null}
-        <Btn title={tr('WhatsApp-da paylaş')} kind="soft" icon="logo-whatsapp" onPress={() => shareItem(`⚠️ ${i.title || k.down} — ${where}${i.eta ? `\n⏱ ${i.eta}` : ''}`, `problems/${i.id}`, true)} />
+        <Btn title={tr('WhatsApp-da paylaş')} kind="soft" icon="logo-whatsapp" onPress={() => shareItem(`⚠️ ${incTitle(i)} — ${where}${i.eta ? `\n⏱ ${i.eta}` : ''}`, `problems/${i.id}`, true)} />
 
         {isAdmin ? (
           <Card style={{ backgroundColor: C.yellowSoft, borderWidth: 1, borderColor: C.yellow }}>

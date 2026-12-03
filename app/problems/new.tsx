@@ -31,12 +31,13 @@ export default function NewProblem() {
   const submit = async () => {
     if (!kind) return Alert.alert(tr('Problemin növünü seçin'));
     if (scope === 'building' && !buildingId) return Alert.alert(tr('Binanı seçin'));
-    if (kind === 'diger' && title.trim().length < 4) return Alert.alert(tr('Problemi qısaca yazın'));
+    const util = ['su', 'isiq', 'qaz', 'istilik', 'internet'].includes(kind);
+    if (!util && title.trim().length < 4 && note.trim().length < 4) return Alert.alert(tr('Problemi qısaca yazın'), tr('Qonşular nə baş verdiyini bilsin — məs.: "Girişdə lampa yanmır"'));
     if (note.trim().length < 5 && kind === 'diger') return Alert.alert(tr('Ətraflı yazın ki, admin başa düşsün'));
     setBusy(true);
     try {
       const r = await rpc<{ id: number; merged: boolean }>('report_incident', {
-        p_kind: kind, p_scope: scope, p_area: areaId, p_building: buildingId, p_title: title, p_note: note, p_photo: photo,
+        p_kind: kind, p_scope: scope, p_area: areaId, p_building: buildingId, p_title: title.trim() || note.trim().split('\n')[0].slice(0, 90), p_note: note, p_photo: photo,
       });
       Alert.alert(
         r.merged ? 'Qeydə alındı 👥' : 'Göndərildi ✅',
@@ -78,7 +79,7 @@ export default function NewProblem() {
           <BuildingPicker areaId={areaId} buildingId={scope === 'building' ? buildingId : null} onChange={(a, b) => { setAreaId(a); setBuildingId(b); }} allowAreaOnly={scope === 'area'} />
         </Card>
       ) : null}
-      <Field label={kind === 'diger' ? 'Qısaca nə baş verib? *' : 'Başlıq (istəyə görə)'} value={title} onChangeText={setTitle} placeholder={tr('Məs.: Girişdə lampa yanmır')} maxLength={120} />
+      <Field label={['su', 'isiq', 'qaz', 'istilik', 'internet'].includes(kind) ? tr('Başlıq (istəyə görə)') : tr('Qısaca nə baş verib? *')} value={title} onChangeText={setTitle} placeholder={tr('Məs.: Girişdə lampa yanmır')} maxLength={120} />
       <Field label={tr('Ətraflı')} value={note} onChangeText={setNote} multiline placeholder={tr('Nə vaxtdan, harada, necə?')} />
       <Photo uri={photo} />
       <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'problem', setPhoto)} />

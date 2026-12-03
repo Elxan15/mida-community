@@ -15,6 +15,9 @@ export const INCIDENT_KINDS: { key: string; label: string; down: string; up: str
   { key: 'tehlukesizlik', label: 'Təhlükəsizlik', down: 'Təhlükəsizlik', up: 'Həll olundu', icon: 'shield', color: '#455A64' },
   { key: 'diger', label: 'Digər', down: 'Problem var', up: 'Həll olundu', icon: 'alert-circle', color: '#607D8B' },
 ];
+/** Problemin başlığı: yazılan başlıq → ətraflı mətnin ilk sətri → növ adı */
+export const incTitle = (i: { title?: string | null; note?: string | null; kind: string }) =>
+  (i.title || '').trim() || (i.note || '').trim().split('\n')[0].slice(0, 90) || kindOf(i.kind).down;
 export const kindOf = (k: string) => INCIDENT_KINDS.find((x) => x.key === k) || INCIDENT_KINDS[INCIDENT_KINDS.length - 1];
 
 export const INCIDENT_LEVEL: Record<string, { label: string; color: string; bg: string; hint: string }> = {

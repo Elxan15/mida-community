@@ -13,7 +13,7 @@ import { cached, must } from '@/lib/offline';
 import { rpc } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { C, MAX_W, shadow } from '@/lib/theme';
-import { ion, kindOf } from '@/lib/labels';
+import { ion, kindOf, incTitle } from '@/lib/labels';
 import { call } from '@/lib/phone';
 import { isFuture } from '@/lib/format';
 import { useLayout } from '@/lib/layout';
@@ -275,7 +275,7 @@ export default function MapTab() {
                   bIncidents.map((i) => (
                     <Row key={i.id}>
                       <Pressable onPress={() => router.push(`/problems/${i.id}`)} style={{ flex: 1 }}>
-                        <Text style={{ color: C.redDark, fontWeight: '700' }}>⚠️ {i.title || kindOf(i.kind).down}{i.eta ? ` · ${i.eta}` : ''}</Text>
+                        <Text style={{ color: C.redDark, fontWeight: '700' }}>⚠️ {incTitle(i)}{i.eta ? ` · ${i.eta}` : ''}</Text>
                         <Text style={s.muted}>{i.confirm_count} nəfər bildirib{i.status === 'pending' ? ' · yoxlanılır' : ''}</Text>
                       </Pressable>
                       <Pressable onPress={() => metoo(i.id)} style={ms.metoo}><Text style={{ color: C.red, fontWeight: '800', fontSize: 12 }}>{tr('Məndə də')}</Text></Pressable>
