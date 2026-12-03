@@ -3,7 +3,7 @@
     "name": "MIDA Community",
     "slug": "mida-community",
     "scheme": "midacommunity",
-    "version": "1.7.1",
+    "version": "1.8.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -72,7 +72,8 @@
         {
           "locationWhenInUsePermission": "Xəritədə yerinizi göstərmək və yol çəkmək üçün."
         }
-      ]
+      ],
+      "./plugins/withMidaWidget"
     ],
     "experiments": {
       "typedRoutes": false

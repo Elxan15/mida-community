@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { titleOf } from '@/lib/labels';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 export type ThreadItem = {
   id: number; parent_id: number | null; body: string; created_at: string; user_id: string; name: string; avatar: string | null;
@@ -54,21 +55,21 @@ function Comment({ c, kind, reply, onReply, onChanged }: { c: ThreadItem; kind: 
         </Row>
         <Text style={s.body}>{c.body}</Text>
         <Row style={{ gap: 14, flexWrap: 'wrap' }}>
-          <Pressable onPress={() => react(1)} hitSlop={8} style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }} accessibilityLabel="Bəyən">
+          <Pressable onPress={() => react(1)} hitSlop={8} style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }} accessibilityLabel={tr('Bəyən')}>
             <Ionicons name={st.mine === 1 ? 'thumbs-up' : 'thumbs-up-outline'} size={16} color={C.teal} />
             <Text style={{ color: C.teal, fontWeight: '800', fontSize: 12 }}>{st.up || ''}</Text>
           </Pressable>
-          <Pressable onPress={() => react(-1)} hitSlop={8} style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }} accessibilityLabel="Bəyənmə">
+          <Pressable onPress={() => react(-1)} hitSlop={8} style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }} accessibilityLabel={tr('Bəyənmə')}>
             <Ionicons name={st.mine === -1 ? 'thumbs-down' : 'thumbs-down-outline'} size={16} color={C.muted} />
             <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12 }}>{st.down || ''}</Text>
           </Pressable>
           {!reply ? <Text onPress={() => onReply(c)} style={{ color: C.teal, fontWeight: '800', fontSize: 12 }}>Cavab yaz</Text> : null}
           {!mine ? (
             <Text
-              onPress={() => confirm('Nömrə istənsin?', `${c.name} istəyinizi qəbul etsə, nömrəsini görəcəksiniz.`, () =>
+              onPress={() => confirm(tr('Nömrə istənsin?'), `${c.name} istəyinizi qəbul etsə, nömrəsini görəcəksiniz.`, () =>
                 rpc('ask_contact', { p_to: c.user_id, p_context: kind === 'incident' ? 'Problem barədə' : 'İcma yazısı barədə' })
-                  .then(() => Alert.alert('Göndərildi 📇', 'Cavab verən kimi bildiriş alacaqsınız.'))
-                  .catch((e) => Alert.alert('Alınmadı', (e as Error).message)))}
+                  .then(() => Alert.alert(tr('Göndərildi 📇'), tr('Cavab verən kimi bildiriş alacaqsınız.')))
+                  .catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)))}
               style={{ color: C.muted, fontWeight: '800', fontSize: 12 }}
             >
               📇 Nömrə istə
@@ -77,7 +78,7 @@ function Comment({ c, kind, reply, onReply, onChanged }: { c: ThreadItem; kind: 
           {c.can_delete ? (
             <Text
               style={{ color: C.red, fontWeight: '700', fontSize: 12 }}
-              onPress={() => confirm('Şərh silinsin?', '', async () => {
+              onPress={() => confirm(tr('Şərh silinsin?'), '', async () => {
                 const { error } = await supabase.from(kind === 'incident' ? 'incident_comments' : 'post_comments').delete().eq('id', c.id);
                 if (error) Alert.alert(error.message); else onChanged();
               })}
@@ -118,7 +119,7 @@ export function Composer({ kind, id, replyTo, setReplyTo, onSent, placeholder = 
       await rpc('add_comment', { p_kind: kind, p_id: id, p_body: text.trim(), p_parent: replyTo?.id ?? null });
       setText(''); setReplyTo(null); onSent();
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -128,12 +129,12 @@ export function Composer({ kind, id, replyTo, setReplyTo, onSent, placeholder = 
       {replyTo ? (
         <Row style={{ backgroundColor: C.tealSoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 }}>
           <Text style={{ flex: 1, color: C.teal, fontWeight: '700' }} numberOfLines={1}>↪ {replyTo.name}: {replyTo.body}</Text>
-          <Pressable onPress={() => setReplyTo(null)} hitSlop={10} accessibilityLabel="Cavabı ləğv et"><Ionicons name="close" size={18} color={C.teal} /></Pressable>
+          <Pressable onPress={() => setReplyTo(null)} hitSlop={10} accessibilityLabel={tr('Cavabı ləğv et')}><Ionicons name="close" size={18} color={C.teal} /></Pressable>
         </Row>
       ) : null}
       <Row>
         <TextInput value={text} onChangeText={setText} placeholder={replyTo ? 'Cavabınızı yazın...' : placeholder} placeholderTextColor="#98A5A4" style={[s.input, { flex: 1 }]} multiline />
-        <Pressable onPress={send} style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: busy ? C.muted : C.teal, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Göndər">
+        <Pressable onPress={send} style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: busy ? C.muted : C.teal, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('Göndər')}>
           <Ionicons name="send" size={20} color="#fff" />
         </Pressable>
       </Row>

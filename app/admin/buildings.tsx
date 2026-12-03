@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { confirm } from '@/lib/api';
 import type { Building } from '@/lib/types';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 export default function Buildings() {
   const g = useGeo();
@@ -24,7 +25,7 @@ export default function Buildings() {
   const list = g.buildings.filter((b) => b.area_id === a);
 
   const save = async () => {
-    if (!edit?.name?.trim()) return Alert.alert('Ad yazın');
+    if (!edit?.name?.trim()) return Alert.alert(tr('Ad yazın'));
     const row = {
       name: edit.name.trim(), number: edit.number?.toString().trim() || null, area_id: edit.area_id ?? a, floors: Number(edit.floors || 0),
       apartments: Number(edit.apartments || 0), entrances: (edit.entrances || '').split(/[,\s]+/).filter(Boolean).join(',') || null,
@@ -35,47 +36,47 @@ export default function Buildings() {
       row.center_lat = row.polygon.reduce((t, p) => t + p[0], 0) / row.polygon.length;
       row.center_lng = row.polygon.reduce((t, p) => t + p[1], 0) / row.polygon.length;
     }
-    if (row.center_lat == null) return Alert.alert('Xəritədə yerini seçin və ya formasını çəkin');
+    if (row.center_lat == null) return Alert.alert(tr('Xəritədə yerini seçin və ya formasını çəkin'));
     const cx = g.areas.find((x) => x.id === row.area_id)?.complex_id ?? 1;
     const { error } = edit.id ? await supabase.from('buildings').update(row).eq('id', edit.id) : await supabase.from('buildings').insert({ ...row, complex_id: cx });
-    if (error) return Alert.alert('Alınmadı', error.message);
+    if (error) return Alert.alert(tr('Alınmadı'), error.message);
     setEdit(null);
     loadGeo(true);
   };
 
   return (
-    <Screen footer={!edit ? <Btn title="Yeni bina" icon="add" onPress={() => setEdit({ area_id: a, is_active: true })} /> : undefined}>
-      <Stack.Screen options={{ title: 'Binalar' }} />
+    <Screen footer={!edit ? <Btn title={tr('Yeni bina')} icon="add" onPress={() => setEdit({ area_id: a, is_active: true })} /> : undefined}>
+      <Stack.Screen options={{ title: tr('Binalar') }} />
       <Chips>{g.areas.map((x) => <Chip key={x.id} label={x.name} active={a === x.id} onPress={() => setArea(x.id)} />)}</Chips>
       {edit ? (
         <Card>
-          <Field label="Ad" value={edit.name || ''} onChangeText={(t) => setEdit({ ...edit, name: t })} placeholder="Bina 12" />
-          <Field label="Nömrə" value={edit.number || ''} onChangeText={(t) => setEdit({ ...edit, number: t })} placeholder="12" />
-          <Text style={s.label}>Ərazi</Text>
+          <Field label={tr('Ad')} value={edit.name || ''} onChangeText={(t) => setEdit({ ...edit, name: t })} placeholder={tr('Bina 12')} />
+          <Field label={tr('Nömrə')} value={edit.number || ''} onChangeText={(t) => setEdit({ ...edit, number: t })} placeholder="12" />
+          <Text style={s.label}>{tr('Ərazi')}</Text>
           <Chips>{g.areas.map((x) => <Chip key={x.id} label={x.name} active={(edit.area_id ?? a) === x.id} onPress={() => setEdit({ ...edit, area_id: x.id })} />)}</Chips>
           <Row>
-            <View style={{ flex: 1 }}><Field label="Mərtəbə" value={String(edit.floors || '')} onChangeText={(t) => setEdit({ ...edit, floors: Number(t) || 0 })} keyboardType="number-pad" /></View>
-            <View style={{ flex: 1 }}><Field label="Mənzil sayı" value={String(edit.apartments || '')} onChangeText={(t) => setEdit({ ...edit, apartments: Number(t) || 0 })} keyboardType="number-pad" /></View>
+            <View style={{ flex: 1 }}><Field label={tr('Mərtəbə')} value={String(edit.floors || '')} onChangeText={(t) => setEdit({ ...edit, floors: Number(t) || 0 })} keyboardType="number-pad" /></View>
+            <View style={{ flex: 1 }}><Field label={tr('Mənzil sayı')} value={String(edit.apartments || '')} onChangeText={(t) => setEdit({ ...edit, apartments: Number(t) || 0 })} keyboardType="number-pad" /></View>
           </Row>
           <Row>
-            <View style={{ flex: 2 }}><Field label="Giriş nömrələri" value={edit.entrances || ''} onChangeText={(t) => setEdit({ ...edit, entrances: t })} placeholder="33, 34, 35" keyboardType="numbers-and-punctuation" /></View>
-            <View style={{ flex: 1 }}><Field label="Mərtəbədə mənzil" value={String(edit.apt_per_floor || '')} onChangeText={(t) => setEdit({ ...edit, apt_per_floor: Number(t) || 0 })} keyboardType="number-pad" /></View>
+            <View style={{ flex: 2 }}><Field label={tr('Giriş nömrələri')} value={edit.entrances || ''} onChangeText={(t) => setEdit({ ...edit, entrances: t })} placeholder="33, 34, 35" keyboardType="numbers-and-punctuation" /></View>
+            <View style={{ flex: 1 }}><Field label={tr('Mərtəbədə mənzil')} value={String(edit.apt_per_floor || '')} onChangeText={(t) => setEdit({ ...edit, apt_per_floor: Number(t) || 0 })} keyboardType="number-pad" /></View>
           </Row>
           {edit.entrances && edit.floors && edit.apt_per_floor ? (
             <Text style={s.hint}>
               {edit.entrances.split(/[,\s]+/).filter(Boolean).length} giriş × {edit.floors} mərtəbə × {edit.apt_per_floor} mənzil = {edit.entrances.split(/[,\s]+/).filter(Boolean).length * edit.floors * edit.apt_per_floor} mənzil
             </Text>
           ) : null}
-          <Toggle label="Aktiv" value={edit.is_active ?? true} onChange={(v) => setEdit({ ...edit, is_active: v })} />
+          <Toggle label={tr('Aktiv')} value={edit.is_active ?? true} onChange={(v) => setEdit({ ...edit, is_active: v })} />
           <Btn title={edit.center_lat ? 'Yeri dəyiş' : 'Xəritədə yerini seç'} kind="ghost" icon="location" onPress={() => setPick(true)} />
           <Btn title={edit.polygon?.length ? `Forma: ${edit.polygon.length} künc — yenidən çək` : 'Binanın formasını çək (istəyə görə)'} kind="ghost" icon="shapes-outline" onPress={() => setDraw(true)} />
-          {edit.polygon?.length ? <Text style={{ color: C.red, fontWeight: '700' }} onPress={() => setEdit({ ...edit, polygon: null })}>Formanı sil (xəritədə nişan kimi görünəcək)</Text> : <Text style={s.muted}>Forma çəkilməsə, bina xəritədə nömrəli nişan kimi görünəcək.</Text>}
+          {edit.polygon?.length ? <Text style={{ color: C.red, fontWeight: '700' }} onPress={() => setEdit({ ...edit, polygon: null })}>Formanı sil (xəritədə nişan kimi görünəcək)</Text> : <Text style={s.muted}>{tr('Forma çəkilməsə, bina xəritədə nömrəli nişan kimi görünəcək.')}</Text>}
           <Row>
-            <Btn title="Yadda saxla" onPress={save} style={{ flex: 1 }} />
-            <Btn title="Ləğv" kind="ghost" onPress={() => setEdit(null)} style={{ flex: 1 }} />
+            <Btn title={tr('Yadda saxla')} onPress={save} style={{ flex: 1 }} />
+            <Btn title={tr('Ləğv')} kind="ghost" onPress={() => setEdit(null)} style={{ flex: 1 }} />
           </Row>
           {edit.id ? (
-            <Btn title="Sil" kind="danger" onPress={() => confirm('Bina silinsin?', 'Bu binanın sakinlərinin ünvanı boş qalacaq.', async () => {
+            <Btn title={tr('Sil')} kind="danger" onPress={() => confirm(tr('Bina silinsin?'), tr('Bu binanın sakinlərinin ünvanı boş qalacaq.'), async () => {
               const { error } = await supabase.from('buildings').delete().eq('id', edit.id!);
               if (error) return Alert.alert(error.message);
               setEdit(null);

@@ -6,6 +6,7 @@ import { MidaMap, type MapHandle } from './MidaMap';
 import { Btn, Row, s } from './ui';
 import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 type Pt = { lat: number; lng: number };
 
@@ -87,9 +88,9 @@ export function MapPicker({
           ) : null}
         </View>
         <Row style={{ padding: 12, flexWrap: 'wrap' }}>
-          <Btn title="Ləğv" kind="ghost" onPress={onClose} style={{ flex: 1 }} />
-          {!poly ? <Btn title="Mənim yerim" kind="ghost" icon="navigate" loading={locating} onPress={myLoc} style={{ flex: 1 }} /> : null}
-          {poly ? <Btn title="Geri al" kind="ghost" icon="arrow-undo" disabled={!pts.length} onPress={() => map.current?.undoDraw()} style={{ flex: 1 }} /> : null}
+          <Btn title={tr('Ləğv')} kind="ghost" onPress={onClose} style={{ flex: 1 }} />
+          {!poly ? <Btn title={tr('Mənim yerim')} kind="ghost" icon="navigate" loading={locating} onPress={myLoc} style={{ flex: 1 }} /> : null}
+          {poly ? <Btn title={tr('Geri al')} kind="ghost" icon="arrow-undo" disabled={!pts.length} onPress={() => map.current?.undoDraw()} style={{ flex: 1 }} /> : null}
           <Btn title={poly ? 'Saxla' : 'Seç'} disabled={poly ? pts.length < 3 : !pt} onPress={done} style={{ flex: 1 }} />
         </Row>
       </SafeAreaView>

@@ -16,6 +16,7 @@ import { isFuture } from '@/lib/format';
 import { Btn, Card, Row, Title, s } from '@/components/ui';
 import { IncidentCard, PollCard } from '@/components/cards';
 import type { Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 type Tile = { icon: IonName; label: string; color: string; to: string };
 
@@ -81,19 +82,19 @@ export default function Home() {
             <Text style={s.h1} numberOfLines={1}>Salam, {profile?.full_name?.split(' ')[0] || 'qonşu'} 👋</Text>
             <Text style={s.muted} numberOfLines={1}>{g.address(profile?.building_id, profile?.apartment) || 'MİDA Community'}</Text>
           </View>
-          <Pressable onPress={() => router.push('/chats')} style={hs.round} accessibilityLabel="Mesajlar">
+          <Pressable onPress={() => router.push('/chats')} style={hs.round} accessibilityLabel={tr('Mesajlar')}>
             <Ionicons name="chatbubbles-outline" size={22} color={C.ink} />
             {unreadChats ? (
               <View style={hs.badge}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{unreadChats > 9 ? '9+' : unreadChats}</Text></View>
             ) : null}
           </Pressable>
-          <Pressable onPress={() => router.push('/notifications')} style={hs.round} accessibilityLabel="Bildirişlər">
+          <Pressable onPress={() => router.push('/notifications')} style={hs.round} accessibilityLabel={tr('Bildirişlər')}>
             <Ionicons name="notifications-outline" size={22} color={C.ink} />
             {unread ? (
               <View style={hs.badge}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{unread > 9 ? '9+' : unread}</Text></View>
             ) : null}
           </Pressable>
-          <Pressable onPress={() => router.push('/card')} style={[hs.round, { backgroundColor: C.teal }]} accessibilityLabel="Sakin kartı">
+          <Pressable onPress={() => router.push('/card')} style={[hs.round, { backgroundColor: C.teal }]} accessibilityLabel={tr('Sakin kartı')}>
             <Ionicons name="qr-code-outline" size={20} color="#fff" />
           </Pressable>
         </Row>
@@ -102,21 +103,21 @@ export default function Home() {
           onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => null); router.push('/problems/new'); }}
           style={({ pressed }) => [hs.sos, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}
           accessibilityRole="button"
-          accessibilityLabel="Problem bildir"
+          accessibilityLabel={tr('Problem bildir')}
         >
           <View style={hs.sosIcon}><Ionicons name="megaphone" size={26} color={C.red} /></View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>Problem bildir</Text>
-            <Text style={{ color: '#FFE3E0', fontSize: 13 }}>Su, işıq, qaz, lift, təmizlik… 1 dəqiqəyə</Text>
+            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{tr('Problem bildir')}</Text>
+            <Text style={{ color: '#FFE3E0', fontSize: 13 }}>{tr('Su, işıq, qaz, lift, təmizlik… 1 dəqiqəyə')}</Text>
           </View>
           <Ionicons name="chevron-forward" size={22} color="#fff" />
         </Pressable>
 
-        <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderColor: C.teal }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel="MİDA AI">
+        <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderColor: C.teal }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('MİDA AI')}>
           <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 24 }}>🤖</Text></View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: C.teal, fontWeight: '900', fontSize: 16 }}>MİDA AI-dən soruş</Text>
-            <Text style={s.muted} numberOfLines={1}>"su yoxdur", "kran axır", "aptek", "endirim"…</Text>
+            <Text style={{ color: C.teal, fontWeight: '900', fontSize: 16 }}>{tr('MİDA AI-dən soruş')}</Text>
+            <Text style={s.muted} numberOfLines={1}>{tr('"su yoxdur", "kran axır", "aptek", "endirim"…')}</Text>
           </View>
           <Ionicons name="sparkles" size={20} color={C.teal} />
         </Pressable>
@@ -126,13 +127,13 @@ export default function Home() {
             <Row>
               <Text style={{ fontSize: 26 }}>🛠</Text>
               <View style={{ flex: 1 }}>
-                <Text style={s.title}>Siz telefon kitabçasında varsınız</Text>
+                <Text style={s.title}>{tr('Siz telefon kitabçasında varsınız')}</Text>
                 <Text style={s.muted}>"{pbMatch.name}" kimi qeyd olunmusunuz. Xidmət göstərirsinizsə, profil açın — sakinlər sizə birbaşa sifariş versin.</Text>
               </View>
             </Row>
             <Row>
-              <Btn title="Xidmət profili aç" icon="hammer" onPress={() => router.push({ pathname: '/services/pro-setup', params: { pb: String(pbMatch.id), title: pbMatch.name, bio: pbMatch.description || '' } })} style={{ flex: 2 }} />
-              <Btn title="Yox" kind="ghost" onPress={() => setPbHide(true)} style={{ flex: 1 }} />
+              <Btn title={tr('Xidmət profili aç')} icon="hammer" onPress={() => router.push({ pathname: '/services/pro-setup', params: { pb: String(pbMatch.id), title: pbMatch.name, bio: pbMatch.description || '' } })} style={{ flex: 2 }} />
+              <Btn title={tr('Yox')} kind="ghost" onPress={() => setPbHide(true)} style={{ flex: 1 }} />
             </Row>
           </Card>
         ) : null}
@@ -172,7 +173,7 @@ export default function Home() {
           <Card onPress={() => router.push('/admin')} style={{ backgroundColor: C.dark }}>
             <Row>
               <Ionicons name="shield-checkmark" size={22} color={C.yellow} />
-              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16, flex: 1 }}>Admin paneli</Text>
+              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16, flex: 1 }}>{tr('Admin paneli')}</Text>
               <Ionicons name="chevron-forward" size={18} color="#fff" />
             </Row>
             <Text style={{ color: 'rgba(255,255,255,.8)' }}>
@@ -185,7 +186,7 @@ export default function Home() {
           <Card onPress={() => router.navigate('/(tabs)/services')} style={{ backgroundColor: C.tealSoft }}>
             <Row>
               <Ionicons name="briefcase" size={20} color={C.teal} />
-              <Text style={{ fontWeight: '800', color: C.teal, flex: 1 }}>Xidmət göstərən paneli — yeni sifarişlər</Text>
+              <Text style={{ fontWeight: '800', color: C.teal, flex: 1 }}>{tr('Xidmət göstərən paneli — yeni sifarişlər')}</Text>
               <Ionicons name="chevron-forward" size={18} color={C.teal} />
             </Row>
           </Card>
@@ -194,7 +195,7 @@ export default function Home() {
           <Card onPress={() => router.push('/partner')} style={{ backgroundColor: C.yellowSoft }}>
             <Row>
               <Ionicons name="storefront" size={20} color="#7A4F00" />
-              <Text style={{ fontWeight: '800', color: '#7A4F00', flex: 1 }}>Partnyor paneli — statistika, kart oxut</Text>
+              <Text style={{ fontWeight: '800', color: '#7A4F00', flex: 1 }}>{tr('Partnyor paneli — statistika, kart oxut')}</Text>
               <Ionicons name="chevron-forward" size={18} color="#7A4F00" />
             </Row>
           </Card>
@@ -211,7 +212,7 @@ export default function Home() {
           <Pressable onPress={() => router.push(`/user/${wn.user_id}`)} style={{ backgroundColor: '#FFF4DD', borderRadius: 18, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center', borderWidth: 2, borderColor: C.yellow }} accessibilityRole="button">
             <Text style={{ fontSize: 34 }}>🏆</Text>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: '#7A4F00', fontWeight: '900', fontSize: 12, letterSpacing: 1 }}>HƏFTƏNİN QONŞUSU</Text>
+              <Text style={{ color: '#7A4F00', fontWeight: '900', fontSize: 12, letterSpacing: 1 }}>{tr('HƏFTƏNİN QONŞUSU')}</Text>
               <Text style={{ color: C.ink, fontWeight: '900', fontSize: 18 }} numberOfLines={1}>{wn.name}</Text>
               <Text style={s.muted} numberOfLines={2}>{[wn.building, wn.reason].filter(Boolean).join(' · ')}</Text>
             </View>
@@ -221,7 +222,7 @@ export default function Home() {
 
         {data?.star ? (
           <Pressable onPress={() => router.push(`/place/${data.star!.id}`)} style={hs.star}>
-            <Text style={{ color: C.yellow, fontWeight: '900', fontSize: 12, letterSpacing: 1 }}>⭐ HƏFTƏNİN PARTNYORU</Text>
+            <Text style={{ color: C.yellow, fontWeight: '900', fontSize: 12, letterSpacing: 1 }}>{tr('⭐ HƏFTƏNİN PARTNYORU')}</Text>
             <Text style={{ color: '#fff', fontWeight: '900', fontSize: 20 }} numberOfLines={1}>{data.star.name}</Text>
             {data.star.discount_text ? <Text style={{ color: '#fff' }} numberOfLines={2}>🎁 {data.star.discount_text}</Text> : null}
           </Pressable>
@@ -261,8 +262,8 @@ export default function Home() {
             <Row>
               <Ionicons name="storefront-outline" size={22} color="#7A4F00" />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '800', color: C.ink }}>Biznesiniz var? İcma partnyoru olun</Text>
-                <Text style={s.muted}>Sakinlərə endirim verin — sizi daha çox qonşu tapsın</Text>
+                <Text style={{ fontWeight: '800', color: C.ink }}>{tr('Biznesiniz var? İcma partnyoru olun')}</Text>
+                <Text style={s.muted}>{tr('Sakinlərə endirim verin — sizi daha çox qonşu tapsın')}</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color="#7A4F00" />
             </Row>

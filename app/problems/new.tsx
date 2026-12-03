@@ -10,6 +10,7 @@ import { INCIDENT_KINDS, SCOPES } from '@/lib/labels';
 import { useGeo } from '@/lib/geo';
 import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 export default function NewProblem() {
   const { profile, isAdmin } = useAuth();
@@ -28,10 +29,10 @@ export default function NewProblem() {
   const t = L.tile(L.isTablet ? 130 : 96);
 
   const submit = async () => {
-    if (!kind) return Alert.alert('Problemin növünü seçin');
-    if (scope === 'building' && !buildingId) return Alert.alert('Binanı seçin');
-    if (kind === 'diger' && title.trim().length < 4) return Alert.alert('Problemi qısaca yazın');
-    if (note.trim().length < 5 && kind === 'diger') return Alert.alert('Ətraflı yazın ki, admin başa düşsün');
+    if (!kind) return Alert.alert(tr('Problemin növünü seçin'));
+    if (scope === 'building' && !buildingId) return Alert.alert(tr('Binanı seçin'));
+    if (kind === 'diger' && title.trim().length < 4) return Alert.alert(tr('Problemi qısaca yazın'));
+    if (note.trim().length < 5 && kind === 'diger') return Alert.alert(tr('Ətraflı yazın ki, admin başa düşsün'));
     setBusy(true);
     try {
       const r = await rpc<{ id: number; merged: boolean }>('report_incident', {
@@ -43,16 +44,16 @@ export default function NewProblem() {
       );
       router.replace(`/problems/${r.id}`);
     } catch (e) {
-      Alert.alert('Göndərilmədi', (e as Error).message);
+      Alert.alert(tr('Göndərilmədi'), (e as Error).message);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Screen footer={<Btn title="Göndər" kind="danger" icon="send" onPress={submit} loading={busy} />}>
-      <Stack.Screen options={{ title: 'Problem bildir' }} />
-      <Text style={s.label}>Nə problemi var? *</Text>
+    <Screen footer={<Btn title={tr('Göndər')} kind="danger" icon="send" onPress={submit} loading={busy} />}>
+      <Stack.Screen options={{ title: tr('Problem bildir') }} />
+      <Text style={s.label}>{tr('Nə problemi var? *')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {INCIDENT_KINDS.map((k) => {
           const on = kind === k.key;
@@ -68,7 +69,7 @@ export default function NewProblem() {
           );
         })}
       </View>
-      <Text style={s.label}>Harada?</Text>
+      <Text style={s.label}>{tr('Harada?')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {SCOPES.map((x) => <Chip key={x.key} label={x.label} active={scope === x.key} onPress={() => setScope(x.key)} />)}
       </View>
@@ -77,8 +78,8 @@ export default function NewProblem() {
           <BuildingPicker areaId={areaId} buildingId={scope === 'building' ? buildingId : null} onChange={(a, b) => { setAreaId(a); setBuildingId(b); }} allowAreaOnly={scope === 'area'} />
         </Card>
       ) : null}
-      <Field label={kind === 'diger' ? 'Qısaca nə baş verib? *' : 'Başlıq (istəyə görə)'} value={title} onChangeText={setTitle} placeholder="Məs.: Girişdə lampa yanmır" maxLength={120} />
-      <Field label="Ətraflı" value={note} onChangeText={setNote} multiline placeholder="Nə vaxtdan, harada, necə?" />
+      <Field label={kind === 'diger' ? 'Qısaca nə baş verib? *' : 'Başlıq (istəyə görə)'} value={title} onChangeText={setTitle} placeholder={tr('Məs.: Girişdə lampa yanmır')} maxLength={120} />
+      <Field label={tr('Ətraflı')} value={note} onChangeText={setNote} multiline placeholder={tr('Nə vaxtdan, harada, necə?')} />
       <Photo uri={photo} />
       <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'problem', setPhoto)} />
       <Note>Eyni problemi başqası da bildiribsə, avtomatik birləşir və sayğac artır. Admin təsdiqləyəndən sonra əlaqədar sakinlərə bildiriş gedir. {g.areaName(areaId) ? '' : ''}</Note>

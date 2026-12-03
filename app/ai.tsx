@@ -8,6 +8,7 @@ import { rpc } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { call } from '@/lib/phone';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 type Card = { type: 'place' | 'phone' | 'pro'; id: string; title: string; sub?: string; emoji?: string };
 type Action = { label: string; route?: string; params?: Record<string, string>; rpc?: string; args?: Record<string, unknown>; ok?: string; ask?: string };
@@ -49,7 +50,7 @@ export default function Ai() {
 
   const doAction = (a: Action) => {
     if (a.ask) return ask(a.ask);
-    if (a.rpc) return rpc(a.rpc, a.args || {}).then(() => Alert.alert(a.ok || 'Hazırdır ✅')).catch((e) => Alert.alert('Alınmadı', (e as Error).message));
+    if (a.rpc) return rpc(a.rpc, a.args || {}).then(() => Alert.alert(a.ok || 'Hazırdır ✅')).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
     if (a.route) router.push((a.params ? { pathname: a.route, params: a.params } : a.route) as never);
   };
   const openCard = (c: Card) => {
@@ -60,15 +61,15 @@ export default function Ai() {
 
   return (
     <KeyboardView>
-      <Stack.Screen options={{ title: 'MİDA AI' }} />
+      <Stack.Screen options={{ title: tr('MİDA AI') }} />
       <ScrollView ref={sv} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 14, gap: 10 }} keyboardShouldPersistTaps="handled">
         <View style={{ backgroundColor: C.teal, borderRadius: 20, padding: 16, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontSize: 26 }}>🤖</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>MİDA AI</Text>
-            <Text style={{ color: '#D8F1EE', fontSize: 13 }}>Problem, usta, nömrə, endirim — sadəcə yazın</Text>
+            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{tr('MİDA AI')}</Text>
+            <Text style={{ color: '#D8F1EE', fontSize: 13 }}>{tr('Problem, usta, nömrə, endirim — sadəcə yazın')}</Text>
           </View>
         </View>
         {msgs.map((m) => (
@@ -97,7 +98,7 @@ export default function Ai() {
             ) : null}
           </View>
         ))}
-        {busy ? <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><ActivityIndicator color={C.teal} /><Text style={{ color: C.muted }}>MİDA AI düşünür…</Text></View> : null}
+        {busy ? <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><ActivityIndicator color={C.teal} /><Text style={{ color: C.muted }}>{tr('MİDA AI düşünür…')}</Text></View> : null}
       </ScrollView>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, backgroundColor: C.bg }} contentContainerStyle={{ gap: 6, paddingHorizontal: 12, paddingBottom: 6 }} keyboardShouldPersistTaps="handled">
         {CHIPS.map((c) => (
@@ -116,7 +117,7 @@ export default function Ai() {
           onSubmitEditing={() => ask(text)}
           style={{ flex: 1, maxHeight: 110, backgroundColor: C.bg, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, color: C.ink }}
         />
-        <Pressable onPress={() => ask(text)} disabled={!text.trim() || busy} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: text.trim() ? C.teal : C.line, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Göndər">
+        <Pressable onPress={() => ask(text)} disabled={!text.trim() || busy} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: text.trim() ? C.teal : C.line, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('Göndər')}>
           <Ionicons name="arrow-up" size={22} color="#fff" />
         </Pressable>
       </View>

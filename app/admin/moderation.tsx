@@ -8,6 +8,7 @@ import { rpc } from '@/lib/api';
 import { prettyPhone } from '@/lib/phone';
 import { ago, timeStr } from '@/lib/format';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 type Report = { id: number; reporter_id: string | null; target_id: string | null; message_id: number | null; reason: string; status: 'open' | 'resolved' | 'dismissed'; admin_note: string | null; created_at: string };
 type Log = { id: number; admin_id: string | null; action: string; target: string | null; details: Record<string, unknown>; created_at: string };
@@ -46,15 +47,15 @@ export default function Moderation() {
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
-      <Stack.Screen options={{ title: 'Şikayətlər və tarixçə' }} />
+      <Stack.Screen options={{ title: tr('Şikayətlər və tarixçə') }} />
       <Segmented value={tab} onChange={setTab} items={[{ key: 'reports', label: `Şikayətlər (${data?.reports.filter((r) => r.status === 'open').length ?? 0})` }, { key: 'log', label: 'Admin tarixçəsi' }]} />
       {tab === 'reports' ? (
         <>
-          <Row><Chip label="Yalnız açıq" active={!all} onPress={() => setAll(false)} /><Chip label="Hamısı" active={all} onPress={() => setAll(true)} /></Row>
+          <Row><Chip label={tr('Yalnız açıq')} active={!all} onPress={() => setAll(false)} /><Chip label={tr('Hamısı')} active={all} onPress={() => setAll(true)} /></Row>
           {(data?.reports || []).map((r) => (
             <ReportCard key={r.id} r={r} who={data!.people} msg={r.message_id ? data!.msgs[r.message_id] : undefined} onDone={reload} />
           ))}
-          {data && !data.reports.length ? <Empty icon="shield-checkmark-outline" text="Şikayət yoxdur" /> : null}
+          {data && !data.reports.length ? <Empty icon="shield-checkmark-outline" text={tr('Şikayət yoxdur')} /> : null}
         </>
       ) : (
         <>
@@ -72,7 +73,7 @@ export default function Moderation() {
               ) : null}
             </View>
           ))}
-          {data && !data.logs.length ? <Empty icon="time-outline" text="Hələ qeyd yoxdur" /> : null}
+          {data && !data.logs.length ? <Empty icon="time-outline" text={tr('Hələ qeyd yoxdur')} /> : null}
         </>
       )}
     </Screen>
@@ -89,7 +90,7 @@ function ReportCard({ r, who, msg, onDone }: { r: Report; who: Record<string, Wh
       await rpc('admin_report_set', { p_id: r.id, p_status: status, p_note: note });
       onDone();
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -106,12 +107,12 @@ function ReportCard({ r, who, msg, onDone }: { r: Report; who: Record<string, Wh
       <Text style={s.muted}>{ago(r.created_at)}{r.admin_note ? ` · Qeyd: ${r.admin_note}` : ''}</Text>
       {r.status === 'open' ? (
         <>
-          <Field label="Qeyd" value={note} onChangeText={setNote} placeholder="Görülən tədbir" />
+          <Field label={tr('Qeyd')} value={note} onChangeText={setNote} placeholder={tr('Görülən tədbir')} />
           <Row>
-            <Btn title="Həll edildi" icon="checkmark" loading={busy} onPress={() => set('resolved')} style={{ flex: 1 }} />
-            <Btn title="Əsassızdır" kind="ghost" loading={busy} onPress={() => set('dismissed')} style={{ flex: 1 }} />
+            <Btn title={tr('Həll edildi')} icon="checkmark" loading={busy} onPress={() => set('resolved')} style={{ flex: 1 }} />
+            <Btn title={tr('Əsassızdır')} kind="ghost" loading={busy} onPress={() => set('dismissed')} style={{ flex: 1 }} />
           </Row>
-          {target ? <Btn title="İstifadəçini idarə et (blok və s.)" kind="soft" icon="person" onPress={() => router.push({ pathname: '/admin/users', params: { q: target.phone } })} /> : null}
+          {target ? <Btn title={tr('İstifadəçini idarə et (blok və s.)')} kind="soft" icon="person" onPress={() => router.push({ pathname: '/admin/users', params: { q: target.phone } })} /> : null}
         </>
       ) : null}
     </Card>

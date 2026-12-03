@@ -7,6 +7,7 @@ import { useLoad } from '@/lib/hooks';
 import { rpc } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 type R = {
   avg: number | null; count: number; can_review: boolean; mine: { stars: number; body: string | null } | null;
@@ -34,10 +35,10 @@ export function PlaceReviews({ placeId, owner, autoOpen }: { placeId: number; ow
   const [reply, setReply] = useState<Record<number, string>>({});
   if (!data) return null;
   const send = () => {
-    if (!stars) return Alert.alert('Ulduz seçin');
+    if (!stars) return Alert.alert(tr('Ulduz seçin'));
     rpc('review_place', { p_place: placeId, p_stars: stars, p_body: body })
-      .then(() => { setOpen(false); Alert.alert('Təşəkkürlər ⭐', 'Rəyiniz qonşulara kömək edəcək.'); reload(); })
-      .catch((e) => Alert.alert('Alınmadı', (e as Error).message));
+      .then(() => { setOpen(false); Alert.alert(tr('Təşəkkürlər ⭐'), tr('Rəyiniz qonşulara kömək edəcək.')); reload(); })
+      .catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
   };
   return (
     <View style={{ gap: 10 }}>
@@ -45,15 +46,15 @@ export function PlaceReviews({ placeId, owner, autoOpen }: { placeId: number; ow
       {!owner && data.can_review && !open ? (
         <Btn title={data.mine ? 'Rəyimi dəyiş' : '⭐ Rəy yaz'} kind="ghost" onPress={() => { setOpen(true); setStars(data.mine?.stars || 0); setBody(data.mine?.body || ''); }} />
       ) : null}
-      {!owner && !data.can_review ? <Text style={s.muted}>Rəy yazmaq üçün bu partnyorda sakin kartınızı oxutun.</Text> : null}
+      {!owner && !data.can_review ? <Text style={s.muted}>{tr('Rəy yazmaq üçün bu partnyorda sakin kartınızı oxutun.')}</Text> : null}
       {open ? (
         <Card>
-          <Text style={s.title}>Necə idi?</Text>
+          <Text style={s.title}>{tr('Necə idi?')}</Text>
           <Stars n={stars} size={34} onPick={setStars} />
-          <Field label="Şərh (istəyə görə)" value={body} onChangeText={setBody} multiline placeholder="Xidmət, qiymət, münasibət..." />
+          <Field label={tr('Şərh (istəyə görə)')} value={body} onChangeText={setBody} multiline placeholder={tr('Xidmət, qiymət, münasibət...')} />
           <Row>
-            <Btn title="Göndər" onPress={send} style={{ flex: 2 }} />
-            <Btn title="Bağla" kind="ghost" onPress={() => setOpen(false)} style={{ flex: 1 }} />
+            <Btn title={tr('Göndər')} onPress={send} style={{ flex: 2 }} />
+            <Btn title={tr('Bağla')} kind="ghost" onPress={() => setOpen(false)} style={{ flex: 1 }} />
           </Row>
         </Card>
       ) : null}
@@ -69,18 +70,18 @@ export function PlaceReviews({ placeId, owner, autoOpen }: { placeId: number; ow
           {r.body ? <Text style={s.body}>{r.body}</Text> : null}
           {r.reply ? (
             <View style={{ backgroundColor: C.tealSoft, borderRadius: 12, padding: 10 }}>
-              <Text style={{ fontWeight: '800', color: C.teal }}>Partnyorun cavabı</Text>
+              <Text style={{ fontWeight: '800', color: C.teal }}>{tr('Partnyorun cavabı')}</Text>
               <Text style={s.body}>{r.reply}</Text>
             </View>
           ) : owner ? (
             <Row>
-              <Field label="" value={reply[r.id] || ''} onChangeText={(v) => setReply({ ...reply, [r.id]: v })} placeholder="Cavab yazın..." style={{ flex: 1 }} />
-              <Btn title="Cavab" onPress={() => rpc('reply_review', { p_id: r.id, p_reply: reply[r.id] || '' }).then(reload).catch((e) => Alert.alert((e as Error).message))} />
+              <Field label="" value={reply[r.id] || ''} onChangeText={(v) => setReply({ ...reply, [r.id]: v })} placeholder={tr('Cavab yazın...')} style={{ flex: 1 }} />
+              <Btn title={tr('Cavab')} onPress={() => rpc('reply_review', { p_id: r.id, p_reply: reply[r.id] || '' }).then(reload).catch((e) => Alert.alert((e as Error).message))} />
             </Row>
           ) : null}
         </Card>
       ))}
-      {!data.items.length ? <Text style={s.muted}>Hələ rəy yoxdur.</Text> : null}
+      {!data.items.length ? <Text style={s.muted}>{tr('Hələ rəy yoxdur.')}</Text> : null}
     </View>
   );
 }

@@ -10,6 +10,7 @@ import { Btn, goBack } from '@/components/ui';
 import { fmtDist, openNavigation } from '@/lib/location';
 import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 const rad = (d: number) => (d * Math.PI) / 180;
 function distance(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
@@ -87,7 +88,7 @@ export default function ArFinder() {
           {near ? (
             <View style={{ alignItems: 'center', gap: 8, backgroundColor: 'rgba(30,122,79,.85)', padding: 24, borderRadius: 24 }}>
               <Ionicons name="flag" size={arrow * 0.45} color="#fff" />
-              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 22 }}>Çatdınız! 🎉</Text>
+              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 22 }}>{tr('Çatdınız! 🎉')}</Text>
             </View>
           ) : (
             <>
@@ -110,7 +111,7 @@ export default function ArFinder() {
             </Text>
           ) : null}
           {me && me.acc > 30 ? <Text style={{ color: '#F2B544', textAlign: 'center' }}>GPS dəqiqliyi zəifdir (±{Math.round(me.acc)} m) — açıq yerə çıxın</Text> : null}
-          <Btn title="Xəritə tətbiqində aç" kind="ghost" icon="map-outline" onPress={() => openNavigation(to, 'foot', q.name)} />
+          <Btn title={tr('Xəritə tətbiqində aç')} kind="ghost" icon="map-outline" onPress={() => openNavigation(to, 'foot', q.name)} />
         </View>
       </SafeAreaView>
       <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 4, backgroundColor: facing ? C.green : 'transparent' }} />

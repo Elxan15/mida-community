@@ -6,6 +6,7 @@ import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 type Log = { id: number; delta: number; reason: string; created_at: string };
 
@@ -29,7 +30,7 @@ export default function Points() {
   const next = LEVELS.find((l) => l.min > pts);
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Bonuslarım' }} />
+      <Stack.Screen options={{ title: tr('Bonuslarım') }} />
       <Card style={{ backgroundColor: C.teal, alignItems: 'center' }}>
         <Text style={{ color: C.yellow, fontWeight: '900' }}>{lvl.name.toUpperCase()}</Text>
         <Text style={{ color: '#fff', fontSize: 44, fontWeight: '900' }}>{pts}</Text>
@@ -47,7 +48,7 @@ export default function Points() {
           <Text style={{ fontWeight: '900', color: l.delta > 0 ? C.green : C.red, fontSize: 16 }}>{l.delta > 0 ? '+' : ''}{l.delta}</Text>
         </Row>
       ))}
-      {data && !data.length ? <Empty icon="gift-outline" text="Hələ bonus yoxdur" /> : null}
+      {data && !data.length ? <Empty icon="gift-outline" text={tr('Hələ bonus yoxdur')} /> : null}
     </Screen>
   );
 }

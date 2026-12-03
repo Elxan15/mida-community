@@ -6,10 +6,12 @@ import { Empty, Loading, s } from '@/components/ui';
 import { CategorySheet } from '@/components/CategorySheet';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
+import { cached, must } from '@/lib/offline';
 import { supabase } from '@/lib/supabase';
 import { call, prettyPhone, whatsapp } from '@/lib/phone';
 import { C, MAX_W } from '@/lib/theme';
 import type { PhoneCategory, PhoneEntry } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 const FAV = -1;
 const digits = (x?: string | null) => (x || '').replace(/\D/g, '');
@@ -20,9 +22,14 @@ export default function Phonebook() {
   const [cat, setCat] = useState<number | null>(null);
   const [sheet, setSheet] = useState(false);
   const { data, loading, setData } = useLoad(async () => {
-    const [c, e, f] = await Promise.all([
-      supabase.from('phonebook_categories').select('*').order('sort_order').order('name'),
-      supabase.from('phonebook').select('*').eq('is_active', true).order('sort_order').order('name'),
+    const [c, e] = await cached('phonebook', async () => {
+      const r = await Promise.all([
+        supabase.from('phonebook_categories').select('*').order('sort_order').order('name'),
+        supabase.from('phonebook').select('*').eq('is_active', true).order('sort_order').order('name'),
+      ]);
+      return [{ data: must(r[0]) }, { data: must(r[1]) }];
+    });
+    const [f] = await Promise.all([
       supabase.from('phonebook_favorites').select('entry_id').eq('user_id', profile?.id || ''),
     ]);
     return {
@@ -42,7 +49,7 @@ export default function Phonebook() {
     const r = on
       ? await supabase.from('phonebook_favorites').insert({ user_id: profile.id, entry_id: id })
       : await supabase.from('phonebook_favorites').delete().eq('user_id', profile.id).eq('entry_id', id);
-    if (r.error) Alert.alert('Alınmadı', r.error.message);
+    if (r.error) Alert.alert(tr('Alınmadı'), r.error.message);
   };
 
   const counts = useMemo(() => {
@@ -63,7 +70,7 @@ export default function Phonebook() {
     if (cat === FAV || term) return items.length ? [{ title: cat === FAV ? 'Seçilmişlər' : `Nəticə: ${items.length}`, id: 0, data: items }] : [];
     const favItems = cat == null ? items.filter((i) => data?.favs.has(i.id)) : [];
     const byCat = (data?.cats || []).map((c) => ({ title: c.name, id: c.id, data: items.filter((i) => i.category_id === c.id) })).filter((x) => x.data.length);
-    return [...(favItems.length ? [{ title: '⭐ Seçilmişlər', id: FAV, data: favItems }] : []), ...byCat];
+    return [...(favItems.length ? [{ title: tr('⭐ Seçilmişlər'), id: FAV, data: favItems }] : []), ...byCat];
   }, [data, q, cat]);
 
   if (loading && !data) return <Loading />;
@@ -73,11 +80,11 @@ export default function Phonebook() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Stack.Screen
         options={{
-          title: 'Telefon kitabçası',
+          title: tr('Telefon kitabçası'),
           headerRight: () => (
             <View style={{ flexDirection: 'row', gap: 16 }}>
-              {isAdmin ? <Ionicons name="create-outline" size={24} color={C.teal} onPress={() => router.push('/admin/phonebook')} accessibilityLabel="Admin" /> : null}
-              <Ionicons name="add-circle" size={26} color={C.teal} onPress={() => router.push('/phonebook-submit')} accessibilityLabel="Nömrə əlavə et" />
+              {isAdmin ? <Ionicons name="create-outline" size={24} color={C.teal} onPress={() => router.push('/admin/phonebook')} accessibilityLabel={tr('Admin')} /> : null}
+              <Ionicons name="add-circle" size={26} color={C.teal} onPress={() => router.push('/phonebook-submit')} accessibilityLabel={tr('Nömrə əlavə et')} />
             </View>
           ),
         }}
@@ -85,18 +92,18 @@ export default function Phonebook() {
       <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 10, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line }}>
           <Ionicons name="search" size={18} color={C.muted} />
-          <TextInput value={q} onChangeText={setQ} placeholder="Ad, xidmət və ya nömrə axtar" placeholderTextColor="#98A5A4" style={{ flex: 1, fontSize: 16, paddingVertical: 11, color: C.ink }} autoCorrect={false} />
+          <TextInput value={q} onChangeText={setQ} placeholder={tr('Ad, xidmət və ya nömrə axtar')} placeholderTextColor="#98A5A4" style={{ flex: 1, fontSize: 16, paddingVertical: 11, color: C.ink }} autoCorrect={false} />
           {q ? <Pressable onPress={() => setQ('')} hitSlop={8}><Ionicons name="close-circle" size={18} color={C.muted} /></Pressable> : null}
         </View>
         {/* tək sətirlik üfüqi filtr — səhifənin aşağı sürüşməsinə mane olmur */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Pressable onPress={() => setSheet(true)} style={[pb.filter, cat != null && cat !== FAV && { backgroundColor: C.teal, borderColor: C.teal }]} accessibilityLabel="Kateqoriya seç">
+          <Pressable onPress={() => setSheet(true)} style={[pb.filter, cat != null && cat !== FAV && { backgroundColor: C.teal, borderColor: C.teal }]} accessibilityLabel={tr('Kateqoriya seç')}>
             <Ionicons name="options" size={16} color={cat != null && cat !== FAV ? '#fff' : C.teal} />
             <Text style={{ fontWeight: '800', color: cat != null && cat !== FAV ? '#fff' : C.teal, maxWidth: 140 }} numberOfLines={1}>{cat != null && cat !== FAV ? catName : 'Kateqoriyalar'}</Text>
             <Ionicons name="chevron-down" size={14} color={cat != null && cat !== FAV ? '#fff' : C.teal} />
           </Pressable>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flex: 1 }}>
-            <Pill label="Hamısı" active={cat == null} onPress={() => setCat(null)} />
+            <Pill label={tr('Hamısı')} active={cat == null} onPress={() => setCat(null)} />
             <Pill label={`⭐ Seçilmişlər${data?.favs.size ? ` (${data.favs.size})` : ''}`} active={cat === FAV} onPress={() => setCat(cat === FAV ? null : FAV)} />
             {usedCats.slice(0, 8).map((c) => <Pill key={c.id} label={c.name} active={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />)}
           </ScrollView>
@@ -120,7 +127,7 @@ export default function Phonebook() {
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Text style={{ fontWeight: '800', fontSize: 15, color: C.ink, flexShrink: 1 }} numberOfLines={1}>{i.name}</Text>
-                    {i.owner_id ? <Ionicons name="checkmark-circle" size={15} color={C.green} accessibilityLabel="Sahibi təsdiqlənib" /> : null}
+                    {i.owner_id ? <Ionicons name="checkmark-circle" size={15} color={C.green} accessibilityLabel={tr('Sahibi təsdiqlənib')} /> : null}
                   </View>
                   <Text style={{ color: C.ink2 }}>{prettyPhone(i.phone)}{i.phone2 ? ` · ${prettyPhone(i.phone2)}` : ''}</Text>
                   {i.description ? <Text style={s.muted} numberOfLines={1}>{i.description}</Text> : null}
@@ -131,7 +138,7 @@ export default function Phonebook() {
                 <Pressable onPress={() => call(i.phone)} style={pb.btn} accessibilityLabel={`${i.name} zəng`}>
                   <Ionicons name="call" size={18} color="#fff" />
                 </Pressable>
-                <Pressable onPress={() => whatsapp(i.whatsapp || i.phone)} style={[pb.btn, { backgroundColor: '#25D366' }]} accessibilityLabel="WhatsApp">
+                <Pressable onPress={() => whatsapp(i.whatsapp || i.phone)} style={[pb.btn, { backgroundColor: '#25D366' }]} accessibilityLabel={tr('WhatsApp')}>
                   <Ionicons name="logo-whatsapp" size={18} color="#fff" />
                 </Pressable>
               </View>
@@ -142,19 +149,19 @@ export default function Phonebook() {
           <View style={{ gap: 12, marginTop: 20 }}>
             <Empty icon="call-outline" text={cat === FAV ? 'Seçilmiş nömrə yoxdur — ulduza toxunun' : 'Heç nə tapılmadı'} />
             <Pressable onPress={() => router.push('/phonebook-submit')} style={{ alignSelf: 'center' }}>
-              <Text style={{ color: C.teal, fontWeight: '900' }}>+ Nömrə təklif et</Text>
+              <Text style={{ color: C.teal, fontWeight: '900' }}>{tr('+ Nömrə təklif et')}</Text>
             </Pressable>
           </View>
         }
         ListFooterComponent={sections.length ? (
           <Pressable onPress={() => router.push('/phonebook-submit')} style={{ alignSelf: 'center', padding: 12 }}>
-            <Text style={{ color: C.teal, fontWeight: '900' }}>+ Kitabçada olmayan nömrəni təklif et</Text>
+            <Text style={{ color: C.teal, fontWeight: '900' }}>{tr('+ Kitabçada olmayan nömrəni təklif et')}</Text>
           </Pressable>
         ) : null}
       />
       <CategorySheet
         visible={sheet}
-        title="Kateqoriyalar"
+        title={tr('Kateqoriyalar')}
         items={usedCats.map((c) => ({ id: c.id, name: c.name, count: counts[c.id] }))}
         value={cat === FAV ? null : cat}
         onPick={setCat}

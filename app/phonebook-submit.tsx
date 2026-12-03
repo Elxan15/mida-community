@@ -12,9 +12,10 @@ import { prettyPhone } from '@/lib/phone';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { PhoneCategory } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 type Sub = { id: number; name: string; phone: string; status: 'pending' | 'approved' | 'rejected' | 'merged'; admin_note: string | null; new_category: string | null; created_at: string };
-const ST = { pending: { label: 'Yoxlanılır', tone: 'yellow' as const }, approved: { label: 'Əlavə edildi', tone: 'green' as const }, rejected: { label: 'Qəbul edilmədi', tone: 'gray' as const }, merged: { label: 'Birləşdirildi', tone: 'green' as const } };
+const ST = { pending: { label: tr('Yoxlanılır'), tone: 'yellow' as const }, approved: { label: tr('Əlavə edildi'), tone: 'green' as const }, rejected: { label: tr('Qəbul edilmədi'), tone: 'gray' as const }, merged: { label: tr('Birləşdirildi'), tone: 'green' as const } };
 
 /** İstifadəçi kitabçaya nömrə təklif edir; uyğun kateqoriya yoxdursa yenisini təklif edir (admin təsdiqi ilə) */
 export default function PhoneSubmit() {
@@ -38,9 +39,9 @@ export default function PhoneSubmit() {
   }, [profile?.id]);
 
   const submit = async () => {
-    if (name.trim().length < 2) return Alert.alert('Adı yazın');
-    if (phone.replace(/\D/g, '').length < 7) return Alert.alert('Nömrəni düzgün yazın');
-    if (!cat && !(suggest && newCat.trim())) return Alert.alert('Kateqoriya seçin', 'Uyğun kateqoriya yoxdursa, yenisini təklif edin.');
+    if (name.trim().length < 2) return Alert.alert(tr('Adı yazın'));
+    if (phone.replace(/\D/g, '').length < 7) return Alert.alert(tr('Nömrəni düzgün yazın'));
+    if (!cat && !(suggest && newCat.trim())) return Alert.alert(tr('Kateqoriya seçin'), tr('Uyğun kateqoriya yoxdursa, yenisini təklif edin.'));
     setBusy(true);
     try {
       const args = {
@@ -54,14 +55,14 @@ export default function PhoneSubmit() {
         throw e;
       });
       const st = r?.status || 'new';
-      if (st === 'merged_entry') Alert.alert('Bu nömrə artıq kitabçadadır ✅', `"${r?.name}" adı ilə mövcuddur. Təsdiqiniz qeydə əlavə olundu, boş məlumatlar sizin yazdığınızla tamamlandı.`);
-      else if (st === 'merged_pending') Alert.alert('Birləşdirildi ✅', `Bu nömrəni artıq başqa sakin də təklif edib. Səsiniz əlavə olundu (${r?.votes} sakin). Admin daha tez təsdiqləyəcək.`);
-      else if (st === 'auto_approved') Alert.alert('Kitabçaya əlavə olundu 🎉', `${r?.votes} sakin eyni nömrəni təklif etdi — avtomatik təsdiqləndi.`);
-      else if (st === 'already') Alert.alert('Artıq təklif etmisiniz', 'Bu nömrə üçün təklifiniz qeydə alınıb.');
-      else Alert.alert('Göndərildi ✅', 'Admin yoxlayandan sonra kitabçada görünəcək. Nəticə barədə bildiriş alacaqsınız.');
+      if (st === 'merged_entry') Alert.alert(tr('Bu nömrə artıq kitabçadadır ✅'), `"${r?.name}" adı ilə mövcuddur. Təsdiqiniz qeydə əlavə olundu, boş məlumatlar sizin yazdığınızla tamamlandı.`);
+      else if (st === 'merged_pending') Alert.alert(tr('Birləşdirildi ✅'), `Bu nömrəni artıq başqa sakin də təklif edib. Səsiniz əlavə olundu (${r?.votes} sakin). Admin daha tez təsdiqləyəcək.`);
+      else if (st === 'auto_approved') Alert.alert(tr('Kitabçaya əlavə olundu 🎉'), `${r?.votes} sakin eyni nömrəni təklif etdi — avtomatik təsdiqləndi.`);
+      else if (st === 'already') Alert.alert(tr('Artıq təklif etmisiniz'), tr('Bu nömrə üçün təklifiniz qeydə alınıb.'));
+      else Alert.alert(tr('Göndərildi ✅'), tr('Admin yoxlayandan sonra kitabçada görünəcək. Nəticə barədə bildiriş alacaqsınız.'));
       goBack();
     } catch (e) {
-      Alert.alert('Göndərilmədi', (e as Error).message);
+      Alert.alert(tr('Göndərilmədi'), (e as Error).message);
       reload();
     } finally {
       setBusy(false);
@@ -70,13 +71,13 @@ export default function PhoneSubmit() {
   const catName = data?.cats.find((c) => c.id === cat)?.name;
 
   return (
-    <Screen footer={<Btn title="Təsdiqə göndər" icon="send" loading={busy} onPress={submit} />}>
-      <Stack.Screen options={{ title: 'Nömrə təklif et' }} />
-      <Field label="Ad / xidmət *" value={name} onChangeText={setName} placeholder="Məs.: Rauf usta — kombi təmiri" maxLength={80} />
-      <Field label="Telefon *" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" />
-      <Field label="WhatsApp (fərqlidirsə)" value={wa} onChangeText={setWa} keyboardType="phone-pad" />
+    <Screen footer={<Btn title={tr('Təsdiqə göndər')} icon="send" loading={busy} onPress={submit} />}>
+      <Stack.Screen options={{ title: tr('Nömrə təklif et') }} />
+      <Field label={tr('Ad / xidmət *')} value={name} onChangeText={setName} placeholder={tr('Məs.: Rauf usta — kombi təmiri')} maxLength={80} />
+      <Field label={tr('Telefon *')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" />
+      <Field label={tr('WhatsApp (fərqlidirsə)')} value={wa} onChangeText={setWa} keyboardType="phone-pad" />
 
-      <Text style={s.label}>Kateqoriya *</Text>
+      <Text style={s.label}>{tr('Kateqoriya *')}</Text>
       {!suggest ? (
         <Pressable onPress={() => setSheet(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 14, padding: 14, borderWidth: 1, borderColor: cat ? C.teal : C.line }}>
           <Ionicons name="pricetag-outline" size={18} color={C.teal} />
@@ -84,19 +85,19 @@ export default function PhoneSubmit() {
           <Ionicons name="chevron-down" size={18} color={C.muted} />
         </Pressable>
       ) : (
-        <Field label="Yeni kateqoriya adı" value={newCat} onChangeText={setNewCat} placeholder="Məs.: Kondisioner təmiri" maxLength={50} hint="Admin yoxlayıb əlavə edəcək. Oxşar kateqoriya varsa, oraya yerləşdiriləcək." />
+        <Field label={tr('Yeni kateqoriya adı')} value={newCat} onChangeText={setNewCat} placeholder={tr('Məs.: Kondisioner təmiri')} maxLength={50} hint={tr('Admin yoxlayıb əlavə edəcək. Oxşar kateqoriya varsa, oraya yerləşdiriləcək.')} />
       )}
       <Pressable onPress={() => { setSuggest(!suggest); setCat(null); }} hitSlop={8}>
         <Text style={{ color: C.teal, fontWeight: '800' }}>{suggest ? '← Mövcud kateqoriyalardan seç' : 'Uyğun kateqoriya yoxdur — yenisini təklif et'}</Text>
       </Pressable>
 
-      <Field label="Təsvir" value={desc} onChangeText={setDesc} multiline placeholder="Nə iş görür, harada yerləşir" />
-      <Field label="İş saatları" value={hours} onChangeText={setHours} placeholder="Məs.: 09:00–20:00" />
+      <Field label={tr('Təsvir')} value={desc} onChangeText={setDesc} multiline placeholder={tr('Nə iş görür, harada yerləşir')} />
+      <Field label={tr('İş saatları')} value={hours} onChangeText={setHours} placeholder={tr('Məs.: 09:00–20:00')} />
       <Note icon="shield-checkmark-outline">Hər təklif admin tərəfindən yoxlanılır. Eyni nömrə ikinci dəfə əlavə edilmir.</Note>
 
       {data?.mine.length ? (
         <>
-          <Title>Təkliflərim</Title>
+          <Title>{tr('Təkliflərim')}</Title>
           {data.mine.map((m) => (
             <Card key={m.id}>
               <Row>
@@ -114,14 +115,14 @@ export default function PhoneSubmit() {
 
       <CategorySheet
         visible={sheet}
-        title="Kateqoriya seçin"
+        title={tr('Kateqoriya seçin')}
         items={(data?.cats || []).map((c) => ({ id: c.id, name: c.name }))}
         value={cat}
         onPick={setCat}
         onClose={() => setSheet(false)}
         footer={
           <Pressable onPress={() => { setSheet(false); setSuggest(true); }} style={{ padding: 14, alignItems: 'center' }}>
-            <Text style={{ color: C.teal, fontWeight: '900' }}>+ Tapmadım — yeni kateqoriya təklif et</Text>
+            <Text style={{ color: C.teal, fontWeight: '900' }}>{tr('+ Tapmadım — yeni kateqoriya təklif et')}</Text>
           </Pressable>
         }
       />

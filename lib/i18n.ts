@@ -1,0 +1,64 @@
+import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Labels from './labels';
+import { RU } from './ru';
+
+/** İki dil: azərbaycan (əsas) və rus. tr('az mətn') → seçilmiş dildə */
+export type Lang = 'az' | 'ru';
+let lang: Lang = 'az';
+const subs = new Set<(l: Lang) => void>();
+const KEY = 'mida.lang';
+
+export const getLang = () => lang;
+export function tr(s: string): string {
+  if (lang === 'az' || !s) return s;
+  return RU[s] ?? RU[s.trim()] ?? s;
+}
+
+// labels.ts-dəki modul səviyyəli siyahılar (problem növləri, statuslar...) — yerində tərcümə, az nüsxə saxlanılır
+const FIELDS = ['label', 'down', 'up', 'hint', 'short', 'sub', 'action', 't', 'how'];
+const orig = new WeakMap<object, Record<string, string>>();
+function walk(o: unknown) {
+  if (!o || typeof o !== 'object') return;
+  if (Array.isArray(o)) return o.forEach(walk);
+  const rec = o as Record<string, unknown>;
+  let base = orig.get(rec);
+  if (!base) {
+    base = {};
+    for (const f of FIELDS) if (typeof rec[f] === 'string') base[f] = rec[f] as string;
+    orig.set(rec, base);
+  }
+  for (const f of Object.keys(base)) rec[f] = lang === 'ru' ? RU[base[f]] ?? base[f] : base[f];
+  for (const v of Object.values(rec)) if (v && typeof v === 'object') walk(v);
+}
+function applyLabels() {
+  for (const v of Object.values(Labels)) if (v && typeof v === 'object') walk(v);
+}
+
+export async function loadLang(): Promise<Lang> {
+  try {
+    const v = await AsyncStorage.getItem(KEY);
+    if (v === 'ru' || v === 'az') lang = v;
+  } catch {
+    // yaddaş oxunmasa — azərbaycanca
+  }
+  applyLabels();
+  return lang;
+}
+export function setLang(l: Lang) {
+  lang = l;
+  applyLabels();
+  AsyncStorage.setItem(KEY, l).catch(() => null);
+  subs.forEach((f) => f(l));
+}
+/** Dil dəyişəndə kök komponent yenidən qurulsun deyə */
+export function useLang(): Lang {
+  const [l, setL] = useState(lang);
+  useEffect(() => {
+    subs.add(setL);
+    return () => {
+      subs.delete(setL);
+    };
+  }, []);
+  return l;
+}

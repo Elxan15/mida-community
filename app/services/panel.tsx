@@ -12,6 +12,7 @@ import { AVAIL, PRO_STATUS, availOf } from '@/lib/labels';
 import { WEEKDAYS, WEEKDAYS_FULL, baku, bakuISO, slotStr, ymd } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { Pro, ServiceCategory } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 type PC = { category_id: number; is_active: boolean | null; price_from: string | null; service_categories: ServiceCategory | null };
 type Weekly = Record<string, [string, string] | null>;
@@ -39,7 +40,7 @@ export default function ProPanel() {
       if (ok) Alert.alert(ok);
       await Promise.all([reload(), cal.reload(), refresh()]);
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -50,20 +51,20 @@ export default function ProPanel() {
   if (!pro) {
     return (
       <Screen>
-        <Stack.Screen options={{ title: 'Xidmət panelim' }} />
-        <Empty icon="briefcase-outline" text="Xidmət profiliniz yoxdur" />
-        <Btn title="Xidmət göstərən kimi qeydiyyat" icon="briefcase" onPress={() => router.replace('/services/pro-setup')} />
+        <Stack.Screen options={{ title: tr('Xidmət panelim') }} />
+        <Empty icon="briefcase-outline" text={tr('Xidmət profiliniz yoxdur')} />
+        <Btn title={tr('Xidmət göstərən kimi qeydiyyat')} icon="briefcase" onPress={() => router.replace('/services/pro-setup')} />
       </Screen>
     );
   }
   if (pro.status === 'left') {
     return (
       <Screen>
-        <Stack.Screen options={{ title: 'Xidmət panelim' }} />
+        <Stack.Screen options={{ title: tr('Xidmət panelim') }} />
         <Card>
-          <Text style={s.title}>Xidmət göstərməyi dayandırmısınız</Text>
-          <Text style={s.body}>Hesabınız, keçmiş sifarişləriniz və rəyləriniz qorunur. İstədiyiniz vaxt geri qayıda bilərsiniz.</Text>
-          <Btn title="Yenidən xidmət göstərmək" icon="refresh" onPress={() => router.push('/services/pro-setup')} />
+          <Text style={s.title}>{tr('Xidmət göstərməyi dayandırmısınız')}</Text>
+          <Text style={s.body}>{tr('Hesabınız, keçmiş sifarişləriniz və rəyləriniz qorunur. İstədiyiniz vaxt geri qayıda bilərsiniz.')}</Text>
+          <Btn title={tr('Yenidən xidmət göstərmək')} icon="refresh" onPress={() => router.push('/services/pro-setup')} />
         </Card>
       </Screen>
     );
@@ -74,7 +75,7 @@ export default function ProPanel() {
 
   return (
     <Screen onRefresh={() => { reload(); cal.reload(); }}>
-      <Stack.Screen options={{ title: 'Xidmət panelim' }} />
+      <Stack.Screen options={{ title: tr('Xidmət panelim') }} />
       {pro.status !== 'approved' ? (
         <Note icon="time-outline">Status: {PRO_STATUS[pro.status]?.label}. {pro.status === 'pending' ? 'Admin təsdiqləyəndən sonra sifariş gələcək.' : pro.admin_note || ''}</Note>
       ) : null}
@@ -93,29 +94,29 @@ export default function ProPanel() {
             <Ionicons name="chevron-forward" size={16} color="#A9B5B4" />
           </Pressable>
         ))}
-        {!upcoming.length ? <Text style={s.muted}>Yaxın 30 gündə təsdiqlənmiş sifariş yoxdur.</Text> : null}
-        <Btn title="QR ilə işi təsdiqlət" kind="soft" icon="qr-code" onPress={() => router.push({ pathname: '/scan', params: { mode: 'job' } })} />
+        {!upcoming.length ? <Text style={s.muted}>{tr('Yaxın 30 gündə təsdiqlənmiş sifariş yoxdur.')}</Text> : null}
+        <Btn title={tr('QR ilə işi təsdiqlət')} kind="soft" icon="qr-code" onPress={() => router.push({ pathname: '/scan', params: { mode: 'job' } })} />
       </Card>
 
       <Title right={<Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => router.push('/services/pro-setup')}>Xidmət əlavə et ›</Text>}>Xidmətlərim</Title>
       <Card style={{ gap: 4 }}>
         {(data?.cats || []).map((x) => <ServiceRow key={x.category_id} x={x} onChange={reload} />)}
-        <Text style={s.hint}>Söndürdüyünüz xidmət üzrə sizə sorğu gəlməyəcək, profildə görünməyəcək. Silmək üçün "Xidmət əlavə et" bölməsindən seçimi çıxarın.</Text>
+        <Text style={s.hint}>{tr('Söndürdüyünüz xidmət üzrə sizə sorğu gəlməyəcək, profildə görünməyəcək. Silmək üçün "Xidmət əlavə et" bölməsindən seçimi çıxarın.')}</Text>
       </Card>
 
-      <Title>İş qrafiki</Title>
+      <Title>{tr('İş qrafiki')}</Title>
       <ScheduleCard pro={pro} busy={busy} act={act} />
 
-      <Title>İstirahət günləri və məzuniyyət</Title>
+      <Title>{tr('İstirahət günləri və məzuniyyət')}</Title>
       <DaysOff off={data?.off || []} busy={busy} act={act} />
 
       <Card style={{ marginTop: 8 }}>
-        <Text style={s.title}>Xidmət göstərməyi dayandırmaq</Text>
-        <Text style={s.body}>Adi istifadəçiyə qayıdırsınız. Hesabınız, sifariş tarixçəniz, rəyləriniz və mesajlarınız silinmir. Göndərdiyiniz aktiv təkliflər geri çəkilir.</Text>
-        <Btn title="Xidmət göstərməyi dayandır" kind="ghost" icon="exit-outline" loading={busy} onPress={() =>
-          confirm('Xidmət göstərməyi dayandırırsınız?', 'İstədiyiniz vaxt yenidən qoşula bilərsiniz — əvvəl təsdiqlənmisinizsə, yenidən təsdiq lazım olmayacaq.', () =>
+        <Text style={s.title}>{tr('Xidmət göstərməyi dayandırmaq')}</Text>
+        <Text style={s.body}>{tr('Adi istifadəçiyə qayıdırsınız. Hesabınız, sifariş tarixçəniz, rəyləriniz və mesajlarınız silinmir. Göndərdiyiniz aktiv təkliflər geri çəkilir.')}</Text>
+        <Btn title={tr('Xidmət göstərməyi dayandır')} kind="ghost" icon="exit-outline" loading={busy} onPress={() =>
+          confirm(tr('Xidmət göstərməyi dayandırırsınız?'), tr('İstədiyiniz vaxt yenidən qoşula bilərsiniz — əvvəl təsdiqlənmisinizsə, yenidən təsdiq lazım olmayacaq.'), () =>
             act(() => rpc('quit_pro'), 'Xidmət profiliniz dayandırıldı'), 'Dayandır')} />
-        <Text style={s.hint}>Müvəqqəti ara vermək üçün yuxarıdakı "Fasilə" və ya "İşləmir" rejimi kifayətdir.</Text>
+        <Text style={s.hint}>{tr('Müvəqqəti ara vermək üçün yuxarıdakı "Fasilə" və ya "İşləmir" rejimi kifayətdir.')}</Text>
       </Card>
     </Screen>
   );
@@ -128,13 +129,13 @@ function AvailCard({ pro, cur, busy, act }: { pro: Pro; cur: string; busy: boole
   const [auto, setAuto] = useState(pro.auto_resume !== false);
   const now = baku(Date.now());
   const pauses: { label: string; until: () => string | null }[] = [
-    { label: '30 dəq', until: () => new Date(Date.now() + 30 * 60000).toISOString() },
-    { label: '1 saat', until: () => new Date(Date.now() + 3600000).toISOString() },
-    { label: '2 saat', until: () => new Date(Date.now() + 7200000).toISOString() },
-    { label: 'Bu gün sonuna', until: () => bakuISO(now.y, now.mo, now.d, 23, 59) },
-    { label: 'Sabah səhərə', until: () => { const t = baku(Date.now() + 86400000); return bakuISO(t.y, t.mo, t.d, 9, 0); } },
-    { label: '3 gün', until: () => new Date(Date.now() + 3 * 86400000).toISOString() },
-    { label: 'Müddətsiz', until: () => null },
+    { label: tr('30 dəq'), until: () => new Date(Date.now() + 30 * 60000).toISOString() },
+    { label: tr('1 saat'), until: () => new Date(Date.now() + 3600000).toISOString() },
+    { label: tr('2 saat'), until: () => new Date(Date.now() + 7200000).toISOString() },
+    { label: tr('Bu gün sonuna'), until: () => bakuISO(now.y, now.mo, now.d, 23, 59) },
+    { label: tr('Sabah səhərə'), until: () => { const t = baku(Date.now() + 86400000); return bakuISO(t.y, t.mo, t.d, 9, 0); } },
+    { label: tr('3 gün'), until: () => new Date(Date.now() + 3 * 86400000).toISOString() },
+    { label: tr('Müddətsiz'), until: () => null },
   ];
   const a = AVAIL[cur];
   return (
@@ -165,19 +166,19 @@ function AvailCard({ pro, cur, busy, act }: { pro: Pro; cur: string; busy: boole
       </View>
       {pausing ? (
         <View style={{ gap: 8, backgroundColor: C.bg, padding: 10, borderRadius: 12 }}>
-          <Text style={s.label}>Fasilə nə qədər?</Text>
+          <Text style={s.label}>{tr('Fasilə nə qədər?')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {pauses.map((p) => (
               <Chip key={p.label} label={p.label} onPress={() => { setPausing(false); act(() => rpc('set_availability', { p_avail: 'paused', p_until: p.until(), p_auto: auto }), 'Fasilə başladı'); }} />
             ))}
           </View>
           <Row>
-            <Text style={[s.body, { flex: 1 }]}>Vaxt bitəndə avtomatik "Aktiv" ol</Text>
+            <Text style={[s.body, { flex: 1 }]}>{tr('Vaxt bitəndə avtomatik "Aktiv" ol')}</Text>
             <Switch value={auto} onValueChange={setAuto} trackColor={{ true: C.teal }} />
           </Row>
         </View>
       ) : null}
-      <Text style={s.hint}>Fasilə və "Məşğul" rejimində profiliniz görünür. "İşləmir" rejimində yeni fərdi sorğu qəbul edilmir.</Text>
+      <Text style={s.hint}>{tr('Fasilə və "Məşğul" rejimində profiliniz görünür. "İşləmir" rejimində yeni fərdi sorğu qəbul edilmir.')}</Text>
     </Card>
   );
 }
@@ -190,7 +191,7 @@ function ServiceRow({ x, onChange }: { x: PC; onChange: () => void }) {
       await rpc('set_pro_category', { p_category: x.category_id, p_active: active, p_price: p ?? null });
       onChange();
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     }
   };
   return (
@@ -201,7 +202,7 @@ function ServiceRow({ x, onChange }: { x: PC; onChange: () => void }) {
         <Switch value={on} onValueChange={(v) => { setOn(v); save(v); }} trackColor={{ true: C.teal }} accessibilityLabel={`${x.service_categories!.name} aktiv`} />
       </Row>
       <Row>
-        <TextInput value={price} onChangeText={setPrice} placeholder="Qiymət: məs. 20 AZN-dən" placeholderTextColor="#98A5A4" onEndEditing={() => price !== (x.price_from || '') && save(on, price)}
+        <TextInput value={price} onChangeText={setPrice} placeholder={tr('Qiymət: məs. 20 AZN-dən')} placeholderTextColor="#98A5A4" onEndEditing={() => price !== (x.price_from || '') && save(on, price)}
           style={{ flex: 1, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, color: C.ink, backgroundColor: '#fff' }} />
       </Row>
     </View>
@@ -221,8 +222,8 @@ function ScheduleCard({ pro, busy, act }: { pro: Pro; busy: boolean; act: Act })
   const save = () => {
     for (const [d, v] of Object.entries(w)) {
       if (!v) continue;
-      if (!TIME.test(v[0]) || !TIME.test(v[1])) return Alert.alert('Saatı düzgün yazın', `${WEEKDAYS_FULL[Number(d) - 1]}: məs. 09:00`);
-      if (v[0].padStart(5, '0') >= v[1].padStart(5, '0')) return Alert.alert('Başlama bitmədən əvvəl olmalıdır', WEEKDAYS_FULL[Number(d) - 1]);
+      if (!TIME.test(v[0]) || !TIME.test(v[1])) return Alert.alert(tr('Saatı düzgün yazın'), `${WEEKDAYS_FULL[Number(d) - 1]}: məs. 09:00`);
+      if (v[0].padStart(5, '0') >= v[1].padStart(5, '0')) return Alert.alert(tr('Başlama bitmədən əvvəl olmalıdır'), WEEKDAYS_FULL[Number(d) - 1]);
     }
     const norm = Object.fromEntries(Object.entries(w).map(([d, v]) => [d, v ? [v[0].padStart(5, '0'), v[1].padStart(5, '0')] : null]));
     act(() => rpc('set_schedule', { p_weekly: norm, p_slot: slot, p_travel: travel }), 'Qrafik yadda saxlandı ✅');
@@ -243,21 +244,21 @@ function ScheduleCard({ pro, busy, act }: { pro: Pro; busy: boolean; act: Act })
                 <TimeBox value={v[1]} onChange={(t) => setDay(k, [v[0], t])} />
               </>
             ) : (
-              <Text style={[s.muted, { flex: 1 }]}>istirahət</Text>
+              <Text style={[s.muted, { flex: 1 }]}>{tr('istirahət')}</Text>
             )}
           </Row>
         );
       })}
-      <Text style={s.label}>Bir xidmətin orta müddəti</Text>
+      <Text style={s.label}>{tr('Bir xidmətin orta müddəti')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {[30, 45, 60, 90, 120, 180, 240].map((m) => <Chip key={m} label={m < 60 ? `${m} dəq` : `${m / 60} saat`} active={slot === m} onPress={() => setSlot(m)} />)}
       </View>
-      <Text style={s.label}>Sifarişlər arası yol vaxtı</Text>
+      <Text style={s.label}>{tr('Sifarişlər arası yol vaxtı')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {[0, 10, 15, 30, 45, 60].map((m) => <Chip key={m} label={m ? `${m} dəq` : 'yoxdur'} active={travel === m} onPress={() => setTravel(m)} />)}
       </View>
-      <Btn title="Qrafiki yadda saxla" icon="checkmark" loading={busy} onPress={save} />
-      <Text style={s.hint}>Müştəri yalnız bu saatlar içində boş vaxtları görür. Eyni vaxta iki sifariş qəbul edilmir.</Text>
+      <Btn title={tr('Qrafiki yadda saxla')} icon="checkmark" loading={busy} onPress={save} />
+      <Text style={s.hint}>{tr('Müştəri yalnız bu saatlar içində boş vaxtları görür. Eyni vaxta iki sifariş qəbul edilmir.')}</Text>
     </Card>
   );
 }
@@ -296,7 +297,7 @@ function DaysOff({ off, busy, act }: { off: { day: string; note: string | null }
   const anyOn = sel.some((d) => !offSet.has(d));
   return (
     <Card>
-      <Text style={s.muted}>Günlərə toxunub seçin (məzuniyyət üçün bir neçə gün), sonra aşağıdakı düyməni basın.</Text>
+      <Text style={s.muted}>{tr('Günlərə toxunub seçin (məzuniyyət üçün bir neçə gün), sonra aşağıdakı düyməni basın.')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {days.map((p) => {
           const k = ymd(p);
@@ -314,8 +315,8 @@ function DaysOff({ off, busy, act }: { off: { day: string; note: string | null }
       {sel.length ? (
         <Row style={{ flexWrap: 'wrap' }}>
           {anyOn ? <Btn title={`İstirahət et (${sel.filter((d) => !offSet.has(d)).length})`} icon="bed" loading={busy} onPress={() => apply(true)} style={{ flex: 1 }} /> : null}
-          {anyOff ? <Btn title="İş gününə qaytar" kind="ghost" loading={busy} onPress={() => apply(false)} style={{ flex: 1 }} /> : null}
-          <Btn title="Seçimi sil" kind="ghost" onPress={() => setSel([])} style={{ flex: 1 }} />
+          {anyOff ? <Btn title={tr('İş gününə qaytar')} kind="ghost" loading={busy} onPress={() => apply(false)} style={{ flex: 1 }} /> : null}
+          <Btn title={tr('Seçimi sil')} kind="ghost" onPress={() => setSel([])} style={{ flex: 1 }} />
         </Row>
       ) : null}
       {off.length ? <Text style={s.muted}>Qarşıdakı istirahət günləri: {off.length}</Text> : null}

@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { POST_KINDS } from '@/lib/labels';
 import { C, MAX_W, shadow } from '@/lib/theme';
 import type { Poll, Post } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export default function Community() {
   const { isAdmin } = useAuth();
@@ -36,32 +37,32 @@ export default function Community() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.teal} />}
       >
         <Row>
-          <Text style={[s.h1, { flex: 1 }]}>İcma</Text>
-          {isAdmin ? <Btn title="Sorğu yarat" kind="soft" icon="stats-chart" onPress={() => router.push('/admin/polls')} /> : null}
+          <Text style={[s.h1, { flex: 1 }]}>{tr('İcma')}</Text>
+          {isAdmin ? <Btn title={tr('Sorğu yarat')} kind="soft" icon="stats-chart" onPress={() => router.push('/admin/polls')} /> : null}
         </Row>
-        <Text style={s.muted}>Fikir bildir, qonşuya kömək et, paylaş, itmiş əşyanı tap</Text>
+        <Text style={s.muted}>{tr('Fikir bildir, qonşuya kömək et, paylaş, itmiş əşyanı tap')}</Text>
         <Chips>
-          <Chip label="Hamısı" active={!kind} onPress={() => setKind(null)} />
+          <Chip label={tr('Hamısı')} active={!kind} onPress={() => setKind(null)} />
           {POST_KINDS.map((k) => <Chip key={k.key} label={k.short} icon={k.icon} active={kind === k.key} onPress={() => setKind(kind === k.key ? null : k.key)} />)}
         </Chips>
 
         {!kind && data?.polls.filter((p) => p.is_active).length ? (
           <>
-            <Title>Sorğular</Title>
+            <Title>{tr('Sorğular')}</Title>
             {data.polls.filter((p) => p.is_active).map((p) => <PollCard key={p.id} poll={p} />)}
           </>
         ) : null}
 
         {(data?.posts || []).map((p) => <PostCard key={p.id} p={p} author={data?.names[p.author_id]} />)}
-        {data && !data.posts.length ? <Empty icon="chatbubbles-outline" text="Hələ heç nə yoxdur. İlk siz yazın!" /> : null}
+        {data && !data.posts.length ? <Empty icon="chatbubbles-outline" text={tr('Hələ heç nə yoxdur. İlk siz yazın!')} /> : null}
       </ScrollView>
       <Pressable
         onPress={() => router.push({ pathname: '/community/new', params: kind ? { kind } : {} })}
         style={{ position: 'absolute', right: 20, bottom: 20, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.teal, paddingHorizontal: 18, paddingVertical: 14, borderRadius: 18, ...shadow }}
-        accessibilityLabel="Yeni paylaşım"
+        accessibilityLabel={tr('Yeni paylaşım')}
       >
         <Ionicons name="add" size={22} color="#fff" />
-        <Text style={{ color: '#fff', fontWeight: '900' }}>Yaz</Text>
+        <Text style={{ color: '#fff', fontWeight: '900' }}>{tr('Yaz')}</Text>
       </Pressable>
     </SafeAreaView>
   );

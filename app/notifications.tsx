@@ -11,6 +11,7 @@ import { confirm } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { Notification } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export default function Notifications() {
   const { profile, refreshUnread } = useAuth();
@@ -26,11 +27,11 @@ export default function Notifications() {
   const del = async (n: Notification) => {
     setData((d) => (d || []).filter((x) => x.id !== n.id));
     const { error } = await supabase.from('notifications').delete().eq('id', n.id);
-    if (error) Alert.alert('Silinmədi', error.message);
+    if (error) Alert.alert(tr('Silinmədi'), error.message);
     refreshUnread();
   };
   const delAll = () =>
-    confirm('Bütün bildirişlər silinsin?', 'Bu əməliyyat geri qaytarılmır.', async () => {
+    confirm(tr('Bütün bildirişlər silinsin?'), tr('Bu əməliyyat geri qaytarılmır.'), async () => {
       await supabase.from('notifications').delete().eq('user_id', profile!.id);
       setData([]);
       refreshUnread();
@@ -47,7 +48,7 @@ export default function Notifications() {
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen
         options={{
-          title: 'Bildirişlər',
+          title: tr('Bildirişlər'),
           headerRight: () => (
             <Pressable onPress={() => router.push('/notif-settings')} hitSlop={10}>
               <Ionicons name="settings-outline" size={22} color={C.ink} />
@@ -57,8 +58,8 @@ export default function Notifications() {
       />
       {data?.length ? (
         <Row>
-          <Btn title="Hamısı oxundu" kind="ghost" icon="checkmark-done" onPress={readAll} style={{ flex: 1 }} />
-          <Btn title="Hamısını sil" kind="ghost" icon="trash-outline" onPress={delAll} style={{ flex: 1 }} />
+          <Btn title={tr('Hamısı oxundu')} kind="ghost" icon="checkmark-done" onPress={readAll} style={{ flex: 1 }} />
+          <Btn title={tr('Hamısını sil')} kind="ghost" icon="trash-outline" onPress={delAll} style={{ flex: 1 }} />
         </Row>
       ) : null}
       {(data || []).map((n) => {
@@ -73,13 +74,13 @@ export default function Notifications() {
                 {n.body ? <Text style={{ color: C.ink2 }}>{n.body}</Text> : null}
                 <Text style={s.muted}>{ago(n.created_at)}</Text>
               </View>
-              <Pressable onPress={() => del(n)} hitSlop={12} accessibilityLabel="Sil">
+              <Pressable onPress={() => del(n)} hitSlop={12} accessibilityLabel={tr('Sil')}>
                 <Ionicons name="close" size={20} color={C.muted} />
               </Pressable>
             </View>
             {img ? <ZoomablePhoto uri={img} /> : null}
             {url ? (
-              <Pressable onPress={() => Linking.openURL(url).catch(() => Alert.alert('Link açılmadı'))} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Pressable onPress={() => Linking.openURL(url).catch(() => Alert.alert(tr('Link açılmadı')))} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name="link" size={16} color={C.teal} />
                 <Text style={{ color: C.teal, fontWeight: '800', flex: 1 }} numberOfLines={1}>{url.replace(/^https?:\/\//, '')}</Text>
               </Pressable>
@@ -87,7 +88,7 @@ export default function Notifications() {
           </Pressable>
         );
       })}
-      {data && !data.length ? <Empty icon="notifications-off-outline" text="Bildiriş yoxdur" /> : null}
+      {data && !data.length ? <Empty icon="notifications-off-outline" text={tr('Bildiriş yoxdur')} /> : null}
     </Screen>
   );
 }

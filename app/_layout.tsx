@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Stack, router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -7,6 +7,9 @@ import { AuthProvider, nav, useAuth } from '@/lib/auth';
 import { listenNotificationTaps, registerPush } from '@/lib/push';
 import { Btn, KeyboardDone, Loading } from '@/components/ui';
 import { C } from '@/lib/theme';
+import { loadLang, tr, useLang } from '@/lib/i18n';
+import { useOnline } from '@/lib/offline';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Dərin keçid / bildirişdən açılanda belə altda həmişə əsas tablar olsun — "geri" heç vaxt itməsin
 export const unstable_settings = { initialRouteName: '(tabs)' };
@@ -34,11 +37,15 @@ function Gate() {
     }
   }, [session?.user.id]);
 
+  const lang = useLang();
+  const online = useOnline();
+  const ins = useSafeAreaInsets();
   const blocked = !!session && profile?.status === 'blocked';
   return (
     <>
       <KeyboardDone />
       <Stack
+        key={lang}
         screenOptions={{
           headerTintColor: C.ink,
           headerStyle: { backgroundColor: C.bg },
@@ -55,8 +62,13 @@ function Gate() {
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Əsas' }} />
         <Stack.Screen name="scan" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="card" options={{ title: 'Sakin Kartı' }} />
+        <Stack.Screen name="card" options={{ title: tr('Sakin Kartı') }} />
       </Stack>
+      {!online && session ? (
+        <View pointerEvents="none" style={{ position: 'absolute', top: ins.top + 2, alignSelf: 'center', backgroundColor: '#333', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
+          <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{tr('Oflayn rejim — son saxlanmış məlumat')}</Text>
+        </View>
+      ) : null}
       {loading ? (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.bg }}>
           <Loading />
@@ -64,9 +76,9 @@ function Gate() {
       ) : null}
       {blocked ? (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16, backgroundColor: C.bg }}>
-          <Text style={{ fontSize: 18, fontWeight: '800', textAlign: 'center' }}>Hesabınız müvəqqəti dayandırılıb</Text>
-          <Text style={{ color: C.muted, textAlign: 'center' }}>Ətraflı məlumat üçün admin ilə əlaqə saxlayın.</Text>
-          <Btn title="Çıxış" kind="ghost" onPress={signOut} />
+          <Text style={{ fontSize: 18, fontWeight: '800', textAlign: 'center' }}>{tr('Hesabınız müvəqqəti dayandırılıb')}</Text>
+          <Text style={{ color: C.muted, textAlign: 'center' }}>{tr('Ətraflı məlumat üçün admin ilə əlaqə saxlayın.')}</Text>
+          <Btn title={tr('Çıxış')} kind="ghost" onPress={signOut} />
         </View>
       ) : null}
     </>
@@ -74,6 +86,11 @@ function Gate() {
 }
 
 export default function RootLayout() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    loadLang().finally(() => setReady(true));
+  }, []);
+  if (!ready) return null;
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />

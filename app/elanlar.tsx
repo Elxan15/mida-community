@@ -11,6 +11,7 @@ import { timeStr } from '@/lib/format';
 import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
 import type { Announcement } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export default function Elanlar() {
   const { isAdmin } = useAuth();
@@ -20,8 +21,8 @@ export default function Elanlar() {
     return (data as Announcement[]) || [];
   });
   return (
-    <Screen onRefresh={refresh} refreshing={refreshing} footer={isAdmin ? <Btn title="Yeni elan" icon="add" onPress={() => router.push('/admin/announce')} /> : undefined}>
-      <Stack.Screen options={{ title: 'Elanlar' }} />
+    <Screen onRefresh={refresh} refreshing={refreshing} footer={isAdmin ? <Btn title={tr('Yeni elan')} icon="add" onPress={() => router.push('/admin/announce')} /> : undefined}>
+      <Stack.Screen options={{ title: tr('Elanlar') }} />
       {(data || []).map((a) => {
         const k = annKind(a.kind);
         return (
@@ -42,13 +43,13 @@ export default function Elanlar() {
             {isAdmin ? (
               <Row>
                 <Btn title={a.pinned ? 'Sancağı götür' : 'Sancaqla'} kind="ghost" onPress={async () => { await supabase.from('announcements').update({ pinned: !a.pinned }).eq('id', a.id); reload(); }} style={{ flex: 1 }} />
-                <Btn title="Sil" kind="danger" onPress={() => confirm('Elan silinsin?', '', async () => { const { error } = await supabase.from('announcements').delete().eq('id', a.id); if (error) Alert.alert(error.message); reload(); })} style={{ flex: 1 }} />
+                <Btn title={tr('Sil')} kind="danger" onPress={() => confirm(tr('Elan silinsin?'), '', async () => { const { error } = await supabase.from('announcements').delete().eq('id', a.id); if (error) Alert.alert(error.message); reload(); })} style={{ flex: 1 }} />
               </Row>
             ) : null}
           </Card>
         );
       })}
-      {data && !data.length ? <Empty icon="megaphone-outline" text="Hələ elan yoxdur" /> : null}
+      {data && !data.length ? <Empty icon="megaphone-outline" text={tr('Hələ elan yoxdur')} /> : null}
     </Screen>
   );
 }

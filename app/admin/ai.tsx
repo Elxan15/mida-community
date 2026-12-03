@@ -7,6 +7,7 @@ import { rpc } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 type Intent = { id: number; key: string; title: string; emoji: string; keywords: string[]; reply: string | null; enabled: boolean; hits: number };
 type O = {
@@ -33,13 +34,13 @@ export default function AdminAi() {
   const [ans, setAns] = useState<Record<number, string>>({});
   const [kq, setKq] = useState(''); const [ka, setKa] = useState(''); const [kk, setKk] = useState('');
   const [edit, setEdit] = useState<Record<number, { kw: string; reply: string }>>({});
-  const err = (e: unknown) => Alert.alert('Alınmadı', (e as Error).message);
-  if (!o) return <Screen><Stack.Screen options={{ title: 'MİDA AI' }} /></Screen>;
+  const err = (e: unknown) => Alert.alert(tr('Alınmadı'), (e as Error).message);
+  if (!o) return <Screen><Stack.Screen options={{ title: tr('MİDA AI') }} /></Screen>;
   const words = (v: string) => v.split(',').map((x) => x.trim()).filter(Boolean);
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
-      <Stack.Screen options={{ title: 'MİDA AI' }} />
+      <Stack.Screen options={{ title: tr('MİDA AI') }} />
       <Row style={{ gap: 8 }}>
         {[['Bu gün', o.stats.today], ['Həftə', o.stats.week], ['Cavabsız', o.unanswered.length], ['İşarə', o.flags.length]].map(([k, v]) => (
           <Card key={String(k)} style={{ flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 4 }}>
@@ -52,30 +53,30 @@ export default function AdminAi() {
 
       {tab === 'Suallar' ? (
         <>
-          <Text style={s.muted}>MİDA AI-nin bilmədiyi suallar. Cavab yazın — sakinə bildiriş gedəcək, cavab bilik bazasına düşəcək və növbəti dəfə AI özü cavab verəcək.</Text>
+          <Text style={s.muted}>{tr('MİDA AI-nin bilmədiyi suallar. Cavab yazın — sakinə bildiriş gedəcək, cavab bilik bazasına düşəcək və növbəti dəfə AI özü cavab verəcək.')}</Text>
           {o.unanswered.map((u) => (
             <Card key={u.id}>
               <Text style={s.title}>“{u.text}”</Text>
               <Text style={s.muted}>{u.name || 'Sakin'} · {ago(u.at)}</Text>
-              <Field label="Cavab" value={ans[u.id] || ''} onChangeText={(v) => setAns({ ...ans, [u.id]: v })} multiline />
+              <Field label={tr('Cavab')} value={ans[u.id] || ''} onChangeText={(v) => setAns({ ...ans, [u.id]: v })} multiline />
               <Row>
-                <Btn title="Cavabla" onPress={() => rpc('ai_answer', { p_id: u.id, p_answer: ans[u.id] || '', p_to_kb: true }).then(reload).catch(err)} disabled={!ans[u.id]?.trim()} style={{ flex: 2 }} />
-                <Btn title="Keç" kind="ghost" onPress={() => supabase.from('ai_unanswered').update({ status: 'ignored' }).eq('id', u.id).then(reload)} style={{ flex: 1 }} />
+                <Btn title={tr('Cavabla')} onPress={() => rpc('ai_answer', { p_id: u.id, p_answer: ans[u.id] || '', p_to_kb: true }).then(reload).catch(err)} disabled={!ans[u.id]?.trim()} style={{ flex: 2 }} />
+                <Btn title={tr('Keç')} kind="ghost" onPress={() => supabase.from('ai_unanswered').update({ status: 'ignored' }).eq('id', u.id).then(reload)} style={{ flex: 1 }} />
               </Row>
             </Card>
           ))}
-          {!o.unanswered.length ? <Text style={s.muted}>Cavabsız sual yoxdur 🎉</Text> : null}
+          {!o.unanswered.length ? <Text style={s.muted}>{tr('Cavabsız sual yoxdur 🎉')}</Text> : null}
         </>
       ) : null}
 
       {tab === 'Bilik bazası' ? (
         <>
           <Card>
-            <Text style={s.title}>Yeni sual-cavab</Text>
-            <Field label="Sual" value={kq} onChangeText={setKq} placeholder="Zibil nə vaxt aparılır?" />
-            <Field label="Cavab" value={ka} onChangeText={setKa} multiline />
-            <Field label="Açar sözlər (vergüllə)" value={kk} onChangeText={setKk} placeholder="zibil, tullantı" />
-            <Btn title="Əlavə et" disabled={!kq.trim() || !ka.trim()} onPress={() => supabase.from('ai_kb').insert({ question: kq, answer: ka, keywords: words(kk) }).then(({ error }) => { if (error) return err(error); setKq(''); setKa(''); setKk(''); reload(); })} />
+            <Text style={s.title}>{tr('Yeni sual-cavab')}</Text>
+            <Field label={tr('Sual')} value={kq} onChangeText={setKq} placeholder={tr('Zibil nə vaxt aparılır?')} />
+            <Field label={tr('Cavab')} value={ka} onChangeText={setKa} multiline />
+            <Field label={tr('Açar sözlər (vergüllə)')} value={kk} onChangeText={setKk} placeholder={tr('zibil, tullantı')} />
+            <Btn title={tr('Əlavə et')} disabled={!kq.trim() || !ka.trim()} onPress={() => supabase.from('ai_kb').insert({ question: kq, answer: ka, keywords: words(kk) }).then(({ error }) => { if (error) return err(error); setKq(''); setKa(''); setKk(''); reload(); })} />
           </Card>
           {o.kb.map((k) => (
             <Card key={k.id} style={!k.enabled && { opacity: 0.55 }}>
@@ -84,7 +85,7 @@ export default function AdminAi() {
               {k.keywords.length ? <Text style={s.muted}>🔑 {k.keywords.join(', ')}</Text> : null}
               <Row>
                 <Btn title={k.enabled ? 'Söndür' : 'Aç'} kind="ghost" onPress={() => supabase.from('ai_kb').update({ enabled: !k.enabled }).eq('id', k.id).then(reload)} style={{ flex: 1 }} />
-                <Btn title="Sil" kind="danger" onPress={() => supabase.from('ai_kb').delete().eq('id', k.id).then(reload)} style={{ flex: 1 }} />
+                <Btn title={tr('Sil')} kind="danger" onPress={() => supabase.from('ai_kb').delete().eq('id', k.id).then(reload)} style={{ flex: 1 }} />
               </Row>
             </Card>
           ))}
@@ -93,7 +94,7 @@ export default function AdminAi() {
 
       {tab === 'Bacarıqlar' ? (
         <>
-          <Text style={s.muted}>Hər bacarıq açar sözlərlə işə düşür. Söz əlavə edin (rusca da olar), əlavə mətn yazın, lazım deyilsə söndürün.</Text>
+          <Text style={s.muted}>{tr('Hər bacarıq açar sözlərlə işə düşür. Söz əlavə edin (rusca da olar), əlavə mətn yazın, lazım deyilsə söndürün.')}</Text>
           {o.intents.map((i) => {
             const e = edit[i.id];
             return (
@@ -108,14 +109,14 @@ export default function AdminAi() {
                 </Row>
                 {e ? (
                   <>
-                    <Field label="Açar sözlər (vergüllə)" value={e.kw} onChangeText={(v) => setEdit({ ...edit, [i.id]: { ...e, kw: v } })} multiline />
-                    <Field label="Əlavə cavab mətni" value={e.reply} onChangeText={(v) => setEdit({ ...edit, [i.id]: { ...e, reply: v } })} multiline />
-                    <Btn title="Yadda saxla" onPress={() => supabase.from('ai_intents').update({ keywords: words(e.kw), reply: e.reply.trim() || null }).eq('id', i.id).then(() => { const n = { ...edit }; delete n[i.id]; setEdit(n); reload(); })} />
+                    <Field label={tr('Açar sözlər (vergüllə)')} value={e.kw} onChangeText={(v) => setEdit({ ...edit, [i.id]: { ...e, kw: v } })} multiline />
+                    <Field label={tr('Əlavə cavab mətni')} value={e.reply} onChangeText={(v) => setEdit({ ...edit, [i.id]: { ...e, reply: v } })} multiline />
+                    <Btn title={tr('Yadda saxla')} onPress={() => supabase.from('ai_intents').update({ keywords: words(e.kw), reply: e.reply.trim() || null }).eq('id', i.id).then(() => { const n = { ...edit }; delete n[i.id]; setEdit(n); reload(); })} />
                   </>
                 ) : (
                   <>
                     <Text style={s.muted} numberOfLines={2}>🔑 {i.keywords.join(', ')}</Text>
-                    <Btn title="Düzəlt" kind="ghost" onPress={() => setEdit({ ...edit, [i.id]: { kw: i.keywords.join(', '), reply: i.reply || '' } })} />
+                    <Btn title={tr('Düzəlt')} kind="ghost" onPress={() => setEdit({ ...edit, [i.id]: { kw: i.keywords.join(', '), reply: i.reply || '' } })} />
                   </>
                 )}
               </Card>
@@ -131,18 +132,18 @@ export default function AdminAi() {
               <Row><Badge text={REASON[f.reason] || f.reason} tone={f.reason === 'urgent' ? 'red' : 'yellow'} /><Text style={s.muted}>{f.kind} · {ago(f.created_at)}</Text></Row>
               <Text style={s.body}>{f.snippet}</Text>
               <Row>
-                <Btn title="Qaydasındadır" kind="ghost" onPress={() => rpc('ai_flag_resolve', { p_id: f.id, p_remove: false }).then(reload).catch(err)} style={{ flex: 1 }} />
-                {f.reason !== 'urgent' ? <Btn title="Sil" kind="danger" onPress={() => rpc('ai_flag_resolve', { p_id: f.id, p_remove: true }).then(reload).catch(err)} style={{ flex: 1 }} /> : null}
+                <Btn title={tr('Qaydasındadır')} kind="ghost" onPress={() => rpc('ai_flag_resolve', { p_id: f.id, p_remove: false }).then(reload).catch(err)} style={{ flex: 1 }} />
+                {f.reason !== 'urgent' ? <Btn title={tr('Sil')} kind="danger" onPress={() => rpc('ai_flag_resolve', { p_id: f.id, p_remove: true }).then(reload).catch(err)} style={{ flex: 1 }} /> : null}
               </Row>
             </Card>
           ))}
-          {!o.flags.length ? <Text style={s.muted}>İşarələnən yazı yoxdur ✅</Text> : null}
+          {!o.flags.length ? <Text style={s.muted}>{tr('İşarələnən yazı yoxdur ✅')}</Text> : null}
         </>
       ) : null}
 
       {tab === 'Modullar' ? (
         <>
-          <Title>Modullar</Title>
+          <Title>{tr('Modullar')}</Title>
           <Card style={{ gap: 0 }}>
             {MODS.map(([k, t, sub]) => (
               <Row key={k} style={{ paddingVertical: 10 }}>
@@ -152,13 +153,13 @@ export default function AdminAi() {
             ))}
           </Card>
           <Card>
-            <Text style={s.title}>Moderator üçün qadağan sözlər</Text>
-            <Field label="Vergüllə" value={edit[-1]?.kw ?? ((o.settings.bad_words as string[]) || []).join(', ')} onChangeText={(v) => setEdit({ ...edit, [-1]: { kw: v, reply: '' } })} multiline />
-            <Btn title="Yadda saxla" onPress={() => rpc('ai_set_settings', { p: { bad_words: words(edit[-1]?.kw ?? '') } }).then(reload).catch(err)} disabled={!edit[-1]} />
+            <Text style={s.title}>{tr('Moderator üçün qadağan sözlər')}</Text>
+            <Field label={tr('Vergüllə')} value={edit[-1]?.kw ?? ((o.settings.bad_words as string[]) || []).join(', ')} onChangeText={(v) => setEdit({ ...edit, [-1]: { kw: v, reply: '' } })} multiline />
+            <Btn title={tr('Yadda saxla')} onPress={() => rpc('ai_set_settings', { p: { bad_words: words(edit[-1]?.kw ?? '') } }).then(reload).catch(err)} disabled={!edit[-1]} />
           </Card>
           {o.stats.top.length ? (
             <Card>
-              <Text style={s.title}>Bu həftə ən çox soruşulan</Text>
+              <Text style={s.title}>{tr('Bu həftə ən çox soruşulan')}</Text>
               {o.stats.top.map((t) => <Text key={t.intent} style={s.body}>{t.intent} — {t.n}</Text>)}
             </Card>
           ) : null}

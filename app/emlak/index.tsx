@@ -11,6 +11,7 @@ import { ago, isFuture, money } from '@/lib/format';
 import { useLayout } from '@/lib/layout';
 import { C, R, shadow } from '@/lib/theme';
 import type { Listing, ListingKind } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 const STATUS: Record<string, { t: string; tone: 'gray' | 'yellow' | 'red' }> = {
   pending: { t: 'Təsdiq gözləyir', tone: 'yellow' },
@@ -59,9 +60,9 @@ export default function Emlak() {
     <Screen
       onRefresh={refresh}
       refreshing={refreshing}
-      footer={<Btn title="Elan yerləşdir" icon="add" onPress={() => router.push({ pathname: '/emlak/edit', params: { kind } })} />}
+      footer={<Btn title={tr('Elan yerləşdir')} icon="add" onPress={() => router.push({ pathname: '/emlak/edit', params: { kind } })} />}
     >
-      <Stack.Screen options={{ title: 'Elanlar: əmlak və avto' }} />
+      <Stack.Screen options={{ title: tr('Elanlar: əmlak və avto') }} />
       <Row style={{ gap: 8 }}>
         {LISTING_KINDS.map((k) => (
           <Pressable
@@ -76,14 +77,14 @@ export default function Emlak() {
         ))}
       </Row>
       <Chips>
-        <Chip label="Hamısı" active={tab === 'all'} onPress={() => setTab('all')} />
+        <Chip label={tr('Hamısı')} active={tab === 'all'} onPress={() => setTab('all')} />
         <Chip label={`♥ Seçilmişlər${data?.favs.size ? ` (${data.favs.size})` : ''}`} active={tab === 'fav'} onPress={() => setTab('fav')} />
-        <Chip label="Mənim elanlarım" active={tab === 'mine'} onPress={() => setTab('mine')} />
+        <Chip label={tr('Mənim elanlarım')} active={tab === 'mine'} onPress={() => setTab('mine')} />
       </Chips>
       {tab === 'all' ? (
         <>
           <Chips>
-            <Chip label="Hamısı" active={!deal} onPress={() => setDeal(null)} />
+            <Chip label={tr('Hamısı')} active={!deal} onPress={() => setDeal(null)} />
             {deals.map((d) => <Chip key={d.key} label={d.label} active={deal === d.key} onPress={() => setDeal(deal === d.key ? null : d.key)} />)}
           </Chips>
           {kind === 'estate' ? (
@@ -120,8 +121,8 @@ export default function Emlak() {
                 )}
                 <View style={es.tags}>
                   <Badge text={DEALS.find((d) => d.key === l.deal)?.label || ''} tone={l.deal === 'buy' ? 'yellow' : 'teal'} />
-                  {vip ? <Badge text="VIP" tone="yellow" /> : null}
-                  {dropped ? <Badge text="📉 Qiymət düşdü" tone="green" /> : null}
+                  {vip ? <Badge text={tr('VIP')} tone="yellow" /> : null}
+                  {dropped ? <Badge text={tr('📉 Qiymət düşdü')} tone="green" /> : null}
                   {st ? <Badge text={st.t} tone={st.tone} /> : null}
                 </View>
                 {l.photos?.length > 1 ? <View style={es.count}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>📷 {l.photos.length}</Text></View> : null}

@@ -7,6 +7,7 @@ import { useGeo } from '@/lib/geo';
 import { BuildingPicker } from '@/components/BuildingPicker';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { tr } from '@/lib/i18n';
 
 export default function ProfileEdit() {
   const { profile, refresh } = useAuth();
@@ -24,58 +25,58 @@ export default function ProfileEdit() {
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
-    if (name.trim().split(/\s+/).length < 2) return Alert.alert('Ad və soyad mütləqdir');
+    if (name.trim().split(/\s+/).length < 2) return Alert.alert(tr('Ad və soyad mütləqdir'));
     setBusy(true);
     const { error } = await supabase
       .from('profiles')
       .update({ full_name: name.trim(), area_id: areaId, building_id: buildingId, apartment: apt.trim() || null, entrance: ent.trim() || null, floor: Number(floor) || null, hide_phone: hidePhone, hide_address: hideAddr, is_resident: resident })
       .eq('id', profile!.id);
     setBusy(false);
-    if (error) return Alert.alert('Alınmadı', error.message);
+    if (error) return Alert.alert(tr('Alınmadı'), error.message);
     await refresh();
     goBack();
   };
   const changePw = async () => {
-    if (pw.length < 6) return Alert.alert('Şifrə ən azı 6 simvol olmalıdır');
+    if (pw.length < 6) return Alert.alert(tr('Şifrə ən azı 6 simvol olmalıdır'));
     const { error } = await supabase.auth.updateUser({ password: pw });
-    if (error) return Alert.alert('Alınmadı', error.message);
+    if (error) return Alert.alert(tr('Alınmadı'), error.message);
     setPw('');
-    Alert.alert('Şifrə dəyişdi ✅');
+    Alert.alert(tr('Şifrə dəyişdi ✅'));
   };
 
   return (
-    <Screen footer={<Btn title="Yadda saxla" onPress={save} loading={busy} />}>
-      <Stack.Screen options={{ title: 'Məlumatlarım' }} />
-      <Field label="Ad və soyad *" value={name} onChangeText={setName} />
+    <Screen footer={<Btn title={tr('Yadda saxla')} onPress={save} loading={busy} />}>
+      <Stack.Screen options={{ title: tr('Məlumatlarım') }} />
+      <Field label={tr('Ad və soyad *')} value={name} onChangeText={setName} />
       <Card>
         <BuildingPicker areaId={areaId} buildingId={buildingId} onChange={(a, b) => { setAreaId(a); setBuildingId(b); }} />
       </Card>
       {buildingId ? (
         <Card>
-          <Text style={s.title}>Girişiniz</Text>
+          <Text style={s.title}>{tr('Girişiniz')}</Text>
           {g.entrancesOf(buildingId).length ? (
             <Chips>
               {g.entrancesOf(buildingId).map((e) => <Chip key={e} label={`${e}-cü giriş`} active={ent === e} onPress={() => setEnt(ent === e ? '' : e)} />)}
             </Chips>
           ) : (
-            <Field label="Giriş nömrəsi" value={ent} onChangeText={setEnt} keyboardType="number-pad" placeholder="Məs.: 35" />
+            <Field label={tr('Giriş nömrəsi')} value={ent} onChangeText={setEnt} keyboardType="number-pad" placeholder={tr('Məs.: 35')} />
           )}
-          <Text style={s.hint}>"Binamdan soruş"da yalnız öz girişinizə sual verə bilərsiniz.</Text>
+          <Text style={s.hint}>{tr('"Binamdan soruş"da yalnız öz girişinizə sual verə bilərsiniz.')}</Text>
         </Card>
       ) : null}
       <Row>
-        <View style={{ flex: 1 }}><Field label="Mərtəbə" value={floor} onChangeText={setFloor} keyboardType="number-pad" /></View>
-        <View style={{ flex: 1 }}><Field label="Mənzil" value={apt} onChangeText={setApt} keyboardType="number-pad" /></View>
+        <View style={{ flex: 1 }}><Field label={tr('Mərtəbə')} value={floor} onChangeText={setFloor} keyboardType="number-pad" /></View>
+        <View style={{ flex: 1 }}><Field label={tr('Mənzil')} value={apt} onChangeText={setApt} keyboardType="number-pad" /></View>
       </Row>
       <Card>
-        <Toggle label="MİDA sakiniyəm" value={resident} onChange={setResident} />
-        <Toggle label="Telefon nömrəmi gizlət" sub="Admin və razılaşdığınız şəxs görür" value={hidePhone} onChange={setHidePhone} />
-        <Toggle label="Ünvanımı gizlət" sub="Admin və sifariş verdiyiniz şəxs görür" value={hideAddr} onChange={setHideAddr} />
+        <Toggle label={tr('MİDA sakiniyəm')} value={resident} onChange={setResident} />
+        <Toggle label={tr('Telefon nömrəmi gizlət')} sub={tr('Admin və razılaşdığınız şəxs görür')} value={hidePhone} onChange={setHidePhone} />
+        <Toggle label={tr('Ünvanımı gizlət')} sub={tr('Admin və sifariş verdiyiniz şəxs görür')} value={hideAddr} onChange={setHideAddr} />
       </Card>
       <Note>Telefon nömrəsini dəyişmək üçün adminə yazın.</Note>
-      <Title>Şifrəni dəyiş</Title>
-      <Field label="Yeni şifrə" value={pw} onChangeText={setPw} secureTextEntry placeholder="ən azı 6 simvol" />
-      <Btn title="Şifrəni dəyiş" kind="ghost" onPress={changePw} />
+      <Title>{tr('Şifrəni dəyiş')}</Title>
+      <Field label={tr('Yeni şifrə')} value={pw} onChangeText={setPw} secureTextEntry placeholder={tr('ən azı 6 simvol')} />
+      <Btn title={tr('Şifrəni dəyiş')} kind="ghost" onPress={changePw} />
     </Screen>
   );
 }

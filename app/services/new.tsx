@@ -16,6 +16,7 @@ import { AVAIL, availOf } from '@/lib/labels';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { C } from '@/lib/theme';
 import type { Person, Pro, ServiceCategory } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 /** Xidmət üçün müraciət: ümumi (hamıya) və ya fərdi (seçilmiş xidmət göstərənə) */
 export default function NewRequest() {
@@ -64,11 +65,11 @@ export default function NewRequest() {
   }, [profile, g.ready]);
 
   const submit = async () => {
-    if (!cat) return Alert.alert('Xidmət növünü seçin');
-    if (title.trim().length < 3) return Alert.alert('Nə lazım olduğunu qısaca yazın');
-    if (uploading) return Alert.alert('Şəkillər hələ yüklənir', 'Bir neçə saniyə gözləyin.');
+    if (!cat) return Alert.alert(tr('Xidmət növünü seçin'));
+    if (title.trim().length < 3) return Alert.alert(tr('Nə lazım olduğunu qısaca yazın'));
+    if (uploading) return Alert.alert(tr('Şəkillər hələ yüklənir'), tr('Bir neçə saniyə gözləyin.'));
     const b = budget.replace(',', '.').trim();
-    if (b && (isNaN(Number(b)) || Number(b) < 0)) return Alert.alert('Büdcəni rəqəmlə yazın', 'Məs.: 40');
+    if (b && (isNaN(Number(b)) || Number(b) < 0)) return Alert.alert(tr('Büdcəni rəqəmlə yazın'), tr('Məs.: 40'));
     setBusy(true);
     try {
       const id = await rpc<number>('request_service', {
@@ -77,7 +78,7 @@ export default function NewRequest() {
       });
       router.replace(`/services/request/${id}`);
     } catch (e) {
-      Alert.alert('Göndərilmədi', (e as Error).message);
+      Alert.alert(tr('Göndərilmədi'), (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -87,7 +88,7 @@ export default function NewRequest() {
   const proTitle = data?.pro?.title || data?.cats.map((c) => c.name).join(', ');
   return (
     <Screen footer={<Btn title={target ? 'Müraciəti göndər' : 'Hamıya göndər'} icon="send" onPress={submit} loading={busy} disabled={uploading} />}>
-      <Stack.Screen options={{ title: 'Xidmət üçün müraciət' }} />
+      <Stack.Screen options={{ title: tr('Xidmət üçün müraciət') }} />
 
       {target ? (
         <Card>
@@ -100,27 +101,27 @@ export default function NewRequest() {
             </View>
           </Row>
           <Pressable onPress={() => { setTarget(null); setSlot(null); }} hitSlop={8}>
-            <Text style={{ color: C.teal, fontWeight: '800' }}>Bunun əvəzinə hamıya göndər (ümumi sorğu) →</Text>
+            <Text style={{ color: C.teal, fontWeight: '800' }}>{tr('Bunun əvəzinə hamıya göndər (ümumi sorğu) →')}</Text>
           </Pressable>
         </Card>
       ) : (
         <Note icon="people-outline">Ümumi sorğu: seçdiyiniz xidmət növündə bütün aktiv xidmət göstərənlərə bildiriş gedəcək, təkliflərini müqayisə edib seçəcəksiniz.</Note>
       )}
 
-      <Text style={s.label}>Hansı xidmət lazımdır? *</Text>
-      {target && data && !data.cats.length ? <Text style={{ color: C.red }}>Bu xidmət göstərən hazırda heç bir xidməti aktiv saxlamır.</Text> : null}
-      <CategoryPicker cats={data?.cats || []} value={cat ? [cat] : []} onChange={(v) => setCat(v[0] ?? null)} max={1} label="Xidmət növünü seçin" />
-      <Field label="Qısaca nə lazımdır? *" value={title} onChangeText={setTitle} placeholder="Məs.: Mətbəxdə kran axır / Ad günü fotosessiyası" maxLength={120} />
-      <Field label="Ətraflı təsvir" value={details} onChangeText={setDetails} placeholder="Problemi və ya istəyinizi təsvir edin" multiline />
+      <Text style={s.label}>{tr('Hansı xidmət lazımdır? *')}</Text>
+      {target && data && !data.cats.length ? <Text style={{ color: C.red }}>{tr('Bu xidmət göstərən hazırda heç bir xidməti aktiv saxlamır.')}</Text> : null}
+      <CategoryPicker cats={data?.cats || []} value={cat ? [cat] : []} onChange={(v) => setCat(v[0] ?? null)} max={1} label={tr('Xidmət növünü seçin')} />
+      <Field label={tr('Qısaca nə lazımdır? *')} value={title} onChangeText={setTitle} placeholder={tr('Məs.: Mətbəxdə kran axır / Ad günü fotosessiyası')} maxLength={120} />
+      <Field label={tr('Ətraflı təsvir')} value={details} onChangeText={setDetails} placeholder={tr('Problemi və ya istəyinizi təsvir edin')} multiline />
 
       <Card>
-        <Text style={s.title}>Nə vaxt?</Text>
+        <Text style={s.title}>{tr('Nə vaxt?')}</Text>
         <SlotPicker pro={target} duration={data?.pro?.slot_min} value={slot} onChange={setSlot} />
       </Card>
 
       <Card>
-        <Text style={s.title}>Ünvan</Text>
-        <Field label="Ünvan" value={address} onChangeText={setAddress} placeholder="Məs.: MİDA 2 · Bina 6, 2-ci giriş, 5-ci mərtəbə" />
+        <Text style={s.title}>{tr('Ünvan')}</Text>
+        <Field label={tr('Ünvan')} value={address} onChangeText={setAddress} placeholder={tr('Məs.: MİDA 2 · Bina 6, 2-ci giriş, 5-ci mərtəbə')} />
         <Row style={{ flexWrap: 'wrap' }}>
           <Ionicons name={pt ? 'location' : 'location-outline'} size={18} color={pt ? C.green : C.muted} />
           <Text style={[s.muted, { flex: 1 }]}>{pt ? 'Xəritədə yer seçilib' : 'Xəritədə yer seçilməyib'}</Text>
@@ -128,8 +129,8 @@ export default function NewRequest() {
         </Row>
       </Card>
 
-      {profile ? <PhotoField userId={profile.id} folder="req" value={photos} onChange={setPhotos} max={6} label="Şəkillər" onBusy={onBusy} /> : null}
-      <Field label="Büdcə (AZN, istəyə görə)" value={budget} onChangeText={setBudget} keyboardType="decimal-pad" placeholder="Məs.: 40" />
+      {profile ? <PhotoField userId={profile.id} folder="req" value={photos} onChange={setPhotos} max={6} label={tr('Şəkillər')} onBusy={onBusy} /> : null}
+      <Field label={tr('Büdcə (AZN, istəyə görə)')} value={budget} onChangeText={setBudget} keyboardType="decimal-pad" placeholder={tr('Məs.: 40')} />
 
       <Note icon="lock-closed-outline">
         {target

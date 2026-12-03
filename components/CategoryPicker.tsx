@@ -6,6 +6,7 @@ import { Btn, KB_DONE, s } from './ui';
 import { ion } from '@/lib/labels';
 import { C, MAX_W } from '@/lib/theme';
 import type { ServiceCategory } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 /** Xidmət sahələrini qruplar üzrə, axtarışla seçmək (yana sürüşdürmə yoxdur) */
 export function CategoryPicker({
@@ -78,7 +79,7 @@ export function CategoryPicker({
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line }}>
               <Ionicons name="search" size={18} color={C.muted} />
-              <TextInput value={q} onChangeText={setQ} placeholder="Axtar: santexnik, repetitor, bərbər..." placeholderTextColor="#98A5A4" style={{ flex: 1, paddingVertical: 12, color: C.ink }} inputAccessoryViewID={KB_DONE} returnKeyType="search" />
+              <TextInput value={q} onChangeText={setQ} placeholder={tr('Axtar: santexnik, repetitor, bərbər...')} placeholderTextColor="#98A5A4" style={{ flex: 1, paddingVertical: 12, color: C.ink }} inputAccessoryViewID={KB_DONE} returnKeyType="search" />
             </View>
             {max > 1 ? <Text style={s.muted}>Seçilib: {value.length}/{max}</Text> : null}
           </View>
@@ -103,11 +104,11 @@ export function CategoryPicker({
                 </Pressable>
               );
             }}
-            ListEmptyComponent={<Text style={[s.muted, { textAlign: 'center', padding: 30 }]}>Tapılmadı</Text>}
+            ListEmptyComponent={<Text style={[s.muted, { textAlign: 'center', padding: 30 }]}>{tr('Tapılmadı')}</Text>}
           />
           {max > 1 ? (
             <View style={{ padding: 16, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
-              <Btn title="Hazır" onPress={() => setOpen(false)} />
+              <Btn title={tr('Hazır')} onPress={() => setOpen(false)} />
             </View>
           ) : null}
         </SafeAreaView>

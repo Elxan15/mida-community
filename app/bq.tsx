@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { confirm, rpc } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 type Q = { id: number; building_id: number; entrance: string | null; author_id: string; question: string; yes_count: number; no_count: number; created_at: string; closes_at: string };
 type A = { user_id: string; name: string; avatar: string | null; answer: boolean; comment: string | null; at: string };
@@ -40,7 +41,7 @@ export default function BuildingQuestions() {
       setText('');
       reload();
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -50,31 +51,31 @@ export default function BuildingQuestions() {
       await rpc('answer_building', { p_question: id, p_answer: v, p_comment: null });
       reload();
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     }
   };
 
   if (!profile?.building_id)
     return (
       <Screen>
-        <Stack.Screen options={{ title: 'Binamdan soruş' }} />
-        <Empty icon="business-outline" text="Bu bölmə üçün profilinizdə binanızı seçin" />
-        <Btn title="Profili redaktə et" onPress={() => router.push('/profile-edit')} />
+        <Stack.Screen options={{ title: tr('Binamdan soruş') }} />
+        <Empty icon="business-outline" text={tr('Bu bölmə üçün profilinizdə binanızı seçin')} />
+        <Btn title={tr('Profili redaktə et')} onPress={() => router.push('/profile-edit')} />
       </Screen>
     );
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
-      <Stack.Screen options={{ title: 'Binamdan soruş' }} />
+      <Stack.Screen options={{ title: tr('Binamdan soruş') }} />
       <Card>
-        <Text style={s.title}>Kimdən soruşursunuz?</Text>
+        <Text style={s.title}>{tr('Kimdən soruşursunuz?')}</Text>
         <Segmented<'building' | 'entrance'>
           value={scope}
           onChange={(v) => {
             if (v === 'entrance' && !profile.entrance) {
-              Alert.alert('Girişinizi seçin', 'Profilinizdə girişinizi qeyd edin, sonra yalnız öz girişinizə soruşa bilərsiniz.', [
-                { text: 'Bağla' },
-                { text: 'Profili aç', onPress: () => router.push('/profile-edit') },
+              Alert.alert(tr('Girişinizi seçin'), tr('Profilinizdə girişinizi qeyd edin, sonra yalnız öz girişinizə soruşa bilərsiniz.'), [
+                { text: tr('Bağla') },
+                { text: tr('Profili aç'), onPress: () => router.push('/profile-edit') },
               ]);
               return;
             }
@@ -92,11 +93,11 @@ export default function BuildingQuestions() {
           </Text>
         </View>
         <Chips>{QUICK.map((q) => <Chip key={q} label={q} onPress={() => ask(q)} />)}</Chips>
-        <Field label="Və ya öz sualınız" value={text} onChangeText={setText} placeholder="Məs.: Kimdə nərdivan var?" maxLength={200} />
-        <Btn title="Soruş" icon="send" onPress={() => ask(text)} loading={busy} disabled={!text.trim()} />
-        <Text style={s.hint}>Sual yalnız seçdiyiniz bina/girişdəki qonşulara bildiriş kimi gedir və 24 saat açıq qalır. Başqa binaların (məs. MİDA 1 · Bina 6) sakinləri görmür.</Text>
+        <Field label={tr('Və ya öz sualınız')} value={text} onChangeText={setText} placeholder={tr('Məs.: Kimdə nərdivan var?')} maxLength={200} />
+        <Btn title={tr('Soruş')} icon="send" onPress={() => ask(text)} loading={busy} disabled={!text.trim()} />
+        <Text style={s.hint}>{tr('Sual yalnız seçdiyiniz bina/girişdəki qonşulara bildiriş kimi gedir və 24 saat açıq qalır. Başqa binaların (məs. MİDA 1 · Bina 6) sakinləri görmür.')}</Text>
       </Card>
-      <Title>Suallar</Title>
+      <Title>{tr('Suallar')}</Title>
       {(data?.qs || []).filter((q) => !q.entrance || q.entrance === profile.entrance || q.author_id === profile.id).map((q) => {
         const closed = new Date(q.closes_at) < new Date();
         const total = q.yes_count + q.no_count;
@@ -106,7 +107,7 @@ export default function BuildingQuestions() {
             <Row>
               <Text style={[s.title, { flex: 1 }]}>{q.question}</Text>
               {q.author_id === profile.id ? (
-                <Pressable hitSlop={10} onPress={() => confirm('Sual silinsin?', q.question, async () => { await supabase.from('building_questions').delete().eq('id', q.id); reload(); })}>
+                <Pressable hitSlop={10} onPress={() => confirm(tr('Sual silinsin?'), q.question, async () => { await supabase.from('building_questions').delete().eq('id', q.id); reload(); })}>
                   <Ionicons name="trash-outline" size={18} color={C.muted} />
                 </Pressable>
               ) : null}
@@ -130,7 +131,7 @@ export default function BuildingQuestions() {
           </Card>
         );
       })}
-      {data && !data.qs.length ? <Empty icon="chatbubbles-outline" text="Hələ sual yoxdur. İlk sualı siz verin!" /> : null}
+      {data && !data.qs.length ? <Empty icon="chatbubbles-outline" text={tr('Hələ sual yoxdur. İlk sualı siz verin!')} /> : null}
       <Note icon="lock-closed-outline">Telefon nömrələri görünmür. Kiminləsə danışmaq istəsəniz "Əlaqə istə" basın — razılaşsa, nömrələr qarşılıqlı açılır.</Note>
     </Screen>
   );
@@ -142,9 +143,9 @@ function Answers({ id }: { id: number }) {
   const askContact = async (a: A) => {
     try {
       await rpc('ask_contact', { p_to: a.user_id, p_context: 'Binadakı sual barədə' });
-      Alert.alert('Göndərildi ✅', `${a.name} razılaşsa, nömrələr "Əlaqələrim" bölməsində görünəcək.`);
+      Alert.alert(tr('Göndərildi ✅'), `${a.name} razılaşsa, nömrələr "Əlaqələrim" bölməsində görünəcək.`);
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     }
   };
   return (

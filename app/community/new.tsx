@@ -9,6 +9,7 @@ import { askPhoto } from '@/lib/api';
 import { POST_KINDS, postKind } from '@/lib/labels';
 import { C } from '@/lib/theme';
 import type { Post } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export default function NewPost() {
   const { profile } = useAuth();
@@ -21,7 +22,7 @@ export default function NewPost() {
   const k = postKind(kind);
 
   const submit = async () => {
-    if (title.trim().length < 3) return Alert.alert('Başlıq yazın');
+    if (title.trim().length < 3) return Alert.alert(tr('Başlıq yazın'));
     setBusy(true);
     const { data, error } = await supabase
       .from('posts')
@@ -29,13 +30,13 @@ export default function NewPost() {
       .select('id')
       .single();
     setBusy(false);
-    if (error) return Alert.alert('Göndərilmədi', error.message);
+    if (error) return Alert.alert(tr('Göndərilmədi'), error.message);
     router.replace(`/community/${(data as { id: number }).id}`);
   };
 
   return (
-    <Screen footer={<Btn title="Paylaş" icon="send" onPress={submit} loading={busy} />}>
-      <Stack.Screen options={{ title: 'Yeni paylaşım' }} />
+    <Screen footer={<Btn title={tr('Paylaş')} icon="send" onPress={submit} loading={busy} />}>
+      <Stack.Screen options={{ title: tr('Yeni paylaşım') }} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {POST_KINDS.map((x) => {
           const on = x.key === kind;
@@ -52,11 +53,11 @@ export default function NewPost() {
         })}
       </View>
       <Note icon="information-circle-outline">{k.hint}</Note>
-      <Field label="Başlıq *" value={title} onChangeText={setTitle} maxLength={120} placeholder={kind === 'komek' ? 'Məs.: Akkumulyator kabeli lazımdır' : kind === 'paylas' ? 'Məs.: Uşaq velosipedi hədiyyə' : kind === 'itdi' ? 'Məs.: Açar dəsti itib' : 'Məs.: Həyətə skamya qoyulsun'} />
-      <Field label="Ətraflı" value={body} onChangeText={setBody} multiline placeholder="Harada, nə vaxt, necə əlaqə saxlamaq olar..." />
+      <Field label={tr('Başlıq *')} value={title} onChangeText={setTitle} maxLength={120} placeholder={kind === 'komek' ? 'Məs.: Akkumulyator kabeli lazımdır' : kind === 'paylas' ? 'Məs.: Uşaq velosipedi hədiyyə' : kind === 'itdi' ? 'Məs.: Açar dəsti itib' : 'Məs.: Həyətə skamya qoyulsun'} />
+      <Field label={tr('Ətraflı')} value={body} onChangeText={setBody} multiline placeholder={tr('Harada, nə vaxt, necə əlaqə saxlamaq olar...')} />
       <Photo uri={photo} />
       <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'post', setPhoto)} />
-      <Text style={s.muted}>Hörmətli olun. Admin qaydalara uyğun olmayan yazıları silə bilər.</Text>
+      <Text style={s.muted}>{tr('Hörmətli olun. Admin qaydalara uyğun olmayan yazıları silə bilər.')}</Text>
     </Screen>
   );
 }

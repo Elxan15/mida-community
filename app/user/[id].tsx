@@ -8,6 +8,7 @@ import { call, prettyPhone, whatsapp } from '@/lib/phone';
 import { TITLES, titleOf } from '@/lib/labels';
 import { dateStr } from '@/lib/format';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 type UP = {
   id: string; name: string; avatar: string | null; username: string | null; title: string | null; titles: string[]; joined: string;
@@ -21,9 +22,9 @@ export default function UserProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: u, loading, reload } = useLoad(() => rpc<UP | null>('user_profile', { p_user: id }), [id]);
   if (loading) return <Loading />;
-  if (!u) return <Screen><Stack.Screen options={{ title: 'Profil' }} /><Empty icon="person-outline" text="Profil tapılmadı" /></Screen>;
+  if (!u) return <Screen><Stack.Screen options={{ title: tr('Profil') }} /><Empty icon="person-outline" text={tr('Profil tapılmadı')} /></Screen>;
   const t = titleOf(u.title);
-  const run = (fn: () => Promise<unknown>, ok?: string) => fn().then(() => { if (ok) Alert.alert(ok); reload(); }).catch((e) => Alert.alert('Alınmadı', (e as Error).message));
+  const run = (fn: () => Promise<unknown>, ok?: string) => fn().then(() => { if (ok) Alert.alert(ok); reload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
 
   return (
     <Screen onRefresh={reload}>
@@ -52,7 +53,7 @@ export default function UserProfile() {
 
       {u.titles.length ? (
         <>
-          <Title>Titullar</Title>
+          <Title>{tr('Titullar')}</Title>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             {u.titles.map((k) => TITLES[k] ? <Badge key={k} text={`${TITLES[k].e} ${TITLES[k].t}`} tone={k === u.title ? 'yellow' : 'gray'} /> : null)}
           </Row>
@@ -60,7 +61,7 @@ export default function UserProfile() {
       ) : null}
       {u.me ? (
         <Card>
-          <Text style={s.title}>Titul necə qazanılır?</Text>
+          <Text style={s.title}>{tr('Titul necə qazanılır?')}</Text>
           {Object.entries(TITLES).map(([k, x]) => (
             <Text key={k} style={[s.muted, u.titles.includes(k) && { color: C.green, fontWeight: '700' }]}>{x.e} {x.t} — {x.how}{u.titles.includes(k) ? ' ✓' : ''}</Text>
           ))}
@@ -71,16 +72,16 @@ export default function UserProfile() {
             <Card>
               <Text style={s.title}>📞 {prettyPhone(u.phone)}</Text>
               <Row>
-                <Btn title="Zəng" icon="call" onPress={() => call(u.phone)} style={{ flex: 1 }} />
-                <Btn title="WhatsApp" icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(u.phone, 'Salam! MİDA İcma-dan yazıram.')} style={{ flex: 1 }} />
+                <Btn title={tr('Zəng')} icon="call" onPress={() => call(u.phone)} style={{ flex: 1 }} />
+                <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(u.phone, 'Salam! MİDA İcma-dan yazıram.')} style={{ flex: 1 }} />
               </Row>
             </Card>
           ) : u.pending_in ? (
             <Card style={{ backgroundColor: C.yellowSoft }}>
               <Text style={s.title}>{u.name} nömrənizi istəyir</Text>
               <Row>
-                <Btn title="Paylaş" icon="checkmark" onPress={() => run(() => rpc('answer_contact', { p_id: u.pending_in, p_accept: true }), 'Nömrəniz paylaşıldı')} style={{ flex: 1 }} />
-                <Btn title="Rədd et" kind="ghost" onPress={() => run(() => rpc('answer_contact', { p_id: u.pending_in, p_accept: false }))} style={{ flex: 1 }} />
+                <Btn title={tr('Paylaş')} icon="checkmark" onPress={() => run(() => rpc('answer_contact', { p_id: u.pending_in, p_accept: true }), 'Nömrəniz paylaşıldı')} style={{ flex: 1 }} />
+                <Btn title={tr('Rədd et')} kind="ghost" onPress={() => run(() => rpc('answer_contact', { p_id: u.pending_in, p_accept: false }))} style={{ flex: 1 }} />
               </Row>
             </Card>
           ) : u.pending_out ? (
@@ -88,16 +89,16 @@ export default function UserProfile() {
           ) : u.declined ? (
             <Note icon="close-circle-outline">İstəyiniz rədd edilib. Nömrə gizli qalır.</Note>
           ) : !u.blocked_by_me ? (
-            <Btn title="📇 Nömrə istə" kind="ghost" onPress={() => run(() => rpc('ask_contact', { p_to: u.id, p_context: 'Profildən' }), 'İstək göndərildi. Qəbul etsə, nömrəni görəcəksiniz.')} />
+            <Btn title={tr('📇 Nömrə istə')} kind="ghost" onPress={() => run(() => rpc('ask_contact', { p_to: u.id, p_context: 'Profildən' }), 'İstək göndərildi. Qəbul etsə, nömrəni görəcəksiniz.')} />
           ) : null}
-          {!u.blocked_by_me ? <Btn title="Mesaj yaz" icon="chatbubble" onPress={() => openChat(u.id)} /> : null}
+          {!u.blocked_by_me ? <Btn title={tr('Mesaj yaz')} icon="chatbubble" onPress={() => openChat(u.id)} /> : null}
           <Btn
             title={u.blocked_by_me ? 'Blokdan çıxar' : 'Blokla'}
             icon="ban"
             kind={u.blocked_by_me ? 'ghost' : 'danger'}
             onPress={() => u.blocked_by_me
               ? run(() => rpc('block_user', { p_user: u.id, p_block: false }), 'Blokdan çıxarıldı')
-              : confirm('Bloklansın?', 'Bu istifadəçi sizə yaza, nömrə istəyə bilməyəcək, şərhləri sizə görünməyəcək.', () => run(() => rpc('block_user', { p_user: u.id, p_block: true }), 'Bloklandı'))}
+              : confirm(tr('Bloklansın?'), tr('Bu istifadəçi sizə yaza, nömrə istəyə bilməyəcək, şərhləri sizə görünməyəcək.'), () => run(() => rpc('block_user', { p_user: u.id, p_block: true }), 'Bloklandı'))}
           />
           <Text onPress={() => router.push('/blocks')} style={[s.muted, { textAlign: 'center' }]}>Bloklananlar siyahısı</Text>
         </>

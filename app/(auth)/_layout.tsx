@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 export default function AuthLayout() {
   return (
@@ -13,8 +14,8 @@ export default function AuthLayout() {
       }}
     >
       <Stack.Screen name="login" options={{ headerShown: false }} />
-      <Stack.Screen name="register" options={{ title: 'Qeydiyyat' }} />
-      <Stack.Screen name="forgot" options={{ title: 'Şifrəni unutmusunuz?' }} />
+      <Stack.Screen name="register" options={{ title: tr('Qeydiyyat') }} />
+      <Stack.Screen name="forgot" options={{ title: tr('Şifrəni unutmusunuz?') }} />
     </Stack>
   );
 }

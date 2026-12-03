@@ -8,6 +8,7 @@ import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
 import type { IonName } from '@/lib/labels';
 import type { Package } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 const BIZ: [IonName, string, string][] = [
   ['people-outline', 'Hazır müştəri bazası', 'Kompleksdə yaşayan minlərlə sakin sizi xəritədə və "Partnyorlar" bölməsində tapır.'],
@@ -31,15 +32,15 @@ export function PartnerJoin() {
   return (
     <>
       <View style={{ backgroundColor: C.teal, borderRadius: 24, padding: 20, gap: 10 }}>
-        <Text style={{ color: C.yellow, fontWeight: '900', letterSpacing: 1 }}>İCMA PARTNYORU</Text>
-        <Text style={{ color: '#fff', fontSize: 24, fontWeight: '900' }}>Sakinlərə dəstək olun — biznesiniz böyüsün</Text>
+        <Text style={{ color: C.yellow, fontWeight: '900', letterSpacing: 1 }}>{tr('İCMA PARTNYORU')}</Text>
+        <Text style={{ color: '#fff', fontSize: 24, fontWeight: '900' }}>{tr('Sakinlərə dəstək olun — biznesiniz böyüsün')}</Text>
         <Text style={{ color: 'rgba(255,255,255,.9)', lineHeight: 20 }}>
-          MIDA Community kompleksin sakinlərini yerli sahibkarlarla birləşdirir. Sakinlər yanındakı etibarlı yerləri tapır, endirim və bonus qazanır; siz isə hər gün yanınızdan keçən sakinlərə birbaşa çıxış əldə edirsiniz.
+          {tr('MIDA Community kompleksin sakinlərini yerli sahibkarlarla birləşdirir. Sakinlər yanındakı etibarlı yerləri tapır, endirim və bonus qazanır; siz isə hər gün yanınızdan keçən sakinlərə birbaşa çıxış əldə edirsiniz.')}
         </Text>
-        <Btn title="Müraciət et" kind="yellow" icon="arrow-forward" onPress={() => router.push('/partner/apply')} />
+        <Btn title={tr('Müraciət et')} kind="yellow" icon="arrow-forward" onPress={() => router.push('/partner/apply')} />
       </View>
 
-      <Title>Biznesiniz üçün</Title>
+      <Title>{tr('Biznesiniz üçün')}</Title>
       {BIZ.map(([icon, t, d]) => (
         <View key={t} style={{ flexDirection: 'row', gap: 12, backgroundColor: '#fff', borderRadius: 16, padding: 14 }}>
           <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -52,7 +53,7 @@ export function PartnerJoin() {
         </View>
       ))}
 
-      <Title>Sakinlər üçün</Title>
+      <Title>{tr('Sakinlər üçün')}</Title>
       <Card>
         {RES.map(([icon, t]) => (
           <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
@@ -62,7 +63,7 @@ export function PartnerJoin() {
         ))}
       </Card>
 
-      <Title>Necə işləyir?</Title>
+      <Title>{tr('Necə işləyir?')}</Title>
       <Card>
         {['Müraciət edin: xəritədəki obyektinizi seçin və ya yenisini əlavə edin', 'Admin yoxlayır və təsdiqləyir', 'Sakin kartını telefonla oxudun — endirim, bonus və ödəniləcək məbləğ avtomatik hesablanır'].map((t, i) => (
           <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
@@ -74,7 +75,7 @@ export function PartnerJoin() {
         ))}
       </Card>
 
-      <Title>Paketlər</Title>
+      <Title>{tr('Paketlər')}</Title>
       <View style={{ flexDirection: L.isTablet ? 'row' : 'column', gap: 12 }}>
         {(pkgs || []).map((p) => <PackageCard key={p.id} p={p} onPick={() => router.push({ pathname: '/partner/apply', params: { package: String(p.id) } })} />)}
       </View>

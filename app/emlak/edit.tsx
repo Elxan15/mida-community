@@ -12,6 +12,7 @@ import { dateStr, daysFromNow, isFuture } from '@/lib/format';
 import { normalizePhone, prettyPhone } from '@/lib/phone';
 import { C } from '@/lib/theme';
 import type { Listing, ListingKind } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 const PART_TYPES = ['Təkər / disk', 'Ehtiyat hissə', 'Audio / elektronika', 'Aksesuar', 'Digər'];
 const AUTO_TYPES = ['Sedan', 'Hetçbek', 'Universal', 'SUV / Krossover', 'Miniven', 'Yük maşını', 'Moto'];
@@ -67,11 +68,11 @@ export default function EditListing() {
   const buy = f.deal === 'buy';
 
   const save = async () => {
-    if (uploading) return Alert.alert('Şəkillər yüklənir', 'Bir neçə saniyə gözləyin.');
-    if (!buy && !num(f.price)) return Alert.alert('Qiyməti yazın');
-    if (!f.contact_phone.trim()) return Alert.alert('Əlaqə nömrəsini yazın');
-    if (auto && !f.brand.trim()) return Alert.alert('Markanı yazın');
-    if (!estate && !auto && !f.title.trim()) return Alert.alert('Nə satdığınızı başlıqda yazın');
+    if (uploading) return Alert.alert(tr('Şəkillər yüklənir'), tr('Bir neçə saniyə gözləyin.'));
+    if (!buy && !num(f.price)) return Alert.alert(tr('Qiyməti yazın'));
+    if (!f.contact_phone.trim()) return Alert.alert(tr('Əlaqə nömrəsini yazın'));
+    if (auto && !f.brand.trim()) return Alert.alert(tr('Markanı yazın'));
+    if (!estate && !auto && !f.title.trim()) return Alert.alert(tr('Nə satdığınızı başlıqda yazın'));
     setBusy(true);
     const row: Record<string, unknown> = {
       kind: f.kind, title: f.title.trim() || null, deal: f.deal, property_type: f.property_type,
@@ -92,8 +93,8 @@ export default function EditListing() {
     if (!id) row.owner_id = profile?.id;
     const { error } = id ? await supabase.from('listings').update(row).eq('id', Number(id)) : await supabase.from('listings').insert(row);
     setBusy(false);
-    if (error) return Alert.alert('Alınmadı', error.message);
-    if (!id && !isAdmin) Alert.alert('Göndərildi ✅', 'Admin yoxlayıb təsdiqləyən kimi elanınız görünəcək və bildiriş alacaqsınız.');
+    if (error) return Alert.alert(tr('Alınmadı'), error.message);
+    if (!id && !isAdmin) Alert.alert(tr('Göndərildi ✅'), tr('Admin yoxlayıb təsdiqləyən kimi elanınız görünəcək və bildiriş alacaqsınız.'));
     goBack();
   };
 
@@ -117,12 +118,12 @@ export default function EditListing() {
       {auto ? (
         <>
           <Row>
-            <View style={{ flex: 1 }}><Field label="Marka *" value={f.brand} onChangeText={(v) => set('brand', v)} placeholder="Toyota" /></View>
-            <View style={{ flex: 1 }}><Field label="Model" value={f.model} onChangeText={(v) => set('model', v)} placeholder="Prius" /></View>
+            <View style={{ flex: 1 }}><Field label={tr('Marka *')} value={f.brand} onChangeText={(v) => set('brand', v)} placeholder={tr('Toyota')} /></View>
+            <View style={{ flex: 1 }}><Field label={tr('Model')} value={f.model} onChangeText={(v) => set('model', v)} placeholder={tr('Prius')} /></View>
           </Row>
           <Row>
-            <View style={{ flex: 1 }}><Field label="İl" value={f.year} onChangeText={(v) => set('year', v)} keyboardType="number-pad" maxLength={4} /></View>
-            <View style={{ flex: 1 }}><Field label="Yürüş (km)" value={f.mileage} onChangeText={(v) => set('mileage', v)} keyboardType="number-pad" /></View>
+            <View style={{ flex: 1 }}><Field label={tr('İl')} value={f.year} onChangeText={(v) => set('year', v)} keyboardType="number-pad" maxLength={4} /></View>
+            <View style={{ flex: 1 }}><Field label={tr('Yürüş (km)')} value={f.mileage} onChangeText={(v) => set('mileage', v)} keyboardType="number-pad" /></View>
           </Row>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>{FUELS.map((t) => <Chip key={t} label={t} active={f.fuel === t} onPress={() => set('fuel', f.fuel === t ? '' : t)} />)}</Row>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>{GEARBOXES.map((t) => <Chip key={t} label={t} active={f.gearbox === t} onPress={() => set('gearbox', f.gearbox === t ? '' : t)} />)}</Row>
@@ -151,29 +152,29 @@ export default function EditListing() {
           {f.property_type !== 'torpaq' ? (
             <>
               <Row>
-                <View style={{ flex: 1 }}><Field label="Otaq" value={f.rooms} onChangeText={(v) => set('rooms', v)} keyboardType="number-pad" /></View>
-                <View style={{ flex: 1 }}><Field label="Sahə m²" value={f.area} onChangeText={(v) => set('area', v)} keyboardType="decimal-pad" /></View>
+                <View style={{ flex: 1 }}><Field label={tr('Otaq')} value={f.rooms} onChangeText={(v) => set('rooms', v)} keyboardType="number-pad" /></View>
+                <View style={{ flex: 1 }}><Field label={tr('Sahə m²')} value={f.area} onChangeText={(v) => set('area', v)} keyboardType="decimal-pad" /></View>
               </Row>
               {f.property_type !== 'həyət evi' ? (
                 <Row>
-                  <View style={{ flex: 1 }}><Field label="Mərtəbə" value={f.floor} onChangeText={(v) => set('floor', v)} keyboardType="number-pad" /></View>
-                  <View style={{ flex: 1 }}><Field label="Bina mərtəbəsi" value={f.floors_total} onChangeText={(v) => set('floors_total', v)} keyboardType="number-pad" /></View>
+                  <View style={{ flex: 1 }}><Field label={tr('Mərtəbə')} value={f.floor} onChangeText={(v) => set('floor', v)} keyboardType="number-pad" /></View>
+                  <View style={{ flex: 1 }}><Field label={tr('Bina mərtəbəsi')} value={f.floors_total} onChangeText={(v) => set('floors_total', v)} keyboardType="number-pad" /></View>
                 </Row>
               ) : null}
             </>
           ) : (
-            <Field label="Torpaq sahəsi (sot)" value={f.area} onChangeText={(v) => set('area', v)} keyboardType="decimal-pad" />
+            <Field label={tr('Torpaq sahəsi (sot)')} value={f.area} onChangeText={(v) => set('area', v)} keyboardType="decimal-pad" />
           )}
           <Text style={s.label}>{buy ? 'Harada axtarırsınız?' : 'Harada yerləşir?'}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             {WANT_AREAS.map((a) => <Chip key={a} label={a} active={!customArea && f.want_area === a} onPress={() => { setCustomArea(false); set('want_area', f.want_area === a ? '' : a); }} />)}
-            <Chip label="Başqa yer…" active={customArea} onPress={() => { setCustomArea(true); set('want_area', ''); }} />
+            <Chip label={tr('Başqa yer…')} active={customArea} onPress={() => { setCustomArea(true); set('want_area', ''); }} />
           </Row>
-          {customArea ? <Field label="Yer" value={f.want_area} onChangeText={(v) => set('want_area', v)} placeholder="Məs.: Nəsimi, 28 May yaxınlığı" /> : null}
-          {!buy ? <Field label="Bina / ünvan" value={f.building} onChangeText={(v) => set('building', v)} placeholder="Məs.: MİDA 1, Bina 12" /> : null}
+          {customArea ? <Field label={tr('Yer')} value={f.want_area} onChangeText={(v) => set('want_area', v)} placeholder={tr('Məs.: Nəsimi, 28 May yaxınlığı')} /> : null}
+          {!buy ? <Field label={tr('Bina / ünvan')} value={f.building} onChangeText={(v) => set('building', v)} placeholder={tr('Məs.: MİDA 1, Bina 12')} /> : null}
         </>
       ) : (
-        <Field label="Ünvan / yer" value={f.building} onChangeText={(v) => set('building', v)} placeholder="Məs.: MİDA 2" />
+        <Field label={tr('Ünvan / yer')} value={f.building} onChangeText={(v) => set('building', v)} placeholder={tr('Məs.: MİDA 2')} />
       )}
 
       {!buy ? (
@@ -181,27 +182,27 @@ export default function EditListing() {
           <Text style={s.label}>Xəritədə yeri {pt ? '✅' : '(istəyə görə)'}</Text>
           <Row>
             <Btn title={pt ? 'Yeri dəyiş' : 'Xəritədə göstər'} icon="location" kind="ghost" onPress={() => setPick(true)} style={{ flex: 1 }} />
-            {pt ? <Btn title="Sil" kind="ghost" onPress={() => setPt(null)} /> : null}
+            {pt ? <Btn title={tr('Sil')} kind="ghost" onPress={() => setPt(null)} /> : null}
           </Row>
           <MapPicker visible={pick} initial={pt} onClose={() => setPick(false)} onPick={(lat, lng) => { setPt({ lat, lng }); setPick(false); }} />
         </>
       ) : null}
 
-      <Field label="Təsvir" value={f.description} onChangeText={(v) => set('description', v)} multiline />
-      {profile ? <PhotoField userId={profile.id} folder="emlak" value={photos} onChange={setPhotos} max={12} label="Şəkillər (bir dəfəyə bir neçəsini seçə bilərsiniz)" onBusy={setUploading} /> : null}
-      <Field label="Əlaqə adı" value={f.contact_name} onChangeText={(v) => set('contact_name', v)} />
-      <Field label="Əlaqə nömrəsi *" value={f.contact_phone} onChangeText={(v) => set('contact_phone', v)} keyboardType="phone-pad" />
+      <Field label={tr('Təsvir')} value={f.description} onChangeText={(v) => set('description', v)} multiline />
+      {profile ? <PhotoField userId={profile.id} folder="emlak" value={photos} onChange={setPhotos} max={12} label={tr('Şəkillər (bir dəfəyə bir neçəsini seçə bilərsiniz)')} onBusy={setUploading} /> : null}
+      <Field label={tr('Əlaqə adı')} value={f.contact_name} onChangeText={(v) => set('contact_name', v)} />
+      <Field label={tr('Əlaqə nömrəsi *')} value={f.contact_phone} onChangeText={(v) => set('contact_phone', v)} keyboardType="phone-pad" />
       {estate && !buy ? (
         <>
-          <Toggle label="Təmirli" value={f.is_repaired} onChange={(v) => set('is_repaired', v)} />
-          <Toggle label="Çıxarış var" value={f.has_document} onChange={(v) => set('has_document', v)} />
+          <Toggle label={tr('Təmirli')} value={f.is_repaired} onChange={(v) => set('is_repaired', v)} />
+          <Toggle label={tr('Çıxarış var')} value={f.has_document} onChange={(v) => set('has_document', v)} />
         </>
       ) : null}
-      {!buy ? <Toggle label="Sahibindən (vasitəçi deyil)" value={f.from_owner} onChange={(v) => set('from_owner', v)} /> : null}
+      {!buy ? <Toggle label={tr('Sahibindən (vasitəçi deyil)')} value={f.from_owner} onChange={(v) => set('from_owner', v)} /> : null}
 
       {isAdmin ? (
         <View style={{ gap: 10, padding: 12, borderRadius: 14, backgroundColor: C.tealSoft }}>
-          <Text style={[s.title, { color: C.teal }]}>Admin</Text>
+          <Text style={[s.title, { color: C.teal }]}>{tr('Admin')}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             {[['active', 'Aktiv'], ['pending', 'Gözləyir'], ['closed', 'Gizli'], ['rejected', 'Rədd']].map(([k, t]) => (
               <Chip key={k} label={t} active={f.status === k} onPress={() => set('status', k)} />
@@ -214,21 +215,21 @@ export default function EditListing() {
           <Text style={s.label}>VIP (yuxarıda göstər){isFuture(vipUntil) ? ' — hazırda aktivdir' : ''}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             {[7, 30].map((d) => <Chip key={d} label={`${d} gün`} active={vipDays === d} onPress={() => setVipDays(d)} />)}
-            <Chip label="VIP yox" active={vipDays === 0} onPress={() => setVipDays(0)} />
+            <Chip label={tr('VIP yox')} active={vipDays === 0} onPress={() => setVipDays(0)} />
           </Row>
         </View>
       ) : (
         <Note icon="time-outline">Elan admin təsdiqindən sonra görünür və {id ? '' : 'adətən '}30 gün aktiv qalır. Satılanda elanı özünüz bağlaya bilərsiniz.</Note>
       )}
       {id && !isAdmin ? (
-        <Btn title="Elanı bağla (satıldı / aktual deyil)" kind="danger" icon="close-circle" onPress={async () => {
+        <Btn title={tr('Elanı bağla (satıldı / aktual deyil)')} kind="danger" icon="close-circle" onPress={async () => {
           const { error } = await supabase.from('listings').update({ status: 'closed' }).eq('id', Number(id));
           if (error) return Alert.alert(error.message);
           goBack();
         }} />
       ) : null}
       {id && isAdmin ? (
-        <Btn title="Müddəti uzat (+30 gün)" kind="ghost" icon="time" onPress={() => rpc('admin_listing', { p_id: Number(id), p_action: 'extend', p_days: 30 }).then(() => Alert.alert('Uzadıldı ✅')).catch((e) => Alert.alert(e.message))} />
+        <Btn title={tr('Müddəti uzat (+30 gün)')} kind="ghost" icon="time" onPress={() => rpc('admin_listing', { p_id: Number(id), p_action: 'extend', p_days: 30 }).then(() => Alert.alert(tr('Uzadıldı ✅'))).catch((e) => Alert.alert(e.message))} />
       ) : null}
     </Screen>
   );

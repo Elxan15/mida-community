@@ -24,6 +24,7 @@ import { C, MAX_W, R, shadow } from '@/lib/theme';
 import { initials } from '@/lib/format';
 import { ImageViewer } from './Media';
 import type { IonName } from '@/lib/labels';
+import { tr } from '@/lib/i18n';
 
 
 /** Klaviatura: iOS — KeyboardAvoidingView; Android (edge-to-edge) — klaviatura hündürlüyü qədər aşağıdan boşluq.
@@ -166,7 +167,7 @@ export function KeyboardDone() {
     <InputAccessoryView nativeID={KB_DONE}>
       <View style={s.kbBar}>
         <Pressable onPress={() => Keyboard.dismiss()} hitSlop={12} style={s.kbBtn}>
-          <Text style={{ color: C.teal, fontWeight: '800', fontSize: 16 }}>Bitdi</Text>
+          <Text style={{ color: C.teal, fontWeight: '800', fontSize: 16 }}>{tr('Bitdi')}</Text>
         </Pressable>
       </View>
     </InputAccessoryView>
@@ -220,7 +221,7 @@ export function Chips({ children, max = 12 }: { children: React.ReactNode; max?:
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {items[0]}
         {activeIdx.map((i) => items[i])}
-        <Pressable onPress={() => setOpen(true)} style={[s.chip, { borderStyle: 'dashed' }]} accessibilityLabel="Digər seçimlər">
+        <Pressable onPress={() => setOpen(true)} style={[s.chip, { borderStyle: 'dashed' }]} accessibilityLabel={tr('Digər seçimlər')}>
           <Ionicons name="swap-horizontal" size={15} color={C.teal} />
           <Text style={[s.chipText, { color: C.teal }]}>Dəyiş · {raw.length - 1 - activeIdx.length}</Text>
         </Pressable>
@@ -314,7 +315,7 @@ export function Row({ children, style }: { children: React.ReactNode; style?: Vi
 export function BackHeader({ title }: { title: string }) {
   return (
     <Row style={{ marginBottom: 4 }}>
-      <Pressable onPress={goBack} accessibilityLabel="Geri" style={s.back}>
+      <Pressable onPress={goBack} accessibilityLabel={tr('Geri')} style={s.back}>
         <Ionicons name="chevron-back" size={22} color={C.ink} />
       </Pressable>
       <Text style={[s.title, { fontSize: 22 }]}>{title}</Text>
@@ -376,7 +377,7 @@ export function Photo({ uri, h = 180, radius = R.m }: { uri?: string | null; h?:
   if (!uri) return null;
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} accessibilityLabel="Şəkli tam ekranda aç">
+      <Pressable onPress={() => setOpen(true)} accessibilityLabel={tr('Şəkli tam ekranda aç')}>
         <Image source={{ uri }} style={{ width: '100%', height: h, borderRadius: radius, backgroundColor: C.line }} resizeMode="cover" />
       </Pressable>
       <ImageViewer urls={[uri]} visible={open} onClose={() => setOpen(false)} />

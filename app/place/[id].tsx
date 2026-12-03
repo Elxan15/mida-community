@@ -15,6 +15,7 @@ import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
 import type { Place } from '@/lib/types';
 import { PlaceReviews, Stars } from '@/components/Reviews';
+import { tr } from '@/lib/i18n';
 
 export default function PlaceScreen() {
   const { id, review } = useLocalSearchParams<{ id: string; review?: string }>();
@@ -31,7 +32,7 @@ export default function PlaceScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
   if (loading) return <Loading />;
-  if (!p) return <Screen><Empty text="Obyekt tapılmadı" /></Screen>;
+  if (!p) return <Screen><Empty text={tr('Obyekt tapılmadı')} /></Screen>;
   const cat = g.placeCats.find((c) => c.slug === p.category);
   const owner = p.owner_id === profile?.id;
   const route = () => {
@@ -52,8 +53,8 @@ export default function PlaceScreen() {
           </View>
         </Row>
         <Row style={{ flexWrap: 'wrap', gap: 6 }}>
-          {isFuture(p.featured_until) ? <Badge text="⭐ Seçilmiş" tone="yellow" /> : null}
-          {p.is_partner ? <Badge text="İcma partnyoru" tone="green" /> : null}
+          {isFuture(p.featured_until) ? <Badge text={tr('⭐ Seçilmiş')} tone="yellow" /> : null}
+          {p.is_partner ? <Badge text={tr('İcma partnyoru')} tone="green" /> : null}
           {(p as Place & { rating_count?: number }).rating_count ? <Row style={{ gap: 4 }}><Stars n={Number((p as Place & { rating_avg?: number }).rating_avg)} size={14} /><Text style={s.muted}>({(p as Place & { rating_count?: number }).rating_count})</Text></Row> : null}
         </Row>
         {p.description ? <Text style={s.body}>{p.description}</Text> : null}
@@ -67,30 +68,30 @@ export default function PlaceScreen() {
           {Number(p.discount_percent) > 0 ? <Text style={s.body}>• Endirim: {Number(p.discount_percent)}%</Text> : null}
           {Number(p.bonus_per_azn) > 0 ? <Text style={s.body}>• Hər 1 ₼-yə {Number(p.bonus_per_azn)} bonus qazanırsınız</Text> : null}
           {p.bonus_accept ? <Text style={s.body}>• Bonusla ödəniş qəbul olunur (100 bonus = {(Number(p.bonus_rate ?? 0.01) * 100).toFixed(2).replace(/\.00$/, '')} ₼, hesabın {Number(p.bonus_max_pct ?? 50)}%-nə qədər)</Text> : null}
-          <Text style={s.muted}>Kassada Sakin Kartınızı göstərin</Text>
-          <Btn title="Sakin kartımı aç" icon="qr-code" onPress={() => router.push('/card')} />
+          <Text style={s.muted}>{tr('Kassada Sakin Kartınızı göstərin')}</Text>
+          <Btn title={tr('Sakin kartımı aç')} icon="qr-code" onPress={() => router.push('/card')} />
         </Card>
       ) : null}
       <Row>
-        {p.phone ? <Btn title="Zəng" icon="call" onPress={() => { ev('call'); call(p.phone); }} style={{ flex: 1 }} /> : null}
-        {p.whatsapp || p.phone ? <Btn title="WhatsApp" icon="logo-whatsapp" kind="ghost" onPress={() => { ev('whatsapp'); whatsapp(p.whatsapp || p.phone); }} style={{ flex: 1 }} /> : null}
+        {p.phone ? <Btn title={tr('Zəng')} icon="call" onPress={() => { ev('call'); call(p.phone); }} style={{ flex: 1 }} /> : null}
+        {p.whatsapp || p.phone ? <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => { ev('whatsapp'); whatsapp(p.whatsapp || p.phone); }} style={{ flex: 1 }} /> : null}
       </Row>
       <Row>
-        <Btn title="Yol göstər" icon="navigate" kind="soft" onPress={route} style={{ flex: 1 }} />
-        <Btn title="AR" icon="camera-outline" kind="soft" onPress={() => { ev('route'); router.push({ pathname: '/ar', params: { lat: String(p.lat), lng: String(p.lng), name: p.name } }); }} style={{ flex: 1 }} />
+        <Btn title={tr('Yol göstər')} icon="navigate" kind="soft" onPress={route} style={{ flex: 1 }} />
+        <Btn title={tr('AR')} icon="camera-outline" kind="soft" onPress={() => { ev('route'); router.push({ pathname: '/ar', params: { lat: String(p.lat), lng: String(p.lng), name: p.name } }); }} style={{ flex: 1 }} />
       </Row>
       <Row>
-        <Btn title="Paylaş" icon="share-social" kind="soft" onPress={() => { ev('share'); shareItem(`📍 ${p.name}${p.discount_text ? `\n🎁 ${p.discount_text}` : ''}`, `place/${p.id}`); }} style={{ flex: 1 }} />
+        <Btn title={tr('Paylaş')} icon="share-social" kind="soft" onPress={() => { ev('share'); shareItem(`📍 ${p.name}${p.discount_text ? `\n🎁 ${p.discount_text}` : ''}`, `place/${p.id}`); }} style={{ flex: 1 }} />
       </Row>
       {p.instagram ? (
-        <Btn title="Instagram" kind="ghost" icon="logo-instagram" onPress={() => Linking.openURL(`https://instagram.com/${p.instagram!.replace('@', '')}`)} />
+        <Btn title={tr('Instagram')} kind="ghost" icon="logo-instagram" onPress={() => Linking.openURL(`https://instagram.com/${p.instagram!.replace('@', '')}`)} />
       ) : null}
-      {owner ? <Btn title="Partnyor panelim" kind="yellow" icon="stats-chart" onPress={() => router.push('/partner')} /> : null}
+      {owner ? <Btn title={tr('Partnyor panelim')} kind="yellow" icon="stats-chart" onPress={() => router.push('/partner')} /> : null}
       {!p.owner_id && !isAdmin ? (
         <Card>
-          <Text style={{ fontWeight: '800', color: C.ink }}>Bu obyekt sizindir?</Text>
-          <Text style={s.muted}>Hesabınıza bağlayın: statistikanı görün, məlumatı yeniləyin, İcma partnyoru olun.</Text>
-          <Btn title="Bu obyekt mənimdir" kind="soft" icon="key-outline" onPress={() => router.push({ pathname: '/partner/apply', params: { place: String(p.id) } })} />
+          <Text style={{ fontWeight: '800', color: C.ink }}>{tr('Bu obyekt sizindir?')}</Text>
+          <Text style={s.muted}>{tr('Hesabınıza bağlayın: statistikanı görün, məlumatı yeniləyin, İcma partnyoru olun.')}</Text>
+          <Btn title={tr('Bu obyekt mənimdir')} kind="soft" icon="key-outline" onPress={() => router.push({ pathname: '/partner/apply', params: { place: String(p.id) } })} />
         </Card>
       ) : null}
       {isAdmin ? (

@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { askPhoto } from '@/lib/api';
 import { ANN_KINDS } from '@/lib/labels';
 import { useGeo } from '@/lib/geo';
+import { tr } from '@/lib/i18n';
 
 export default function Announce() {
   const { profile } = useAuth();
@@ -20,29 +21,29 @@ export default function Announce() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const save = async () => {
-    if (!title.trim()) return Alert.alert('Başlıq yazın');
+    if (!title.trim()) return Alert.alert(tr('Başlıq yazın'));
     setBusy(true);
     const { error } = await supabase.from('announcements').insert({
       kind, title: title.trim(), body: body.trim() || null, area_id: areaId, pinned, send_push: push, photo_url: photo, created_by: profile?.id, complex_id: 1,
     });
     setBusy(false);
-    if (error) return Alert.alert('Alınmadı', error.message);
-    Alert.alert('Elan dərc olundu ✅', push ? 'Bildiriş göndərildi' : '');
+    if (error) return Alert.alert(tr('Alınmadı'), error.message);
+    Alert.alert(tr('Elan dərc olundu ✅'), push ? 'Bildiriş göndərildi' : '');
     goBack();
   };
   return (
-    <Screen footer={<Btn title="Dərc et" icon="megaphone" onPress={save} loading={busy} />}>
-      <Stack.Screen options={{ title: 'Yeni elan' }} />
+    <Screen footer={<Btn title={tr('Dərc et')} icon="megaphone" onPress={save} loading={busy} />}>
+      <Stack.Screen options={{ title: tr('Yeni elan') }} />
       <Row style={{ flexWrap: 'wrap', gap: 8 }}>{ANN_KINDS.map((k) => <Chip key={k.key} label={k.label} icon={k.icon} active={kind === k.key} onPress={() => setKind(k.key)} />)}</Row>
-      <Field label="Başlıq *" value={title} onChangeText={setTitle} maxLength={100} />
-      <Field label="Mətn" value={body} onChangeText={setBody} multiline />
-      <Text style={s.label}>Kimə?</Text>
+      <Field label={tr('Başlıq *')} value={title} onChangeText={setTitle} maxLength={100} />
+      <Field label={tr('Mətn')} value={body} onChangeText={setBody} multiline />
+      <Text style={s.label}>{tr('Kimə?')}</Text>
       <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-        <Chip label="Bütün MİDA" active={!areaId} onPress={() => setAreaId(null)} />
+        <Chip label={tr('Bütün MİDA')} active={!areaId} onPress={() => setAreaId(null)} />
         {g.activeAreas.map((a) => <Chip key={a.id} label={a.name} active={areaId === a.id} onPress={() => setAreaId(a.id)} />)}
       </Row>
-      <Toggle label="Yuxarıda sancaqla" value={pinned} onChange={setPinned} />
-      <Toggle label="Push bildiriş göndər" value={push} onChange={setPush} />
+      <Toggle label={tr('Yuxarıda sancaqla')} value={pinned} onChange={setPinned} />
+      <Toggle label={tr('Push bildiriş göndər')} value={push} onChange={setPush} />
       <Photo uri={photo} />
       <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="image" onPress={() => profile && askPhoto(profile.id, 'elan', setPhoto)} />
     </Screen>

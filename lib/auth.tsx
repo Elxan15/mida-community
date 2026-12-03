@@ -1,7 +1,10 @@
 import { Alert, AppState } from 'react-native';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
+import { readCache, saveCache, setOnline } from './offline';
+import { getLang } from './i18n';
 import { normalizePhone, phoneToEmail } from './phone';
 import type { Pro } from './types';
 
@@ -112,7 +115,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         supabase.from('pros').select('*').eq('user_id', uid).maybeSingle(),
         supabase.from('places').select('id', { count: 'exact', head: true }).eq('owner_id', uid),
       ]);
-      const prof = (p.data as Profile) || null;
+      let prof = (p.data as Profile) || null;
+      if (p.error) {
+        // internet yoxdur — son saxlanmış profil ilə işlə (sakin kartı, xəritə oflayn açılsın)
+        const c = await readCache<{ profile: Profile; pro: Pro | null }>('me:' + uid);
+        if (c) {
+          setOnline(false);
+          setProfile(c.data.profile);
+          setPro(c.data.pro);
+          return;
+        }
+      } else if (prof) {
+        setOnline(true);
+        saveCache('me:' + uid, { profile: prof, pro: (pr.data as Pro) || null });
+        AsyncStorage.setItem('mida.widget', JSON.stringify({ b: prof.building_id, a: prof.area_id, l: getLang() })).catch(() => null);
+      }
       if (!p.error && (!prof || prof.status === 'blocked')) {
         // admin bloklayıb və ya hesab silinib — sessiyanı bağla
         await supabase.auth.signOut().catch(() => null);

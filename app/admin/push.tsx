@@ -8,6 +8,7 @@ import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { askPhoto, rpc } from '@/lib/api';
 import type { ServiceCategory } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 type T = 'all' | 'area' | 'building' | 'pros' | 'category' | 'owners' | 'partners';
 
@@ -28,20 +29,20 @@ export default function Push() {
   });
 
   const send = async () => {
-    if (!title.trim()) return Alert.alert('Başlıq yazın');
-    if (target === 'area' && !areaId) return Alert.alert('Ərazini seçin');
-    if (target === 'building' && !buildingId) return Alert.alert('Binanı seçin');
-    if (target === 'category' && !cat) return Alert.alert('Kateqoriyanı seçin');
+    if (!title.trim()) return Alert.alert(tr('Başlıq yazın'));
+    if (target === 'area' && !areaId) return Alert.alert(tr('Ərazini seçin'));
+    if (target === 'building' && !buildingId) return Alert.alert(tr('Binanı seçin'));
+    if (target === 'category' && !cat) return Alert.alert(tr('Kateqoriyanı seçin'));
     setBusy(true);
     try {
       const n = await rpc<number>('admin_broadcast', { p_target: target, p_area: areaId, p_building: buildingId, p_category: cat, p_title: title, p_body: body, p_url: url.trim() || null, p_image: image });
-      Alert.alert('Göndərildi ✅', `${n} nəfərə`);
+      Alert.alert(tr('Göndərildi ✅'), `${n} nəfərə`);
       setTitle('');
       setBody('');
       setUrl('');
       setImage(null);
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -49,9 +50,9 @@ export default function Push() {
 
   const targets: [T, string][] = [['all', 'Hamıya'], ['area', 'Əraziyə'], ['building', 'Binaya'], ['pros', 'Bütün ustalara'], ['category', 'Kateqoriya ustalarına'], ['owners', 'Obyekt sahiblərinə'], ['partners', 'İcma partnyorlarına']];
   return (
-    <Screen footer={<Btn title="Göndər" icon="paper-plane" onPress={send} loading={busy} />}>
-      <Stack.Screen options={{ title: 'Bildiriş göndər' }} />
-      <Text style={s.label}>Kimə?</Text>
+    <Screen footer={<Btn title={tr('Göndər')} icon="paper-plane" onPress={send} loading={busy} />}>
+      <Stack.Screen options={{ title: tr('Bildiriş göndər') }} />
+      <Text style={s.label}>{tr('Kimə?')}</Text>
       <Row style={{ flexWrap: 'wrap', gap: 8 }}>{targets.map(([k, l]) => <Chip key={k} label={l} active={target === k} onPress={() => setTarget(k)} />)}</Row>
       {target === 'area' || target === 'building' ? (
         <Card><BuildingPicker areaId={areaId} buildingId={target === 'building' ? buildingId : null} onChange={(a, b) => { setAreaId(a); setBuildingId(b); }} allowAreaOnly={target === 'area'} /></Card>
@@ -59,13 +60,13 @@ export default function Push() {
       {target === 'category' ? (
         <Row style={{ flexWrap: 'wrap', gap: 8 }}>{(cats || []).map((c) => <Chip key={c.id} label={c.name} active={cat === c.id} onPress={() => setCat(c.id)} />)}</Row>
       ) : null}
-      <Field label="Başlıq *" value={title} onChangeText={setTitle} maxLength={80} placeholder="Məs.: Sabah 10:00-14:00 su kəsiləcək" />
-      <Field label="Mətn" value={body} onChangeText={setBody} multiline />
-      <Field label="Link (istəyə görə)" value={url} onChangeText={setUrl} autoCapitalize="none" keyboardType="url" placeholder="https://..." />
+      <Field label={tr('Başlıq *')} value={title} onChangeText={setTitle} maxLength={80} placeholder={tr('Məs.: Sabah 10:00-14:00 su kəsiləcək')} />
+      <Field label={tr('Mətn')} value={body} onChangeText={setBody} multiline />
+      <Field label={tr('Link (istəyə görə)')} value={url} onChangeText={setUrl} autoCapitalize="none" keyboardType="url" placeholder="https://..." />
       {image ? <Photo uri={image} h={160} /> : null}
       <Row>
         <Btn title={image ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="image-outline" onPress={() => profile && askPhoto(profile.id, 'push', setImage)} style={{ flex: 1 }} />
-        {image ? <Btn title="Şəkli sil" kind="ghost" onPress={() => setImage(null)} style={{ flex: 1 }} /> : null}
+        {image ? <Btn title={tr('Şəkli sil')} kind="ghost" onPress={() => setImage(null)} style={{ flex: 1 }} /> : null}
       </Row>
       <Note>Bildiriş telefonlara push kimi gedir. Şəkil və link tətbiqdəki Bildirişlər bölməsində görünür.</Note>
     </Screen>

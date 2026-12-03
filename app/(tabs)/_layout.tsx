@@ -5,6 +5,7 @@ import { C } from '@/lib/theme';
 import { useLayout } from '@/lib/layout';
 import { useAuth } from '@/lib/auth';
 import type { IonName } from '@/lib/labels';
+import { tr } from '@/lib/i18n';
 
 const icon = (name: IonName) =>
   function TabIcon({ color, focused }: { color: string; focused: boolean }) {
@@ -26,11 +27,11 @@ export default function TabsLayout() {
         tabBarStyle: { borderTopColor: '#E3E8E7', height: 58 + insets.bottom, paddingTop: 6 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Əsas', tabBarIcon: icon('home'), tabBarBadge: unread ? unread : undefined }} />
-      <Tabs.Screen name="map" options={{ title: 'Xəritə', tabBarIcon: icon('map') }} />
-      <Tabs.Screen name="services" options={{ title: 'Xidmət', tabBarIcon: icon('construct') }} />
-      <Tabs.Screen name="community" options={{ title: 'İcma', tabBarIcon: icon('people') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profil', tabBarIcon: icon('person-circle') }} />
+      <Tabs.Screen name="index" options={{ title: tr('Əsas'), tabBarIcon: icon('home'), tabBarBadge: unread ? unread : undefined }} />
+      <Tabs.Screen name="map" options={{ title: tr('Xəritə'), tabBarIcon: icon('map') }} />
+      <Tabs.Screen name="services" options={{ title: tr('Xidmət'), tabBarIcon: icon('construct') }} />
+      <Tabs.Screen name="community" options={{ title: tr('İcma'), tabBarIcon: icon('people') }} />
+      <Tabs.Screen name="profile" options={{ title: tr('Profil'), tabBarIcon: icon('person-circle') }} />
     </Tabs>
   );
 }

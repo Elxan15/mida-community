@@ -9,6 +9,7 @@ import { useGeo } from '@/lib/geo';
 import { rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
 import type { Incident, Poll, Post } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export function IncidentCard({ i }: { i: Incident }) {
   const k = kindOf(i.kind);
@@ -37,7 +38,7 @@ export function IncidentCard({ i }: { i: Incident }) {
       ) : null}
       <Row style={{ gap: 16 }}>
         <Text style={s.muted}>👥 {i.confirm_count} nəfər{i.mine ? ' · siz də' : ''}</Text>
-        {i.level === 'signal' ? <Text style={{ color: '#7A5B00', fontSize: 13 }}>Sizdə də varsa təsdiqləyin</Text> : null}
+        {i.level === 'signal' ? <Text style={{ color: '#7A5B00', fontSize: 13 }}>{tr('Sizdə də varsa təsdiqləyin')}</Text> : null}
         {i.comments_count ? <Text style={s.muted}>💬 {i.comments_count}</Text> : null}
       </Row>
     </Card>
@@ -81,7 +82,7 @@ export function PollCard({ poll }: { poll: Poll }) {
       await rpc('vote_poll', { p_poll: poll.id, p_option: i });
       load();
     } catch (e) {
-      Alert.alert('Səs verilmədi', (e as Error).message);
+      Alert.alert(tr('Səs verilmədi'), (e as Error).message);
     }
   };
   const voted = res?.mine != null;

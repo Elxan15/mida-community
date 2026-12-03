@@ -15,6 +15,7 @@ import { AVAIL, PRICE_FAIR, PRO_STATUS, availOf } from '@/lib/labels';
 import { WEEKDAYS, ago, daysFromNow, isFuture, dateStr, slotStr } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { Person, Pro, Review, ServiceCategory } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export default function ProProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -41,7 +42,7 @@ export default function ProProfile() {
   }, [id]);
 
   if (loading) return <Loading />;
-  if (!data?.pro) return <Screen><Empty text="Xidmət göstərən tapılmadı" /></Screen>;
+  if (!data?.pro) return <Screen><Empty text={tr('Xidmət göstərən tapılmadı')} /></Screen>;
   const { pro, person } = data;
   const mine = profile?.id === pro.user_id;
   const active = data.services.filter((x) => x.is_active !== false);
@@ -56,7 +57,7 @@ export default function ProProfile() {
       await fn();
       reload();
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     }
   };
   const boost = (days: number) =>
@@ -73,8 +74,8 @@ export default function ProProfile() {
         <Text style={[s.h1, { fontSize: 22, textAlign: 'center' }]}>{person?.full_name}</Text>
         <Text style={[s.body, { textAlign: 'center', fontWeight: '700' }]}>{title}</Text>
         <Row style={{ gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
-          {working ? <Badge text="Təsdiqlənmiş xidmət göstərən" tone="green" /> : <Badge text={PRO_STATUS[pro.status]?.label || pro.status} tone={PRO_STATUS[pro.status]?.tone || 'gray'} />}
-          {isFuture(pro.boost_until) ? <Badge text="⭐ PRO" tone="yellow" /> : null}
+          {working ? <Badge text={tr('Təsdiqlənmiş xidmət göstərən')} tone="green" /> : <Badge text={PRO_STATUS[pro.status]?.label || pro.status} tone={PRO_STATUS[pro.status]?.tone || 'gray'} />}
+          {isFuture(pro.boost_until) ? <Badge text={tr('⭐ PRO')} tone="yellow" /> : null}
         </Row>
         {working ? (
           <Row style={{ gap: 6 }}>
@@ -86,27 +87,27 @@ export default function ProProfile() {
         ) : null}
         <Row style={{ gap: 24, marginTop: 4 }}>
           <View style={{ alignItems: 'center' }}><Text style={{ fontSize: 22, fontWeight: '900' }}>{pro.rating_count ? Number(pro.rating_avg).toFixed(1) : '—'}</Text><Stars value={pro.rating_avg} /></View>
-          <View style={{ alignItems: 'center' }}><Text style={{ fontSize: 22, fontWeight: '900' }}>{pro.jobs_done}</Text><Text style={s.muted}>iş</Text></View>
-          <View style={{ alignItems: 'center' }}><Text style={{ fontSize: 22, fontWeight: '900' }}>{pro.rating_count}</Text><Text style={s.muted}>rəy</Text></View>
+          <View style={{ alignItems: 'center' }}><Text style={{ fontSize: 22, fontWeight: '900' }}>{pro.jobs_done}</Text><Text style={s.muted}>{tr('iş')}</Text></View>
+          <View style={{ alignItems: 'center' }}><Text style={{ fontSize: 22, fontWeight: '900' }}>{pro.rating_count}</Text><Text style={s.muted}>{tr('rəy')}</Text></View>
         </Row>
       </Card>
 
       {mine ? (
-        <Btn title="Xidmət panelimi aç" icon="speedometer" onPress={() => router.push('/services/panel')} />
+        <Btn title={tr('Xidmət panelimi aç')} icon="speedometer" onPress={() => router.push('/services/panel')} />
       ) : (
         <>
-          {canRequest ? <Btn title="Xidmət üçün müraciət et" icon="calendar" onPress={() => router.push({ pathname: '/services/new', params: { pro: pro.user_id } })} /> : null}
-          {working && !canRequest && availOf(pro) === 'off' ? <Text style={[s.muted, { textAlign: 'center' }]}>Hazırda yeni sifariş qəbul etmir. Mesaj yaza və ya ümumi sorğu göndərə bilərsiniz.</Text> : null}
+          {canRequest ? <Btn title={tr('Xidmət üçün müraciət et')} icon="calendar" onPress={() => router.push({ pathname: '/services/new', params: { pro: pro.user_id } })} /> : null}
+          {working && !canRequest && availOf(pro) === 'off' ? <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Hazırda yeni sifariş qəbul etmir. Mesaj yaza və ya ümumi sorğu göndərə bilərsiniz.')}</Text> : null}
           <Row>
-            <Btn title="Mesaj yaz" icon="chatbubbles" kind="soft" onPress={() => openChat(pro.user_id)} style={{ flex: 1 }} />
-            {person?.phone ? <Btn title="Zəng" icon="call" kind="ghost" onPress={() => call(person.phone)} style={{ flex: 1 }} /> : null}
-            {person?.phone ? <Btn title="WhatsApp" icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(person.phone)} style={{ flex: 1 }} /> : null}
+            <Btn title={tr('Mesaj yaz')} icon="chatbubbles" kind="soft" onPress={() => openChat(pro.user_id)} style={{ flex: 1 }} />
+            {person?.phone ? <Btn title={tr('Zəng')} icon="call" kind="ghost" onPress={() => call(person.phone)} style={{ flex: 1 }} /> : null}
+            {person?.phone ? <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(person.phone)} style={{ flex: 1 }} /> : null}
           </Row>
         </>
       )}
 
       <Card>
-        <Text style={s.title}>Xidmətlər</Text>
+        <Text style={s.title}>{tr('Xidmətlər')}</Text>
         {active.map((x) => (
           <Row key={x.category_id}>
             <Ionicons name="checkmark-circle" size={18} color={C.green} />
@@ -114,14 +115,14 @@ export default function ProProfile() {
             {x.price_from ? <Text style={{ fontWeight: '800', color: C.teal }}>{x.price_from}</Text> : null}
           </Row>
         ))}
-        {!active.length ? <Text style={s.muted}>Hazırda aktiv xidmət yoxdur</Text> : null}
+        {!active.length ? <Text style={s.muted}>{tr('Hazırda aktiv xidmət yoxdur')}</Text> : null}
         {pro.bio ? <Text style={[s.body, { marginTop: 6 }]}>{pro.bio}</Text> : null}
         {pro.experience ? <Text style={s.muted}>Təcrübə: {pro.experience}</Text> : null}
       </Card>
 
       {pro.portfolio?.length || pro.instagram ? (
         <Card>
-          <Text style={s.title}>Gördüyü işlər</Text>
+          <Text style={s.title}>{tr('Gördüyü işlər')}</Text>
           {pro.portfolio?.length ? <Thumbs urls={pro.portfolio} size={96} /> : null}
           {pro.instagram ? (
             <Btn title={`@${pro.instagram}`} icon="logo-instagram" kind="ghost" onPress={() => Linking.openURL(`https://instagram.com/${pro.instagram}`)} />
@@ -132,7 +133,7 @@ export default function ProProfile() {
       {working && pro.weekly ? (
         <Card>
           <Row>
-            <Text style={[s.title, { flex: 1 }]}>İş qrafiki</Text>
+            <Text style={[s.title, { flex: 1 }]}>{tr('İş qrafiki')}</Text>
             {!mine ? <Btn title={showCal ? 'Gizlət' : 'Boş vaxtlar'} kind="soft" icon="calendar-outline" onPress={() => setShowCal(!showCal)} /> : null}
           </Row>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -154,45 +155,45 @@ export default function ProProfile() {
         </Card>
       ) : null}
 
-      <Btn title="Paylaş" kind="soft" icon="share-social" onPress={() => shareItem(`👷 ${person?.full_name} — ${title}. MİDA sakinlərinin reytinqi: ${pro.rating_count ? Number(pro.rating_avg).toFixed(1) + '⭐' : 'yeni'}`, `services/pro/${pro.user_id}`)} />
+      <Btn title={tr('Paylaş')} kind="soft" icon="share-social" onPress={() => shareItem(`👷 ${person?.full_name} — ${title}. MİDA sakinlərinin reytinqi: ${pro.rating_count ? Number(pro.rating_avg).toFixed(1) + '⭐' : 'yeni'}`, `services/pro/${pro.user_id}`)} />
 
       {data.reviews.length ? (
         <Card>
-          <Text style={s.title}>Qiymət haqqında</Text>
+          <Text style={s.title}>{tr('Qiymət haqqında')}</Text>
           <Row style={{ gap: 12 }}>
             {PRICE_FAIR.map((f) => <Text key={f.key} style={s.muted}>{f.label}: {fair(f.key)}</Text>)}
           </Row>
         </Card>
       ) : null}
 
-      <Title>Rəylər</Title>
+      <Title>{tr('Rəylər')}</Title>
       {data.reviews.map((r) => (
         <Card key={r.id}>
           <Row>
             <Stars value={r.stars} />
-            {r.verified ? <Badge text="Təsdiqlənmiş iş" tone="green" /> : null}
+            {r.verified ? <Badge text={tr('Təsdiqlənmiş iş')} tone="green" /> : null}
             <View style={{ flex: 1 }} />
             <Text style={s.muted}>{ago(r.created_at)}</Text>
           </Row>
           {r.comment ? <Text style={s.body}>{r.comment}</Text> : null}
           <Text style={s.muted}>{(data.authors[r.customer_id] || '').split(' ')[0]} · qiymət: {PRICE_FAIR.find((f) => f.key === r.price_fair)?.label}</Text>
-          {isAdmin ? <Btn title="Rəyi gizlət" kind="ghost" onPress={() => confirm('Gizlədilsin?', '', () => adminAct(() => rpc('admin_set_review', { p_id: r.id, p_status: 'hidden' })))} /> : null}
+          {isAdmin ? <Btn title={tr('Rəyi gizlət')} kind="ghost" onPress={() => confirm(tr('Gizlədilsin?'), '', () => adminAct(() => rpc('admin_set_review', { p_id: r.id, p_status: 'hidden' })))} /> : null}
         </Card>
       ))}
-      {!data.reviews.length ? <Empty icon="star-outline" text="Hələ rəy yoxdur" /> : null}
+      {!data.reviews.length ? <Empty icon="star-outline" text={tr('Hələ rəy yoxdur')} /> : null}
 
       {isAdmin ? (
         <Card style={{ backgroundColor: C.dark }}>
-          <Text style={{ color: '#fff', fontWeight: '900' }}>Admin</Text>
+          <Text style={{ color: '#fff', fontWeight: '900' }}>{tr('Admin')}</Text>
           <Text style={{ color: 'rgba(255,255,255,.8)' }}>⭐ PRO: {isFuture(pro.boost_until) ? `${dateStr(pro.boost_until)} tarixinə qədər` : 'yox'}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-            <Btn title="PRO 7 gün" kind="yellow" onPress={() => boost(7)} />
-            <Btn title="PRO 30 gün" kind="yellow" onPress={() => boost(30)} />
-            <Btn title="PRO-nu sil" kind="ghost" onPress={() => boost(0)} />
+            <Btn title={tr('PRO 7 gün')} kind="yellow" onPress={() => boost(7)} />
+            <Btn title={tr('PRO 30 gün')} kind="yellow" onPress={() => boost(30)} />
+            <Btn title={tr('PRO-nu sil')} kind="ghost" onPress={() => boost(0)} />
           </Row>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-            {pro.status !== 'approved' ? <Btn title="Təsdiqlə" onPress={() => adminAct(() => rpc('admin_set_pro', { p_user: pro.user_id, p_status: 'approved' }))} /> : null}
-            {pro.status !== 'blocked' ? <Btn title="Blokla" kind="danger" onPress={() => confirm('Bloklansın?', '', () => adminAct(() => rpc('admin_set_pro', { p_user: pro.user_id, p_status: 'blocked' })))} /> : null}
+            {pro.status !== 'approved' ? <Btn title={tr('Təsdiqlə')} onPress={() => adminAct(() => rpc('admin_set_pro', { p_user: pro.user_id, p_status: 'approved' }))} /> : null}
+            {pro.status !== 'blocked' ? <Btn title={tr('Blokla')} kind="danger" onPress={() => confirm(tr('Bloklansın?'), '', () => adminAct(() => rpc('admin_set_pro', { p_user: pro.user_id, p_status: 'blocked' })))} /> : null}
           </Row>
         </Card>
       ) : null}

@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { rpc } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 type Cfg = Record<string, boolean | number>;
 type Log = { id: number; rule: string; ref: string | null; note: string | null; created_at: string };
@@ -18,7 +19,7 @@ type Item =
 
 const GROUPS: { title: string; icon: string; items: Item[] }[] = [
   {
-    title: 'Problemlər', icon: '⚡',
+    title: tr('Problemlər'), icon: '⚡',
     items: [
       { key: 'incident_auto_activate', type: 'bool', label: 'Avtomatik təsdiq', sub: 'Kifayət qədər sakin eyni problemi bildirəndə admin gözləmədən aktiv olur' },
       { key: 'incident_confirm_threshold', type: 'num', label: 'Neçə bildirişdə təsdiqlənsin', sub: '1 nəfər — siqnal, bu say — təsdiqli', min: 2, max: 10, unit: 'nəfər', dep: 'incident_auto_activate' },
@@ -34,7 +35,7 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
     ],
   },
   {
-    title: 'Telefon kitabçası', icon: '📒',
+    title: tr('Telefon kitabçası'), icon: '📒',
     items: [
       { key: 'phonebook_auto_merge', type: 'bool', label: 'Eyni nömrəni birləşdir', sub: 'Kitabçada olan və ya yoxlanılan nömrə təkrar təklif olunanda xəta yox — səs kimi əlavə olunur' },
       { key: 'phonebook_auto_approve', type: 'bool', label: 'Səslə avtomatik əlavə', sub: 'Eyni nömrəni bir neçə sakin təklif edəndə admin gözləmədən kitabçaya düşür' },
@@ -42,7 +43,7 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
     ],
   },
   {
-    title: 'Partnyorlar', icon: '🤝',
+    title: tr('Partnyorlar'), icon: '🤝',
     items: [
       { key: 'flash_max_hours', type: 'num', label: 'Flash təklifin maks. müddəti', sub: 'Partnyorun "bu gün xüsusi" təklifi ən çox bu qədər görünür', min: 2, max: 72, step: 2, unit: 'saat' },
     ],
@@ -61,8 +62,8 @@ export default function Automation() {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const { data: log, refresh, refreshing } = useLoad(async () => ((await supabase.from('automation_log').select('*').order('created_at', { ascending: false }).limit(40)).data as Log[]) || []);
-  useEffect(() => { rpc<Cfg>('auto_cfg').then(setCfg).catch((e) => Alert.alert('Yüklənmədi', e.message)); }, []);
-  if (!isAdmin) return <Screen><Text>İcazə yoxdur</Text></Screen>;
+  useEffect(() => { rpc<Cfg>('auto_cfg').then(setCfg).catch((e) => Alert.alert(tr('Yüklənmədi'), e.message)); }, []);
+  if (!isAdmin) return <Screen><Text>{tr('İcazə yoxdur')}</Text></Screen>;
 
   const set = (k: string, v: boolean | number) => { setCfg((c) => ({ ...(c || {}), [k]: v })); setDirty(true); };
   const save = async () => {
@@ -70,19 +71,19 @@ export default function Automation() {
     try {
       setCfg(await rpc<Cfg>('admin_set_automation', { p_cfg: cfg }));
       setDirty(false);
-      Alert.alert('Yadda saxlandı ✅', 'Qaydalar dərhal işə düşdü.');
+      Alert.alert(tr('Yadda saxlandı ✅'), tr('Qaydalar dərhal işə düşdü.'));
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Screen onRefresh={refresh} refreshing={refreshing} footer={dirty ? <Btn title="Yadda saxla" icon="checkmark" loading={busy} onPress={save} /> : undefined}>
-      <Stack.Screen options={{ title: 'Avtomatlaşdırma' }} />
+    <Screen onRefresh={refresh} refreshing={refreshing} footer={dirty ? <Btn title={tr('Yadda saxla')} icon="checkmark" loading={busy} onPress={save} /> : undefined}>
+      <Stack.Screen options={{ title: tr('Avtomatlaşdırma') }} />
       <Note icon="flash-outline">Tətbiq bu qaydalarla özü qərar verir. İstənilən qaydanı söndürə bilərsiniz — onda həmin iş yenə admin təsdiqinə düşür. Edilən hər avtomatik addım aşağıdakı jurnalda görünür.</Note>
-      {!cfg ? <Text style={s.muted}>Yüklənir…</Text> : GROUPS.map((g) => (
+      {!cfg ? <Text style={s.muted}>{tr('Yüklənir…')}</Text> : GROUPS.map((g) => (
         <View key={g.title} style={{ gap: 8 }}>
           <Title>{g.icon} {g.title}</Title>
           <Card style={{ gap: 4 }}>
@@ -106,7 +107,7 @@ export default function Automation() {
           </Card>
         </View>
       ))}
-      <Title>Son avtomatik əməliyyatlar</Title>
+      <Title>{tr('Son avtomatik əməliyyatlar')}</Title>
       <Card style={{ gap: 6 }}>
         {(log || []).map((l) => (
           <View key={l.id} style={{ gap: 1 }}>
@@ -114,7 +115,7 @@ export default function Automation() {
             <Text style={s.muted}>{l.note ? `${l.note} · ` : ''}{ago(l.created_at)}</Text>
           </View>
         ))}
-        {log && !log.length ? <Text style={s.muted}>Hələ avtomatik əməliyyat olmayıb</Text> : null}
+        {log && !log.length ? <Text style={s.muted}>{tr('Hələ avtomatik əməliyyat olmayıb')}</Text> : null}
       </Card>
     </Screen>
   );

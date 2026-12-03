@@ -2,6 +2,7 @@ import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-nativ
 import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
 import { Chip, Chips, s } from './ui';
+import { tr } from '@/lib/i18n';
 
 /** Ərazi (MİDA 1, MİDA 2, Kristal...) və bina seçimi */
 export function BuildingPicker({
@@ -26,20 +27,20 @@ export function BuildingPicker({
   if (!g.activeAreas.length) {
     return (
       <View style={{ gap: 10, alignItems: 'flex-start' }}>
-        <Text style={s.label}>Ərazi</Text>
+        <Text style={s.label}>{tr('Ərazi')}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <ActivityIndicator color={C.teal} />
-          <Text style={s.muted}>Ərazilər yüklənir… İnternet bağlantınızı yoxlayın.</Text>
+          <Text style={s.muted}>{tr('Ərazilər yüklənir… İnternet bağlantınızı yoxlayın.')}</Text>
         </View>
         <Pressable onPress={g.reload} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: C.teal }}>
-          <Text style={{ color: C.teal, fontWeight: '800' }}>Yenidən yüklə</Text>
+          <Text style={{ color: C.teal, fontWeight: '800' }}>{tr('Yenidən yüklə')}</Text>
         </Pressable>
       </View>
     );
   }
   return (
     <View style={{ gap: 10 }}>
-      <Text style={s.label}>Ərazi</Text>
+      <Text style={s.label}>{tr('Ərazi')}</Text>
       <Chips>
         {g.activeAreas.map((a) => (
           <Chip key={a.id} label={a.name} active={a.id === area} onPress={() => onChange(a.id, null)} />
@@ -75,16 +76,16 @@ export function BuildingPicker({
             style={{ paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: manual != null ? C.teal : C.line, backgroundColor: manual != null ? C.tealSoft : '#fff' }}
             accessibilityState={{ selected: manual != null }}
           >
-            <Text style={{ fontWeight: '800', color: C.teal }}>Siyahıda yoxdur</Text>
+            <Text style={{ fontWeight: '800', color: C.teal }}>{tr('Siyahıda yoxdur')}</Text>
           </Pressable>
         ) : null}
-        {!list.length && !onManual ? <Text style={s.muted}>Bu ərazidə bina yoxdur</Text> : null}
+        {!list.length && !onManual ? <Text style={s.muted}>{tr('Bu ərazidə bina yoxdur')}</Text> : null}
       </View>
       {onManual && manual != null ? (
         <View style={{ gap: 6 }}>
-          <Text style={s.label}>Binanızın adı və ya nömrəsi</Text>
-          <TextInput value={manual} onChangeText={onManual} placeholder="Məs.: Kristal Abşeron, 3-cü korpus" placeholderTextColor="#98A5A4" style={s.input} />
-          <Text style={s.muted}>Admin binanızı siyahıya əlavə edəcək.</Text>
+          <Text style={s.label}>{tr('Binanızın adı və ya nömrəsi')}</Text>
+          <TextInput value={manual} onChangeText={onManual} placeholder={tr('Məs.: Kristal Abşeron, 3-cü korpus')} placeholderTextColor="#98A5A4" style={s.input} />
+          <Text style={s.muted}>{tr('Admin binanızı siyahıya əlavə edəcək.')}</Text>
         </View>
       ) : null}
     </View>

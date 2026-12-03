@@ -11,6 +11,7 @@ import { cardToken, CARD_STEP } from '@/lib/card';
 import { useGeo } from '@/lib/geo';
 import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 export default function Card() {
   const { profile, pro, ownsPlaces, refresh } = useAuth();
@@ -53,9 +54,9 @@ export default function Card() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Sakin Kartı' }} />
+      <Stack.Screen options={{ title: tr('Sakin Kartı') }} />
       <View style={{ backgroundColor: C.teal, borderRadius: 28, padding: 22, gap: 14, alignItems: 'center' }}>
-        <Text style={{ color: C.yellow, fontWeight: '900', letterSpacing: 2 }}>İCMA SAKİN KARTI</Text>
+        <Text style={{ color: C.yellow, fontWeight: '900', letterSpacing: 2 }}>{tr('İCMA SAKİN KARTI')}</Text>
         <Text style={{ color: '#fff', fontSize: 22, fontWeight: '900', textAlign: 'center' }}>{profile.full_name}</Text>
         <Text style={{ color: 'rgba(255,255,255,.85)' }}>{g.address(profile.building_id, null) || 'MİDA'}</Text>
         <View style={{ alignItems: 'center', justifyContent: 'center' }}>
@@ -83,8 +84,8 @@ export default function Card() {
       </View>
       {profile.points > 0 ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10 }}>
-          <Text style={s.title}>Bu alışda bonusla ödəmək?</Text>
-          <Text style={s.muted}>Seçin, sonra kartı göstərin. Partnyor qəbul edirsə, bonus hesabdan çıxılacaq. Seçim 15 dəqiqə qüvvədədir.</Text>
+          <Text style={s.title}>{tr('Bu alışda bonusla ödəmək?')}</Text>
+          <Text style={s.muted}>{tr('Seçin, sonra kartı göstərin. Partnyor qəbul edirsə, bonus hesabdan çıxılacaq. Seçim 15 dəqiqə qüvvədədir.')}</Text>
           <Chips>
             {[0, 100, 300, 500, profile.points].filter((v, i, a) => v <= profile.points && a.indexOf(v) === i).map((v) => (
               <Chip
@@ -98,7 +99,7 @@ export default function Card() {
                     await rpc('set_redeem', { p_points: v });
                     await refresh();
                   } catch (e) {
-                    Alert.alert('Alınmadı', (e as Error).message);
+                    Alert.alert(tr('Alınmadı'), (e as Error).message);
                   } finally {
                     setBusy(false);
                   }
@@ -113,10 +114,10 @@ export default function Card() {
         Kartı İcma partnyorunda və ya ustaya göstərin. Kod canlıdır{Platform.OS === 'android' ? ', ekran şəkli bloklanıb' : ''} — köhnə şəkil və ya screenshot işləməyəcək.
       </Note>
       {pro?.status === 'approved' || ownsPlaces ? (
-        <Btn title="Başqasının kartını oxut" kind="yellow" icon="scan" onPress={() => router.push({ pathname: '/scan', params: { mode: ownsPlaces ? 'partner' : 'job' } })} />
+        <Btn title={tr('Başqasının kartını oxut')} kind="yellow" icon="scan" onPress={() => router.push({ pathname: '/scan', params: { mode: ownsPlaces ? 'partner' : 'job' } })} />
       ) : null}
-      <Btn title="Bonus tarixçəm" kind="ghost" icon="gift" onPress={() => router.push('/points')} />
-      <Btn title="Endirim verən yerlər" kind="ghost" icon="storefront-outline" onPress={() => router.push('/partners')} />
+      <Btn title={tr('Bonus tarixçəm')} kind="ghost" icon="gift" onPress={() => router.push('/points')} />
+      <Btn title={tr('Endirim verən yerlər')} kind="ghost" icon="storefront-outline" onPress={() => router.push('/partners')} />
     </Screen>
   );
 }

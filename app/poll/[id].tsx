@@ -4,6 +4,7 @@ import { PollCard } from '@/components/cards';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import type { Poll } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export default function PollScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -14,8 +15,8 @@ export default function PollScreen() {
   if (loading) return <Loading />;
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Sorğu' }} />
-      {data ? <PollCard poll={data} /> : <Empty text="Sorğu tapılmadı" />}
+      <Stack.Screen options={{ title: tr('Sorğu') }} />
+      {data ? <PollCard poll={data} /> : <Empty text={tr('Sorğu tapılmadı')} />}
     </Screen>
   );
 }

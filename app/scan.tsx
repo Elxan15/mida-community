@@ -13,6 +13,7 @@ import { money } from '@/lib/format';
 import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
 import type { Place } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 type Mode = 'partner' | 'job' | 'verify';
 type Res = Record<string, string | number | boolean | null>;
@@ -73,7 +74,7 @@ export default function Scan() {
       setResult(r);
     } catch (e) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => null);
-      Alert.alert('Kart qəbul olunmadı', (e as Error).message, [{ text: 'Yenidən', onPress: () => (lock.current = false) }]);
+      Alert.alert(tr('Kart qəbul olunmadı'), (e as Error).message, [{ text: tr('Yenidən'), onPress: () => (lock.current = false) }]);
     }
   };
 
@@ -91,7 +92,7 @@ export default function Scan() {
       await rpc('rate_customer', { p_request: result?.request_id, p_stars: stars, p_comment: comment });
       setRated(true);
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     }
   };
 
@@ -102,20 +103,20 @@ export default function Scan() {
   if (!perm.granted)
     return (
       <SafeAreaView style={{ flex: 1, padding: 24, gap: 16, justifyContent: 'center', backgroundColor: C.bg }}>
-        <Stack.Screen options={{ title: 'QR oxut' }} />
+        <Stack.Screen options={{ title: tr('QR oxut') }} />
         <Ionicons name="camera-outline" size={64} color={C.teal} style={{ alignSelf: 'center' }} />
-        <Text style={[s.title, { textAlign: 'center' }]}>Kameraya icazə lazımdır</Text>
-        <Btn title="İcazə ver" onPress={ask} />
-        <Btn title="Bağla" kind="ghost" onPress={() => goBack()} />
+        <Text style={[s.title, { textAlign: 'center' }]}>{tr('Kameraya icazə lazımdır')}</Text>
+        <Btn title={tr('İcazə ver')} onPress={ask} />
+        <Btn title={tr('Bağla')} kind="ghost" onPress={() => goBack()} />
       </SafeAreaView>
     );
 
   if (loaded && !modes.length)
     return (
       <SafeAreaView style={{ flex: 1, padding: 24, gap: 16, justifyContent: 'center', backgroundColor: C.bg }} edges={['bottom']}>
-        <Stack.Screen options={{ title: 'QR oxut' }} />
-        <Text style={[s.title, { textAlign: 'center' }]}>QR oxutmaq üçün ya təsdiqlənmiş usta, ya da İcma partnyoru olmalısınız</Text>
-        <Btn title="Bağla" kind="ghost" onPress={() => goBack()} />
+        <Stack.Screen options={{ title: tr('QR oxut') }} />
+        <Text style={[s.title, { textAlign: 'center' }]}>{tr('QR oxutmaq üçün ya təsdiqlənmiş usta, ya da İcma partnyoru olmalısınız')}</Text>
+        <Btn title={tr('Bağla')} kind="ghost" onPress={() => goBack()} />
       </SafeAreaView>
     );
 
@@ -133,24 +134,24 @@ export default function Scan() {
                 {places.length > 1 ? <Chips>{places.map((p) => <Chip key={p.id} label={p.name} active={place === p.id} onPress={() => setPlace(p.id)} />)}</Chips> : (
                   <Text style={s.muted}>Obyekt: <Text style={{ fontWeight: '800', color: C.ink }}>{places[0]?.name}</Text></Text>
                 )}
-                <Field label="Hesabın məbləği (AZN)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="Məs.: 25.50" hint="Məbləği yazsanız endirim, bonus və ödəniləcək məbləğ avtomatik hesablanacaq" />
+                <Field label={tr('Hesabın məbləği (AZN)')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder={tr('Məs.: 25.50')} hint={tr('Məbləği yazsanız endirim, bonus və ödəniləcək məbləğ avtomatik hesablanacaq')} />
               </View>
             ) : mode === 'job' ? (
-              <Text style={s.muted}>Müştərinin sakin kartını oxutduqda iş bitmiş sayılır, siz də müştərini qiymətləndirə biləcəksiniz.</Text>
+              <Text style={s.muted}>{tr('Müştərinin sakin kartını oxutduqda iş bitmiş sayılır, siz də müştərini qiymətləndirə biləcəksiniz.')}</Text>
             ) : (
-              <Text style={s.muted}>Sakinin kimliyini və ünvanını yoxlamaq üçün.</Text>
+              <Text style={s.muted}>{tr('Sakinin kimliyini və ünvanını yoxlamaq üçün.')}</Text>
             )}
             <View style={{ width: box, height: box, alignSelf: 'center', borderRadius: 24, overflow: 'hidden', backgroundColor: '#000' }}>
               <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={(e) => onScan(e.data)} />
               <View pointerEvents="none" style={{ position: 'absolute', top: '15%', left: '15%', right: '15%', bottom: '15%', borderWidth: 3, borderColor: C.yellow, borderRadius: 18 }} />
             </View>
-            <Text style={[s.muted, { textAlign: 'center' }]}>Sakinin telefonundakı canlı QR kodu çərçivəyə gətirin</Text>
+            <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Sakinin telefonundakı canlı QR kodu çərçivəyə gətirin')}</Text>
           </>
         )}
       </ScrollView>
       <View style={{ padding: 16, gap: 8, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-        {result ? <Btn title="Növbəti kart" icon="scan" onPress={next} /> : null}
-        <Btn title="Bağla" kind="ghost" onPress={() => goBack()} />
+        {result ? <Btn title={tr('Növbəti kart')} icon="scan" onPress={next} /> : null}
+        <Btn title={tr('Bağla')} kind="ghost" onPress={() => goBack()} />
       </View>
     </SafeAreaView>
   );
@@ -173,11 +174,11 @@ function Result({
         <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 8 }}>
           {n('amount') > 0 ? (
             <>
-              <Line label="Hesab" value={money(n('amount'))} />
+              <Line label={tr('Hesab')} value={money(n('amount'))} />
               {n('discount') > 0 ? <Line label={`Endirim ${n('discount_percent')}%`} value={`− ${money(n('discount'))}`} color={C.green} /> : null}
               {n('bonus_used') > 0 ? <Line label={`Bonusla (${n('bonus_used')} bonus)`} value={`− ${money(n('bonus_azn'))}`} color={C.green} /> : null}
               <View style={{ height: 1, backgroundColor: C.line }} />
-              <Text style={{ color: C.muted, textAlign: 'center' }}>Müştəri ödəyir</Text>
+              <Text style={{ color: C.muted, textAlign: 'center' }}>{tr('Müştəri ödəyir')}</Text>
               <Text style={{ fontSize: 40, fontWeight: '900', color: C.ink, textAlign: 'center' }}>{money(n('to_pay'))}</Text>
             </>
           ) : (
@@ -189,12 +190,12 @@ function Result({
         <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10 }}>
           <Text style={{ fontSize: 18, fontWeight: '800', color: C.green, textAlign: 'center' }}>İş təsdiqləndi ✅{'\n'}{String(result.request || '')}</Text>
           {rated ? (
-            <Text style={{ textAlign: 'center', fontWeight: '800', color: C.teal }}>Təşəkkürlər! Müştəri qiymətləndirildi ⭐</Text>
+            <Text style={{ textAlign: 'center', fontWeight: '800', color: C.teal }}>{tr('Təşəkkürlər! Müştəri qiymətləndirildi ⭐')}</Text>
           ) : (
             <>
-              <StarPicker label="Müştəri ilə iş necə keçdi?" value={stars} onChange={setStars} />
-              <Field label="Qeyd (istəyə görə)" value={comment} onChangeText={setComment} placeholder="Məs.: Vaxtında ödədi, nəzakətli idi" />
-              <Btn title="Müştərini qiymətləndir" disabled={!stars} onPress={onRate} />
+              <StarPicker label={tr('Müştəri ilə iş necə keçdi?')} value={stars} onChange={setStars} />
+              <Field label={tr('Qeyd (istəyə görə)')} value={comment} onChangeText={setComment} placeholder={tr('Məs.: Vaxtında ödədi, nəzakətli idi')} />
+              <Btn title={tr('Müştərini qiymətləndir')} disabled={!stars} onPress={onRate} />
             </>
           )}
         </View>

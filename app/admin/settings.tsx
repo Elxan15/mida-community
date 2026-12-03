@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { Btn, Field, Note, Screen } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { clearSettingsCache } from '@/lib/api';
+import { tr } from '@/lib/i18n';
 
 const KEYS: [string, string, string][] = [
   ['admin_phone', 'Admin nömrəsi (WhatsApp əlaqə)', '994515252595'],
@@ -23,12 +24,12 @@ export default function Settings() {
     const { error } = await supabase.from('app_settings').upsert(KEYS.map(([k]) => ({ key: k, value: v[k] || '' })));
     setBusy(false);
     clearSettingsCache();
-    if (error) Alert.alert('Alınmadı', error.message);
-    else Alert.alert('Yadda saxlandı ✅');
+    if (error) Alert.alert(tr('Alınmadı'), error.message);
+    else Alert.alert(tr('Yadda saxlandı ✅'));
   };
   return (
-    <Screen footer={<Btn title="Yadda saxla" onPress={save} loading={busy} />}>
-      <Stack.Screen options={{ title: 'Parametrlər' }} />
+    <Screen footer={<Btn title={tr('Yadda saxla')} onPress={save} loading={busy} />}>
+      <Stack.Screen options={{ title: tr('Parametrlər') }} />
       {KEYS.map(([k, label, ph]) => (
         <Field key={k} label={label} value={v[k] || ''} onChangeText={(t) => setV({ ...v, [k]: t })} placeholder={ph} multiline={k.endsWith('text')} autoCapitalize="none" />
       ))}

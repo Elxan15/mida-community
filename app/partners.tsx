@@ -12,6 +12,7 @@ import { ion } from '@/lib/labels';
 import { isFuture } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { Package, Place } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 type Pub = { scans_month: number; people_month: number; partners: number; popular: Record<string, number> };
 type Sort = 'best' | 'popular' | 'discount' | 'new';
@@ -67,27 +68,27 @@ export default function Partners() {
   if (loading && !data) return <Loading />;
   return (
     <Screen onRefresh={reload}>
-      <Stack.Screen options={{ title: 'İcma partnyorları' }} />
+      <Stack.Screen options={{ title: tr('İcma partnyorları') }} />
 
       {/* İcmanın gücü: real rəqəmlər */}
       <View style={{ backgroundColor: C.teal, borderRadius: 22, padding: 16, gap: 10 }}>
-        <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>Qonşular birlikdə qazanır 💚</Text>
+        <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{tr('Qonşular birlikdə qazanır 💚')}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Stat n={data?.pub?.partners ?? data?.places.length ?? 0} l="partnyor" />
           <Stat n={data?.pub?.scans_month ?? 0} l="endirim bu ay" />
           <Stat n={data?.pub?.people_month ?? 0} l="sakin istifadə edib" />
         </View>
-        <Text style={{ color: 'rgba(255,255,255,.85)' }}>Kassada sakin kartınızı göstərin — endirim alın, bonus toplayın, bonusla ödəyin.</Text>
+        <Text style={{ color: 'rgba(255,255,255,.85)' }}>{tr('Kassada sakin kartınızı göstərin — endirim alın, bonus toplayın, bonusla ödəyin.')}</Text>
         <Row2>
-          <Btn title="Kartım" icon="qr-code" kind="yellow" onPress={() => router.push('/card')} style={{ flex: 1 }} />
-          <Btn title="Bonuslarım" icon="gift" kind="ghost" onPress={() => router.push('/points')} style={{ flex: 1, backgroundColor: '#fff' }} />
+          <Btn title={tr('Kartım')} icon="qr-code" kind="yellow" onPress={() => router.push('/card')} style={{ flex: 1 }} />
+          <Btn title={tr('Bonuslarım')} icon="gift" kind="ghost" onPress={() => router.push('/points')} style={{ flex: 1, backgroundColor: '#fff' }} />
         </Row2>
       </View>
 
       {/* Flash: vaxtla məhdud təkliflər */}
       {flashes.length ? (
         <View style={{ gap: 8 }}>
-          <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>🔥 İndi keçərli</Text>
+          <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>{tr('🔥 İndi keçərli')}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
             {flashes.map((p) => (
               <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={({ pressed }) => ({ width: 240, backgroundColor: '#FFF4E5', borderRadius: 18, padding: 14, gap: 6, borderWidth: 2, borderColor: '#F2994A', opacity: pressed ? 0.85 : 1 })}>
@@ -111,11 +112,11 @@ export default function Partners() {
       ]} />
       {cats.length > 1 ? (
         <Chips>
-          <Chip label="Hamısı" active={!cat} onPress={() => setCat(null)} />
+          <Chip label={tr('Hamısı')} active={!cat} onPress={() => setCat(null)} />
           {cats.map((c) => <Chip key={c.slug} label={c.name} icon={ion(c.icon, 'storefront')} active={cat === c.slug} onPress={() => setCat(c.slug)} />)}
         </Chips>
       ) : null}
-      {!list.length ? <Empty icon="storefront-outline" text="Hələ partnyor yoxdur" /> : null}
+      {!list.length ? <Empty icon="storefront-outline" text={tr('Hələ partnyor yoxdur')} /> : null}
       {list.map((p) => {
         const c = g.placeCats.find((x) => x.slug === p.category);
         const img = p.photos?.[0] || p.image_url;
@@ -142,11 +143,11 @@ export default function Partners() {
               {flashOn(p) ? <Text style={{ color: '#B25A00', fontWeight: '800' }} numberOfLines={2}>🔥 {p.flash_text} · {left(p.flash_until)}</Text> : null}
               {p.discount_text ? <Text style={{ color: C.green, fontWeight: '700' }} numberOfLines={2}>🎁 {p.discount_text}</Text> : null}
               <Row2>
-                {feat ? <Badge text="⭐ Seçilmiş" tone="yellow" /> : null}
-                {isNew(p) ? <Badge text="🆕 Yeni partnyor" tone="teal" /> : null}
-                {n > 0 && n === topPop ? <Badge text="🏆 Ən çox seçilən" tone="green" /> : n >= 5 ? <Badge text={`👥 ${n} dəfə bu ay`} tone="gray" /> : null}
+                {feat ? <Badge text={tr('⭐ Seçilmiş')} tone="yellow" /> : null}
+                {isNew(p) ? <Badge text={tr('🆕 Yeni partnyor')} tone="teal" /> : null}
+                {n > 0 && n === topPop ? <Badge text={tr('🏆 Ən çox seçilən')} tone="green" /> : n >= 5 ? <Badge text={`👥 ${n} dəfə bu ay`} tone="gray" /> : null}
                 {Number(p.bonus_per_azn) > 0 ? <Badge text={`1 ₼ = ${Number(p.bonus_per_azn)} bonus`} tone="teal" /> : null}
-                {p.bonus_accept ? <Badge text="Bonusla ödəniş" tone="green" /> : null}
+                {p.bonus_accept ? <Badge text={tr('Bonusla ödəniş')} tone="green" /> : null}
               </Row2>
             </View>
           </Pressable>
@@ -155,9 +156,9 @@ export default function Partners() {
 
       {/* Biznes sahibləri üçün */}
       <Pressable onPress={() => router.push('/partner/join')} style={({ pressed }) => ({ backgroundColor: C.tealSoft, borderRadius: 18, padding: 14, gap: 6, opacity: pressed ? 0.85 : 1 })}>
-        <Text style={{ fontWeight: '900', color: C.teal, fontSize: 16 }}>Biznesiniz var? Partnyor olun 🤝</Text>
-        <Text style={s.muted}>Minlərlə qonşuya birbaşa çıxış: xəritədə vurğulanma, "🔥 İndi keçərli" təkliflər, push bildiriş, statistika — kim gəldi, nə qədər satış oldu.</Text>
-        <Text style={{ color: C.teal, fontWeight: '800' }}>Ətraflı ›</Text>
+        <Text style={{ fontWeight: '900', color: C.teal, fontSize: 16 }}>{tr('Biznesiniz var? Partnyor olun 🤝')}</Text>
+        <Text style={s.muted}>{tr('Minlərlə qonşuya birbaşa çıxış: xəritədə vurğulanma, "🔥 İndi keçərli" təkliflər, push bildiriş, statistika — kim gəldi, nə qədər satış oldu.')}</Text>
+        <Text style={{ color: C.teal, fontWeight: '800' }}>{tr('Ətraflı ›')}</Text>
       </Pressable>
     </Screen>
   );

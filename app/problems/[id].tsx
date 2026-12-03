@@ -13,6 +13,7 @@ import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
 import { Composer, ThreadView, useThread, type ThreadItem } from '@/components/Thread';
 import type { Comment, Incident, IncidentFeed } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export default function ProblemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -50,7 +51,7 @@ export default function ProblemScreen() {
 
   if (loading) return <Loading />;
   const i = data?.i;
-  if (!i) return <Screen><Stack.Screen options={{ title: 'Problem' }} /><Empty text="Problem tapılmadı" /></Screen>;
+  if (!i) return <Screen><Stack.Screen options={{ title: tr('Problem') }} /><Empty text={tr('Problem tapılmadı')} /></Screen>;
   const k = kindOf(i.kind);
   const st = INCIDENT_STATUS[i.status];
   const where = i.scope === 'global' ? 'Bütün MİDA' : i.scope === 'area' ? g.areaName(i.area_id) : `${g.areaName(i.area_id)} · ${g.buildingName(i.building_id)}`;
@@ -63,7 +64,7 @@ export default function ProblemScreen() {
       reload();
       reloadMb();
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -95,7 +96,7 @@ export default function ProblemScreen() {
           <Photo uri={i.photo_url} h={220} />
           {i.admin_message || i.eta ? (
             <View style={{ backgroundColor: C.yellowSoft, borderRadius: 12, padding: 12, gap: 4 }}>
-              <Text style={{ fontWeight: '800', color: '#7A4F00' }}>Admin:</Text>
+              <Text style={{ fontWeight: '800', color: '#7A4F00' }}>{tr('Admin:')}</Text>
               {i.admin_message ? <Text style={s.body}>{i.admin_message}</Text> : null}
               {i.eta ? <Text style={{ fontWeight: '800' }}>⏱ Təxmini: {i.eta}</Text> : null}
             </View>
@@ -106,7 +107,7 @@ export default function ProblemScreen() {
         {i.status === 'active' || i.status === 'pending' ? (
           <Row>
             {!data!.mine.includes('down') ? (
-              <Btn title="Məndə də var" icon="people" kind="danger" loading={busy} onPress={() => run(() => rpc('confirm_incident', { p_id: i.id }), 'Səsiniz əlavə olundu')} style={{ flex: 1 }} />
+              <Btn title={tr('Məndə də var')} icon="people" kind="danger" loading={busy} onPress={() => run(() => rpc('confirm_incident', { p_id: i.id }), 'Səsiniz əlavə olundu')} style={{ flex: 1 }} />
             ) : null}
             {k.utility || ['istilik', 'lift', 'internet'].includes(i.kind) ? (
               !data!.mine.includes('restored') ? (
@@ -115,21 +116,21 @@ export default function ProblemScreen() {
             ) : null}
           </Row>
         ) : null}
-        <Btn title="WhatsApp-da paylaş" kind="soft" icon="logo-whatsapp" onPress={() => shareItem(`⚠️ ${i.title || k.down} — ${where}${i.eta ? `\n⏱ ${i.eta}` : ''}`, `problems/${i.id}`, true)} />
+        <Btn title={tr('WhatsApp-da paylaş')} kind="soft" icon="logo-whatsapp" onPress={() => shareItem(`⚠️ ${i.title || k.down} — ${where}${i.eta ? `\n⏱ ${i.eta}` : ''}`, `problems/${i.id}`, true)} />
 
         {isAdmin ? (
           <Card style={{ backgroundColor: C.yellowSoft, borderWidth: 1, borderColor: C.yellow }}>
-            <Text style={{ color: C.ink, fontWeight: '900', fontSize: 16 }}>🛡 Admin idarəetməsi</Text>
-            <Field label="Mesaj (sakinlərə)" value={msg} onChangeText={setMsg} placeholder="Məs.: Təmir gedir" style={{ backgroundColor: '#fff' }} />
-            <Field label="Təxmini vaxt" value={eta} onChangeText={setEta} placeholder="Məs.: 18:00-a qədər" style={{ backgroundColor: '#fff' }} />
+            <Text style={{ color: C.ink, fontWeight: '900', fontSize: 16 }}>{tr('🛡 Admin idarəetməsi')}</Text>
+            <Field label={tr('Mesaj (sakinlərə)')} value={msg} onChangeText={setMsg} placeholder={tr('Məs.: Təmir gedir')} style={{ backgroundColor: '#fff' }} />
+            <Field label={tr('Təxmini vaxt')} value={eta} onChangeText={setEta} placeholder={tr('Məs.: 18:00-a qədər')} style={{ backgroundColor: '#fff' }} />
             <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-              {i.status !== 'active' ? <Btn title="Təsdiqlə və bildir" onPress={() => setStatus('active')} /> : <Btn title="Yeniləmə göndər" onPress={() => setStatus('active')} />}
-              {i.status !== 'resolved' ? <Btn title="Həll olundu" kind="yellow" onPress={() => setStatus('resolved')} /> : null}
-              {i.status === 'pending' ? <Btn title="Rədd et" kind="ghost" onPress={() => setStatus('rejected')} /> : null}
+              {i.status !== 'active' ? <Btn title={tr('Təsdiqlə və bildir')} onPress={() => setStatus('active')} /> : <Btn title={tr('Yeniləmə göndər')} onPress={() => setStatus('active')} />}
+              {i.status !== 'resolved' ? <Btn title={tr('Həll olundu')} kind="yellow" onPress={() => setStatus('resolved')} /> : null}
+              {i.status === 'pending' ? <Btn title={tr('Rədd et')} kind="ghost" onPress={() => setStatus('rejected')} /> : null}
               <Btn
-                title="Sil"
+                title={tr('Sil')}
                 kind="danger"
-                onPress={() => confirm('Silinsin?', 'Bu problem həmişəlik silinəcək.', () => run(async () => {
+                onPress={() => confirm(tr('Silinsin?'), tr('Bu problem həmişəlik silinəcək.'), () => run(async () => {
                   const { error } = await supabase.from('incidents').delete().eq('id', i.id);
                   if (error) throw error;
                   goBack();
@@ -142,7 +143,7 @@ export default function ProblemScreen() {
 
         <Title>Şərhlər ({th.data?.length ?? 0})</Title>
         <ThreadView items={th.data || []} kind="incident" onReply={setReplyTo} onChanged={th.reload} />
-        {th.data && !th.data.length ? <Text style={s.muted}>Hələ şərh yoxdur</Text> : null}
+        {th.data && !th.data.length ? <Text style={s.muted}>{tr('Hələ şərh yoxdur')}</Text> : null}
       </Screen>
     </>
   );
@@ -152,16 +153,16 @@ function EditIncident({ i, onSaved }: { i: Incident; onSaved: () => void }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(i.title || '');
   const [note, setNote] = useState(i.note || '');
-  if (!open) return <Chip label="Mətni redaktə et" icon="create" onPress={() => setOpen(true)} />;
+  if (!open) return <Chip label={tr('Mətni redaktə et')} icon="create" onPress={() => setOpen(true)} />;
   return (
     <View style={{ gap: 8 }}>
-      <Field label="Başlıq" value={title} onChangeText={setTitle} style={{ backgroundColor: '#fff' }} />
-      <Field label="Təsvir" value={note} onChangeText={setNote} multiline style={{ backgroundColor: '#fff' }} />
+      <Field label={tr('Başlıq')} value={title} onChangeText={setTitle} style={{ backgroundColor: '#fff' }} />
+      <Field label={tr('Təsvir')} value={note} onChangeText={setNote} multiline style={{ backgroundColor: '#fff' }} />
       <Btn
-        title="Yadda saxla"
+        title={tr('Yadda saxla')}
         onPress={async () => {
           const { error } = await supabase.from('incidents').update({ title: title.trim() || null, note: note.trim() || null }).eq('id', i.id);
-          if (error) Alert.alert('Alınmadı', error.message);
+          if (error) Alert.alert(tr('Alınmadı'), error.message);
           else {
             setOpen(false);
             onSaved();

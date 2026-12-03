@@ -5,6 +5,7 @@ import { Btn, Card, Field, Note, Screen, s, goBack } from '@/components/ui';
 import { errText, supabase } from '@/lib/supabase';
 import { isValidPhone, normalizePhone } from '@/lib/phone';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 export default function Forgot() {
   const [phone, setPhone] = useState('');
@@ -30,22 +31,21 @@ export default function Forgot() {
     return (
       <Screen>
         <Card>
-          <Text style={s.title}>Müraciətiniz qəbul olundu ✅</Text>
+          <Text style={s.title}>{tr('Müraciətiniz qəbul olundu ✅')}</Text>
           <Text style={s.body}>
-            Admin nömrənizi yoxlayıb yeni müvəqqəti şifrəni sizə zəng və ya WhatsApp ilə bildirəcək. Daxil olandan sonra
-            şifrəni Profil bölməsindən dəyişə bilərsiniz.
+            {tr('Admin nömrənizi yoxlayıb yeni müvəqqəti şifrəni sizə zəng və ya WhatsApp ilə bildirəcək. Daxil olandan sonra şifrəni Profil bölməsindən dəyişə bilərsiniz.')}
           </Text>
         </Card>
-        <Btn title="Girişə qayıt" onPress={() => goBack()} />
+        <Btn title={tr('Girişə qayıt')} onPress={() => goBack()} />
       </Screen>
     );
 
   return (
-    <Screen footer={<Btn title="Müraciət göndər" onPress={submit} loading={busy} />}>
-      <Text style={s.muted}>Təhlükəsizlik üçün şifrəni admin bərpa edir. Məlumatlarınızı yazın, sizinlə əlaqə saxlanılacaq.</Text>
-      <Field label="Telefon" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" />
-      <Field label="Ad və soyad" value={name} onChangeText={setName} placeholder="Qeydiyyatdakı adınız" />
-      <Field label="Qeyd (istəyə bağlı)" value={note} onChangeText={setNote} placeholder="Məs.: 10-cu bina, 45-ci mənzil" multiline />
+    <Screen footer={<Btn title={tr('Müraciət göndər')} onPress={submit} loading={busy} />}>
+      <Text style={s.muted}>{tr('Təhlükəsizlik üçün şifrəni admin bərpa edir. Məlumatlarınızı yazın, sizinlə əlaqə saxlanılacaq.')}</Text>
+      <Field label={tr('Telefon')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" />
+      <Field label={tr('Ad və soyad')} value={name} onChangeText={setName} placeholder={tr('Qeydiyyatdakı adınız')} />
+      <Field label={tr('Qeyd (istəyə bağlı)')} value={note} onChangeText={setNote} placeholder={tr('Məs.: 10-cu bina, 45-ci mənzil')} multiline />
       {err ? <Text style={{ color: C.redDark, fontWeight: '600' }}>{err}</Text> : null}
       <Note>Admin sizi tanımaq üçün bina və mənzil nömrənizi soruşa bilər.</Note>
     </Screen>

@@ -6,6 +6,7 @@ import { rpc } from '@/lib/api';
 import { WEEKDAYS, baku, bakuISO, hm, slotStr, toMin, ymd } from '@/lib/format';
 import { AVAIL } from '@/lib/labels';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 export type Calendar = {
   weekly: Record<string, [string, string] | null> | null;
@@ -115,7 +116,7 @@ export function SlotPicker({
         const p = days.find((d) => ymd(d) === day) || days[0];
         const info = dayInfo(p);
         if (info.closed) return <Text style={{ color: C.muted }}>{info.closed} — başqa gün seçin.</Text>;
-        if (!slots.length) return <Text style={{ color: C.muted }}>Bu gün üçün boş vaxt qalmayıb.</Text>;
+        if (!slots.length) return <Text style={{ color: C.muted }}>{tr('Bu gün üçün boş vaxt qalmayıb.')}</Text>;
         return (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {slots.map((x) => {
@@ -129,7 +130,7 @@ export function SlotPicker({
                   accessibilityLabel={x.free ? `${x.label} boşdur` : `${x.label} doludur`}
                 >
                   <Text style={{ fontWeight: '800', color: act ? '#fff' : x.free ? C.ink : '#A3AEAD', textDecorationLine: x.free ? 'none' : 'line-through' }}>{x.label}</Text>
-                  {!x.free ? <Text style={{ fontSize: 10, color: '#A3AEAD' }}>dolu</Text> : null}
+                  {!x.free ? <Text style={{ fontSize: 10, color: '#A3AEAD' }}>{tr('dolu')}</Text> : null}
                 </Pressable>
               );
             })}

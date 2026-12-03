@@ -9,6 +9,7 @@ import { rpc } from '@/lib/api';
 import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
 import type { IonName } from '@/lib/labels';
+import { tr } from '@/lib/i18n';
 
 type Counts = { pros: number; partners: number; phones: number; claims: number; reports: number; incidents: number; requests: number; auto_today?: number };
 type Item = [IonName, string, string, string, number?];
@@ -20,7 +21,7 @@ export default function AdminHome() {
   const { data: st, refresh, refreshing } = useLoad(() => rpc<Record<string, number>>('admin_stats'));
   const { data: c } = useLoad(() => rpc<Counts>('admin_counts').catch(() => null));
   const { data: v17 } = useLoad(() => rpc<{ listings: number; places: number }>('admin_pending_v17').catch(() => null));
-  if (!isAdmin) return <Screen><Text>İcazə yoxdur</Text></Screen>;
+  if (!isAdmin) return <Screen><Text>{tr('İcazə yoxdur')}</Text></Screen>;
   const t = L.tile(L.isTablet ? 150 : 100);
   const stats: [string, number | undefined, string][] = [
     ['İstifadəçi', st?.users, `+${st?.users_week ?? 0} bu həftə`],
@@ -68,7 +69,7 @@ export default function AdminHome() {
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
-      <Stack.Screen options={{ title: 'Admin paneli' }} />
+      <Stack.Screen options={{ title: tr('Admin paneli') }} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {stats.map(([k, v, sub]) => (
           <Card key={k} style={{ width: t.w, gap: 2 }}>
@@ -80,7 +81,7 @@ export default function AdminHome() {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line }}>
         <Ionicons name="search" size={18} color={C.muted} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Bölmə axtar" placeholderTextColor="#98A5A4" style={{ flex: 1, fontSize: 16, paddingVertical: 11, color: C.ink }} />
+        <TextInput value={q} onChangeText={setQ} placeholder={tr('Bölmə axtar')} placeholderTextColor="#98A5A4" style={{ flex: 1, fontSize: 16, paddingVertical: 11, color: C.ink }} />
       </View>
       {filtered.map(([h, items]) => (
         <View key={h} style={{ gap: 8 }}>
@@ -92,7 +93,7 @@ export default function AdminHome() {
           </Card>
         </View>
       ))}
-      <Row><Text style={s.muted}>Admin hər problemi, yazını, şərhi, elanı redaktə edə və silə bilər — həmin səhifədə admin düymələri görünür. Vacib əməliyyatlar tarixçədə qeyd olunur.</Text></Row>
+      <Row><Text style={s.muted}>{tr('Admin hər problemi, yazını, şərhi, elanı redaktə edə və silə bilər — həmin səhifədə admin düymələri görünür. Vacib əməliyyatlar tarixçədə qeyd olunur.')}</Text></Row>
     </Screen>
   );
 }

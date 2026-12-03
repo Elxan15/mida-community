@@ -9,6 +9,7 @@ import { rpc } from '@/lib/api';
 import { isValidPhone } from '@/lib/phone';
 import { C } from '@/lib/theme';
 import type { IonName } from '@/lib/labels';
+import { getLang, tr } from '@/lib/i18n';
 
 function RoleCard({ icon, title, sub, on, onPress }: { icon: IonName; title: string; sub: string; on: boolean; onPress: () => void }) {
   return (
@@ -51,8 +52,8 @@ export default function Register() {
   const [err, setErr] = useState('');
 
   const fail = (m: string) => {
-    setErr(m);
-    Alert.alert('Diqqət', m);
+    setErr(tr(m));
+    Alert.alert(tr('Diqqət'), tr(m));
   };
   const next = async () => {
     setErr('');
@@ -70,7 +71,7 @@ export default function Register() {
           u ? rpc<boolean>('username_available', { p_name: u }) : Promise.resolve(true),
         ]);
         if (exists) return fail('Bu nömrə ilə artıq hesab var. "Daxil ol" bölməsindən girin və ya şifrəni bərpa edin.');
-        if (!free) return fail(`@${u} artıq tutulub, başqa ad seçin`);
+        if (!free) return fail(`@${u} ` + tr('artıq tutulub, başqa ad seçin'));
       } catch {
         // yoxlama alınmasa da davam et — qeydiyyat zamanı yenə yoxlanılacaq
       } finally {
@@ -100,6 +101,7 @@ export default function Register() {
         hide_address: hideAddr,
         username: username.trim().replace(/^@/, ''),
         building_text: !buildingId && manual ? manual.trim() : '',
+        lang: getLang(),
       });
     } catch (e) {
       fail(errText(e));
@@ -116,7 +118,7 @@ export default function Register() {
       <Screen
         footer={
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            {step > 0 ? <Btn title="Geri" kind="ghost" onPress={() => setStep(step - 1)} style={{ flex: 1 }} /> : null}
+            {step > 0 ? <Btn title={tr('Geri')} kind="ghost" onPress={() => setStep(step - 1)} style={{ flex: 1 }} /> : null}
             <Btn title={last3 ? 'Qeydiyyatı bitir' : 'Davam et'} onPress={last3 ? submit : next} loading={busy || checking} style={{ flex: 2 }} />
           </View>
         }
@@ -132,24 +134,24 @@ export default function Register() {
 
         {step === 0 ? (
           <>
-            <Title>Sizi tanıyaq</Title>
-            <Field label="Ad *" value={first} onChangeText={setFirst} placeholder="Elxan" autoComplete="given-name" />
-            <Field label="Soyad *" value={last} onChangeText={setLast} placeholder="Qəniyev" autoComplete="family-name" />
-            <Field label="Telefon *" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" autoComplete="tel" />
-            <Field label="Şifrə *" value={password} onChangeText={setPassword} secureTextEntry placeholder="ən azı 6 simvol" />
-            <Field label="Şifrəni təkrarla *" value={password2} onChangeText={setPassword2} secureTextEntry placeholder="eyni şifrə" />
-            {password2 && password !== password2 ? <Text style={{ color: C.redDark, fontWeight: '700' }}>Şifrələr uyğun gəlmir</Text> : null}
-            <Field label="İstifadəçi adı (istəyə görə)" value={username} onChangeText={setUsername} autoCapitalize="none" placeholder="@elxan" />
+            <Title>{tr('Sizi tanıyaq')}</Title>
+            <Field label={tr('Ad *')} value={first} onChangeText={setFirst} placeholder={tr('Elxan')} autoComplete="given-name" />
+            <Field label={tr('Soyad *')} value={last} onChangeText={setLast} placeholder={tr('Qəniyev')} autoComplete="family-name" />
+            <Field label={tr('Telefon *')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" autoComplete="tel" />
+            <Field label={tr('Şifrə *')} value={password} onChangeText={setPassword} secureTextEntry placeholder={tr('ən azı 6 simvol')} />
+            <Field label={tr('Şifrəni təkrarla *')} value={password2} onChangeText={setPassword2} secureTextEntry placeholder={tr('eyni şifrə')} />
+            {password2 && password !== password2 ? <Text style={{ color: C.redDark, fontWeight: '700' }}>{tr('Şifrələr uyğun gəlmir')}</Text> : null}
+            <Field label={tr('İstifadəçi adı (istəyə görə)')} value={username} onChangeText={setUsername} autoCapitalize="none" placeholder={tr('@elxan')} />
           </>
         ) : null}
 
         {step === 1 ? (
           <>
-            <Title>Tətbiqdən necə istifadə edəcəksiniz?</Title>
-            <Text style={s.muted}>Bir neçəsini birlikdə seçə bilərsiniz</Text>
-            <RoleCard icon="home" title="MİDA sakiniyəm" sub="Problem bildirmək, xidmət axtarmaq, endirimlər" on={resident} onPress={() => setResident(!resident)} />
-            <RoleCard icon="construct" title="Xidmət göstərirəm" sub="Usta, müəllim, dayə, təmizlik... Sifarişlər sizə gəlsin" on={pro} onPress={() => setPro(!pro)} />
-            <RoleCard icon="storefront" title="Obyekt sahibiyəm" sub="Dükan, kafe, aptek — endirim təklif edin, müştəri qazanın" on={owner} onPress={() => setOwner(!owner)} />
+            <Title>{tr('Tətbiqdən necə istifadə edəcəksiniz?')}</Title>
+            <Text style={s.muted}>{tr('Bir neçəsini birlikdə seçə bilərsiniz')}</Text>
+            <RoleCard icon="home" title={tr('MİDA sakiniyəm')} sub={tr('Problem bildirmək, xidmət axtarmaq, endirimlər')} on={resident} onPress={() => setResident(!resident)} />
+            <RoleCard icon="construct" title={tr('Xidmət göstərirəm')} sub={tr('Usta, müəllim, dayə, təmizlik... Sifarişlər sizə gəlsin')} on={pro} onPress={() => setPro(!pro)} />
+            <RoleCard icon="storefront" title={tr('Obyekt sahibiyəm')} sub={tr('Dükan, kafe, aptek — endirim təklif edin, müştəri qazanın')} on={owner} onPress={() => setOwner(!owner)} />
             {pro ? <Note icon="information-circle-outline">Qeydiyyatdan sonra hansı işləri gördüyünüzü seçəcəksiniz. Admin təsdiqindən sonra sifarişlər sizə gələcək.</Note> : null}
             {owner ? <Note icon="information-circle-outline">Obyektiniz admin tərəfindən hesabınıza bağlanacaq. Qeydiyyatdan sonra adminə yazın.</Note> : null}
           </>
@@ -157,21 +159,21 @@ export default function Register() {
 
         {step === 2 ? (
           <>
-            <Title>Harada yaşayırsınız?</Title>
-            {!resident ? <Text style={s.muted}>Sakin deyilsinizsə bu addımı keçə bilərsiniz.</Text> : null}
+            <Title>{tr('Harada yaşayırsınız?')}</Title>
+            {!resident ? <Text style={s.muted}>{tr('Sakin deyilsinizsə bu addımı keçə bilərsiniz.')}</Text> : null}
             <Card>
               <BuildingPicker areaId={areaId} buildingId={buildingId} onChange={(a, b) => { setAreaId(a); setBuildingId(b); }} manual={manual} onManual={setManual} />
             </Card>
-            <Field label="Mənzil (istəyə görə)" value={apt} onChangeText={setApt} keyboardType="number-pad" placeholder="45" />
+            <Field label={tr('Mənzil (istəyə görə)')} value={apt} onChangeText={setApt} keyboardType="number-pad" placeholder="45" />
           </>
         ) : null}
 
         {step === 3 ? (
           <>
-            <Title>Gizlilik</Title>
+            <Title>{tr('Gizlilik')}</Title>
             <Card>
-              <Toggle label="Telefon nömrəmi gizlət" sub="Digər istifadəçilər görməyəcək. Admin və razılaşdığınız usta/müştəri görəcək." value={hidePhone} onChange={setHidePhone} />
-              <Toggle label="Ünvanımı gizlət" sub="Bina və mənzil yalnız adminə və sifariş verdiyiniz şəxsə görünəcək." value={hideAddr} onChange={setHideAddr} />
+              <Toggle label={tr('Telefon nömrəmi gizlət')} sub={tr('Digər istifadəçilər görməyəcək. Admin və razılaşdığınız usta/müştəri görəcək.')} value={hidePhone} onChange={setHidePhone} />
+              <Toggle label={tr('Ünvanımı gizlət')} sub={tr('Bina və mənzil yalnız adminə və sifariş verdiyiniz şəxsə görünəcək.')} value={hideAddr} onChange={setHideAddr} />
             </Card>
             <Note>Ad və soyad hamıya görünür. Bu ayarları sonra Profil bölməsindən dəyişə bilərsiniz.</Note>
           </>

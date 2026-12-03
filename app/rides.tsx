@@ -14,6 +14,7 @@ import { call, whatsapp } from '@/lib/phone';
 import { baku, slotStr } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { Ride } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 const PLACES = ['MİDA 1', 'MİDA 2', 'MİDA 3', 'Park Yasamal', 'Kristal', '28 May', 'Gənclik', 'Elmlər', 'İnşaatçılar', 'Nərimanov', 'Hava limanı'];
 
@@ -32,16 +33,16 @@ export default function Rides() {
   const { data, refresh, refreshing, reload } = useLoad(async () => (await rpc<Ride[]>('rides_feed')) || []);
   const list = (data || []).filter((r) => kind === 'all' || r.kind === kind);
   const run = (fn: () => Promise<unknown>, ok?: string) =>
-    fn().then(() => { if (ok) Alert.alert(ok); reload(); }).catch((e) => Alert.alert('Alınmadı', (e as Error).message));
+    fn().then(() => { if (ok) Alert.alert(ok); reload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
 
   return (
-    <Screen onRefresh={refresh} refreshing={refreshing} footer={<Btn title="Yolüstü əlavə et" icon="add" onPress={() => setForm(true)} />}>
-      <Stack.Screen options={{ title: 'Yolüstü 🚗' }} />
+    <Screen onRefresh={refresh} refreshing={refreshing} footer={<Btn title={tr('Yolüstü əlavə et')} icon="add" onPress={() => setForm(true)} />}>
+      <Stack.Screen options={{ title: tr('Yolüstü 🚗') }} />
       <Note icon="car-outline">Haraya gedirsinizsə yazın — eyni istiqamətə gedən qonşular qoşulsun. Vaxtı keçən yolüstülər avtomatik silinir.</Note>
       <Chips>
-        <Chip label="Hamısı" active={kind === 'all'} onPress={() => setKind('all')} />
-        <Chip label="🚗 Gedirəm, yer var" active={kind === 'offer'} onPress={() => setKind('offer')} />
-        <Chip label="🙋 Məni də aparın" active={kind === 'need'} onPress={() => setKind('need')} />
+        <Chip label={tr('Hamısı')} active={kind === 'all'} onPress={() => setKind('all')} />
+        <Chip label={tr('🚗 Gedirəm, yer var')} active={kind === 'offer'} onPress={() => setKind('offer')} />
+        <Chip label={tr('🙋 Məni də aparın')} active={kind === 'need'} onPress={() => setKind('need')} />
       </Chips>
       {list.map((r) => {
         const mine = r.user_id === profile?.id;
@@ -73,36 +74,36 @@ export default function Rides() {
                     <Row>
                       {j.status === 'pending' ? (
                         <>
-                          <Btn title="Qəbul et" icon="checkmark" onPress={() => run(() => rpc('ride_answer', { p_ride: r.id, p_user: j.user_id, p_ok: true }))} style={{ flex: 1 }} />
-                          <Btn title="Yox" kind="ghost" onPress={() => run(() => rpc('ride_answer', { p_ride: r.id, p_user: j.user_id, p_ok: false }))} style={{ flex: 1 }} />
+                          <Btn title={tr('Qəbul et')} icon="checkmark" onPress={() => run(() => rpc('ride_answer', { p_ride: r.id, p_user: j.user_id, p_ok: true }))} style={{ flex: 1 }} />
+                          <Btn title={tr('Yox')} kind="ghost" onPress={() => run(() => rpc('ride_answer', { p_ride: r.id, p_user: j.user_id, p_ok: false }))} style={{ flex: 1 }} />
                         </>
                       ) : null}
-                      <Btn title="Yaz" icon="chatbubble" kind="ghost" onPress={() => openChat(j.user_id)} style={{ flex: 1 }} />
-                      {j.phone ? <Btn title="Zəng" icon="call" kind="ghost" onPress={() => call(j.phone)} style={{ flex: 1 }} /> : null}
+                      <Btn title={tr('Yaz')} icon="chatbubble" kind="ghost" onPress={() => openChat(j.user_id)} style={{ flex: 1 }} />
+                      {j.phone ? <Btn title={tr('Zəng')} icon="call" kind="ghost" onPress={() => call(j.phone)} style={{ flex: 1 }} /> : null}
                     </Row>
                   </View>
                 ))}
-                {!r.joins?.length ? <Text style={s.muted}>Hələ qoşulan yoxdur — qoşulan olanda bildiriş gələcək.</Text> : null}
-                <Btn title="Ləğv et" kind="danger" icon="close-circle" onPress={() => confirm('Yolüstü ləğv edilsin?', '', () => run(async () => {
+                {!r.joins?.length ? <Text style={s.muted}>{tr('Hələ qoşulan yoxdur — qoşulan olanda bildiriş gələcək.')}</Text> : null}
+                <Btn title={tr('Ləğv et')} kind="danger" icon="close-circle" onPress={() => confirm(tr('Yolüstü ləğv edilsin?'), '', () => run(async () => {
                   const { error } = await supabase.from('rides').update({ status: 'cancelled' }).eq('id', r.id);
                   if (error) throw error;
                 }))} />
               </>
             ) : r.my_status === 'accepted' ? (
               <>
-                <Badge text="✅ Təsdiqləndi — görüşmək üçün əlaqə saxlayın" tone="green" />
+                <Badge text={tr('✅ Təsdiqləndi — görüşmək üçün əlaqə saxlayın')} tone="green" />
                 <Row>
-                  <Btn title="Yaz" icon="chatbubble" onPress={() => openChat(r.user_id)} style={{ flex: 1 }} />
-                  {r.phone ? <Btn title="WhatsApp" icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(r.phone, `Salam! Yolüstü: ${r.from_text} → ${r.to_text}`)} style={{ flex: 1 }} /> : null}
-                  <Btn title="İmtina" kind="ghost" onPress={() => run(() => rpc('ride_leave', { p_ride: r.id }))} style={{ flex: 1 }} />
+                  <Btn title={tr('Yaz')} icon="chatbubble" onPress={() => openChat(r.user_id)} style={{ flex: 1 }} />
+                  {r.phone ? <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(r.phone, `Salam! Yolüstü: ${r.from_text} → ${r.to_text}`)} style={{ flex: 1 }} /> : null}
+                  <Btn title={tr('İmtina')} kind="ghost" onPress={() => run(() => rpc('ride_leave', { p_ride: r.id }))} style={{ flex: 1 }} />
                 </Row>
               </>
             ) : r.my_status === 'pending' ? (
               <Row>
-                <Badge text="⏳ Cavab gözlənilir" tone="yellow" />
+                <Badge text={tr('⏳ Cavab gözlənilir')} tone="yellow" />
                 <View style={{ flex: 1 }} />
-                <Btn title="Yaz" icon="chatbubble" kind="ghost" onPress={() => openChat(r.user_id)} />
-                <Btn title="Geri götür" kind="ghost" onPress={() => run(() => rpc('ride_leave', { p_ride: r.id }))} />
+                <Btn title={tr('Yaz')} icon="chatbubble" kind="ghost" onPress={() => openChat(r.user_id)} />
+                <Btn title={tr('Geri götür')} kind="ghost" onPress={() => run(() => rpc('ride_leave', { p_ride: r.id }))} />
               </Row>
             ) : (
               <Row>
@@ -113,13 +114,13 @@ export default function Rides() {
                   onPress={() => run(() => rpc('ride_join', { p_ride: r.id }), 'Sorğu göndərildi ✅ Cavab gələndə bildiriş alacaqsınız.')}
                   style={{ flex: 2 }}
                 />
-                <Btn title="Yaz" icon="chatbubble" kind="ghost" onPress={() => openChat(r.user_id)} style={{ flex: 1 }} />
+                <Btn title={tr('Yaz')} icon="chatbubble" kind="ghost" onPress={() => openChat(r.user_id)} style={{ flex: 1 }} />
               </Row>
             )}
           </Card>
         );
       })}
-      {data && !list.length ? <Empty icon="car-outline" text="Hazırda yolüstü yoxdur. İlk siz əlavə edin!" /> : null}
+      {data && !list.length ? <Empty icon="car-outline" text={tr('Hazırda yolüstü yoxdur. İlk siz əlavə edin!')} /> : null}
       <RideForm visible={form} onClose={() => setForm(false)} onDone={() => { setForm(false); reload(); }} />
     </Screen>
   );
@@ -139,13 +140,13 @@ function RideForm({ visible, onClose, onDone }: { visible: boolean; onClose: () 
   const hours = Array.from({ length: 24 }, (_, i) => i).filter((x) => day > 0 || x >= now.h);
 
   const save = async () => {
-    if (!from.trim() || !to.trim()) return Alert.alert('Haradan və haraya yazın');
+    if (!from.trim() || !to.trim()) return Alert.alert(tr('Haradan və haraya yazın'));
     const at = bakuIso(day, h, mi);
-    if (new Date(at).getTime() < Date.now() - 5 * 60e3) return Alert.alert('Bu vaxt artıq keçib');
+    if (new Date(at).getTime() < Date.now() - 5 * 60e3) return Alert.alert(tr('Bu vaxt artıq keçib'));
     setBusy(true);
     const { error } = await supabase.from('rides').insert({ kind, from_text: from.trim(), to_text: to.trim(), depart_at: at, seats, note: note.trim() || null });
     setBusy(false);
-    if (error) return Alert.alert('Alınmadı', error.message);
+    if (error) return Alert.alert(tr('Alınmadı'), error.message);
     setFrom(''); setTo(''); setNote('');
     onDone();
   };
@@ -160,19 +161,19 @@ function RideForm({ visible, onClose, onDone }: { visible: boolean; onClose: () 
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
         <KeyboardView>
           <Row style={{ padding: 16, paddingBottom: 0 }}>
-            <Text style={[s.h1, { flex: 1, fontSize: 20 }]}>Yeni yolüstü</Text>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Bağla"><Ionicons name="close" size={26} color={C.ink} /></Pressable>
+            <Text style={[s.h1, { flex: 1, fontSize: 20 }]}>{tr('Yeni yolüstü')}</Text>
+            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={tr('Bağla')}><Ionicons name="close" size={26} color={C.ink} /></Pressable>
           </Row>
           <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
             <Row>
-              <Chip label="🚗 Gedirəm, yer var" active={kind === 'offer'} onPress={() => setKind('offer')} />
-              <Chip label="🙋 Məni də aparın" active={kind === 'need'} onPress={() => setKind('need')} />
+              <Chip label={tr('🚗 Gedirəm, yer var')} active={kind === 'offer'} onPress={() => setKind('offer')} />
+              <Chip label={tr('🙋 Məni də aparın')} active={kind === 'need'} onPress={() => setKind('need')} />
             </Row>
-            <Field label="Haradan (A)" value={from} onChangeText={setFrom} placeholder="Məs.: MİDA 2" />
+            <Field label={tr('Haradan (A)')} value={from} onChangeText={setFrom} placeholder={tr('Məs.: MİDA 2')} />
             <PlaceChips v={from} set={setFrom} />
-            <Field label="Haraya (B)" value={to} onChangeText={setTo} placeholder="Məs.: 28 May metrosu" />
+            <Field label={tr('Haraya (B)')} value={to} onChangeText={setTo} placeholder={tr('Məs.: 28 May metrosu')} />
             <PlaceChips v={to} set={setTo} />
-            <Text style={s.label}>Nə vaxt?</Text>
+            <Text style={s.label}>{tr('Nə vaxt?')}</Text>
             <Row>{['Bu gün', 'Sabah', 'Birigün'].map((t, i) => <Chip key={t} label={t} active={day === i} onPress={() => setDay(i)} />)}</Row>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               {hours.map((x) => <Chip key={x} label={`${String(x).padStart(2, '0')}:`} active={h === x} onPress={() => setH(x)} />)}
@@ -181,8 +182,8 @@ function RideForm({ visible, onClose, onDone }: { visible: boolean; onClose: () 
             <Text style={{ fontWeight: '900', color: C.teal }}>🕒 {slotStr(bakuIso(day, h, mi))}</Text>
             <Text style={s.label}>{kind === 'offer' ? 'Neçə boş yer var?' : 'Neçə nəfərsiniz?'}</Text>
             <Row>{[1, 2, 3, 4].map((x) => <Chip key={x} label={String(x)} active={seats === x} onPress={() => setSeats(x)} />)}</Row>
-            <Field label="Qeyd" value={note} onChangeText={setNote} placeholder={kind === 'offer' ? 'Məs.: Bina 5-in qabağından çıxıram' : 'Məs.: yolpulu bölüşərik'} />
-            <Btn title="Paylaş" icon="checkmark" onPress={save} loading={busy} />
+            <Field label={tr('Qeyd')} value={note} onChangeText={setNote} placeholder={kind === 'offer' ? 'Məs.: Bina 5-in qabağından çıxıram' : 'Məs.: yolpulu bölüşərik'} />
+            <Btn title={tr('Paylaş')} icon="checkmark" onPress={save} loading={busy} />
           </ScrollView>
         </KeyboardView>
       </SafeAreaView>

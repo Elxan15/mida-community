@@ -9,6 +9,7 @@ import { Badge, Btn, Row, s } from '@/components/ui';
 import { useGeo } from '@/lib/geo';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
+import { cached, must } from '@/lib/offline';
 import { rpc } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { C, MAX_W, shadow } from '@/lib/theme';
@@ -17,6 +18,7 @@ import { call } from '@/lib/phone';
 import { isFuture } from '@/lib/format';
 import { useLayout } from '@/lib/layout';
 import type { Incident, Place } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export default function MapTab() {
   const g = useGeo();
@@ -32,22 +34,22 @@ export default function MapTab() {
   const curCx = cx ?? complexes[0]?.id ?? 1;
   const areasHere = complexes.length > 1 ? g.activeAreas.filter((a) => (a.complex_id ?? 1) === curCx) : g.activeAreas;
   const pickComplex = () =>
-    Alert.alert('Kompleks seçin', '', [
+    Alert.alert(tr('Kompleks seçin'), '', [
       ...complexes.map((c) => ({ text: c.name, onPress: () => { setCx(c.id); set({ area: null }); } })),
-      { text: 'Bağla', style: 'cancel' as const },
+      { text: tr('Bağla'), style: 'cancel' as const },
     ]);
   const onLong = (lat: number, lng: number) => {
     if (isAdmin)
-      Alert.alert('Bura nə əlavə edək?', 'Admin: seçdiyiniz nöqtədə', [
-        { text: 'Bina', onPress: () => router.push({ pathname: '/admin/buildings', params: { lat: String(lat), lng: String(lng) } }) },
-        { text: 'Obyekt / məkan', onPress: () => router.push({ pathname: '/admin/place-edit', params: { lat: String(lat), lng: String(lng) } }) },
-        { text: 'Bağla', style: 'cancel' },
+      Alert.alert(tr('Bura nə əlavə edək?'), tr('Admin: seçdiyiniz nöqtədə'), [
+        { text: tr('Bina'), onPress: () => router.push({ pathname: '/admin/buildings', params: { lat: String(lat), lng: String(lng) } }) },
+        { text: tr('Obyekt / məkan'), onPress: () => router.push({ pathname: '/admin/place-edit', params: { lat: String(lat), lng: String(lng) } }) },
+        { text: tr('Bağla'), style: 'cancel' },
       ]);
     else
-      Alert.alert('Bura obyekt əlavə edək?', 'Dükan, aptek, kafe… Admin təsdiqləyəndən sonra hamı görəcək.', [
-        { text: 'Obyekt əlavə et', onPress: () => router.push({ pathname: '/place-suggest', params: { lat: String(lat), lng: String(lng) } }) },
-        { text: 'Mənim biznesimdir — partnyor ol', onPress: () => router.push({ pathname: '/partner/apply', params: { lat: String(lat), lng: String(lng) } }) },
-        { text: 'Bağla', style: 'cancel' },
+      Alert.alert(tr('Bura obyekt əlavə edək?'), tr('Dükan, aptek, kafe… Admin təsdiqləyəndən sonra hamı görəcək.'), [
+        { text: tr('Obyekt əlavə et'), onPress: () => router.push({ pathname: '/place-suggest', params: { lat: String(lat), lng: String(lng) } }) },
+        { text: tr('Mənim biznesimdir — partnyor ol'), onPress: () => router.push({ pathname: '/partner/apply', params: { lat: String(lat), lng: String(lng) } }) },
+        { text: tr('Bağla'), style: 'cancel' },
       ]);
   };
   const [base, setBase] = useState<'map' | 'sat'>('map');
@@ -70,11 +72,13 @@ export default function MapTab() {
   };
 
   const { data } = useLoad(async () => {
-    const [p, i] = await Promise.all([
-      supabase.from('places').select('*').eq('is_active', true),
-      rpc<Incident[]>('live_incidents').catch(() => [] as Incident[]),
-    ]);
-    return { places: (p.data as Place[]) || [], incidents: i || [] };
+    return cached('map', async () => {
+      const [p, i] = await Promise.all([
+        supabase.from('places').select('*').eq('is_active', true),
+        rpc<Incident[]>('live_incidents'),
+      ]);
+      return { places: must(p) as Place[], incidents: i || [] };
+    }).catch(() => ({ places: [] as Place[], incidents: [] as Incident[] }));
   });
   // başqa ekrandan bina göstərmək üçün: /map?b=12 (məs. usta sifarişin ünvanına baxır)
   const q = useLocalSearchParams<{ b?: string }>();
@@ -88,9 +92,9 @@ export default function MapTab() {
   const metoo = async (id: number) => {
     try {
       await rpc('confirm_incident', { p_id: id });
-      Alert.alert('Qeyd olundu', 'Təşəkkürlər! Bildiriş sayı artdı.');
+      Alert.alert(tr('Qeyd olundu'), tr('Təşəkkürlər! Bildiriş sayı artdı.'));
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     }
   };
   const places = useMemo(() => data?.places || [], [data]);
@@ -124,7 +128,7 @@ export default function MapTab() {
             <TextInput
               value={st.search}
               onChangeText={(t) => set({ search: t })}
-              placeholder="Aptek, market, restoran axtar..."
+              placeholder={tr('Aptek, market, restoran axtar...')}
               placeholderTextColor="#98A5A4"
               style={{ flex: 1, fontSize: 16, color: C.ink, paddingVertical: 10 }}
               returnKeyType="search"
@@ -195,17 +199,17 @@ export default function MapTab() {
         ) : null}
         {st.utility ? (
           <View style={[ms.legend, shadow]}>
-            <Text style={{ fontWeight: '800', color: C.ink }}>Kommunal xəritə</Text>
+            <Text style={{ fontWeight: '800', color: C.ink }}>{tr('Kommunal xəritə')}</Text>
             <Row style={{ gap: 8 }}>
-              <View style={[ms.sw, { backgroundColor: C.green }]} /><Text style={s.muted}>Hər şey var</Text>
-              <View style={[ms.sw, { backgroundColor: C.red }]} /><Text style={s.muted}>Problem var</Text>
+              <View style={[ms.sw, { backgroundColor: C.green }]} /><Text style={s.muted}>{tr('Hər şey var')}</Text>
+              <View style={[ms.sw, { backgroundColor: C.red }]} /><Text style={s.muted}>{tr('Problem var')}</Text>
             </Row>
-            <Text style={[s.muted, { fontSize: 11, maxWidth: 220 }]}>Bir neçə qonşu bildirəndə bina qırmızı olur. Yeni bildiriş gəlməsə, bir müddət sonra öz-özünə sönür.</Text>
+            <Text style={[s.muted, { fontSize: 11, maxWidth: 220 }]}>{tr('Bir neçə qonşu bildirəndə bina qırmızı olur. Yeni bildiriş gəlməsə, bir müddət sonra öz-özünə sönür.')}</Text>
           </View>
         ) : null}
 
         <View style={ms.fabs}>
-          <Pressable onPress={() => setList(true)} style={[ms.fab, { backgroundColor: C.teal }]} accessibilityLabel="Siyahı">
+          <Pressable onPress={() => setList(true)} style={[ms.fab, { backgroundColor: C.teal }]} accessibilityLabel={tr('Siyahı')}>
             <Ionicons name="list" size={22} color="#fff" />
             <View style={ms.count}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{visible.length}</Text></View>
           </Pressable>
@@ -216,18 +220,18 @@ export default function MapTab() {
               map.current?.setBase(b);
             }}
             style={[ms.fab, base === 'sat' && { backgroundColor: C.dark }]}
-            accessibilityLabel="Peyk görüntüsü"
+            accessibilityLabel={tr('Peyk görüntüsü')}
           >
             <Ionicons name={base === 'sat' ? 'map-outline' : 'earth-outline'} size={22} color={base === 'sat' ? '#fff' : C.teal} />
           </Pressable>
-          <Pressable onPress={() => router.push(isAdmin ? '/admin/place-edit' : '/place-suggest')} style={ms.fab} accessibilityLabel="Xəritəyə obyekt əlavə et">
+          <Pressable onPress={() => router.push(isAdmin ? '/admin/place-edit' : '/place-suggest')} style={ms.fab} accessibilityLabel={tr('Xəritəyə obyekt əlavə et')}>
             <Ionicons name="add-circle" size={24} color={C.green} />
           </Pressable>
-          <Pressable onPress={locateMe} style={ms.fab} accessibilityLabel="Mənim yerim">
+          <Pressable onPress={locateMe} style={ms.fab} accessibilityLabel={tr('Mənim yerim')}>
             <Ionicons name="locate" size={22} color={C.teal} />
           </Pressable>
           {profile?.building_id ? (
-            <Pressable onPress={() => map.current?.focusBuilding(profile.building_id!)} style={ms.fab} accessibilityLabel="Mənim binam">
+            <Pressable onPress={() => map.current?.focusBuilding(profile.building_id!)} style={ms.fab} accessibilityLabel={tr('Mənim binam')}>
               <Ionicons name="home" size={20} color={C.yellow} />
             </Pressable>
           ) : null}
@@ -250,15 +254,15 @@ export default function MapTab() {
                     <Text style={s.muted}>{catOf(place.category)?.name}{place.hours ? ` · ${place.hours}` : ''}</Text>
                   </View>
                 </Row>
-                {isFuture(place.featured_until) ? <Badge text="⭐ Seçilmiş partnyor" tone="yellow" /> : null}
+                {isFuture(place.featured_until) ? <Badge text={tr('⭐ Seçilmiş partnyor')} tone="yellow" /> : null}
                 {place.discount_text ? <Text style={{ color: C.green, fontWeight: '800' }}>🎁 {place.discount_text}</Text> : null}
                 <Row>
-                  <Btn title="Yol göstər" icon="navigate" onPress={() => startRoute({ lat: place.lat, lng: place.lng }, place.name)} style={{ flex: 1 }} />
-                  {place.phone ? <Btn title="Zəng" kind="ghost" icon="call" onPress={() => call(place.phone)} style={{ flex: 1 }} /> : null}
+                  <Btn title={tr('Yol göstər')} icon="navigate" onPress={() => startRoute({ lat: place.lat, lng: place.lng }, place.name)} style={{ flex: 1 }} />
+                  {place.phone ? <Btn title={tr('Zəng')} kind="ghost" icon="call" onPress={() => call(place.phone)} style={{ flex: 1 }} /> : null}
                 </Row>
                 <Row>
-                  <Btn title="Ətraflı" kind="soft" icon="information-circle" onPress={() => router.push(`/place/${place.id}`)} style={{ flex: 1 }} />
-                  <Btn title="AR" kind="ghost" icon="camera-outline" onPress={() => router.push({ pathname: '/ar', params: { lat: String(place.lat), lng: String(place.lng), name: place.name } })} style={{ flex: 1 }} />
+                  <Btn title={tr('Ətraflı')} kind="soft" icon="information-circle" onPress={() => router.push(`/place/${place.id}`)} style={{ flex: 1 }} />
+                  <Btn title={tr('AR')} kind="ghost" icon="camera-outline" onPress={() => router.push({ pathname: '/ar', params: { lat: String(place.lat), lng: String(place.lng), name: place.name } })} style={{ flex: 1 }} />
                 </Row>
               </>
             ) : building ? (
@@ -274,17 +278,17 @@ export default function MapTab() {
                         <Text style={{ color: C.redDark, fontWeight: '700' }}>⚠️ {i.title || kindOf(i.kind).down}{i.eta ? ` · ${i.eta}` : ''}</Text>
                         <Text style={s.muted}>{i.confirm_count} nəfər bildirib{i.status === 'pending' ? ' · yoxlanılır' : ''}</Text>
                       </Pressable>
-                      <Pressable onPress={() => metoo(i.id)} style={ms.metoo}><Text style={{ color: C.red, fontWeight: '800', fontSize: 12 }}>Məndə də</Text></Pressable>
+                      <Pressable onPress={() => metoo(i.id)} style={ms.metoo}><Text style={{ color: C.red, fontWeight: '800', fontSize: 12 }}>{tr('Məndə də')}</Text></Pressable>
                     </Row>
                   ))
                 ) : (
-                  <Text style={{ color: C.green, fontWeight: '700' }}>✓ Aktiv problem yoxdur</Text>
+                  <Text style={{ color: C.green, fontWeight: '700' }}>{tr('✓ Aktiv problem yoxdur')}</Text>
                 )}
                 {centerOf(building) ? (
-                  <Btn title="Yol göstər" icon="navigate" onPress={() => startRoute(centerOf(building)!, building.name)} />
+                  <Btn title={tr('Yol göstər')} icon="navigate" onPress={() => startRoute(centerOf(building)!, building.name)} />
                 ) : null}
                 <Btn
-                  title="Bu bina üçün problem bildir"
+                  title={tr('Bu bina üçün problem bildir')}
                   kind="danger"
                   icon="alert-circle"
                   onPress={() => router.push({ pathname: '/problems/new', params: { building: String(building.id) } })}
@@ -311,18 +315,18 @@ export default function MapTab() {
               ))}
             </Row>
             {!nav.info ? (
-              <Text style={s.muted}>Yol hesablanır...</Text>
+              <Text style={s.muted}>{tr('Yol hesablanır...')}</Text>
             ) : 'error' in nav.info ? (
-              <Text style={{ color: C.red }}>Yol tapılmadı</Text>
+              <Text style={{ color: C.red }}>{tr('Yol tapılmadı')}</Text>
             ) : (
               <Text style={{ fontSize: 20, fontWeight: '900', color: C.teal }}>
                 {fmtDur(nav.info.dur)} · {fmtDist(nav.info.dist)}
-                {nav.info.approx ? <Text style={s.muted}>  (təxmini, düz xətt)</Text> : null}
+                {nav.info.approx ? <Text style={s.muted}>  {tr('(təxmini, düz xətt)')}</Text> : null}
               </Text>
             )}
             <Row>
-              <Btn title="AR ilə tap" kind="soft" icon="camera-outline" onPress={() => router.push({ pathname: '/ar', params: { lat: String(nav.to.lat), lng: String(nav.to.lng), name: nav.label } })} style={{ flex: 1 }} />
-              <Btn title="Naviqasiya" icon="navigate-circle" onPress={() => openNavigation(nav.to, nav.mode, nav.label)} style={{ flex: 1 }} />
+              <Btn title={tr('AR ilə tap')} kind="soft" icon="camera-outline" onPress={() => router.push({ pathname: '/ar', params: { lat: String(nav.to.lat), lng: String(nav.to.lng), name: nav.label } })} style={{ flex: 1 }} />
+              <Btn title={tr('Naviqasiya')} icon="navigate-circle" onPress={() => openNavigation(nav.to, nav.mode, nav.label)} style={{ flex: 1 }} />
             </Row>
           </View>
         ) : null}
@@ -331,7 +335,7 @@ export default function MapTab() {
       <Modal visible={catOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setCatOpen(false)}>
         <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
           <Row style={{ padding: 16 }}>
-            <Text style={[s.h1, { flex: 1, fontSize: 22 }]}>Nə axtarırsınız?</Text>
+            <Text style={[s.h1, { flex: 1, fontSize: 22 }]}>{tr('Nə axtarırsınız?')}</Text>
             <Pressable onPress={() => setCatOpen(false)} hitSlop={10}>
               <Ionicons name="close-circle" size={28} color={C.muted} />
             </Pressable>
@@ -359,7 +363,7 @@ export default function MapTab() {
             }}
           />
           <Row style={{ padding: 16, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: '#fff' }}>
-            <Btn title="Hamısı" kind="ghost" onPress={() => set({ cats: [] })} style={{ flex: 1 }} />
+            <Btn title={tr('Hamısı')} kind="ghost" onPress={() => set({ cats: [] })} style={{ flex: 1 }} />
             <Btn title={`Göstər (${visible.length})`} onPress={() => { set({ showPlaces: true, utility: false }); setCatOpen(false); }} style={{ flex: 2 }} />
           </Row>
         </SafeAreaView>
@@ -400,7 +404,7 @@ export default function MapTab() {
                 </Pressable>
               );
             }}
-            ListEmptyComponent={<Text style={[s.muted, { textAlign: 'center', padding: 30 }]}>Heç nə tapılmadı</Text>}
+            ListEmptyComponent={<Text style={[s.muted, { textAlign: 'center', padding: 30 }]}>{tr('Heç nə tapılmadı')}</Text>}
           />
         </SafeAreaView>
       </Modal>

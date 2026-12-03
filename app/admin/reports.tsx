@@ -6,6 +6,7 @@ import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { money, timeStr } from '@/lib/format';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 type Scan = { id: number; kind: string; scanner_id: string | null; user_id: string; place_id: number | null; amount: number | null; points: number; created_at: string };
 type T = 'scans' | 'places' | 'top';
@@ -44,7 +45,7 @@ export default function Reports() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Hesabatlar' }} />
+      <Stack.Screen options={{ title: tr('Hesabatlar') }} />
       <Segmented<T> value={t} onChange={setT} items={[{ key: 'scans', label: 'QR tarixçəsi' }, { key: 'places', label: 'Partnyorlar' }, { key: 'top', label: 'Bonus reytinqi' }]} />
       {t !== 'top' ? (
         <Segmented<string> value={String(days)} onChange={(v) => setDays(Number(v))} items={[{ key: '1', label: 'Bu gün' }, { key: '7', label: '7 gün' }, { key: '30', label: '30 gün' }, { key: '365', label: 'İl' }]} />
@@ -52,9 +53,9 @@ export default function Reports() {
       {t === 'scans' ? (
         <>
           <Row>
-            <Card style={{ flex: 1, alignItems: 'center' }}><Text style={{ fontSize: 24, fontWeight: '900' }}>{data?.scans.length || 0}</Text><Text style={s.muted}>oxutma</Text></Card>
-            <Card style={{ flex: 1, alignItems: 'center' }}><Text style={{ fontSize: 24, fontWeight: '900' }}>{new Set((data?.scans || []).map((x) => x.user_id)).size}</Text><Text style={s.muted}>sakin</Text></Card>
-            <Card style={{ flex: 1, alignItems: 'center' }}><Text style={{ fontSize: 24, fontWeight: '900' }}>{(data?.scans || []).reduce((a, x) => a + x.points, 0)}</Text><Text style={s.muted}>bonus</Text></Card>
+            <Card style={{ flex: 1, alignItems: 'center' }}><Text style={{ fontSize: 24, fontWeight: '900' }}>{data?.scans.length || 0}</Text><Text style={s.muted}>{tr('oxutma')}</Text></Card>
+            <Card style={{ flex: 1, alignItems: 'center' }}><Text style={{ fontSize: 24, fontWeight: '900' }}>{new Set((data?.scans || []).map((x) => x.user_id)).size}</Text><Text style={s.muted}>{tr('sakin')}</Text></Card>
+            <Card style={{ flex: 1, alignItems: 'center' }}><Text style={{ fontSize: 24, fontWeight: '900' }}>{(data?.scans || []).reduce((a, x) => a + x.points, 0)}</Text><Text style={s.muted}>{tr('bonus')}</Text></Card>
           </Row>
           {(data?.scans || []).slice(0, 200).map((x) => (
             <Card key={x.id} style={{ gap: 2 }}>
@@ -62,7 +63,7 @@ export default function Reports() {
               <Text style={s.muted}>{timeStr(x.created_at)}{x.amount ? ` · ${money(x.amount)}` : ''}{x.points ? ` · +${x.points} bonus` : ''}</Text>
             </Card>
           ))}
-          {data && !data.scans.length ? <Empty icon="qr-code-outline" text="Bu dövrdə QR istifadə olunmayıb" /> : null}
+          {data && !data.scans.length ? <Empty icon="qr-code-outline" text={tr('Bu dövrdə QR istifadə olunmayıb')} /> : null}
         </>
       ) : t === 'places' ? (
         <>
@@ -72,11 +73,11 @@ export default function Reports() {
               <Text style={s.muted}>{v.n} oxutma · {v.users.size} fərqli sakin · {money(v.sum)}</Text>
             </Card>
           ))}
-          {!byPlace.length ? <Empty icon="storefront-outline" text="Partnyor istifadəsi yoxdur" /> : null}
+          {!byPlace.length ? <Empty icon="storefront-outline" text={tr('Partnyor istifadəsi yoxdur')} /> : null}
         </>
       ) : (
         <>
-          <Title>Ən aktiv sakinlər</Title>
+          <Title>{tr('Ən aktiv sakinlər')}</Title>
           {(data?.top || []).map((u, i) => (
             <Row key={u.id} style={{ backgroundColor: '#fff', borderRadius: 12, padding: 12 }}>
               <Text style={{ fontWeight: '900', width: 28, color: i < 3 ? '#D4A017' : C.muted }}>{i + 1}</Text>

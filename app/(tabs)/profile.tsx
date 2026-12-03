@@ -10,6 +10,8 @@ import { PRO_STATUS, titleOf } from '@/lib/labels';
 import { useLoad } from '@/lib/hooks';
 import { useGeo } from '@/lib/geo';
 import { C, MAX_W } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
+import { LangSwitch } from '@/components/LangSwitch';
 
 export default function Profile() {
   const { profile, pro, ownsPlaces, isAdmin, isSuper, unread, unreadChats, signOut, refresh } = useAuth();
@@ -27,24 +29,24 @@ export default function Profile() {
     });
 
   const deleteAccount = () =>
-    Alert.alert('Hesab silinsin?', 'Profiliniz, sorğularınız, bonuslarınız və bütün məlumatlarınız birdəfəlik silinəcək. Bu geri qaytarıla bilməz.', [
-      { text: 'Ləğv et', style: 'cancel' },
+    Alert.alert(tr('Hesab silinsin?'), tr('Profiliniz, sorğularınız, bonuslarınız və bütün məlumatlarınız birdəfəlik silinəcək. Bu geri qaytarıla bilməz.'), [
+      { text: tr('Ləğv et'), style: 'cancel' },
       {
-        text: 'Bəli, sil',
+        text: tr('Bəli, sil'),
         style: 'destructive',
         onPress: () =>
-          Alert.alert('Əminsiniz?', 'Son təsdiq: hesabınız silinir.', [
-            { text: 'Xeyr', style: 'cancel' },
+          Alert.alert(tr('Əminsiniz?'), tr('Son təsdiq: hesabınız silinir.'), [
+            { text: tr('Xeyr'), style: 'cancel' },
             {
-              text: 'Sil',
+              text: tr('Sil'),
               style: 'destructive',
               onPress: async () => {
                 try {
                   await rpc('delete_my_account');
                   await signOut();
-                  Alert.alert('Hesabınız silindi', 'MIDA Community-dən istifadə etdiyiniz üçün təşəkkür edirik.');
+                  Alert.alert(tr('Hesabınız silindi'), tr('MIDA Community-dən istifadə etdiyiniz üçün təşəkkür edirik.'));
                 } catch (e) {
-                  Alert.alert('Alınmadı', (e as Error).message);
+                  Alert.alert(tr('Alınmadı'), (e as Error).message);
                 }
               },
             },
@@ -56,7 +58,7 @@ export default function Profile() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
         <Card style={{ alignItems: 'center', gap: 6 }}>
-          <Pressable onPress={setAvatar} accessibilityLabel="Profil şəklini dəyiş">
+          <Pressable onPress={setAvatar} accessibilityLabel={tr('Profil şəklini dəyiş')}>
             <Avatar name={profile.full_name} url={profile.avatar_url} size={86} />
             <View style={{ position: 'absolute', right: 0, bottom: 0, backgroundColor: C.yellow, borderRadius: 12, paddingHorizontal: 6 }}>
               <Text style={{ fontWeight: '900' }}>✎</Text>
@@ -68,10 +70,10 @@ export default function Profile() {
           <Text style={s.muted}>{prettyPhone(profile.phone)}{profile.hide_phone ? ' · gizli' : ''}</Text>
           <Text style={s.muted}>{g.address(profile.building_id, profile.apartment) || 'Ünvan seçilməyib'}{profile.hide_address ? ' · gizli' : ''}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
-            {isSuper ? <Badge text="Baş admin" tone="red" /> : isAdmin ? <Badge text="Admin" tone="red" /> : null}
-            {profile.is_resident ? <Badge text="Sakin" /> : null}
+            {isSuper ? <Badge text={tr('Baş admin')} tone="red" /> : isAdmin ? <Badge text={tr('Admin')} tone="red" /> : null}
+            {profile.is_resident ? <Badge text={tr('Sakin')} /> : null}
             {pro && pro.status !== 'left' ? <Badge text={pro.status === 'approved' ? 'Xidmət göstərən' : `Xidmət · ${PRO_STATUS[pro.status]?.label}`} tone={PRO_STATUS[pro.status]?.tone || 'gray'} /> : null}
-            {ownsPlaces ? <Badge text="Partnyor" tone="yellow" /> : null}
+            {ownsPlaces ? <Badge text={tr('Partnyor')} tone="yellow" /> : null}
             <Badge text={`⭐ ${profile.points} bonus`} tone="yellow" />
           </Row>
         </Card>
@@ -88,35 +90,40 @@ export default function Profile() {
           </Card>
         ) : null}
 
+        <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={s.title}>🌐 {tr('Dil')} / Язык</Text>
+          <LangSwitch />
+        </Card>
+
         <Card style={{ gap: 0 }}>
-          <ListRow icon="id-card" title="Açıq profilim" sub="Qonşular sizi necə görür · titullarınız" onPress={() => router.push(`/user/${profile.id}`)} />
-          <ListRow icon="person" title="Məlumatlarım və gizlilik" sub="Ad, ünvan, nömrəni gizlət, şifrə" onPress={() => router.push('/profile-edit')} />
-          <ListRow icon="qr-code" title="Sakin kartı" sub="Canlı QR — endirim və təsdiq üçün" onPress={() => router.push('/card')} />
-          <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title="Bonuslarım" onPress={() => router.push('/points')} />
-          <ListRow icon="chatbubbles" title="Mesajlar" badge={unreadChats} onPress={() => router.push('/chats')} />
-          <ListRow icon="notifications" title="Bildirişlər" badge={unread} onPress={() => router.push('/notifications')} />
-          <ListRow icon="options" title="Bildiriş ayarları" sub="Hansı bildirişlər gəlsin" onPress={() => router.push('/notif-settings')} />
-          <ListRow icon="people" title="Əlaqələrim" sub="Nömrə istəkləri və paylaşılan nömrələr" onPress={() => router.push('/contacts')} />
-          <ListRow icon="ban" iconColor={C.red} iconBg={C.redSoft} title="Bloklananlar" sub="Bloklanan istifadəçilər · blokdan çıxar" onPress={() => router.push('/blocks')} />
-          <ListRow icon="warning" iconColor="#E67E22" iconBg={C.yellowSoft} title="Problemlərim" onPress={() => router.push('/problems')} />
+          <ListRow icon="id-card" title={tr('Açıq profilim')} sub={tr('Qonşular sizi necə görür · titullarınız')} onPress={() => router.push(`/user/${profile.id}`)} />
+          <ListRow icon="person" title={tr('Məlumatlarım və gizlilik')} sub={tr('Ad, ünvan, nömrəni gizlət, şifrə')} onPress={() => router.push('/profile-edit')} />
+          <ListRow icon="qr-code" title={tr('Sakin kartı')} sub={tr('Canlı QR — endirim və təsdiq üçün')} onPress={() => router.push('/card')} />
+          <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Bonuslarım')} onPress={() => router.push('/points')} />
+          <ListRow icon="chatbubbles" title={tr('Mesajlar')} badge={unreadChats} onPress={() => router.push('/chats')} />
+          <ListRow icon="notifications" title={tr('Bildirişlər')} badge={unread} onPress={() => router.push('/notifications')} />
+          <ListRow icon="options" title={tr('Bildiriş ayarları')} sub={tr('Hansı bildirişlər gəlsin')} onPress={() => router.push('/notif-settings')} />
+          <ListRow icon="people" title={tr('Əlaqələrim')} sub={tr('Nömrə istəkləri və paylaşılan nömrələr')} onPress={() => router.push('/contacts')} />
+          <ListRow icon="ban" iconColor={C.red} iconBg={C.redSoft} title={tr('Bloklananlar')} sub={tr('Bloklanan istifadəçilər · blokdan çıxar')} onPress={() => router.push('/blocks')} />
+          <ListRow icon="warning" iconColor="#E67E22" iconBg={C.yellowSoft} title={tr('Problemlərim')} onPress={() => router.push('/problems')} />
         </Card>
 
         <Card style={{ gap: 0 }}>
           <ListRow icon="briefcase" title={pro && pro.status !== 'left' ? 'Xidmət panelim' : 'Xidmət göstərirəm'} sub={pro && pro.status !== 'left' ? `${PRO_STATUS[pro.status]?.label} · iş rejimi, qrafik, xidmətlər` : 'Usta, fotoqraf, müəllim, dayə... qeydiyyatdan keç'} onPress={() => router.push(pro && pro.status !== 'left' ? '/services/panel' : '/services/pro-setup')} />
           <ListRow icon="storefront" iconColor="#7A4F00" iconBg={C.yellowSoft} title={ownsPlaces ? 'Partnyor paneli' : 'İcma partnyoru ol'} sub={ownsPlaces ? 'Statistika, qaydalar, kart oxut' : 'Biznesinizi sakinlərlə birləşdirin'} onPress={() => router.push(ownsPlaces ? '/partner' : '/partner/join')} />
-          {isAdmin ? <ListRow icon="shield-checkmark" iconColor={C.red} iconBg={C.redSoft} title="Admin paneli" onPress={() => router.push('/admin')} /> : null}
+          {isAdmin ? <ListRow icon="shield-checkmark" iconColor={C.red} iconBg={C.redSoft} title={tr('Admin paneli')} onPress={() => router.push('/admin')} /> : null}
         </Card>
 
         <Card style={{ gap: 0 }}>
-          <ListRow icon="trash-bin" title="Keşi təmizlə" sub="Telefonda yer boşaldır, məlumatlarınız qalır" onPress={async () => { const n = await clearLocalCache().catch(() => 0); Alert.alert('Təmizləndi ✅', n ? `${n} müvəqqəti fayl silindi` : 'Keş artıq təmizdir'); }} />
-          <ListRow icon="logo-whatsapp" iconColor="#25D366" iconBg="#E7F8EE" title="Adminlə əlaqə" onPress={async () => whatsapp((await settings()).admin_phone, 'Salam! MIDA Community tətbiqi haqqında yazıram.')} />
-          <ListRow icon="document-text" title="Məxfilik siyasəti" onPress={() => Linking.openURL('https://midasakinleri.com/privacy.html')} />
-          <ListRow icon="log-out" iconColor={C.red} iconBg={C.redSoft} title="Çıxış" onPress={() => Alert.alert('Çıxmaq istəyirsiniz?', '', [{ text: 'Xeyr' }, { text: 'Çıxış', style: 'destructive', onPress: signOut }])} />
+          <ListRow icon="trash-bin" title={tr('Keşi təmizlə')} sub={tr('Telefonda yer boşaldır, məlumatlarınız qalır')} onPress={async () => { const n = await clearLocalCache().catch(() => 0); Alert.alert(tr('Təmizləndi ✅'), n ? `${n} müvəqqəti fayl silindi` : 'Keş artıq təmizdir'); }} />
+          <ListRow icon="logo-whatsapp" iconColor="#25D366" iconBg="#E7F8EE" title={tr('Adminlə əlaqə')} onPress={async () => whatsapp((await settings()).admin_phone, 'Salam! MIDA Community tətbiqi haqqında yazıram.')} />
+          <ListRow icon="document-text" title={tr('Məxfilik siyasəti')} onPress={() => Linking.openURL('https://midasakinleri.com/privacy.html')} />
+          <ListRow icon="log-out" iconColor={C.red} iconBg={C.redSoft} title={tr('Çıxış')} onPress={() => Alert.alert(tr('Çıxmaq istəyirsiniz?'), '', [{ text: tr('Xeyr') }, { text: tr('Çıxış'), style: 'destructive', onPress: signOut }])} />
         </Card>
-        <Pressable onPress={deleteAccount} style={{ alignSelf: 'center', padding: 10 }} accessibilityLabel="Hesabı sil">
-          <Text style={{ color: C.red, fontWeight: '700' }}>Hesabımı sil</Text>
+        <Pressable onPress={deleteAccount} style={{ alignSelf: 'center', padding: 10 }} accessibilityLabel={tr('Hesabı sil')}>
+          <Text style={{ color: C.red, fontWeight: '700' }}>{tr('Hesabımı sil')}</Text>
         </Pressable>
-        <Text style={[s.muted, { textAlign: 'center' }]}>MIDA Community · v1.7.1</Text>
+        <Text style={[s.muted, { textAlign: 'center' }]}>{tr('MİDA İcma · v1.8.0')}</Text>
       </ScrollView>
     </SafeAreaView>
   );

@@ -12,6 +12,7 @@ import { askPhoto, rpc } from '@/lib/api';
 import { dateStr } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { Package, Place } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 type App = { id: number; name: string | null; place_id: number | null; status: string; admin_note: string | null; created_at: string; info_request?: string | null; reply?: string | null };
 
@@ -60,7 +61,7 @@ export default function Apply() {
   const chosen = places.find((p) => p.id === placeId);
 
   const submit = async () => {
-    if (kind === 'existing' && !placeId) return Alert.alert('Obyekti seçin', 'Siyahıdan seçin və ya "Yeni obyekt" bölməsindən əlavə edin');
+    if (kind === 'existing' && !placeId) return Alert.alert(tr('Obyekti seçin'), tr('Siyahıdan seçin və ya "Yeni obyekt" bölməsindən əlavə edin'));
     setBusy(true);
     try {
       await rpc('apply_partner', {
@@ -69,20 +70,20 @@ export default function Apply() {
         p_desc: desc, p_lat: kind === 'new' ? pt?.lat ?? null : null, p_lng: kind === 'new' ? pt?.lng ?? null : null,
         p_photo: photo, p_package: pkg, p_offer: offer || (disc ? `İcma sakinlərinə ${disc}% endirim` : null), p_discount: disc,
       });
-      Alert.alert('Müraciət göndərildi ✅', 'Admin yoxlayıb təsdiqləyəndə bildiriş alacaqsınız.', [{ text: 'Oldu', onPress: () => router.back() }]);
+      Alert.alert(tr('Müraciət göndərildi ✅'), tr('Admin yoxlayıb təsdiqləyəndə bildiriş alacaqsınız.'), [{ text: tr('Oldu'), onPress: () => router.back() }]);
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Screen footer={<Btn title="Müraciəti göndər" icon="send" onPress={submit} loading={busy} />}>
-      <Stack.Screen options={{ title: 'Partnyorluq müraciəti' }} />
+    <Screen footer={<Btn title={tr('Müraciəti göndər')} icon="send" onPress={submit} loading={busy} />}>
+      <Stack.Screen options={{ title: tr('Partnyorluq müraciəti') }} />
       {apps.length ? (
         <Card>
-          <Text style={s.title}>Müraciətləriniz</Text>
+          <Text style={s.title}>{tr('Müraciətləriniz')}</Text>
           {apps.map((a) => (
             <View key={a.id} style={{ gap: 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -97,11 +98,11 @@ export default function Apply() {
         </Card>
       ) : null}
 
-      <Title>1. Obyektiniz</Title>
+      <Title>{tr('1. Obyektiniz')}</Title>
       <Segmented value={kind} onChange={setKind} items={[{ key: 'existing', label: 'Xəritədə var' }, { key: 'new', label: 'Yeni obyekt' }]} />
       {kind === 'existing' ? (
         <>
-          <Field label="Obyektin adını axtarın" value={search} onChangeText={setSearch} placeholder="Məs.: market, aptek..." />
+          <Field label={tr('Obyektin adını axtarın')} value={search} onChangeText={setSearch} placeholder={tr('Məs.: market, aptek...')} />
           {found.map((p) => (
             <Pressable key={p.id} onPress={() => setPlaceId(p.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 14, padding: 12, borderWidth: 2, borderColor: placeId === p.id ? C.teal : 'transparent' }}>
               <Ionicons name={placeId === p.id ? 'radio-button-on' : 'radio-button-off'} size={20} color={C.teal} />
@@ -109,7 +110,7 @@ export default function Apply() {
                 <Text style={{ fontWeight: '800', color: C.ink }}>{p.name}</Text>
                 <Text style={s.muted}>{g.placeCats.find((c) => c.slug === p.category)?.name}{p.area_id ? ` · ${g.areaName(p.area_id)}` : ''}</Text>
               </View>
-              {p.owner_id === profile?.id ? <Badge text="Sizin" tone="green" /> : null}
+              {p.owner_id === profile?.id ? <Badge text={tr('Sizin')} tone="green" /> : null}
             </Pressable>
           ))}
           {chosen ? <Note icon="checkmark-circle-outline">Seçildi: {chosen.name}. Admin obyektin sizə aid olduğunu yoxlayacaq.</Note> : null}
@@ -117,25 +118,25 @@ export default function Apply() {
         </>
       ) : (
         <>
-          <Field label="Obyektin adı *" value={name} onChangeText={setName} placeholder="Məs.: Kamran Market" />
-          <Text style={s.label}>Növü</Text>
+          <Field label={tr('Obyektin adı *')} value={name} onChangeText={setName} placeholder={tr('Məs.: Kamran Market')} />
+          <Text style={s.label}>{tr('Növü')}</Text>
           <Chips>{g.placeCats.map((c) => <Chip key={c.slug} label={c.name} active={cat === c.slug} onPress={() => setCat(c.slug)} />)}</Chips>
           <Btn title={pt ? `Yer seçildi: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}` : 'Xəritədə yerini seçin *'} kind="ghost" icon="location" onPress={() => setPick(true)} />
-          <Field label="Ünvan" value={address} onChangeText={setAddress} placeholder="Məs.: Bina 17, 1-ci mərtəbə" />
-          <Field label="Qısa təsvir" value={desc} onChangeText={setDesc} multiline placeholder="Nə satırsınız / hansı xidmət göstərirsiniz?" />
+          <Field label={tr('Ünvan')} value={address} onChangeText={setAddress} placeholder={tr('Məs.: Bina 17, 1-ci mərtəbə')} />
+          <Field label={tr('Qısa təsvir')} value={desc} onChangeText={setDesc} multiline placeholder={tr('Nə satırsınız / hansı xidmət göstərirsiniz?')} />
           {photo ? <Photo uri={photo} h={160} /> : null}
           <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'partner', setPhoto)} />
         </>
       )}
-      <Field label="Əlaqə telefonu" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" />
+      <Field label={tr('Əlaqə telefonu')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" />
 
-      <Title>2. Sakinlərə təklifiniz</Title>
-      <Text style={s.label}>Endirim</Text>
+      <Title>{tr('2. Sakinlərə təklifiniz')}</Title>
+      <Text style={s.label}>{tr('Endirim')}</Text>
       <Chips>{[0, 5, 10, 15, 20, 25].map((d) => <Chip key={d} label={d ? `${d}%` : 'Endirimsiz'} active={disc === d} onPress={() => setDisc(d)} />)}</Chips>
-      <Field label="Təklif mətni (istəyə görə)" value={offer} onChangeText={setOffer} placeholder="Məs.: Hər 5-ci qəhvə hədiyyə" />
-      <Text style={s.hint}>Bonus qaydalarını (hər 1 ₼-yə neçə bonus, bonusla ödəniş) təsdiqdən sonra panelinizdən özünüz tənzimləyəcəksiniz.</Text>
+      <Field label={tr('Təklif mətni (istəyə görə)')} value={offer} onChangeText={setOffer} placeholder={tr('Məs.: Hər 5-ci qəhvə hədiyyə')} />
+      <Text style={s.hint}>{tr('Bonus qaydalarını (hər 1 ₼-yə neçə bonus, bonusla ödəniş) təsdiqdən sonra panelinizdən özünüz tənzimləyəcəksiniz.')}</Text>
 
-      <Title>3. Paket</Title>
+      <Title>{tr('3. Paket')}</Title>
       {pkgs.map((p) => <PackageCard key={p.id} p={p} active={pkg === p.id} onPick={() => setPkg(p.id)} cta={pkg === p.id ? 'Seçildi' : 'Seç'} />)}
       <MapPicker visible={pick} initial={pt} onClose={() => setPick(false)} onPick={(lat, lng) => setPt({ lat, lng })} />
     </Screen>
@@ -148,15 +149,15 @@ function InfoReply({ app, onDone }: { app: App; onDone: () => void }) {
   return (
     <View style={{ gap: 8, backgroundColor: C.yellowSoft, padding: 10, borderRadius: 12 }}>
       <Text style={{ fontWeight: '800', color: C.ink }}>Admin soruşur: {app.info_request}</Text>
-      <Field label="Cavabınız" value={t} onChangeText={setT} multiline placeholder="Tələb olunan məlumatı yazın" />
-      <Btn title="Cavabı göndər" icon="send" loading={busy} onPress={async () => {
+      <Field label={tr('Cavabınız')} value={t} onChangeText={setT} multiline placeholder={tr('Tələb olunan məlumatı yazın')} />
+      <Btn title={tr('Cavabı göndər')} icon="send" loading={busy} onPress={async () => {
         setBusy(true);
         try {
           await rpc('partner_app_reply', { p_id: app.id, p_text: t });
-          Alert.alert('Göndərildi ✅', 'Admin müraciətinizə yenidən baxacaq.');
+          Alert.alert(tr('Göndərildi ✅'), tr('Admin müraciətinizə yenidən baxacaq.'));
           onDone();
         } catch (e) {
-          Alert.alert('Alınmadı', (e as Error).message);
+          Alert.alert(tr('Alınmadı'), (e as Error).message);
         } finally {
           setBusy(false);
         }

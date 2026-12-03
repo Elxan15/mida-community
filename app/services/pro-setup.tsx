@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { rpc } from '@/lib/api';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import type { ServiceCategory } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export default function ProSetup() {
   const { profile, pro, refresh } = useAuth();
@@ -37,9 +38,9 @@ export default function ProSetup() {
   }, [profile]);
 
   const save = async () => {
-    if (!sel.length) return Alert.alert('Ən azı bir sahə seçin');
-    if (bio.trim().length < 10) return Alert.alert('Özünüz haqda bir neçə cümlə yazın');
-    if (uploading) return Alert.alert('Şəkillər yüklənir', 'Bir neçə saniyə gözləyin.');
+    if (!sel.length) return Alert.alert(tr('Ən azı bir sahə seçin'));
+    if (bio.trim().length < 10) return Alert.alert(tr('Özünüz haqda bir neçə cümlə yazın'));
+    if (uploading) return Alert.alert(tr('Şəkillər yüklənir'), tr('Bir neçə saniyə gözləyin.'));
     setBusy(true);
     try {
       await rpc('become_pro', { p_bio: bio, p_experience: exp, p_hours: hours, p_categories: sel, p_title: title.trim() || null });
@@ -51,7 +52,7 @@ export default function ProSetup() {
       if (ok) router.replace('/services/panel');
       else goBack();
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -60,13 +61,13 @@ export default function ProSetup() {
   return (
     <Screen footer={<Btn title={pro && pro.status !== 'left' ? 'Yadda saxla' : 'Göndər'} icon="checkmark" onPress={save} loading={busy} />}>
       <Stack.Screen options={{ title: pro && pro.status !== 'left' ? 'Xidmət profili' : 'Xidmət göstərən ol' }} />
-      <Text style={s.label}>Hansı xidmətləri göstərirsiniz? (1–5) *</Text>
-      <CategoryPicker cats={cats || []} value={sel} onChange={setSel} max={5} label="Xidmətlərinizi seçin" />
-      <Field label="Peşəniz (profildə başlıq kimi)" value={title} onChangeText={setTitle} placeholder="Məs.: Fotoqraf, Santexnik, Repetitor" maxLength={60} hint="Boş qalsa, seçdiyiniz xidmətlərin adı göstəriləcək" />
-      <Field label="Özünüz haqda *" value={bio} onChangeText={setBio} multiline placeholder="Məs.: Santexnika və kombi təmiri, keyfiyyətə zəmanət" />
-      <Field label="Təcrübə" value={exp} onChangeText={setExp} placeholder="Məs.: 8 il" />
-      <Field label="İş saatları" value={hours} onChangeText={setHours} placeholder="Məs.: Hər gün 09:00–21:00" />
-      <Field label="Instagram (işlərinizi göstərmək üçün)" value={insta} onChangeText={setInsta} autoCapitalize="none" placeholder="@sizin_sehifeniz" />
+      <Text style={s.label}>{tr('Hansı xidmətləri göstərirsiniz? (1–5) *')}</Text>
+      <CategoryPicker cats={cats || []} value={sel} onChange={setSel} max={5} label={tr('Xidmətlərinizi seçin')} />
+      <Field label={tr('Peşəniz (profildə başlıq kimi)')} value={title} onChangeText={setTitle} placeholder={tr('Məs.: Fotoqraf, Santexnik, Repetitor')} maxLength={60} hint={tr('Boş qalsa, seçdiyiniz xidmətlərin adı göstəriləcək')} />
+      <Field label={tr('Özünüz haqda *')} value={bio} onChangeText={setBio} multiline placeholder={tr('Məs.: Santexnika və kombi təmiri, keyfiyyətə zəmanət')} />
+      <Field label={tr('Təcrübə')} value={exp} onChangeText={setExp} placeholder={tr('Məs.: 8 il')} />
+      <Field label={tr('İş saatları')} value={hours} onChangeText={setHours} placeholder={tr('Məs.: Hər gün 09:00–21:00')} />
+      <Field label={tr('Instagram (işlərinizi göstərmək üçün)')} value={insta} onChangeText={setInsta} autoCapitalize="none" placeholder={tr('@sizin_sehifeniz')} />
       {profile ? (
         <PhotoField userId={profile.id} folder="portfolio" value={portfolio} onChange={setPortfolio} max={isPro ? 20 : 6} label={`Gördüyünüz işlərin şəkilləri${isPro ? ' (PRO: 20-yə qədər)' : ' (6 şəkil · PRO ustalar 20)'}`} onBusy={setUploading} />
       ) : null}

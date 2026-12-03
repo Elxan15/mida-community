@@ -9,6 +9,7 @@ import { useGeo } from '@/lib/geo';
 import { isFuture } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { Place } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export default function Places() {
   const g = useGeo();
@@ -22,11 +23,11 @@ export default function Places() {
     .filter((p) => f === 'all' || (f === 'partner' && p.is_partner) || (f === 'featured' && isFuture(p.featured_until)) || (f === 'owned' && p.owner_id) || (f === 'hidden' && !p.is_active))
     .filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()));
   return (
-    <Screen footer={<Btn title="Yeni obyekt" icon="add" onPress={() => router.push('/admin/place-edit')} />}>
+    <Screen footer={<Btn title={tr('Yeni obyekt')} icon="add" onPress={() => router.push('/admin/place-edit')} />}>
       <Stack.Screen options={{ title: `Obyektlər (${data?.length || 0})` }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line }}>
         <Ionicons name="search" size={18} color={C.muted} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Axtar" placeholderTextColor="#98A5A4" style={{ flex: 1, fontSize: 16, paddingVertical: 11, color: C.ink }} />
+        <TextInput value={q} onChangeText={setQ} placeholder={tr('Axtar')} placeholderTextColor="#98A5A4" style={{ flex: 1, fontSize: 16, paddingVertical: 11, color: C.ink }} />
       </View>
       <Chips>
         {([['all', 'Hamısı'], ['partner', 'Partnyorlar'], ['featured', 'Seçilmiş'], ['owned', 'Sahibli'], ['hidden', 'Gizli']] as const).map(([k, l]) => (
@@ -42,8 +43,8 @@ export default function Places() {
             </View>
             {isFuture(p.featured_until) ? <Badge text="⭐" tone="yellow" /> : null}
             {p.is_partner ? <Badge text="%" tone="green" /> : null}
-            {p.owner_id ? <Badge text="sahibli" tone="teal" /> : null}
-            {!p.is_active ? <Badge text="gizli" tone="gray" /> : null}
+            {p.owner_id ? <Badge text={tr('sahibli')} tone="teal" /> : null}
+            {!p.is_active ? <Badge text={tr('gizli')} tone="gray" /> : null}
           </Row>
         </Card>
       ))}

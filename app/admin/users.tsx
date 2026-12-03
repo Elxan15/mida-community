@@ -12,6 +12,7 @@ import { call, prettyPhone, whatsapp } from '@/lib/phone';
 import { useGeo } from '@/lib/geo';
 import { dateStr } from '@/lib/format';
 import { C, MAX_W } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 type F = 'all' | 'pros' | 'owners' | 'admins' | 'blocked';
 
@@ -37,7 +38,7 @@ export default function Users() {
       if (close) setSel(null);
       reload();
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     }
   };
   const upd = (u: Profile, patch: Partial<Profile>) =>
@@ -51,7 +52,7 @@ export default function Users() {
       <Stack.Screen options={{ title: `İstifadəçilər (${data?.length || 0})` }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line }}>
         <Ionicons name="search" size={18} color={C.muted} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Ad və ya nömrə" placeholderTextColor="#98A5A4" style={{ flex: 1, fontSize: 16, paddingVertical: 11, color: C.ink }} />
+        <TextInput value={q} onChangeText={setQ} placeholder={tr('Ad və ya nömrə')} placeholderTextColor="#98A5A4" style={{ flex: 1, fontSize: 16, paddingVertical: 11, color: C.ink }} />
       </View>
       <Chips>
         {([['all', 'Hamısı'], ['pros', 'Ustalar'], ['owners', 'Obyekt sahibləri'], ['admins', 'Adminlər'], ['blocked', 'Bloklananlar']] as [F, string][]).map(([k, l]) => (
@@ -67,11 +68,11 @@ export default function Users() {
               <Text style={s.muted}>{prettyPhone(u.phone)} · {g.address(u.building_id, u.apartment) || 'ünvansız'}</Text>
             </View>
             {u.role !== 'resident' ? <Badge text={u.role === 'superadmin' ? 'Baş admin' : 'Admin'} tone="red" /> : null}
-            {u.status === 'blocked' ? <Badge text="Blok" tone="gray" /> : null}
+            {u.status === 'blocked' ? <Badge text={tr('Blok')} tone="gray" /> : null}
           </Row>
         </Card>
       ))}
-      {data && !list.length ? <Empty text="Tapılmadı" /> : null}
+      {data && !list.length ? <Empty text={tr('Tapılmadı')} /> : null}
 
       <Modal visible={!!sel} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSel(null)}>
         {sel ? (
@@ -87,11 +88,11 @@ export default function Users() {
             <Text style={s.body}>📍 {g.address(sel.building_id, sel.apartment) || 'ünvan yoxdur'}</Text>
             <Text style={s.body}>⭐ {sel.points} bonus · {sel.hide_phone ? 'nömrə gizli' : 'nömrə açıq'} · {sel.hide_address ? 'ünvan gizli' : 'ünvan açıq'}</Text>
             <Row>
-              <Btn title="Zəng" icon="call" kind="ghost" onPress={() => call(sel.phone)} style={{ flex: 1 }} />
-              <Btn title="WhatsApp" icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(sel.phone)} style={{ flex: 1 }} />
+              <Btn title={tr('Zəng')} icon="call" kind="ghost" onPress={() => call(sel.phone)} style={{ flex: 1 }} />
+              <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(sel.phone)} style={{ flex: 1 }} />
             </Row>
             <Btn
-              title="Yeni şifrə ver"
+              title={tr('Yeni şifrə ver')}
               icon="key"
               onPress={() => act(async () => {
                 const pw = await rpc<string>('admin_reset_password', { p_user: sel.id });
@@ -100,34 +101,34 @@ export default function Users() {
             />
             {sel.is_pro ? (
               <Card>
-                <Text style={s.title}>Xidmət profili</Text>
+                <Text style={s.title}>{tr('Xidmət profili')}</Text>
                 <Row>
-                  <Btn title="Profilə bax" kind="soft" icon="briefcase" onPress={() => { setSel(null); router.push(`/services/pro/${sel.id}`); }} style={{ flex: 1 }} />
-                  <Btn title="Dayandır" kind="danger" icon="pause-circle" style={{ flex: 1 }}
-                    onPress={() => confirm('Xidməti dayandırılsın?', 'Xidmət göstərən siyahıda görünməyəcək, sifariş və təklif ala bilməyəcək. Hesabı aktiv qalır.', () =>
+                  <Btn title={tr('Profilə bax')} kind="soft" icon="briefcase" onPress={() => { setSel(null); router.push(`/services/pro/${sel.id}`); }} style={{ flex: 1 }} />
+                  <Btn title={tr('Dayandır')} kind="danger" icon="pause-circle" style={{ flex: 1 }}
+                    onPress={() => confirm(tr('Xidməti dayandırılsın?'), tr('Xidmət göstərən siyahıda görünməyəcək, sifariş və təklif ala bilməyəcək. Hesabı aktiv qalır.'), () =>
                       act(async () => { await rpc('admin_set_pro_status', { p_user: sel.id, p_status: 'blocked', p_reason: 'Admin tərəfindən dayandırıldı' }); await rpc('admin_log_user', { p_action: 'user_stop_service', p_user: sel.id, p_note: sel.full_name }).catch(() => null); }))} />
                 </Row>
-                <Btn title="Xidməti bərpa et (təsdiqlə)" kind="ghost" icon="play-circle" onPress={() => act(() => rpc('admin_set_pro_status', { p_user: sel.id, p_status: 'approved', p_reason: null }))} />
+                <Btn title={tr('Xidməti bərpa et (təsdiqlə)')} kind="ghost" icon="play-circle" onPress={() => act(() => rpc('admin_set_pro_status', { p_user: sel.id, p_status: 'approved', p_reason: null }))} />
               </Card>
             ) : null}
             {sel.id !== me?.id ? (
               sel.status === 'active' ? (
-                <Btn title="Blokla (ban)" kind="danger" icon="ban" onPress={() => confirm('Bloklansın?', 'İstifadəçi dərhal çıxarılır, daxil ola bilmir. Xidməti və partnyorluğu da dayanır.', () =>
+                <Btn title={tr('Blokla (ban)')} kind="danger" icon="ban" onPress={() => confirm(tr('Bloklansın?'), tr('İstifadəçi dərhal çıxarılır, daxil ola bilmir. Xidməti və partnyorluğu da dayanır.'), () =>
                   act(async () => { await rpc('admin_set_user_status', { p_user: sel.id, p_status: 'blocked', p_reason: null }); await rpc('admin_log_user', { p_action: 'user_block', p_user: sel.id, p_note: sel.full_name }).catch(() => null); }))} />
               ) : (
-                <Btn title="Blokdan çıxar" icon="lock-open" onPress={() => act(async () => { await rpc('admin_set_user_status', { p_user: sel.id, p_status: 'active', p_reason: null }); await rpc('admin_log_user', { p_action: 'user_unblock', p_user: sel.id, p_note: sel.full_name }).catch(() => null); })} />
+                <Btn title={tr('Blokdan çıxar')} icon="lock-open" onPress={() => act(async () => { await rpc('admin_set_user_status', { p_user: sel.id, p_status: 'active', p_reason: null }); await rpc('admin_log_user', { p_action: 'user_unblock', p_user: sel.id, p_note: sel.full_name }).catch(() => null); })} />
               )
             ) : null}
             {sel.id !== me?.id ? (
-              <Btn title="Hesabı birdəfəlik sil" kind="ghost" icon="trash" onPress={() => confirm('Hesab silinsin?', `${sel.full_name} və bütün məlumatları birdəfəlik silinəcək. Geri qaytarmaq olmaz.`, () =>
+              <Btn title={tr('Hesabı birdəfəlik sil')} kind="ghost" icon="trash" onPress={() => confirm(tr('Hesab silinsin?'), `${sel.full_name} və bütün məlumatları birdəfəlik silinəcək. Geri qaytarmaq olmaz.`, () =>
                 act(async () => { await rpc('admin_log_user', { p_action: 'user_delete', p_user: sel.id, p_note: `${sel.full_name} · ${sel.phone}` }).catch(() => null); await rpc('admin_delete_user', { p_user: sel.id }); }))} />
             ) : null}
             {isSuper && sel.id !== me?.id ? (
               <Card>
-                <Text style={s.title}>Rol (yalnız baş admin)</Text>
+                <Text style={s.title}>{tr('Rol (yalnız baş admin)')}</Text>
                 <Row style={{ flexWrap: 'wrap', gap: 8 }}>
                   {(['resident', 'admin', 'superadmin'] as const).map((r) => (
-                    <Chip key={r} label={r === 'resident' ? 'Sakin' : r === 'admin' ? 'Admin' : 'Baş admin'} active={sel.role === r} onPress={() => confirm('Rol dəyişsin?', '', () => upd(sel, { role: r }), 'Bəli', false)} />
+                    <Chip key={r} label={r === 'resident' ? 'Sakin' : r === 'admin' ? 'Admin' : 'Baş admin'} active={sel.role === r} onPress={() => confirm(tr('Rol dəyişsin?'), '', () => upd(sel, { role: r }), 'Bəli', false)} />
                   ))}
                 </Row>
               </Card>

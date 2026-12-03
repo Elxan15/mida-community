@@ -4,6 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { pickImages, thumbOf, uploadImage, type Picked } from '@/lib/api';
 import { C, R } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 /** Tam ekran şəkil baxışı: kəsilmədən (contain), sürüşdürməklə keçid, iki barmaqla böyütmə */
 export function ImageViewer({ urls, index = 0, visible, onClose }: { urls: string[]; index?: number; visible: boolean; onClose: () => void }) {
@@ -33,7 +34,7 @@ export function ImageViewer({ urls, index = 0, visible, onClose }: { urls: strin
           <SafeAreaView edges={['top']} style={{ position: 'absolute', top: 0, left: 0, right: 0 }} pointerEvents="box-none">
             <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12 }} pointerEvents="box-none">
               <Text style={{ color: '#fff', fontWeight: '800', flex: 1 }}>{urls.length > 1 ? `${i + 1} / ${urls.length}` : ''}</Text>
-              <Pressable onPress={onClose} hitSlop={14} accessibilityLabel="Bağla" style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,.18)', alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable onPress={onClose} hitSlop={14} accessibilityLabel={tr('Bağla')} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,.18)', alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="close" size={26} color="#fff" />
               </Pressable>
             </View>
@@ -67,7 +68,7 @@ function ZoomImage({ uri, w, h }: { uri: string; w: number; h: number }) {
         img
       )}
       {loading && !failed ? <ActivityIndicator color="#fff" style={{ position: 'absolute' }} /> : null}
-      {failed ? <Text style={{ color: '#fff', position: 'absolute' }}>Şəkil açılmadı</Text> : null}
+      {failed ? <Text style={{ color: '#fff', position: 'absolute' }}>{tr('Şəkil açılmadı')}</Text> : null}
     </View>
   );
 }
@@ -83,7 +84,7 @@ export function Thumbs({ urls, size = 84, onRemove }: { urls: string[]; size?: n
           <Pressable key={`${i}-${u}`} onPress={() => setOpen(i)} accessibilityLabel={`Şəkil ${i + 1}`}>
             <Thumb uri={u} size={size} />
             {onRemove ? (
-              <Pressable onPress={() => onRemove(i)} hitSlop={10} style={{ position: 'absolute', top: -6, right: -6, backgroundColor: '#fff', borderRadius: 12 }} accessibilityLabel="Şəkli sil">
+              <Pressable onPress={() => onRemove(i)} hitSlop={10} style={{ position: 'absolute', top: -6, right: -6, backgroundColor: '#fff', borderRadius: 12 }} accessibilityLabel={tr('Şəkli sil')}>
                 <Ionicons name="close-circle" size={24} color={C.red} />
               </Pressable>
             ) : null}
@@ -149,9 +150,9 @@ export function PhotoField({
   };
   const ask = () =>
     Alert.alert(label, '', [
-      { text: 'Kamera', onPress: () => add(true) },
-      { text: 'Qalereya', onPress: () => add(false) },
-      { text: 'Bağla', style: 'cancel' },
+      { text: tr('Kamera'), onPress: () => add(true) },
+      { text: tr('Qalereya'), onPress: () => add(false) },
+      { text: tr('Bağla'), style: 'cancel' },
     ]);
 
   return (
@@ -166,7 +167,7 @@ export function PhotoField({
               {u.err ? (
                 <>
                   <Ionicons name="refresh-circle" size={30} color={C.red} />
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: C.red }}>Təkrar</Text>
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: C.red }}>{tr('Təkrar')}</Text>
                 </>
               ) : (
                 <ActivityIndicator color={C.teal} />
@@ -175,14 +176,14 @@ export function PhotoField({
           </Pressable>
         ))}
         {value.length + ups.length < max ? (
-          <Pressable onPress={ask} style={{ width: 78, height: 78, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.teal, alignItems: 'center', justifyContent: 'center', backgroundColor: C.tealSoft }} accessibilityLabel="Şəkil əlavə et">
+          <Pressable onPress={ask} style={{ width: 78, height: 78, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.teal, alignItems: 'center', justifyContent: 'center', backgroundColor: C.tealSoft }} accessibilityLabel={tr('Şəkil əlavə et')}>
             <Ionicons name="camera" size={24} color={C.teal} />
-            <Text style={{ fontSize: 11, color: C.teal, fontWeight: '800' }}>Əlavə et</Text>
+            <Text style={{ fontSize: 11, color: C.teal, fontWeight: '800' }}>{tr('Əlavə et')}</Text>
           </Pressable>
         ) : null}
       </View>
       {busy ? <Text style={{ color: C.muted, fontSize: 12 }}>Yüklənir: {ups.filter((u) => !u.url && !u.err).length} şəkil · sıxılaraq göndərilir</Text> : null}
-      {ups.some((u) => u.err) ? <Text style={{ color: C.red, fontSize: 12 }}>Bəzi şəkillər yüklənmədi — üstünə toxunub yenidən cəhd edin.</Text> : null}
+      {ups.some((u) => u.err) ? <Text style={{ color: C.red, fontSize: 12 }}>{tr('Bəzi şəkillər yüklənmədi — üstünə toxunub yenidən cəhd edin.')}</Text> : null}
     </View>
   );
 }
@@ -196,7 +197,7 @@ export function ZoomablePhoto({ uri, ratio = 16 / 9 }: { uri: string; ratio?: nu
   }, [uri]);
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} accessibilityLabel="Şəkli böyüt">
+      <Pressable onPress={() => setOpen(true)} accessibilityLabel={tr('Şəkli böyüt')}>
         <Image source={{ uri }} style={{ width: '100%', aspectRatio: ar, borderRadius: R.m, backgroundColor: '#EEF1F0' }} resizeMode="contain" />
         <View style={{ position: 'absolute', right: 8, bottom: 8, backgroundColor: 'rgba(0,0,0,.45)', borderRadius: 14, padding: 5 }}>
           <Ionicons name="expand" size={16} color="#fff" />

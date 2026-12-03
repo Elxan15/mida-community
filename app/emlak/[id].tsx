@@ -14,6 +14,7 @@ import { dateStr, isFuture, money } from '@/lib/format';
 import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
 import type { Listing } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export default function ListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -36,7 +37,7 @@ export default function ListingScreen() {
   }, [profile?.id, id]);
 
   if (loading) return <Loading />;
-  if (!l) return <Screen><Stack.Screen options={{ title: 'Elan' }} /><Empty text="Elan tapılmadı və ya vaxtı bitib" /></Screen>;
+  if (!l) return <Screen><Stack.Screen options={{ title: tr('Elan') }} /><Empty text={tr('Elan tapılmadı və ya vaxtı bitib')} /></Screen>;
   const title = listingTitle(l);
   const mine = l.owner_id === profile?.id;
   const est = l.kind === 'estate' || !l.kind;
@@ -59,7 +60,7 @@ export default function ListingScreen() {
     try {
       const on = await rpc<boolean>('listing_fav', { p_id: l.id });
       setFav(on);
-      if (on) Alert.alert('♥ Seçilmişlərə əlavə olundu', 'Qiymət düşəndə bildiriş alacaqsınız.');
+      if (on) Alert.alert(tr('♥ Seçilmişlərə əlavə olundu'), tr('Qiymət düşəndə bildiriş alacaqsınız.'));
     } catch (e) {
       Alert.alert((e as Error).message);
     }
@@ -67,7 +68,7 @@ export default function ListingScreen() {
   const admin = (action: string, extra: Record<string, unknown> = {}) =>
     rpc('admin_listing', { p_id: l.id, p_action: action, ...extra })
       .then(() => reload())
-      .catch((e) => Alert.alert('Alınmadı', (e as Error).message));
+      .catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
   const openMap = () => {
     const url = Platform.OS === 'ios' ? `http://maps.apple.com/?ll=${l.lat},${l.lng}&q=${encodeURIComponent(title)}` : `geo:${l.lat},${l.lng}?q=${l.lat},${l.lng}(${encodeURIComponent(title)})`;
     Linking.openURL(url).catch(() => Linking.openURL(`https://maps.google.com/?q=${l.lat},${l.lng}`));
@@ -90,13 +91,13 @@ export default function ListingScreen() {
           <Text style={{ fontWeight: '800', color: C.ink }}>
             {l.status === 'pending' ? '⏳ Admin təsdiqini gözləyir' : l.status === 'rejected' ? `❌ Rədd edilib${l.reject_note ? `: ${l.reject_note}` : ''}` : '🔒 Elan bağlıdır'}
           </Text>
-          {l.status === 'rejected' && mine ? <Text style={s.muted}>Düzəldib yadda saxlasanız, yenidən təsdiqə gedəcək.</Text> : null}
+          {l.status === 'rejected' && mine ? <Text style={s.muted}>{tr('Düzəldib yadda saxlasanız, yenidən təsdiqə gedəcək.')}</Text> : null}
         </Card>
       ) : null}
       {l.photos?.length ? (
         <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }}>
           {l.photos.map((u, i) => (
-            <Pressable key={u} onPress={() => setView(i)} accessibilityLabel="Şəkli tam ekranda aç">
+            <Pressable key={u} onPress={() => setView(i)} accessibilityLabel={tr('Şəkli tam ekranda aç')}>
               <Image source={{ uri: u }} style={{ width: gw, height: 280, backgroundColor: C.line }} />
             </Pressable>
           ))}
@@ -106,9 +107,9 @@ export default function ListingScreen() {
       <Card>
         <Row style={{ gap: 6, flexWrap: 'wrap' }}>
           <Badge text={DEALS.find((d) => d.key === l.deal)?.label || ''} tone={l.deal === 'buy' ? 'yellow' : 'teal'} />
-          {isFuture(l.featured_until) || l.featured ? <Badge text="VIP" tone="yellow" /> : null}
-          {l.from_owner && l.deal !== 'buy' ? <Badge text="Sahibindən" tone="green" /> : null}
-          {dropped ? <Badge text="📉 Qiymət düşdü" tone="green" /> : null}
+          {isFuture(l.featured_until) || l.featured ? <Badge text={tr('VIP')} tone="yellow" /> : null}
+          {l.from_owner && l.deal !== 'buy' ? <Badge text={tr('Sahibindən')} tone="green" /> : null}
+          {dropped ? <Badge text={tr('📉 Qiymət düşdü')} tone="green" /> : null}
         </Row>
         <Row style={{ gap: 10, flexWrap: 'wrap' }}>
           <Text style={{ fontSize: 28, fontWeight: '900', color: C.teal }}>{priceLine(l)}</Text>
@@ -128,29 +129,29 @@ export default function ListingScreen() {
           ))}
         </View>
         {l.description ? <Text style={s.body}>{l.description}</Text> : null}
-        {l.lat && l.lng ? <Btn title="Xəritədə bax" icon="map" kind="soft" onPress={openMap} /> : null}
+        {l.lat && l.lng ? <Btn title={tr('Xəritədə bax')} icon="map" kind="soft" onPress={openMap} /> : null}
       </Card>
       <Card>
         <Text style={s.title}>{l.contact_name || 'Əlaqə'}</Text>
         <Text style={s.body}>{prettyPhone(l.contact_phone)}</Text>
         <Row>
-          <Btn title="Zəng" icon="call" onPress={() => call(l.contact_phone)} style={{ flex: 1 }} />
-          <Btn title="WhatsApp" icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(l.contact_phone, `Salam! MİDA Community-dəki elanınızla bağlı yazıram: ${title}`)} style={{ flex: 1 }} />
+          <Btn title={tr('Zəng')} icon="call" onPress={() => call(l.contact_phone)} style={{ flex: 1 }} />
+          <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(l.contact_phone, `Salam! MİDA Community-dəki elanınızla bağlı yazıram: ${title}`)} style={{ flex: 1 }} />
         </Row>
       </Card>
       <Row>
         <Btn title={fav ? 'Seçilib ♥' : 'Seçilmişlərə əlavə et'} kind={fav ? 'soft' : 'ghost'} icon={fav ? 'heart' : 'heart-outline'} onPress={toggleFav} style={{ flex: 1 }} />
-        <Btn title="Paylaş" kind="soft" icon="share-social" onPress={() => shareItem(`${est ? '🏠' : '🚗'} ${title} — ${priceLine(l)}`, `emlak/${l.id}`, true)} style={{ flex: 1 }} />
+        <Btn title={tr('Paylaş')} kind="soft" icon="share-social" onPress={() => shareItem(`${est ? '🏠' : '🚗'} ${title} — ${priceLine(l)}`, `emlak/${l.id}`, true)} style={{ flex: 1 }} />
       </Row>
       {mine && !isAdmin ? (
-        <Btn title="Redaktə et" icon="create" kind="ghost" onPress={() => router.push({ pathname: '/emlak/edit', params: { id: String(l.id) } })} />
+        <Btn title={tr('Redaktə et')} icon="create" kind="ghost" onPress={() => router.push({ pathname: '/emlak/edit', params: { id: String(l.id) } })} />
       ) : null}
       {isAdmin ? (
         <Card style={{ backgroundColor: C.tealSoft }}>
-          <Text style={[s.title, { color: C.teal }]}>Admin</Text>
+          <Text style={[s.title, { color: C.teal }]}>{tr('Admin')}</Text>
           {l.status === 'pending' || l.status === 'rejected' || l.status === 'closed' ? (
             <>
-              <Text style={s.label}>Neçə gün aktiv qalsın?</Text>
+              <Text style={s.label}>{tr('Neçə gün aktiv qalsın?')}</Text>
               <Row style={{ flexWrap: 'wrap', gap: 8 }}>
                 {[7, 14, 30, 60].map((d) => <Chip key={d} label={`${d} gün`} active={days === d} onPress={() => setDays(d)} />)}
               </Row>
@@ -158,29 +159,29 @@ export default function ListingScreen() {
             </>
           ) : (
             <Row>
-              <Btn title="+30 gün" icon="time" kind="ghost" onPress={() => admin('extend', { p_days: 30 })} style={{ flex: 1 }} />
-              <Btn title="Gizlə" icon="eye-off" kind="ghost" onPress={() => admin('hide')} style={{ flex: 1 }} />
+              <Btn title={tr('+30 gün')} icon="time" kind="ghost" onPress={() => admin('extend', { p_days: 30 })} style={{ flex: 1 }} />
+              <Btn title={tr('Gizlə')} icon="eye-off" kind="ghost" onPress={() => admin('hide')} style={{ flex: 1 }} />
             </Row>
           )}
           {l.status === 'pending' ? (
             <>
-              <Field label="Rədd səbəbi (istəyə görə)" value={note} onChangeText={setNote} placeholder="Məs.: şəkil aydın deyil" />
-              <Btn title="Rədd et" kind="danger" icon="close-circle" onPress={() => admin('reject', { p_note: note })} />
+              <Field label={tr('Rədd səbəbi (istəyə görə)')} value={note} onChangeText={setNote} placeholder={tr('Məs.: şəkil aydın deyil')} />
+              <Btn title={tr('Rədd et')} kind="danger" icon="close-circle" onPress={() => admin('reject', { p_note: note })} />
             </>
           ) : null}
           <Btn
-            title="Elan sahibinə WhatsApp"
+            title={tr('Elan sahibinə WhatsApp')}
             icon="logo-whatsapp"
             kind="ghost"
             onPress={() => whatsapp(l.contact_phone, `Salam! MİDA Community-dən yazırıq. "${title}" elanınıza görə müraciət edirik.`)}
           />
           <Row>
-            <Btn title="Redaktə" icon="create" kind="ghost" onPress={() => router.push({ pathname: '/emlak/edit', params: { id: String(l.id) } })} style={{ flex: 1 }} />
+            <Btn title={tr('Redaktə')} icon="create" kind="ghost" onPress={() => router.push({ pathname: '/emlak/edit', params: { id: String(l.id) } })} style={{ flex: 1 }} />
             <Btn
-              title="Sil"
+              title={tr('Sil')}
               kind="danger"
               icon="trash"
-              onPress={() => confirm('Elan silinsin?', '', async () => {
+              onPress={() => confirm(tr('Elan silinsin?'), '', async () => {
                 const { error } = await supabase.from('listings').delete().eq('id', l.id);
                 if (error) return Alert.alert(error.message);
                 goBack();

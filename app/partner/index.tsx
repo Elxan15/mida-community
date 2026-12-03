@@ -16,6 +16,7 @@ import { useLayout } from '@/lib/layout';
 import { C, MAX_W } from '@/lib/theme';
 import type { Package, Place } from '@/lib/types';
 import type { IonName } from '@/lib/labels';
+import { tr } from '@/lib/i18n';
 
 type Stats = {
   scans: number; customers: number; returning: number; sales: number; paid: number; discounts: number; bonus_used: number; bonus_azn: number;
@@ -42,14 +43,14 @@ export default function PartnerPanel() {
   if (!places.length)
     return (
       <Screen>
-        <Stack.Screen options={{ title: 'İcma partnyoru ol' }} />
+        <Stack.Screen options={{ title: tr('İcma partnyoru ol') }} />
         <PartnerJoin />
       </Screen>
     );
 
   return (
     <Screen onRefresh={reload}>
-      <Stack.Screen options={{ title: 'Partnyor paneli' }} />
+      <Stack.Screen options={{ title: tr('Partnyor paneli') }} />
       {places.length > 1 ? <Chips>{places.map((p) => <Chip key={p.id} label={p.name} active={place.id === p.id} onPress={() => setSel(p.id)} />)}</Chips> : null}
       <Panel key={place.id} place={place} pkgs={data?.pkgs || []} onSaved={reload} />
     </Screen>
@@ -65,7 +66,7 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
   const [push, setPush] = useState(false);
 
   useEffect(() => {
-    rpc<Stats>('partner_stats', { p_place: place.id, p_days: Number(days) }).then(setSt).catch((e) => Alert.alert('Statistika', e.message));
+    rpc<Stats>('partner_stats', { p_place: place.id, p_days: Number(days) }).then(setSt).catch((e) => Alert.alert(tr('Statistika'), e.message));
   }, [place.id, days]);
 
   const expired = place.package_until && !isFuture(place.package_until);
@@ -75,7 +76,7 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
       <View style={{ backgroundColor: C.teal, borderRadius: 22, padding: 16, gap: 8 }}>
         <Row>
           <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900', flex: 1 }} numberOfLines={2}>{place.name}</Text>
-          {place.is_partner ? <Badge text="İcma partnyoru" tone="yellow" /> : <Badge text="Partnyor deyil" tone="gray" />}
+          {place.is_partner ? <Badge text={tr('İcma partnyoru')} tone="yellow" /> : <Badge text={tr('Partnyor deyil')} tone="gray" />}
         </Row>
         <Text style={{ color: 'rgba(255,255,255,.9)' }}>
           {pkg ? `${pkg.name} paketi` : 'Paket yoxdur'}
@@ -83,9 +84,9 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
           {isFuture(place.featured_until) ? ' · ⭐ Seçilmiş' : ''}
         </Text>
         <Row style={{ flexWrap: 'wrap' }}>
-          <Quick icon="scan" label="QR oxut" onPress={() => router.push({ pathname: '/scan', params: { mode: 'partner', place: String(place.id) } })} />
+          <Quick icon="scan" label={tr('QR oxut')} onPress={() => router.push({ pathname: '/scan', params: { mode: 'partner', place: String(place.id) } })} />
           <Quick icon="megaphone-outline" label={`Push (${st?.push_left ?? 0})`} onPress={() => setPush(true)} />
-          <Quick icon="eye-outline" label="Səhifəm" onPress={() => router.push(`/place/${place.id}`)} />
+          <Quick icon="eye-outline" label={tr('Səhifəm')} onPress={() => router.push(`/place/${place.id}`)} />
         </Row>
       </View>
       {expired ? <Note icon="alert-circle-outline">Paketinizin müddəti bitib. "Paket" bölməsindən yeniləyin.</Note> : null}
@@ -123,12 +124,12 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
                 ))}
               </View>
               <Card>
-                <Text style={s.title}>Son 14 gün — kart oxutma</Text>
+                <Text style={s.title}>{tr('Son 14 gün — kart oxutma')}</Text>
                 <Bars data={st.daily} />
               </Card>
               {st.areas.length ? (
                 <Card>
-                  <Text style={s.title}>Müştərilər haradandır</Text>
+                  <Text style={s.title}>{tr('Müştərilər haradandır')}</Text>
                   {st.areas.map((a) => (
                     <Row key={String(a.name)}>
                       <Text style={[s.body, { flex: 1 }]}>{a.name || 'Ünvansız'}</Text>
@@ -138,7 +139,7 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
                 </Card>
               ) : null}
               <Card>
-                <Text style={s.title}>Son alışlar</Text>
+                <Text style={s.title}>{tr('Son alışlar')}</Text>
                 {st.recent.length ? st.recent.map((r, i) => (
                   <Row key={i} style={{ borderBottomWidth: i < st.recent.length - 1 ? 1 : 0, borderBottomColor: C.line, paddingBottom: 6 }}>
                     <View style={{ flex: 1 }}>
@@ -147,7 +148,7 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
                     </View>
                     <Text style={{ fontWeight: '800', color: C.ink }}>{r.paid != null ? money(r.paid) : '—'}</Text>
                   </Row>
-                )) : <Text style={s.muted}>Hələ alış yoxdur. Sakin kartını oxutmağa başlayın!</Text>}
+                )) : <Text style={s.muted}>{tr('Hələ alış yoxdur. Sakin kartını oxutmağa başlayın!')}</Text>}
               </Card>
               <Text style={[s.muted, { textAlign: 'center' }]}>Bütün dövr ərzində: {st.all_time_scans} kart oxutma</Text>
             </>
@@ -229,41 +230,41 @@ function Rules({ place, onSaved }: { place: Place; onSaved: () => void }) {
       discount_text: text.trim() || (d ? `İcma sakinlərinə ${d}% endirim` : null),
     }).eq('id', place.id);
     setBusy(false);
-    if (error) return Alert.alert('Alınmadı', error.message);
-    Alert.alert('Yadda saxlandı ✅');
+    if (error) return Alert.alert(tr('Alınmadı'), error.message);
+    Alert.alert(tr('Yadda saxlandı ✅'));
     onSaved();
   };
 
   return (
     <>
       <Card>
-        <Text style={s.title}>Sakinə endirim</Text>
+        <Text style={s.title}>{tr('Sakinə endirim')}</Text>
         <Chips>{['0', '5', '10', '15', '20'].map((v) => <Chip key={v} label={v === '0' ? 'Yoxdur' : `${v}%`} active={disc === v} onPress={() => setDisc(v)} />)}</Chips>
-        <Field label="Və ya öz faiziniz" value={disc} onChangeText={setDisc} keyboardType="decimal-pad" />
+        <Field label={tr('Və ya öz faiziniz')} value={disc} onChangeText={setDisc} keyboardType="decimal-pad" />
       </Card>
       <Card>
-        <Text style={s.title}>Bonus qazanma</Text>
-        <Text style={s.muted}>Sakin hər 1 ₼ ödəyəndə neçə bonus qazansın?</Text>
+        <Text style={s.title}>{tr('Bonus qazanma')}</Text>
+        <Text style={s.muted}>{tr('Sakin hər 1 ₼ ödəyəndə neçə bonus qazansın?')}</Text>
         <Chips>{['0', '1', '2', '5'].map((v) => <Chip key={v} label={v === '0' ? 'Bonus vermirəm' : `1 ₼ = ${v} bonus`} active={earn === v} onPress={() => setEarn(v)} />)}</Chips>
       </Card>
       <Card>
-        <Toggle label="Bonusla ödəniş qəbul edirəm" sub="Sakin topladığı bonusla hesabın bir hissəsini ödəyə bilər" value={accept} onChange={setAccept} />
+        <Toggle label={tr('Bonusla ödəniş qəbul edirəm')} sub={tr('Sakin topladığı bonusla hesabın bir hissəsini ödəyə bilər')} value={accept} onChange={setAccept} />
         {accept ? (
           <>
-            <Text style={s.label}>Bonusun dəyəri</Text>
+            <Text style={s.label}>{tr('Bonusun dəyəri')}</Text>
             <Chips>{RATES.map((r) => <Chip key={r.v} label={r.label} active={rate === r.v} onPress={() => setRate(r.v)} />)}</Chips>
-            <Text style={s.label}>Hesabın ən çox neçə faizi bonusla ödənə bilər</Text>
+            <Text style={s.label}>{tr('Hesabın ən çox neçə faizi bonusla ödənə bilər')}</Text>
             <Chips>{[10, 25, 50, 100].map((v) => <Chip key={v} label={`${v}%`} active={maxPct === v} onPress={() => setMaxPct(v)} />)}</Chips>
           </>
         ) : null}
       </Card>
-      <Field label="Təklif mətni (sakinlər görür)" value={text} onChangeText={setText} placeholder="Məs.: Sakinlərə 10% endirim + bonus" />
+      <Field label={tr('Təklif mətni (sakinlər görür)')} value={text} onChangeText={setText} placeholder={tr('Məs.: Sakinlərə 10% endirim + bonus')} />
       <View style={{ backgroundColor: C.yellowSoft, borderRadius: 16, padding: 14, gap: 4 }}>
-        <Text style={{ fontWeight: '900', color: C.ink }}>Nümunə: 20 ₼ alış, sakinin 300 bonusu var</Text>
+        <Text style={{ fontWeight: '900', color: C.ink }}>{tr('Nümunə: 20 ₼ alış, sakinin 300 bonusu var')}</Text>
         <Text style={s.body}>Endirim: {money((bill * d) / 100)} · Bonusla: {money(useAzn)} ({Math.floor(useAzn / rate)} bonus)</Text>
         <Text style={s.body}>Sakin ödəyir: <Text style={{ fontWeight: '900' }}>{money(pay)}</Text> · qazanır: {Math.floor(pay * e)} bonus</Text>
       </View>
-      <Btn title="Qaydaları yadda saxla" onPress={save} loading={busy} />
+      <Btn title={tr('Qaydaları yadda saxla')} onPress={save} loading={busy} />
     </>
   );
 }
@@ -282,13 +283,13 @@ function Info({ place, pkg, onSaved }: { place: Place; pkg?: Package; onSaved: (
   const [flash, setFlash] = useState(flashActive ? place.flash_text || '' : '');
   const [flashH, setFlashH] = useState(6);
   const saveFlash = async (stop = false) => {
-    if (!stop && flash.trim().length < 4) return Alert.alert('Təklifi yazın', 'Məs.: "Bu gün bütün çörəklərə 20% endirim"');
+    if (!stop && flash.trim().length < 4) return Alert.alert(tr('Təklifi yazın'), tr('Məs.: "Bu gün bütün çörəklərə 20% endirim"'));
     setBusy(true);
     const { error } = await supabase.from('places').update(stop ? { flash_text: null, flash_until: null } : {
       flash_text: flash.trim(), flash_until: new Date(Date.now() + flashH * 3600e3).toISOString(),
     }).eq('id', place.id);
     setBusy(false);
-    if (error) return Alert.alert('Alınmadı', error.message);
+    if (error) return Alert.alert(tr('Alınmadı'), error.message);
     if (stop) setFlash('');
     Alert.alert(stop ? 'Təklif dayandırıldı' : 'Təklif yayımlandı 🔥', stop ? '' : 'Sakinlər "İcma partnyorları" səhifəsində ən yuxarıda görəcək.');
     onSaved();
@@ -301,33 +302,33 @@ function Info({ place, pkg, onSaved }: { place: Place; pkg?: Package; onSaved: (
       instagram: ig.trim() || null, address: addr.trim() || null, photos,
     }).eq('id', place.id);
     setBusy(false);
-    if (error) return Alert.alert('Alınmadı', error.message);
-    Alert.alert('Yadda saxlandı ✅');
+    if (error) return Alert.alert(tr('Alınmadı'), error.message);
+    Alert.alert(tr('Yadda saxlandı ✅'));
     onSaved();
   };
   return (
     <>
       {place.is_partner ? (
         <View style={{ backgroundColor: '#FFF4E5', borderRadius: 18, padding: 14, gap: 8, borderWidth: 2, borderColor: '#F2994A' }}>
-          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>🔥 Flash təklif</Text>
+          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>{tr('🔥 Flash təklif')}</Text>
           <Text style={s.muted}>Qısa müddətli xüsusi təklif — partnyorlar səhifəsində ən yuxarıda, geri sayımla görünür.{flashActive ? ` İndi aktivdir: ${timeStr(place.flash_until!)} tarixinə qədər.` : ''}</Text>
-          <Field label="Təklif" value={flash} onChangeText={setFlash} placeholder="Məs.: Bu gün 18:00-a qədər bütün tortlara 20%" maxLength={120} />
+          <Field label={tr('Təklif')} value={flash} onChangeText={setFlash} placeholder={tr('Məs.: Bu gün 18:00-a qədər bütün tortlara 20%')} maxLength={120} />
           <Chips>{[2, 6, 12, 24].map((h) => <Chip key={h} label={`${h} saat`} active={flashH === h} onPress={() => setFlashH(h)} />)}</Chips>
           <Row>
             <Btn title={flashActive ? 'Yenilə' : 'Yayımla'} icon="flame" loading={busy} onPress={() => saveFlash(false)} style={{ flex: 1 }} />
-            {flashActive ? <Btn title="Dayandır" kind="ghost" loading={busy} onPress={() => saveFlash(true)} style={{ flex: 1 }} /> : null}
+            {flashActive ? <Btn title={tr('Dayandır')} kind="ghost" loading={busy} onPress={() => saveFlash(true)} style={{ flex: 1 }} /> : null}
           </Row>
         </View>
       ) : null}
-      <Field label="Təsvir" value={desc} onChangeText={setDesc} multiline />
-      <Field label="Ünvan" value={addr} onChangeText={setAddr} />
-      <Field label="İş saatları" value={hours} onChangeText={setHours} placeholder="09:00–23:00" />
-      <Field label="Telefon" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-      <Field label="WhatsApp" value={wa} onChangeText={setWa} keyboardType="phone-pad" />
-      <Field label="Instagram" value={ig} onChangeText={setIg} placeholder="@ad" autoCapitalize="none" />
-      {profile ? <PhotoField userId={profile.id} folder="place" value={photos} onChange={setPhotos} max={limit} label="Şəkillər" /> : null}
+      <Field label={tr('Təsvir')} value={desc} onChangeText={setDesc} multiline />
+      <Field label={tr('Ünvan')} value={addr} onChangeText={setAddr} />
+      <Field label={tr('İş saatları')} value={hours} onChangeText={setHours} placeholder="09:00–23:00" />
+      <Field label={tr('Telefon')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+      <Field label={tr('WhatsApp')} value={wa} onChangeText={setWa} keyboardType="phone-pad" />
+      <Field label={tr('Instagram')} value={ig} onChangeText={setIg} placeholder={tr('@ad')} autoCapitalize="none" />
+      {profile ? <PhotoField userId={profile.id} folder="place" value={photos} onChange={setPhotos} max={limit} label={tr('Şəkillər')} /> : null}
       {photos.length >= limit ? <Note icon="images-outline">Şəkil limiti dolub. Daha çox şəkil üçün paketi yüksəldin.</Note> : null}
-      <Btn title="Yadda saxla" onPress={save} loading={busy} />
+      <Btn title={tr('Yadda saxla')} onPress={save} loading={busy} />
     </>
   );
 }
@@ -342,13 +343,13 @@ function PushModal({ visible, place, pkg, left, onClose, onSent }: { visible: bo
     setBusy(true);
     try {
       const n = await rpc<number>('partner_push', { p_place: place.id, p_title: title, p_body: body, p_area: area });
-      Alert.alert('Göndərildi ✅', `${n} sakinə çatdırıldı`);
+      Alert.alert(tr('Göndərildi ✅'), `${n} sakinə çatdırıldı`);
       setTitle('');
       setBody('');
       onSent();
       onClose();
     } catch (e) {
-      Alert.alert('Alınmadı', (e as Error).message);
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -356,20 +357,20 @@ function PushModal({ visible, place, pkg, left, onClose, onSent }: { visible: bo
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-        <Screen footer={<Row><Btn title="Bağla" kind="ghost" onPress={onClose} style={{ flex: 1 }} /><Btn title="Göndər" icon="send" disabled={!pkg?.push_quota || !left} onPress={send} loading={busy} style={{ flex: 1 }} /></Row>}>
-          <Text style={s.h1}>Sakinlərə bildiriş</Text>
+        <Screen footer={<Row><Btn title={tr('Bağla')} kind="ghost" onPress={onClose} style={{ flex: 1 }} /><Btn title={tr('Göndər')} icon="send" disabled={!pkg?.push_quota || !left} onPress={send} loading={busy} style={{ flex: 1 }} /></Row>}>
+          <Text style={s.h1}>{tr('Sakinlərə bildiriş')}</Text>
           {!pkg?.push_quota ? (
             <Note icon="lock-closed-outline">Push bildiriş Plus və Premium paketlərinə daxildir. "Paket" bölməsindən keçid edin.</Note>
           ) : (
             <Text style={s.muted}>Bu ay qalan: {left} / {pkg.push_quota}</Text>
           )}
-          <Field label="Başlıq" value={title} onChangeText={setTitle} placeholder="Məs.: Bu gün bütün çörəklər 20% endirimlə" maxLength={80} />
-          <Field label="Mətn" value={body} onChangeText={setBody} multiline maxLength={400} />
+          <Field label={tr('Başlıq')} value={title} onChangeText={setTitle} placeholder={tr('Məs.: Bu gün bütün çörəklər 20% endirimlə')} maxLength={80} />
+          <Field label={tr('Mətn')} value={body} onChangeText={setBody} multiline maxLength={400} />
           {pkg?.targeted_push ? (
             <>
-              <Text style={s.label}>Kimə</Text>
+              <Text style={s.label}>{tr('Kimə')}</Text>
               <Chips>
-                <Chip label="Hamıya" active={area === null} onPress={() => setArea(null)} />
+                <Chip label={tr('Hamıya')} active={area === null} onPress={() => setArea(null)} />
                 {g.activeAreas.map((a) => <Chip key={a.id} label={a.name} active={area === a.id} onPress={() => setArea(a.id)} />)}
               </Chips>
             </>

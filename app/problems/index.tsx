@@ -12,6 +12,7 @@ import { rpc } from '@/lib/api';
 import { INCIDENT_KINDS, INCIDENT_LEVEL, kindOf } from '@/lib/labels';
 import { ago } from '@/lib/format';
 import type { Incident, IncidentCluster, IncidentFeed } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 type F = 'active' | 'mine' | 'resolved' | 'pending';
 
@@ -49,11 +50,11 @@ export default function Problems() {
   const counts = { mass: active.filter((i) => i.level === 'mass').length, signal: active.filter((i) => i.level === 'signal').length };
 
   return (
-    <Screen onRefresh={refresh} refreshing={refreshing} footer={<Btn title="Problem bildir" kind="danger" icon="alert-circle" onPress={() => router.push('/problems/new')} />}>
-      <Stack.Screen options={{ title: 'Problemlər' }} />
+    <Screen onRefresh={refresh} refreshing={refreshing} footer={<Btn title={tr('Problem bildir')} kind="danger" icon="alert-circle" onPress={() => router.push('/problems/new')} />}>
+      <Stack.Screen options={{ title: tr('Problemlər') }} />
       <Segmented<F> value={f} onChange={(v) => { setF(v); setCluster(null); }} items={items} />
       <Chips>
-        <Chip label="Hamısı" active={!kind} onPress={() => setKind(null)} />
+        <Chip label={tr('Hamısı')} active={!kind} onPress={() => setKind(null)} />
         {INCIDENT_KINDS.map((k) => <Chip key={k.key} label={k.label} icon={k.icon} active={kind === k.key} onPress={() => setKind(kind === k.key ? null : k.key)} />)}
       </Chips>
 

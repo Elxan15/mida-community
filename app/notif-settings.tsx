@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { Card, Note, Screen, Toggle } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { tr } from '@/lib/i18n';
 
 const KINDS: { key: string; label: string; sub: string }[] = [
   { key: 'elan', label: 'Elanlar', sub: 'Rəhbərlik və admin elanları' },
@@ -23,12 +24,12 @@ export default function NotifSettings() {
     const next = { ...prefs, [k]: v };
     setPrefs(next);
     const { error } = await supabase.from('profiles').update({ notif_prefs: next }).eq('id', profile!.id);
-    if (error) Alert.alert('Yadda saxlanmadı', error.message);
+    if (error) Alert.alert(tr('Yadda saxlanmadı'), error.message);
     else refresh();
   };
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Bildiriş ayarları' }} />
+      <Stack.Screen options={{ title: tr('Bildiriş ayarları') }} />
       <Card>
         {KINDS.map((k) => <Toggle key={k.key} label={k.label} sub={k.sub} value={prefs[k.key] !== false} onChange={(v) => set(k.key, v)} />)}
       </Card>

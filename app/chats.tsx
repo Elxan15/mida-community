@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { ChatItem } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export default function Chats() {
   const { profile, refreshUnread } = useAuth();
@@ -34,7 +35,7 @@ export default function Chats() {
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
-      <Stack.Screen options={{ title: 'Mesajlar' }} />
+      <Stack.Screen options={{ title: tr('Mesajlar') }} />
       {(data || []).map((c) => (
         <Pressable key={c.id} onPress={() => router.push(`/chat/${c.id}`)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 16, padding: 12 }, pressed && { opacity: 0.85 }]}>
           <Avatar name={c.name} url={c.avatar} size={50} />
@@ -58,7 +59,7 @@ export default function Chats() {
         </Pressable>
       ))}
       {data && !data.length ? (
-        <Empty icon="chatbubbles-outline" text="Hələ yazışma yoxdur. Xidmət göstərənin profilində və ya sifarişdə “Mesaj yaz” düyməsini basın." />
+        <Empty icon="chatbubbles-outline" text={tr('Hələ yazışma yoxdur. Xidmət göstərənin profilində və ya sifarişdə “Mesaj yaz” düyməsini basın.')} />
       ) : null}
     </Screen>
   );

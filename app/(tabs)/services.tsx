@@ -15,6 +15,7 @@ import { settings } from '@/lib/api';
 import { whatsapp } from '@/lib/phone';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import type { Offer, Person, Pro, ServiceCategory, ServiceRequest } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 type Tab = 'buy' | 'sell';
 
@@ -85,10 +86,10 @@ export default function Services() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.teal} />}
       >
         <Row>
-          <Text style={[s.h1, { flex: 1 }]}>Xidmət</Text>
+          <Text style={[s.h1, { flex: 1 }]}>{tr('Xidmət')}</Text>
           <Pressable onPress={() => router.push('/phonebook')} style={sv.pb}>
             <Ionicons name="call" size={16} color={C.blue} />
-            <Text style={{ color: C.blue, fontWeight: '800' }}>Telefon kitabçası</Text>
+            <Text style={{ color: C.blue, fontWeight: '800' }}>{tr('Telefon kitabçası')}</Text>
           </Pressable>
         </Row>
         <Segmented<Tab> value={tab} onChange={setTab} items={[{ key: 'buy', label: 'Xidmət alıram' }, { key: 'sell', label: 'Xidmət göstərirəm' }]} />
@@ -97,15 +98,15 @@ export default function Services() {
           <>
             <Pressable onPress={() => router.push('/services/new')} style={sv.hero}>
               <View style={{ flex: 1, gap: 4 }}>
-                <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>Xidmət lazımdır?</Text>
-                <Text style={{ color: 'rgba(255,255,255,.85)' }}>Ümumi sorğu göndərin — xidmət göstərənlər təklif etsin. Və ya aşağıdan birini seçib birbaşa müraciət edin.</Text>
+                <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{tr('Xidmət lazımdır?')}</Text>
+                <Text style={{ color: 'rgba(255,255,255,.85)' }}>{tr('Ümumi sorğu göndərin — xidmət göstərənlər təklif etsin. Və ya aşağıdan birini seçib birbaşa müraciət edin.')}</Text>
               </View>
               <View style={sv.heroBtn}><Ionicons name="add" size={28} color={C.teal} /></View>
             </Pressable>
 
             {data?.mine.length ? (
               <>
-                <Title>Sorğularım</Title>
+                <Title>{tr('Sorğularım')}</Title>
                 {data.mine.map((r) => (
                   <Card key={r.id} onPress={() => router.push(`/services/request/${r.id}`)}>
                     <Row>
@@ -120,14 +121,14 @@ export default function Services() {
                         {r.offers_count ? `💬 ${r.offers_count} təklif gəlib — baxın` : r.target_pro ? 'Xidmət göstərənin cavabı gözlənilir...' : 'Bildiriş getdi, təklif gözlənilir...'}
                       </Text>
                     ) : r.status === 'assigned' && r.phase === 'finished' ? (
-                      <Text style={{ color: '#B26A00', fontWeight: '800' }}>İş bitib — təsdiqinizi gözləyir</Text>
+                      <Text style={{ color: '#B26A00', fontWeight: '800' }}>{tr('İş bitib — təsdiqinizi gözləyir')}</Text>
                     ) : null}
                   </Card>
                 ))}
               </>
             ) : null}
 
-            <Title>Kateqoriyalar</Title>
+            <Title>{tr('Kateqoriyalar')}</Title>
             {cat ? (
               (() => {
                 const c = data?.cats.find((x) => x.id === cat);
@@ -138,9 +139,9 @@ export default function Services() {
                       <Text style={s.title} numberOfLines={1}>{c?.name}</Text>
                       <Text style={s.muted}>{prosIn(cat).length} xidmət göstərən</Text>
                     </View>
-                    <CategoryPicker cats={data?.cats || []} value={[cat]} onChange={(v) => pick(v[0] ?? null)} max={1} label="Xidmət növü" counts={counts}
-                      trigger={(open) => <Btn title="Dəyiş" kind="soft" icon="swap-horizontal" onPress={open} />} />
-                    <Pressable onPress={() => setCat(null)} hitSlop={10} accessibilityLabel="Seçimi sil">
+                    <CategoryPicker cats={data?.cats || []} value={[cat]} onChange={(v) => pick(v[0] ?? null)} max={1} label={tr('Xidmət növü')} counts={counts}
+                      trigger={(open) => <Btn title={tr('Dəyiş')} kind="soft" icon="swap-horizontal" onPress={open} />} />
+                    <Pressable onPress={() => setCat(null)} hitSlop={10} accessibilityLabel={tr('Seçimi sil')}>
                       <Ionicons name="close-circle" size={26} color={C.muted} />
                     </Pressable>
                   </View>
@@ -158,11 +159,11 @@ export default function Services() {
                     </Pressable>
                   );
                 })}
-                <CategoryPicker cats={data?.cats || []} value={[]} onChange={(v) => pick(v[0] ?? null)} max={1} label="Bütün xidmətlər" counts={counts}
+                <CategoryPicker cats={data?.cats || []} value={[]} onChange={(v) => pick(v[0] ?? null)} max={1} label={tr('Bütün xidmətlər')} counts={counts}
                   trigger={(open) => (
                     <Pressable onPress={open} style={[sv.cat, { width: t.w, borderStyle: 'dashed', borderColor: C.teal }]}>
                       <View style={[sv.catIcon, { backgroundColor: C.tealSoft }]}><Ionicons name="grid" size={20} color={C.teal} /></View>
-                      <Text style={{ fontWeight: '800', color: C.teal, textAlign: 'center', fontSize: 13 }} numberOfLines={2}>Bütün xidmətlər</Text>
+                      <Text style={{ fontWeight: '800', color: C.teal, textAlign: 'center', fontSize: 13 }} numberOfLines={2}>{tr('Bütün xidmətlər')}</Text>
                       <Text style={s.muted}>{data?.cats.length || 0} növ · axtar</Text>
                     </Pressable>
                   )} />
@@ -182,7 +183,7 @@ export default function Services() {
                     <View style={{ flex: 1, gap: 2 }}>
                       <Row style={{ gap: 6 }}>
                         <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1}>{person?.full_name || 'Xidmət göstərən'}</Text>
-                        {isFuture(p.boost_until) ? <Badge text="⭐ PRO" tone="yellow" /> : null}
+                        {isFuture(p.boost_until) ? <Badge text={tr('⭐ PRO')} tone="yellow" /> : null}
                       </Row>
                       <Text style={s.muted} numberOfLines={1}>{p.title || cats.join(' · ')}</Text>
                       <Text style={{ color: av.color, fontWeight: '800', fontSize: 12 }}>● {av.label}</Text>
@@ -197,7 +198,7 @@ export default function Services() {
               );
             })}
             {data && !prosIn(cat).length ? (
-              <Empty icon="construct-outline" text="Bu kateqoriyada hələ təsdiqlənmiş xidmət göstərən yoxdur. Sorğu yaradın — qoşulan kimi bildiriş gedəcək." />
+              <Empty icon="construct-outline" text={tr('Bu kateqoriyada hələ təsdiqlənmiş xidmət göstərən yoxdur. Sorğu yaradın — qoşulan kimi bildiriş gedəcək.')} />
             ) : null}
           </>
         ) : (
@@ -228,7 +229,7 @@ function SellTab({
       <Card style={{ gap: 12 }}>
         <Text style={[s.h1, { fontSize: 22 }]}>{pro ? 'Yenidən xidmət göstərin' : 'Xidmət göstərin, qazanın'}</Text>
         <Text style={{ color: C.ink2, lineHeight: 21 }}>
-          Usta, fotoqraf, müəllim, dayə, təmizlik və ya başqa xidmət göstərirsinizsə qeydiyyatdan keçin. Sakin sizin sahənizdə xidmət axtaranda bildiriş alacaq, təklif verəcəksiniz.
+          {tr('Usta, fotoqraf, müəllim, dayə, təmizlik və ya başqa xidmət göstərirsinizsə qeydiyyatdan keçin. Sakin sizin sahənizdə xidmət axtaranda bildiriş alacaq, təklif verəcəksiniz.')}
         </Text>
         {['1–5 xidmət növü seçin', 'Admin təsdiqləyir', 'İş qrafikinizi qurun — boş vaxtlarınız görünsün', 'Sorğuları qəbul edin, başqa vaxt/qiymət təklif edin', 'İşi bitirin → müştəri təsdiqləyir → reytinq qazanın'].map((x, i) => (
           <Row key={i}><Text style={{ fontWeight: '900', color: C.teal }}>{i + 1}</Text><Text style={{ flex: 1, color: C.ink }}>{x}</Text></Row>
@@ -248,7 +249,7 @@ function SellTab({
         <Row>
           <View style={{ flex: 1, gap: 4 }}>
             <Row style={{ gap: 6 }}>
-              {pro.status === 'approved' ? <Badge text="Təsdiqlənmiş xidmət göstərən" tone="green" /> : <Badge text={st.label} tone={st.tone} />}
+              {pro.status === 'approved' ? <Badge text={tr('Təsdiqlənmiş xidmət göstərən')} tone="green" /> : <Badge text={st.label} tone={st.tone} />}
             </Row>
             <Text style={s.muted} numberOfLines={2}>{pro.title ? `${pro.title} · ` : ''}{myCats.join(' · ')}</Text>
           </View>
@@ -264,16 +265,16 @@ function SellTab({
               <Ionicons name="chevron-forward" size={18} color="#A9B5B4" />
             </Pressable>
             <Row style={{ gap: 18 }}>
-              <View><Text style={sv.big}>{pro.rating_count ? Number(pro.rating_avg).toFixed(1) : '—'}</Text><Text style={s.muted}>reytinq</Text></View>
-              <View><Text style={sv.big}>{pro.jobs_done}</Text><Text style={s.muted}>iş</Text></View>
-              <View><Text style={sv.big}>{pro.rating_count}</Text><Text style={s.muted}>rəy</Text></View>
-              {isFuture(pro.boost_until) ? <Badge text="⭐ PRO aktivdir" tone="yellow" /> : null}
+              <View><Text style={sv.big}>{pro.rating_count ? Number(pro.rating_avg).toFixed(1) : '—'}</Text><Text style={s.muted}>{tr('reytinq')}</Text></View>
+              <View><Text style={sv.big}>{pro.jobs_done}</Text><Text style={s.muted}>{tr('iş')}</Text></View>
+              <View><Text style={sv.big}>{pro.rating_count}</Text><Text style={s.muted}>{tr('rəy')}</Text></View>
+              {isFuture(pro.boost_until) ? <Badge text={tr('⭐ PRO aktivdir')} tone="yellow" /> : null}
             </Row>
           </>
         ) : null}
         {pro.status === 'pending' ? <Note icon="time-outline">Admin profilinizi yoxlayır. Təsdiq olunan kimi bildiriş alacaqsınız.</Note> : null}
         {pro.admin_note && pro.status !== 'approved' ? <Note icon="chatbox-ellipses-outline">Admin: {pro.admin_note}</Note> : null}
-        <Btn title="Xidmət panelim" kind="soft" icon="speedometer" onPress={() => router.push('/services/panel')} />
+        <Btn title={tr('Xidmət panelim')} kind="soft" icon="speedometer" onPress={() => router.push('/services/panel')} />
       </Card>
       {pro.status === 'approved' && !isFuture(pro.boost_until) ? (
         <Pressable onPress={async () => {
@@ -281,9 +282,9 @@ function SellTab({
           const ph = (st.admin_phone || '').replace(/\D/g, '');
           if (ph) whatsapp(ph, 'Salam! MIDA Community-də ⭐ PRO olmaq istəyirəm.');
         }} style={({ pressed }) => ({ backgroundColor: '#FFF7E0', borderRadius: 18, padding: 14, gap: 6, borderWidth: 2, borderColor: C.yellow, opacity: pressed ? 0.85 : 1 })}>
-          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>⭐ PRO ol</Text>
+          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>{tr('⭐ PRO ol')}</Text>
           <Text style={s.muted}>• Siyahıda ən yuxarıda və qızılı çərçivə ilə görünürsünüz{'\n'}• "PRO" nişanı — sakinlər daha çox etibar edir{'\n'}• Profiliniz axtarışda önə çıxır{'\n'}• 20-yə qədər iş şəkli və Instagram linki</Text>
-          <Text style={{ color: C.teal, fontWeight: '800' }}>Adminlə əlaqə ›</Text>
+          <Text style={{ color: C.teal, fontWeight: '800' }}>{tr('Adminlə əlaqə ›')}</Text>
         </Pressable>
       ) : null}
 
@@ -310,11 +311,11 @@ function SellTab({
 
           <Title>Yeni sorğular ({general.length})</Title>
           {general.map((r) => <ReqCard key={r.id} r={r} catName={catName} />)}
-          {!general.length ? <Empty icon="notifications-outline" text="Hələlik yeni sorğu yoxdur. Gələn kimi bildiriş alacaqsınız." /> : null}
+          {!general.length ? <Empty icon="notifications-outline" text={tr('Hələlik yeni sorğu yoxdur. Gələn kimi bildiriş alacaqsınız.')} /> : null}
 
           {waiting.length ? (
             <>
-              <Title>Təkliflərim</Title>
+              <Title>{tr('Təkliflərim')}</Title>
               {waiting.map((o) => (
                 <Card key={o.id} onPress={() => router.push(`/services/request/${o.request_id}`)}>
                   <Row>

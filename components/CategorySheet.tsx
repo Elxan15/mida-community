@@ -3,6 +3,7 @@ import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 export type SheetItem = { id: number; name: string; count?: number };
 
@@ -30,11 +31,11 @@ export function CategorySheet({
         <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom']}>
           <View style={{ flexDirection: 'row', alignItems: 'center', padding: 14, gap: 10 }}>
             <Text style={{ flex: 1, fontSize: 18, fontWeight: '900', color: C.ink }}>{title}</Text>
-            <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Bağla"><Ionicons name="close" size={26} color={C.ink} /></Pressable>
+            <Pressable onPress={onClose} hitSlop={12} accessibilityLabel={tr('Bağla')}><Ionicons name="close" size={26} color={C.ink} /></Pressable>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, marginHorizontal: 14, borderWidth: 1, borderColor: C.line }}>
             <Ionicons name="search" size={18} color={C.muted} />
-            <TextInput value={q} onChangeText={setQ} placeholder="Kateqoriya axtar" placeholderTextColor="#98A5A4" style={{ flex: 1, fontSize: 16, paddingVertical: 11, color: C.ink }} autoCorrect={false} />
+            <TextInput value={q} onChangeText={setQ} placeholder={tr('Kateqoriya axtar')} placeholderTextColor="#98A5A4" style={{ flex: 1, fontSize: 16, paddingVertical: 11, color: C.ink }} autoCorrect={false} />
             {q ? <Pressable onPress={() => setQ('')} hitSlop={8}><Ionicons name="close-circle" size={18} color={C.muted} /></Pressable> : null}
           </View>
           <FlatList
@@ -44,7 +45,7 @@ export function CategorySheet({
             contentContainerStyle={{ padding: 14, gap: 6 }}
             ListHeaderComponent={allLabel && !q ? <Row label={allLabel} active={value == null} onPress={() => { onPick(null); onClose(); }} /> : null}
             renderItem={({ item }) => <Row label={item.name} count={item.count} active={value === item.id} onPress={() => { onPick(item.id); onClose(); }} />}
-            ListEmptyComponent={<Text style={{ color: C.muted, textAlign: 'center', marginTop: 20 }}>Tapılmadı</Text>}
+            ListEmptyComponent={<Text style={{ color: C.muted, textAlign: 'center', marginTop: 20 }}>{tr('Tapılmadı')}</Text>}
             ListFooterComponent={footer ? <View style={{ marginTop: 10 }}>{footer}</View> : null}
           />
         </SafeAreaView>

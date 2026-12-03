@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { cached } from './offline';
 import { supabase } from './supabase';
 import type { Area, Building, Complex, PlaceCategory } from './types';
 
@@ -12,12 +13,16 @@ export async function loadGeo(force = false): Promise<Geo> {
   if (cache && !force && Date.now() - cacheAt < 120000) return cache;
   if (pending && !force) return pending;
   pending = (async () => {
-    const [a, b, c, x] = await Promise.all([
+    const [a, b, c, x] = await cached('geo', async () => {
+      const r = await Promise.all([
       supabase.from('areas').select('*').order('sort_order').order('id'),
       supabase.from('buildings').select('*').order('area_id').order('sort_order').order('id'),
       supabase.from('place_categories').select('*').order('sort_order'),
       supabase.from('complexes').select('*').order('sort_order').order('id'),
-    ]);
+      ]);
+      if (r[0].error || r[1].error || !(r[0].data as Area[] | null)?.length) throw r[0].error || r[1].error || new Error('Ərazilər yüklənmədi');
+      return r.map((y) => ({ data: y.data, error: null })) as unknown as typeof r;
+    }).catch((e) => [{ data: null, error: e }, { data: null, error: e }, { data: null, error: e }, { data: null, error: e }] as never);
     // şəbəkə xətası olarsa boş siyahını yaddaşa yazma — yenidən cəhd etmək olsun
     const err = a.error || b.error;
     if (err || !(a.data as Area[] | null)?.length) {
