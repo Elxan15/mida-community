@@ -11,7 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { useGeo } from '@/lib/geo';
 import { useLayout } from '@/lib/layout';
 import { C, MAX_W, R } from '@/lib/theme';
-import { INCIDENT_KINDS, type IonName } from '@/lib/labels';
+import { kindOf, INCIDENT_KINDS, type IonName } from '@/lib/labels';
 import { isFuture } from '@/lib/format';
 import { Avatar, Btn, Card, Row, Title, s } from '@/components/ui';
 import { initials } from '@/lib/format';
@@ -60,11 +60,35 @@ export default function Home() {
   }, [isAdmin]);
 
   const inc = data?.incidents || [];
-  const mine = (i: Incident) =>
-    i.status === 'active' &&
-    (i.scope === 'global' || (i.scope === 'area' && i.area_id === profile?.area_id) || (i.scope === 'building' && i.building_id === profile?.building_id));
+  // binanıza aid canlı problemlər (siqnal da daxil) — internet, lift və s. hamısı
+  const affects = (i: Incident) =>
+    i.scope === 'global' || (i.scope === 'area' && i.area_id === profile?.area_id) || (i.scope === 'building' && i.building_id === profile?.building_id);
+  const myInc = inc.filter((i) => affects(i) && i.kind !== 'diger');
+  const myConfirmed = myInc.filter((i) => i.status === 'active');
+  const myDown = new Set(myConfirmed.map((i) => i.kind));
+  const mySignals = myInc.filter((i) => i.status !== 'active' && !myDown.has(i.kind));
+  // ərazidə başqa binalarda nə var: növ → bina sayı
+  const areaKinds = (() => {
+    const m = new Map<string, Set<number>>();
+    inc.filter((i) => i.scope === 'building' && i.area_id === profile?.area_id && i.building_id !== profile?.building_id && i.kind !== 'diger')
+      .forEach((i) => { const set = m.get(i.kind) || new Set<number>(); set.add(i.building_id as number); m.set(i.kind, set); });
+    return [...m.entries()].map(([k, set]) => ({ kind: k, n: set.size })).sort((a, b) => b.n - a.n);
+  })();
   const utilities = INCIDENT_KINDS.filter((k) => k.utility);
-  const myDown = new Set(inc.filter(mine).map((i) => i.kind));
+  const firstDown = myConfirmed[0] ? kindOf(myConfirmed[0].kind) : null;
+  const firstSignal = mySignals[0] ? kindOf(mySignals[0].kind) : null;
+  const othersFor = (kind?: string) => areaKinds.find((a) => a.kind === kind)?.n || 0;
+  const statusColor = firstDown ? C.red : firstSignal ? '#D9731A' : C.green;
+  const statusTitle = firstDown
+    ? `${tr('Binanızda')} ${firstDown.down.toLowerCase()}`
+    : firstSignal
+      ? `${tr('Qonşunuz bildirib')}: ${firstSignal.down.toLowerCase()}`
+      : tr('Binanızda problem yoxdur');
+  const statusSub = firstDown
+    ? [othersFor(firstDown.key) ? `${tr('daha')} ${othersFor(firstDown.key)} ${tr('binada da')}` : '', myConfirmed.length > 1 ? `+${myConfirmed.length - 1} ${tr('problem')}` : ''].filter(Boolean).join(' · ') || tr('Qonşular təsdiqləyib')
+    : firstSignal
+      ? tr('Sizdə də belədirsə — "Məndə də" basın')
+      : utilities.map((k) => k.label).join(' · ') + ' — ' + tr('qaydasındadır');
 
   const tiles: Tile[] = [
     { icon: 'hammer-outline', label: tr('Xidmət sifariş et'), color: C.teal, to: '/services/new' },
@@ -79,7 +103,6 @@ export default function Home() {
     { icon: 'chatbubbles-outline', label: tr('Binamdan soruş'), color: C.blue, to: '/bq' },
   ];
   const cols = L.isTablet ? 6 : 4;
-  const signals = inc.filter((i) => i.level === 'signal' && i.area_id === profile?.area_id).length;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
@@ -108,20 +131,20 @@ export default function Home() {
         </Row>
 
         {/* binanın vəziyyəti — widget kimi */}
-        <Pressable onPress={() => router.push('/problems')} style={({ pressed }) => [hs.status, { backgroundColor: myDown.size ? C.red : C.green }, pressed && { opacity: 0.92 }]} accessibilityRole="button">
+        <Pressable onPress={() => router.push(firstDown || firstSignal ? `/problems/${(myConfirmed[0] || mySignals[0]).id}` : '/problems')} style={({ pressed }) => [hs.status, { backgroundColor: statusColor }, pressed && { opacity: 0.92 }]} accessibilityRole="button">
           <Row>
-            <View style={hs.statusIcon}><Ionicons name={myDown.size ? 'warning' : 'checkmark-circle'} size={28} color="#fff" /></View>
+            <View style={hs.statusIcon}><Ionicons name={firstDown ? 'warning' : firstSignal ? 'alert-circle' : 'checkmark-circle'} size={28} color="#fff" /></View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 19 }}>{myDown.size ? tr('Binanızda problem var') : tr('Binanızda problem yoxdur')}</Text>
-              <Text style={{ color: 'rgba(255,255,255,.9)', fontSize: 13 }} numberOfLines={1}>
-                {utilities.map((k) => (myDown.has(k.key) ? k.down : k.label)).join(' · ')}
-              </Text>
+              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 19 }}>{statusTitle}</Text>
+              <Text style={{ color: 'rgba(255,255,255,.9)', fontSize: 13 }} numberOfLines={2}>{statusSub}</Text>
             </View>
           </Row>
           <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-            {signals ? <View style={hs.pill}><Text style={hs.pillT}>{tr('Ərazidə')}: {signals} {tr('siqnal')}</Text></View> : null}
+            {areaKinds.filter((a) => a.kind !== firstDown?.key).slice(0, 2).map((a) => (
+              <View key={a.kind} style={hs.pill}><Text style={hs.pillT}>{tr('Ərazidə')}: {kindOf(a.kind).down.toLowerCase()} · {a.n} {tr('bina')}</Text></View>
+            ))}
             {bs?.residents ? <View style={hs.pill}><Text style={hs.pillT}>{bs.residents} {tr('sakin tətbiqdə')}</Text></View> : null}
-            <View style={[hs.pill, { backgroundColor: '#fff' }]}><Text style={[hs.pillT, { color: myDown.size ? C.red : C.green }]}>{tr('Problem bildir')} +</Text></View>
+            <Pressable onPress={() => router.push('/problems/new')} hitSlop={6} style={[hs.pill, { backgroundColor: '#fff' }]}><Text style={[hs.pillT, { color: statusColor }]}>{tr('Problem bildir')} +</Text></Pressable>
           </Row>
         </Pressable>
 

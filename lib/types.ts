@@ -24,7 +24,8 @@ export type Incident = {
   level?: IncidentLevel; mine?: boolean; last_report_at?: string | null; mass_at?: string | null;
 };
 export type IncidentLevel = 'mass' | 'confirmed' | 'signal';
-export type IncidentCluster = { kind: string; area_id: number; buildings: number; reports: number; building_ids: number[]; last_report_at: string };
+export type ClusterItem = { building_id: number; n: number; incident_id: number; active: boolean; mine: boolean; last_report_at: string };
+export type IncidentCluster = { kind: string; area_id: number; buildings: number; reports: number; building_ids: number[]; last_report_at: string; items?: ClusterItem[] };
 export type IncidentFeed = { items: Incident[]; clusters: IncidentCluster[]; cfg: { confirm: number; mass: number; cluster_min: number } };
 
 export type Person = { id: string; full_name: string; avatar_url: string | null; phone: string | null; building_id: number | null; apartment: string | null; area_id: number | null; is_pro: boolean; points: number; role: string };

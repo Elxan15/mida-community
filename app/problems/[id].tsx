@@ -178,6 +178,18 @@ export default function ProblemScreen() {
         ) : null}
         <Btn title={tr('WhatsApp-da paylaş')} kind="soft" icon="logo-whatsapp" onPress={() => shareItem(`⚠️ ${incTitle(i)} — ${where}${i.eta ? `\n⏱ ${i.eta}` : ''}`, `problems/${i.id}`, true)} />
 
+        {!isAdmin && i.created_by === profile?.id && (i.status === 'pending' || i.status === 'active') ? (
+          <Btn
+            title={tr('Problemi sil')}
+            kind="ghost"
+            icon="trash-outline"
+            onPress={() => confirm(tr('Silinsin?'), tr('Yalnız siz bildirmisinizsə problem silinəcək. Başqa qonşular da bildiribsə, yalnız sizin səsiniz çıxacaq.'), () => run(async () => {
+              const r = await rpc<string>('delete_my_incident', { p_id: i.id });
+              if (r === 'archived') goBack();
+            }))}
+          />
+        ) : null}
+
         {isAdmin ? (
           <Card style={{ backgroundColor: C.yellowSoft, borderWidth: 1, borderColor: C.yellow }}>
             <Text style={{ color: C.ink, fontWeight: '900', fontSize: 16 }}>{tr('🛡 Admin idarəetməsi')}</Text>

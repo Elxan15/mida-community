@@ -102,15 +102,25 @@ struct MidaProvider: AppIntentTimelineProvider {
             let data = try await callRpc("widget_feed", body)
             let o = (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
             let mine = (o["mine"] as? [[String: Any]]) ?? []
+            let area = (o["area"] as? [[String: Any]]) ?? []
+            // ərazidə başqa binalarda nə var: "📶 İnternet yoxdur · 3 bina"
+            var areaLine = ""
+            if let a = area.first {
+                let e = (a["emoji"] as? String) ?? "⚠️"
+                let t = (a["text"] as? String) ?? ""
+                let nb = (a["b"] as? Int) ?? 0
+                areaLine = "Ərazidə: \(e) \(t)" + (nb > 0 ? " · \(nb) bina" : "")
+            }
             if let first = mine.first {
                 let emoji = (first["emoji"] as? String) ?? "⚠️"
                 let text = (first["text"] as? String) ?? "Problem"
                 let n = (first["n"] as? Int) ?? 0
-                var detail = n > 1 ? "\(n) qonşu bildirib" : ""
+                let signal = (first["signal"] as? Bool) ?? false
+                var detail = signal ? "\(n) qonşu bildirib · təsdiq gözləyir" : (n > 1 ? "\(n) qonşu bildirib" : "")
                 if mine.count > 1 { detail += detail.isEmpty ? "+\(mine.count - 1) problem" : " · +\(mine.count - 1)" }
-                return MidaEntry(date: Date(), title: b.name, status: "\(emoji) \(text)", detail: detail, level: 2)
+                return MidaEntry(date: Date(), title: b.name, status: "\(emoji) \(text)", detail: detail, level: signal ? 3 : 2)
             }
-            return MidaEntry(date: Date(), title: b.name, status: "Problem yoxdur", detail: "", level: 1)
+            return MidaEntry(date: Date(), title: b.name, status: "Problem yoxdur", detail: areaLine, level: 1)
         } catch {
             return MidaEntry(date: Date(), title: b.name, status: "Oflayn", detail: "Bir azdan yenilənəcək", level: 0)
         }
@@ -124,6 +134,7 @@ struct MidaWidgetView: View {
 
     private var bg: Color {
         switch entry.level {
+        case 3: return Color(red: 0.85, green: 0.45, blue: 0.10)
         case 2: return Color(red: 0.78, green: 0.22, blue: 0.18)
         case 1: return Color(red: 0.12, green: 0.48, blue: 0.31)
         default: return Color(red: 0.05, green: 0.36, blue: 0.39)
@@ -132,6 +143,7 @@ struct MidaWidgetView: View {
 
     private var icon: String {
         switch entry.level {
+        case 3: return "exclamationmark.circle.fill"
         case 2: return "exclamationmark.triangle.fill"
         case 1: return "checkmark.circle.fill"
         default: return "building.2.fill"
