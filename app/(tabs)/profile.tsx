@@ -68,7 +68,7 @@ export default function Profile() {
         <View style={{ backgroundColor: C.teal, borderRadius: 28, padding: 18, gap: 14 }}>
           <Row style={{ alignItems: 'flex-start' }}>
             <Pressable onPress={setAvatar} accessibilityLabel={tr('Profil şəklini dəyiş')}>
-              <Avatar name={profile.full_name} url={profile.avatar_url} size={68} color={C.yellow} />
+              <Avatar name={profile.full_name} url={profile.avatar_url} size={68} color={C.yellow} radius={20} />
               <View style={{ position: 'absolute', right: -4, bottom: -4, backgroundColor: C.yellow, borderRadius: 10, width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.teal }}>
                 <Ionicons name="pencil" size={12} color={C.ink} />
               </View>
@@ -143,7 +143,7 @@ export default function Profile() {
         <Pressable onPress={deleteAccount} style={{ alignSelf: 'center', padding: 10 }} accessibilityLabel={tr('Hesabı sil')}>
           <Text style={{ color: C.red, fontWeight: '700' }}>{tr('Hesabımı sil')}</Text>
         </Pressable>
-        <Text style={[s.muted, { textAlign: 'center' }]}>MİDA İcma · v1.12.0</Text>
+        <Text style={[s.muted, { textAlign: 'center' }]}>MİDA İcma · v1.13.0</Text>
       </ScrollView>
     </SafeAreaView>
   );

@@ -21,12 +21,13 @@ export function ClusterCard({ c, onChanged }: { c: IncidentCluster; onChanged?: 
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const k = kindOf(c.kind);
-  const items = c.items || c.building_ids.map((b) => ({ building_id: b, n: 0, incident_id: 0, active: false, mine: false, last_report_at: c.last_report_at }));
+  const items = c.items || c.building_ids.map((b) => ({ building_id: b, area_id: c.area_id, n: 0, incident_id: 0, active: false, mine: false, last_report_at: c.last_report_at }));
   const mineRow = items.find((x) => x.building_id === profile?.building_id);
-  const inMyArea = profile?.area_id === c.area_id;
   const myName = g.buildingName(profile?.building_id) || tr('binanız');
-  const names = items.map((x) => g.buildingName(x.building_id)).filter(Boolean);
-  const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? ` +${names.length - 3}` : '');
+  // ərazilər üzrə: "MİDA 1 · 3 bina, Kristal · 2 bina"
+  const byArea = new Map<number, typeof items>();
+  items.forEach((x) => { const a = (x.area_id ?? c.area_id) as number; byArea.set(a, [...(byArea.get(a) || []), x]); });
+  const areaSummary = [...byArea.entries()].map(([a, xs]) => `${g.areaName(a) || tr('Ərazi')} · ${xs.length}`).join(', ');
 
   const act = () => {
     if (mineRow?.mine) return;
@@ -59,11 +60,12 @@ export function ClusterCard({ c, onChanged }: { c: IncidentCluster; onChanged?: 
             <Ionicons name={k.icon} size={22} color="#fff" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }}>
-              {g.areaName(c.area_id)} — {items.length} {tr('binada')} {k.down.toLowerCase()}
+            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 17 }}>{k.down}</Text>
+            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13.5 }}>
+              {items.length} {tr('binada')} · {c.reports} {tr('nəfər bildirib')}
             </Text>
-            <Text style={{ color: 'rgba(255,255,255,.88)', fontSize: 12.5 }} numberOfLines={1}>
-              {shown} · {c.reports} {tr('bildiriş')} · {ago(c.last_report_at)}
+            <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 12.5 }} numberOfLines={2}>
+              {areaSummary} · {ago(c.last_report_at)}
             </Text>
           </View>
           <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color="#fff" />
@@ -77,27 +79,34 @@ export function ClusterCard({ c, onChanged }: { c: IncidentCluster; onChanged?: 
 
       {open ? (
         <View style={{ backgroundColor: '#fff', margin: 6, marginTop: 0, borderRadius: 18, padding: 6 }}>
-          {items.map((x) => {
-            const me = x.building_id === profile?.building_id;
-            return (
-              <Pressable
-                key={x.building_id}
-                disabled={!x.incident_id}
-                onPress={() => router.push(`/problems/${x.incident_id}`)}
-                style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: me ? '#FDECEC' : 'transparent' }, pressed && { opacity: 0.7 }]}
-              >
-                <Ionicons name="business" size={18} color={me ? '#C8343F' : '#5B6B6A'} />
-                <Text style={{ flex: 1, fontWeight: me ? '900' : '700', color: '#10201F' }}>
-                  {g.buildingName(x.building_id) || tr('Bina')}{me ? ` · ${tr('sizin bina')}` : ''}
-                </Text>
-                <Text style={{ fontSize: 12, fontWeight: '800', color: x.active ? '#C8343F' : '#B7791F' }}>
-                  {x.n} {tr('nəfər')} · {x.active ? tr('təsdiqli') : tr('siqnal')}{x.mine ? ' · ✓' : ''}
-                </Text>
-                {x.incident_id ? <Ionicons name="chevron-forward" size={16} color="#98A5A4" /> : null}
-              </Pressable>
-            );
-          })}
-          {inMyArea && profile?.building_id ? (
+          {[...byArea.entries()].map(([a, xs]) => (
+            <View key={a}>
+              <Text style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: 2, fontSize: 12, fontWeight: '900', color: '#5B6B6A', textTransform: 'uppercase' }}>
+                {g.areaName(a) || tr('Ərazi')} · {xs.length} {tr('bina')} · {xs.reduce((t, x) => t + x.n, 0)} {tr('nəfər')}
+              </Text>
+              {xs.map((x) => {
+                const me = x.building_id === profile?.building_id;
+                return (
+                  <Pressable
+                    key={x.building_id}
+                    disabled={!x.incident_id}
+                    onPress={() => router.push(`/problems/${x.incident_id}`)}
+                    style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: me ? '#FDECEC' : 'transparent' }, pressed && { opacity: 0.7 }]}
+                  >
+                    <Ionicons name="business" size={18} color={me ? '#C8343F' : '#5B6B6A'} />
+                    <Text style={{ flex: 1, fontWeight: me ? '900' : '700', color: '#10201F' }}>
+                      {g.buildingName(x.building_id) || tr('Bina')}{me ? ` · ${tr('sizin bina')}` : ''}
+                    </Text>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: x.active ? '#C8343F' : '#B7791F' }}>
+                      {x.n} {tr('nəfər')} · {x.active ? tr('təsdiqli') : tr('siqnal')}{x.mine ? ' · ✓' : ''}
+                    </Text>
+                    {x.incident_id ? <Ionicons name="chevron-forward" size={16} color="#98A5A4" /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+          {profile?.building_id ? (
             mineRow?.mine ? (
               <View style={{ padding: 12, alignItems: 'center' }}>
                 <Text style={{ color: '#1E8E5A', fontWeight: '800' }}>✓ {tr('Siz bildirmisiniz')}</Text>

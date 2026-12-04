@@ -33,7 +33,7 @@ export default function Problems() {
   const clusters = (data?.feed?.clusters || []).filter((c) => !kind || c.kind === kind);
   // klasterə düşən binaların problemləri ayrıca kart kimi təkrarlanmasın — klaster kartının içindədir
   const inCluster = (i: Incident) =>
-    i.scope === 'building' && clusters.some((c) => c.kind === i.kind && c.area_id === i.area_id && c.building_ids.includes(i.building_id as number));
+    i.scope === 'building' && clusters.some((c) => c.kind === i.kind && c.building_ids.includes(i.building_id as number));
   const base =
     f === 'active' ? active.filter((i) => !inCluster(i))
       : f === 'resolved' ? data?.hist || all.filter((i) => i.status === 'resolved')
@@ -59,7 +59,7 @@ export default function Problems() {
 
       {f === 'active' && clusters.length ? (
         <View style={{ gap: 8 }}>
-          {clusters.map((c) => <ClusterCard key={`${c.kind}:${c.area_id}`} c={c} onChanged={refresh} />)}
+          {clusters.map((c) => <ClusterCard key={c.kind} c={c} onChanged={refresh} />)}
         </View>
       ) : null}
 

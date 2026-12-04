@@ -329,10 +329,11 @@ export function goBack() {
   else router.replace('/(tabs)');
 }
 
-export function Avatar({ name, url, size = 40, color = C.teal }: { name?: string | null; url?: string | null; size?: number; color?: string }) {
-  if (url) return <Image source={{ uri: url }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.line }} />;
+export function Avatar({ name, url, size = 40, color = C.teal, radius }: { name?: string | null; url?: string | null; size?: number; color?: string; radius?: number }) {
+  const r = radius ?? size / 2;
+  if (url) return <Image source={{ uri: url }} resizeMode="cover" style={{ width: size, height: size, borderRadius: r, backgroundColor: C.line }} />;
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: r, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: '#fff', fontWeight: '900', fontSize: size * 0.38 }}>{initials(name)}</Text>
     </View>
   );

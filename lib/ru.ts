@@ -1421,4 +1421,12 @@ export const RU: Record<string, string> = {
  "Həll olunan problemlər hamıya açıq arxivdə bu qədər gün qalır, sonra gizlənir": "Решённые проблемы столько дней видны всем в архиве, затем скрываются",
  "Problem neçə saat aktiv qalsın": "Сколько часов проблема активна",
  "Son \"Məndə də\"-dən sonra bu qədər yeni bildiriş gəlməsə problem bağlanıb arxivə düşür": "Если после последнего «У меня тоже» столько времени нет новых сообщений — проблема закрывается и уходит в архив",
+ "nəfər bildirib": "чел. сообщили",
+ "Aktiv problemlər": "Активные проблемы",
+ "Təkrar problemləri birləşdir": "Объединять повторы",
+ "Eyni binada eyni problem iki dəfə açılıbsa — avtomatik bir problemdə birləşir, səslər itmir": "Если в одном здании одна проблема открыта дважды — объединяется автоматически, голоса сохраняются",
+ "\"Hələ də var?\" soruş": "Спрашивать «Ещё есть?»",
+ "Problem solmağa başlayanda bildirənlərə bir dəfə push: hələ varsa təsdiqləsinlər, gəlibsə \"Gəldi\" desinlər": "Когда проблема начинает угасать — один push сообщившим: подтвердить или нажать «Дали»",
+ "Köhnə problemləri arxivlə": "Архивировать старые проблемы",
+ "Arxivdə vaxtı keçən həll olunmuş problemlər avtomatik gizlənir (admin arxivində qalır)": "Решённые проблемы с истёкшим сроком автоматически скрываются (остаются в архиве админа)",
 };

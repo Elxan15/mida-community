@@ -32,6 +32,9 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
       { key: 'incident_auto_close', type: 'bool', label: tr('Köhnə problemləri bağla'), sub: tr('Uzun müddət yeni bildiriş gəlməyən aktiv problem bağlanır (admin vaxt yazıbsa toxunulmur)') },
       { key: 'incident_close_hours', type: 'num', label: tr('Problem neçə saat aktiv qalsın'), sub: tr('Son "Məndə də"-dən sonra bu qədər yeni bildiriş gəlməsə problem bağlanıb arxivə düşür'), min: 4, max: 168, step: 4, unit: 'saat', dep: 'incident_auto_close' },
       { key: 'incident_fade_hours', type: 'num', label: tr('Neçə saatdan sonra solsun'), sub: tr('Yeni "Məndə də var" gəlməsə problem solğun görünür, "Hələ də var?" soruşulur'), min: 2, max: 48, step: 1, unit: 'saat' },
+      { key: 'incident_merge_dupes', type: 'bool', label: tr('Təkrar problemləri birləşdir'), sub: tr('Eyni binada eyni problem iki dəfə açılıbsa — avtomatik bir problemdə birləşir, səslər itmir') },
+      { key: 'incident_still_ask', type: 'bool', label: tr('"Hələ də var?" soruş'), sub: tr('Problem solmağa başlayanda bildirənlərə bir dəfə push: hələ varsa təsdiqləsinlər, gəlibsə "Gəldi" desinlər') },
+      { key: 'incident_archive_old', type: 'bool', label: tr('Köhnə problemləri arxivlə'), sub: tr('Arxivdə vaxtı keçən həll olunmuş problemlər avtomatik gizlənir (admin arxivində qalır)') },
       { key: 'incident_archive_days', type: 'num', label: tr('Arxivdə neçə gün görünsün'), sub: tr('Həll olunan problemlər hamıya açıq arxivdə bu qədər gün qalır, sonra gizlənir'), min: 3, max: 365, step: 1, unit: 'gün' },
       { key: 'incident_pending_expire_hours', type: 'num', label: tr('Siqnalın ömrü'), sub: tr('Təsdiq toplamayan tək bildiriş bu müddətdən sonra sönür'), min: 2, max: 72, step: 2, unit: 'saat' },
     ],
@@ -60,7 +63,7 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
 
 const RULE: Record<string, string> = {
   incident_activate: '⚡ Problem avtomatik təsdiqləndi', incident_mass: '🔴 Problem kütləvi oldu', incident_cluster: '🔴 Binalar üzrə kütləvi',
-  incident_restored: '✅ Qonşular həll olunduğunu dedi', incident_close: '🕒 Köhnə problemlər bağlandı', incident_expire: '💤 Siqnallar söndü',
+  incident_restored: '✅ Qonşular həll olunduğunu dedi', incident_merge: '🔗 Təkrar problemlər birləşdirildi', incident_still_ask: '❓ "Hələ də var?" soruşuldu', incident_archive_old: '🗄 Köhnə problemlər arxivləndi', incident_close: '🕒 Köhnə problemlər bağlandı', incident_expire: '💤 Siqnallar söndü',
   phonebook_merge: '📒 Nömrə birləşdirildi', password_auto: '🔑 Şifrə avtomatik göndərildi', phonebook_vote: '👥 Nömrəyə səs əlavə olundu', phonebook_approve: '✅ Nömrə avtomatik əlavə olundu',
 };
 

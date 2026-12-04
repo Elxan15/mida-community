@@ -16,7 +16,8 @@ import { isFuture } from '@/lib/format';
 import { Avatar, Btn, Card, Row, Title, s } from '@/components/ui';
 import { initials } from '@/lib/format';
 import { IncidentCard, PollCard } from '@/components/cards';
-import type { Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
+import { ClusterCard } from '@/components/ClusterCard';
+import type { IncidentCluster, Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
 type Tile = { icon: IonName; label: string; color: string; to: string };
@@ -35,11 +36,11 @@ export default function Home() {
     return { ai: a?.assistant !== false, listings: e?.enabled !== false || e?.auto_enabled !== false };
   }, [profile?.id]);
   const { data: wn } = useLoad(() => rpc<{ user_id: string; name: string; avatar: string | null; reason: string | null; building: string | null } | null>('weekly_neighbor').catch(() => null), [profile?.id]);
-  const { data: bs } = useLoad(() => rpc<{ residents: number; building: string | null }>('my_building_stats').catch(() => null), [profile?.id]);
+  const { data: bs } = useLoad(() => rpc<{ residents: number; building: string | null; area?: string | null; area_residents?: number }>('my_building_stats').catch(() => null), [profile?.id]);
   const { data: pbMatch } = useLoad(async () => (await rpc<{ id: number; name: string; description: string | null } | null>('my_phonebook_match').catch(() => null)), [profile?.id]);
   const { data, refresh, refreshing } = useLoad(async () => {
     const [inc, ann, deals, polls, adm] = await Promise.all([
-      rpc<IncidentFeed>('incident_feed').then((f) => ({ data: f.items })).catch(() => supabase.from('incidents').select('*').in('status', ['active', 'pending']).order('created_at', { ascending: false }).limit(20)),
+      rpc<IncidentFeed>('incident_feed').then((f) => ({ data: f.items, clusters: f.clusters })).catch(() => supabase.from('incidents').select('*').in('status', ['active', 'pending']).order('created_at', { ascending: false }).limit(20)),
       supabase.from('announcements').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(3),
       supabase.from('places').select('*, partner_packages(home_banner)').eq('is_active', true).eq('is_partner', true).limit(40),
       supabase.from('polls').select('*').eq('is_active', true).order('created_at', { ascending: false }).limit(2),
@@ -51,6 +52,7 @@ export default function Home() {
     const star = d.find((p) => rank(p) >= 4) || null;
     return {
       incidents: (inc.data as Incident[]) || [],
+      clusters: ('clusters' in inc ? (inc.clusters as IncidentCluster[]) : []) || [],
       ann: (ann.data as Announcement[]) || [],
       deals: d,
       star,
@@ -126,12 +128,17 @@ export default function Home() {
             {unread ? <View style={hs.badge}><Text style={hs.badgeT}>{unread > 9 ? '9+' : unread}</Text></View> : null}
           </Pressable>
           <Pressable onPress={() => router.push('/profile')} style={[hs.round, { backgroundColor: C.teal }]} accessibilityLabel={tr('Profil')}>
-            {profile?.avatar_url ? <Avatar name={profile.full_name} url={profile.avatar_url} size={44} /> : <Text style={{ color: C.yellow, fontWeight: '900' }}>{initials(profile?.full_name || '')}</Text>}
+            {profile?.avatar_url ? <Avatar name={profile.full_name} url={profile.avatar_url} size={44} radius={14} /> : <Text style={{ color: C.yellow, fontWeight: '900' }}>{initials(profile?.full_name || '')}</Text>}
           </Pressable>
         </Row>
 
         {/* binanın vəziyyəti — widget kimi */}
         <Pressable onPress={() => router.push(firstDown || firstSignal ? `/problems/${(myConfirmed[0] || mySignals[0]).id}` : '/problems')} style={({ pressed }) => [hs.status, { backgroundColor: statusColor }, pressed && { opacity: 0.92 }]} accessibilityRole="button">
+          {bs?.building ? (
+            <Text style={{ color: 'rgba(255,255,255,.92)', fontWeight: '800', fontSize: 12.5, letterSpacing: 0.3 }} numberOfLines={1}>
+              🏢 {bs.area ? `${bs.area} · ` : ''}{bs.building}{bs.residents ? ` · ${bs.residents} ${tr('sakin tətbiqdə')}` : ''}
+            </Text>
+          ) : null}
           <Row>
             <View style={hs.statusIcon}><Ionicons name={firstDown ? 'warning' : firstSignal ? 'alert-circle' : 'checkmark-circle'} size={28} color="#fff" /></View>
             <View style={{ flex: 1 }}>
@@ -143,7 +150,6 @@ export default function Home() {
             {areaKinds.filter((a) => a.kind !== firstDown?.key).slice(0, 2).map((a) => (
               <View key={a.kind} style={hs.pill}><Text style={hs.pillT}>{tr('Ərazidə')}: {kindOf(a.kind).down.toLowerCase()} · {a.n} {tr('bina')}</Text></View>
             ))}
-            {bs?.residents ? <View style={hs.pill}><Text style={hs.pillT}>{bs.residents} {tr('sakin tətbiqdə')}</Text></View> : null}
             <Pressable onPress={() => router.push('/problems/new')} hitSlop={6} style={[hs.pill, { backgroundColor: '#fff' }]}><Text style={[hs.pillT, { color: statusColor }]}>{tr('Problem bildir')} +</Text></Pressable>
           </Row>
         </Pressable>
@@ -215,12 +221,19 @@ export default function Home() {
           </Card>
         ) : null}
 
-        {inc.filter((i) => i.status === 'active').length ? (
-          <>
-            <Title right={<Text onPress={() => router.push('/problems')} style={hs.link}>Hamısı</Text>}>Aktiv problemlər</Title>
-            {inc.filter((i) => i.status === 'active').slice(0, 3).map((i) => <IncidentCard key={i.id} i={i} />)}
-          </>
-        ) : null}
+        {(() => {
+          // eyni problem bir neçə binada — tək başlıq; qalanları ayrıca
+          const cls = data?.clusters || [];
+          const rest = inc.filter((i) => i.status === 'active' && !(i.scope === 'building' && cls.some((c) => c.kind === i.kind && c.building_ids.includes(i.building_id as number))));
+          if (!cls.length && !rest.length) return null;
+          return (
+            <>
+              <Title right={<Text onPress={() => router.push('/problems')} style={hs.link}>{tr('Hamısı')}</Text>}>{tr('Aktiv problemlər')}</Title>
+              {cls.slice(0, 3).map((c) => <ClusterCard key={c.kind} c={c} onChanged={refresh} />)}
+              {rest.slice(0, Math.max(0, 3 - cls.length)).map((i) => <IncidentCard key={i.id} i={i} />)}
+            </>
+          );
+        })()}
 
         {wn ? (
           <Pressable onPress={() => router.push(`/user/${wn.user_id}`)} style={hs.wn} accessibilityRole="button">
