@@ -43,7 +43,7 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
   const id = data.id != null ? String(data.id) : '';
   switch (data.screen) {
     case 'incident':
-      return router.push(`/problems/${id}`);
+      return router.push(data.ask ? `/problems/${id}?ask=${String(data.ask)}` : `/problems/${id}`);
     case 'problems':
       return router.push('/problems');
     case 'request':

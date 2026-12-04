@@ -10,10 +10,33 @@ import { rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
 import type { Incident, Poll, Post } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
+import { askRestored, restoreLabel } from '@/lib/restore';
 
-export function IncidentCard({ i }: { i: Incident }) {
+export function IncidentCard({ i, onChanged }: { i: Incident; onChanged?: () => void }) {
   const k = kindOf(i.kind);
   const g = useGeo();
+  const { profile } = useAuth();
+  const [up, setUp] = useState<boolean>(!!i.mine_up);
+  // "Gəldi?" yalnız bu problemə aid sakinə göstərilir (öz binası / ərazisi / bildirib)
+  const mineScope = i.mine || i.scope === 'global' || (i.scope === 'area' && i.area_id === profile?.area_id) || (i.scope === 'building' && i.building_id === profile?.building_id);
+  const canRestore = mineScope && (i.status === 'active' || i.status === 'pending') && i.kind !== 'diger';
+  const restorePill = (light: boolean) =>
+    canRestore ? (
+      up ? (
+        <Text style={{ fontSize: 12, fontWeight: '800', color: light ? '#fff' : C.green }}>✓ {tr('Siz "gəldi" dediniz')}</Text>
+      ) : (
+        <Pressable
+          onPress={() => askRestored(i.kind, i.id, (st) => { setUp(st !== 'red'); onChanged?.(); })}
+          hitSlop={6}
+          style={({ pressed }) => [{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 99, paddingHorizontal: 11, minHeight: 32, borderWidth: 1, borderColor: light ? 'rgba(255,255,255,.5)' : '#CFE7DA' }, pressed && { opacity: 0.7 }]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="checkmark-circle-outline" size={15} color={light ? '#fff' : C.green} />
+          <Text style={{ fontSize: 12.5, fontWeight: '900', color: light ? '#fff' : C.green }}>{restoreLabel(i.kind)}</Text>
+        </Pressable>
+      )
+    ) : null;
   const [busy, setBusy] = useState(false);
   const faded = isFaded(i);
   const resolved = i.status === 'resolved';
@@ -77,6 +100,8 @@ export function IncidentCard({ i }: { i: Incident }) {
           <Text style={{ color: '#fff', fontSize: 12, fontWeight: '900' }}>{i.confirm_count} {tr('qonşu')}{i.mine ? ` · ${tr('siz də')}` : ''}</Text>
         </Row>
         {i.admin_message || i.eta ? <Text style={{ color: '#FFE9A8', fontSize: 13 }} numberOfLines={2}>{i.admin_message || ''}{i.eta ? `  ⏱ ${i.eta}` : ''}</Text> : null}
+        {i.restored_count > 0 && !up ? <Text style={{ color: '#fff', fontSize: 12.5, fontWeight: '800' }}>🟡 {i.restored_count} {tr('qonşu "gəldi" deyir')}</Text> : null}
+        {restorePill(true)}
       </Pressable>
     );
 
@@ -125,7 +150,9 @@ export function IncidentCard({ i }: { i: Incident }) {
       {i.title && i.note ? <Text style={{ color: C.ink2, fontSize: 13.5 }} numberOfLines={2}>{i.note}</Text> : null}
       {i.admin_message || i.eta ? <Text style={{ color: C.ink2, fontSize: 13.5 }} numberOfLines={2}>{i.admin_message || ''}{i.eta ? `  ⏱ ${i.eta}` : ''}</Text> : null}
       {faded ? <Text style={{ color: C.ink2, fontSize: 12.5, fontWeight: '800' }}>{tr('Hələ də var? Təsdiqləyin, yoxsa özü bağlanacaq')}</Text> : null}
+      {i.restored_count > 0 && !resolved && !up ? <Text style={{ color: '#9A6B00', fontSize: 12.5, fontWeight: '800' }}>🟡 {i.restored_count} {tr('qonşu "gəldi" deyir')}</Text> : null}
       {i.comments_count ? <Text style={s.muted}>💬 {i.comments_count}</Text> : null}
+      {restorePill(false)}
     </Pressable>
   );
 }

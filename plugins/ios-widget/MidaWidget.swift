@@ -116,9 +116,10 @@ struct MidaProvider: AppIntentTimelineProvider {
                 let text = (first["text"] as? String) ?? "Problem"
                 let n = (first["n"] as? Int) ?? 0
                 let signal = (first["signal"] as? Bool) ?? false
-                var detail = signal ? "\(n) qonşu bildirib · təsdiq gözləyir" : (n > 1 ? "\(n) qonşu bildirib" : "")
+                let up = (first["up"] as? Int) ?? 0
+                var detail = up > 0 ? "🟡 \(up) qonşu «gəldi» deyir" : (signal ? "\(n) qonşu bildirib · təsdiq gözləyir" : (n > 1 ? "\(n) qonşu bildirib" : ""))
                 if mine.count > 1 { detail += detail.isEmpty ? "+\(mine.count - 1) problem" : " · +\(mine.count - 1)" }
-                return MidaEntry(date: Date(), title: b.name, status: "\(emoji) \(text)", detail: detail, level: signal ? 3 : 2)
+                return MidaEntry(date: Date(), title: b.name, status: "\(emoji) \(text)", detail: detail, level: (signal || up > 0) ? 3 : 2)
             }
             return MidaEntry(date: Date(), title: b.name, status: "Problem yoxdur", detail: areaLine, level: 1)
         } catch {

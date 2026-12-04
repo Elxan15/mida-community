@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Text, TextInput, View, Pressable } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,9 +14,11 @@ import { C } from '@/lib/theme';
 import { Composer, ThreadView, useThread, type ThreadItem } from '@/components/Thread';
 import type { Comment, Incident, IncidentFeed } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { askRestored, restoreLabel } from '@/lib/restore';
 
 export default function ProblemScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, ask } = useLocalSearchParams<{ id: string; ask?: string }>();
+  const asked = useRef(false);
   const { profile, isAdmin } = useAuth();
   const g = useGeo();
   const [replyTo, setReplyTo] = useState<ThreadItem | null>(null);
@@ -48,6 +50,18 @@ export default function ProblemScreen() {
   }, [id]);
   const th = useThread('incident', Number(id));
   const { data: mb, reload: reloadMb } = useLoad(() => rpc<{ same_building: number; building: string | null; total: number }>('incident_my_building', { p_id: Number(id) }).catch(() => null), [id]);
+
+  const inc0 = data?.i;
+  const canRestore = !!inc0 && (inc0.status === 'active' || inc0.status === 'pending') && inc0.kind !== 'diger' &&
+    (!!data?.mine.length || inc0.scope === 'global' || (inc0.scope === 'area' && inc0.area_id === profile?.area_id) || (inc0.scope === 'building' && inc0.building_id === profile?.building_id));
+  // bildirişdən "Gəldi?" ilə açılıbsa — dərhal soruş
+  useEffect(() => {
+    if (ask === 'restored' && canRestore && inc0 && !asked.current && !data?.mine.includes('restored')) {
+      asked.current = true;
+      askRestored(inc0.kind, inc0.id, () => reload());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ask, canRestore]);
 
   if (loading) return <Loading />;
   const i = data?.i;
@@ -169,10 +183,15 @@ export default function ProblemScreen() {
             ) : isFaded(i) ? (
               <Btn title={tr('Hələ də var')} icon="refresh" kind="danger" loading={busy} onPress={() => run(() => rpc('incident_still', { p_id: i.id }), 'Təşəkkürlər, problem yenidən önə çıxdı')} style={{ flex: 1 }} />
             ) : null}
-            {k.utility || ['istilik', 'lift', 'internet'].includes(i.kind) ? (
-              !data!.mine.includes('restored') ? (
-                <Btn title={k.up} icon="checkmark-circle" loading={busy} onPress={() => run(() => rpc('report_restored', { p_id: i.id }), 'Təşəkkürlər! +3 bonus')} style={{ flex: 1 }} />
-              ) : null
+            {canRestore ? (
+              <Btn
+                title={data!.mine.includes('restored') ? `✓ ${tr('Siz "gəldi" dediniz')} · ${tr('dəyiş')}` : restoreLabel(i.kind)}
+                icon="checkmark-circle"
+                kind={data!.mine.includes('restored') ? 'ghost' : 'primary'}
+                loading={busy}
+                onPress={() => askRestored(i.kind, i.id, () => { reload(); reloadMb(); })}
+                style={{ flex: 1 }}
+              />
             ) : null}
           </Row>
         ) : null}

@@ -131,7 +131,9 @@ public class MidaWidget extends AppWidgetProvider {
           if (status.length() > 0) status.append("\n");
           status.append(m.optString("emoji")).append(" ").append(m.optString("text"));
           int n = m.optInt("n", 0);
-          if (n > 1) status.append(ru ? " · " + n + " соседей" : " · " + n + " qonşu");
+          int up = m.optInt("up", 0);
+          if (up > 0) status.append(ru ? " · 🟡 " + up + " говорят «есть»" : " · 🟡 " + up + " qonşu «gəldi» deyir");
+          else if (n > 1) status.append(ru ? " · " + n + " соседей" : " · " + n + " qonşu");
         }
       } else if (json != null) {
         status.append(ru ? "✅ Проблем нет" : "✅ Problem yoxdur");

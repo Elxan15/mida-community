@@ -7,32 +7,49 @@ import { useGeo } from '@/lib/geo';
 import { rpc } from '@/lib/api';
 import { kindOf } from '@/lib/labels';
 import { ago } from '@/lib/format';
-import type { IncidentCluster } from '@/lib/types';
+import { askRestored, restoreLabel } from '@/lib/restore';
+import type { ClusterItem, IncidentCluster } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
+const STATE = {
+  red: { bg: '#C8343F', soft: '#FDECEC', label: 'yoxdur' },
+  yellow: { bg: '#E0A100', soft: '#FFF6DC', label: 'gəlir' },
+  green: { bg: '#1E8E5A', soft: '#E4F5EC', label: 'gəldi' },
+} as const;
+const stateOf = (x: ClusterItem) => (x.state || 'red') as keyof typeof STATE;
+
 /**
- * Bir neçə binada eyni problem — tək "əsas" kart.
- * Hər binanın problemi ayrıca qalır; kartı açanda binalar siyahısı görünür.
- * "Bizdə də var" — sakinin öz binasında problem yaranır / təsdiqlənir.
+ * Eyni problem bir neçə binada — tək kart.
+ * Hər bina öz rəngindədir: 🔴 yoxdur · 🟡 gəlir · 🟢 gəldi.
+ * Sakinin binası hələ qırmızıdırsa kart böyükdür və "Gəldi?" düyməsi var;
+ * yoxsa kart kiçik və sakit görünür (göz yormasın).
  */
-export function ClusterCard({ c, onChanged }: { c: IncidentCluster; onChanged?: () => void }) {
-  const { profile } = useAuth();
+export function ClusterCard({ c, onChanged, compactIfNotMine = false }: { c: IncidentCluster; onChanged?: () => void; compactIfNotMine?: boolean }) {
+  const { profile, isAdmin } = useAuth();
   const g = useGeo();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const k = kindOf(c.kind);
-  const items = c.items || c.building_ids.map((b) => ({ building_id: b, area_id: c.area_id, n: 0, incident_id: 0, active: false, mine: false, last_report_at: c.last_report_at }));
+  const items: ClusterItem[] = c.items || c.building_ids.map((b) => ({ building_id: b, area_id: c.area_id, n: 0, incident_id: 0, active: false, mine: false, last_report_at: c.last_report_at }));
   const mineRow = items.find((x) => x.building_id === profile?.building_id);
-  const myName = g.buildingName(profile?.building_id) || tr('binanız');
-  // ərazilər üzrə: "MİDA 1 · 3 bina, Kristal · 2 bina"
-  const byArea = new Map<number, typeof items>();
-  items.forEach((x) => { const a = (x.area_id ?? c.area_id) as number; byArea.set(a, [...(byArea.get(a) || []), x]); });
-  const areaSummary = [...byArea.entries()].map(([a, xs]) => `${g.areaName(a) || tr('Ərazi')} · ${xs.length}`).join(', ');
+  const myState = mineRow ? stateOf(mineRow) : null;
+  const total = items.length;
+  const green = items.filter((x) => stateOf(x) === 'green').length;
+  const left = items.filter((x) => stateOf(x) !== 'green');
+  const pct = total ? green / total : 0;
 
-  const act = () => {
-    if (mineRow?.mine) return;
-    const q = mineRow ? tr('Sizdə də bu problem var?') : `${myName}: ${k.down}?`;
-    Alert.alert(q, mineRow ? tr('Səsiniz binanızın probleminə əlavə olunacaq.') : tr('Binanız da bu siyahıya əlavə olunacaq, qonşularınız görəcək.'), [
+  const byArea = new Map<number, ClusterItem[]>();
+  items.forEach((x) => { const a = (x.area_id ?? c.area_id) as number; byArea.set(a, [...(byArea.get(a) || []), x]); });
+
+  const subtitle =
+    green === 0
+      ? `${total} ${tr('binada')} · ${c.reports} ${tr('nəfər bildirib')}`
+      : left.length === 1
+        ? `${tr('Yalnız')} ${g.buildingName(left[0].building_id) || tr('bir binada')} — ${tr('hələ yoxdur')}`
+        : `${green} ${tr('binada gəldi')} · ${left.length}-${tr('də hələ yoxdur')}`;
+
+  const reportMine = () => {
+    Alert.alert(`${g.buildingName(profile?.building_id) || tr('Binanız')}: ${tr(k.down)}?`, tr('Binanız da siyahıya əlavə olunacaq, qonşularınız görəcək.'), [
       { text: tr('Xeyr'), style: 'cancel' },
       {
         text: tr('Bəli, bizdə də var'),
@@ -52,79 +69,149 @@ export function ClusterCard({ c, onChanged }: { c: IncidentCluster; onChanged?: 
     ]);
   };
 
+  const adminAll = () =>
+    Alert.alert(tr('Hamısında bərpa olundu?'), `${tr(k.down)} — ${total} ${tr('bina yaşıl olacaq')}`, [
+      { text: tr('Ləğv et'), style: 'cancel' },
+      { text: tr('Bəli'), onPress: () => rpc('admin_resolve_kind', { p_kind: c.kind, p_area: null }).then(() => onChanged?.()).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
+    ]);
+
+  // ── Kiçik, sakit görünüş: sakinin binası siyahıda deyil və ya artıq yaşıldır ──
+  const quiet = compactIfNotMine && !open && (!mineRow || myState === 'green');
+  if (quiet) {
+    return (
+      <Pressable
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#E7E3D8', paddingHorizontal: 12, paddingVertical: 10 }, pressed && { opacity: 0.8 }]}
+        accessibilityRole="button"
+      >
+        <Ionicons name={k.icon} size={18} color={myState === 'green' ? STATE.green.bg : '#5B6B6A'} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: '#10201F', fontWeight: '800', fontSize: 13.5 }} numberOfLines={1}>
+            {myState === 'green' ? `${tr('Sizdə')} ${tr(k.up).toLowerCase()} ✓` : `${tr('Ərazidə')}: ${tr(k.down).toLowerCase()}`}
+          </Text>
+          <Text style={{ color: '#5B6B6A', fontSize: 12 }} numberOfLines={1}>{subtitle}</Text>
+        </View>
+        <Bar pct={pct} w={46} />
+        <Ionicons name="chevron-forward" size={16} color="#98A5A4" />
+      </Pressable>
+    );
+  }
+
+  const head = myState === 'green' ? STATE.green.bg : '#C8343F';
   return (
-    <View style={{ backgroundColor: '#C8343F', borderRadius: 22, overflow: 'hidden' }}>
-      <Pressable onPress={() => setOpen(!open)} style={({ pressed }) => [{ padding: 14, gap: 6 }, pressed && { opacity: 0.9 }]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+    <View style={{ backgroundColor: head, borderRadius: 22, overflow: 'hidden' }}>
+      <Pressable onPress={() => setOpen(!open)} style={({ pressed }) => [{ padding: 14, gap: 8 }, pressed && { opacity: 0.92 }]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(255,255,255,.2)', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name={k.icon} size={22} color="#fff" />
+          <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,.2)', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={k.icon} size={21} color="#fff" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 17 }}>{k.down}</Text>
-            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13.5 }}>
-              {items.length} {tr('binada')} · {c.reports} {tr('nəfər bildirib')}
+            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16.5 }}>
+              {tr(k.down)}{mineRow && myState !== 'green' ? ` · ${tr('sizin binada')}` : ''}
             </Text>
-            <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 12.5 }} numberOfLines={2}>
-              {areaSummary} · {ago(c.last_report_at)}
-            </Text>
+            <Text style={{ color: 'rgba(255,255,255,.92)', fontWeight: '700', fontSize: 13 }} numberOfLines={1}>{subtitle}</Text>
           </View>
           <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color="#fff" />
         </View>
-        {mineRow ? (
-          <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,.2)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}>
-            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>⚠️ {tr('Sizin binanız da siyahıdadır')}</Text>
+        {green > 0 ? <Bar pct={pct} light /> : null}
+
+        {/* sakinin binası hələ yaşıl deyil → səliqəli, kiçik "Gəldi?" düyməsi */}
+        {mineRow?.incident_id && myState !== 'green' ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {mineRow.mine_up ? (
+              <Text style={{ flex: 1, color: '#fff', fontWeight: '800', fontSize: 12.5 }}>✓ {tr('Siz "gəldi" dediniz · qonşular gözlənilir')}</Text>
+            ) : (
+              <Text style={{ flex: 1, color: 'rgba(255,255,255,.85)', fontSize: 12 }}>{ago(c.last_report_at)}</Text>
+            )}
+            <Pressable
+              onPress={() => askRestored(c.kind, mineRow.incident_id, () => onChanged?.())}
+              style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,.45)', borderRadius: 99, paddingHorizontal: 12, minHeight: 34 }, pressed && { opacity: 0.7 }]}
+              accessibilityRole="button"
+              hitSlop={6}
+            >
+              <Ionicons name="checkmark-circle-outline" size={16} color="#fff" />
+              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 13 }}>{mineRow.mine_up ? tr('Dəyiş') : restoreLabel(c.kind)}</Text>
+            </Pressable>
           </View>
         ) : null}
       </Pressable>
 
       {open ? (
-        <View style={{ backgroundColor: '#fff', margin: 6, marginTop: 0, borderRadius: 18, padding: 6 }}>
+        <View style={{ backgroundColor: '#fff', margin: 6, marginTop: 0, borderRadius: 18, padding: 10, gap: 10 }}>
+          {/* bina şəbəkəsi: ərazi → rəngli binalar */}
           {[...byArea.entries()].map(([a, xs]) => (
-            <View key={a}>
-              <Text style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: 2, fontSize: 12, fontWeight: '900', color: '#5B6B6A', textTransform: 'uppercase' }}>
-                {g.areaName(a) || tr('Ərazi')} · {xs.length} {tr('bina')} · {xs.reduce((t, x) => t + x.n, 0)} {tr('nəfər')}
+            <View key={a} style={{ gap: 6 }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '900', color: '#5B6B6A', textTransform: 'uppercase' }}>
+                {g.areaName(a) || tr('Ərazi')} · {xs.filter((x) => stateOf(x) === 'green').length}/{xs.length}
               </Text>
-              {xs.map((x) => {
-                const me = x.building_id === profile?.building_id;
-                return (
-                  <Pressable
-                    key={x.building_id}
-                    disabled={!x.incident_id}
-                    onPress={() => router.push(`/problems/${x.incident_id}`)}
-                    style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: me ? '#FDECEC' : 'transparent' }, pressed && { opacity: 0.7 }]}
-                  >
-                    <Ionicons name="business" size={18} color={me ? '#C8343F' : '#5B6B6A'} />
-                    <Text style={{ flex: 1, fontWeight: me ? '900' : '700', color: '#10201F' }}>
-                      {g.buildingName(x.building_id) || tr('Bina')}{me ? ` · ${tr('sizin bina')}` : ''}
-                    </Text>
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: x.active ? '#C8343F' : '#B7791F' }}>
-                      {x.n} {tr('nəfər')} · {x.active ? tr('təsdiqli') : tr('siqnal')}{x.mine ? ' · ✓' : ''}
-                    </Text>
-                    {x.incident_id ? <Ionicons name="chevron-forward" size={16} color="#98A5A4" /> : null}
-                  </Pressable>
-                );
-              })}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {xs.map((x) => {
+                  const st = STATE[stateOf(x)];
+                  const me = x.building_id === profile?.building_id;
+                  return (
+                    <Pressable
+                      key={x.building_id}
+                      disabled={!x.incident_id}
+                      onPress={() => router.push(`/problems/${x.incident_id}`)}
+                      style={({ pressed }) => [{ minWidth: 64, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, backgroundColor: st.soft, borderWidth: me ? 2 : 1, borderColor: me ? st.bg : 'transparent', alignItems: 'center' }, pressed && { opacity: 0.7 }]}
+                      accessibilityLabel={`${g.buildingName(x.building_id)} — ${tr(st.label)}`}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: st.bg }} />
+                        <Text style={{ fontWeight: '900', color: '#10201F', fontSize: 13 }} numberOfLines={1}>{shortName(g.buildingName(x.building_id))}</Text>
+                      </View>
+                      <Text style={{ fontSize: 10.5, color: '#5B6B6A', fontWeight: '700' }}>
+                        {stateOf(x) === 'yellow' ? `${x.up} ${tr('gəldi deyir')}` : `${x.n} ${tr('nəfər')}`}{me ? ` · ${tr('siz')}` : ''}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           ))}
-          {profile?.building_id ? (
-            mineRow?.mine ? (
-              <View style={{ padding: 12, alignItems: 'center' }}>
-                <Text style={{ color: '#1E8E5A', fontWeight: '800' }}>✓ {tr('Siz bildirmisiniz')}</Text>
+
+          <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'center' }}>
+            {(['red', 'yellow', 'green'] as const).map((s) => (
+              <View key={s} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: STATE[s].bg }} />
+                <Text style={{ fontSize: 11, color: '#5B6B6A' }}>{tr(STATE[s].label)}</Text>
               </View>
-            ) : (
-              <Pressable
-                disabled={busy}
-                onPress={act}
-                style={({ pressed }) => [{ margin: 6, minHeight: 48, borderRadius: 14, backgroundColor: '#C8343F', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }, (pressed || busy) && { opacity: 0.8 }]}
-                accessibilityRole="button"
-              >
-                <Ionicons name="people" size={18} color="#fff" />
-                <Text style={{ color: '#fff', fontWeight: '900' }}>{mineRow ? tr('Məndə də var') : `${tr('Bizim binada da')} ${k.down.toLowerCase()}`}</Text>
-              </Pressable>
-            )
+            ))}
+          </View>
+
+          {profile?.building_id && !mineRow ? (
+            <Pressable
+              disabled={busy}
+              onPress={reportMine}
+              style={({ pressed }) => [{ minHeight: 42, borderRadius: 12, borderWidth: 1, borderColor: '#F2C4C7', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }, (pressed || busy) && { opacity: 0.7 }]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="add-circle-outline" size={17} color="#C8343F" />
+              <Text style={{ color: '#C8343F', fontWeight: '900', fontSize: 13.5 }}>{tr('Bizim binada da')} {tr(k.down).toLowerCase()}</Text>
+            </Pressable>
+          ) : null}
+          {mineRow && !mineRow.mine && myState === 'red' ? (
+            <Pressable onPress={reportMine} style={{ alignSelf: 'center', padding: 4 }} accessibilityRole="button">
+              <Text style={{ color: '#C8343F', fontWeight: '800', fontSize: 12.5 }}>{tr('Məndə də var')} +1</Text>
+            </Pressable>
+          ) : null}
+          {isAdmin ? (
+            <Pressable onPress={adminAll} style={{ alignSelf: 'center', padding: 4 }} accessibilityRole="button">
+              <Text style={{ color: '#1E8E5A', fontWeight: '900', fontSize: 12.5 }}>🛡 {tr('Hamısında bərpa olundu (admin)')}</Text>
+            </Pressable>
           ) : null}
         </View>
       ) : null}
+    </View>
+  );
+}
+
+const shortName = (n?: string | null) => (n || '').replace(/^Bina\s*/i, '') || '—';
+
+function Bar({ pct, light, w }: { pct: number; light?: boolean; w?: number }) {
+  return (
+    <View style={{ height: 6, width: w, alignSelf: w ? 'center' : 'stretch', borderRadius: 3, backgroundColor: light ? 'rgba(255,255,255,.25)' : '#EDEAE1', overflow: 'hidden' }}>
+      <View style={{ width: `${Math.round(pct * 100)}%`, height: '100%', backgroundColor: light ? '#fff' : '#1E8E5A' }} />
     </View>
   );
 }

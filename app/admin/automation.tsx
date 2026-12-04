@@ -28,7 +28,12 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
       { key: 'incident_cluster', type: 'bool', label: tr('Binalar üzrə birləşmə'), sub: tr('Eyni ərazidə bir neçə binada eyni problem — tək "kütləvi" kart kimi göstərilir') },
       { key: 'incident_cluster_min', type: 'num', label: tr('Neçə binada olsa kütləvi'), sub: tr('Məs.: MİDA 1-də 2 binada su yoxdursa'), min: 2, max: 10, unit: 'bina', dep: 'incident_cluster' },
       { key: 'incident_cluster_notify_area', type: 'bool', label: tr('Ərazi sakinlərinə xəbər'), sub: tr('Kütləvi klaster yarananda bütün ərazi sakinlərinə bildiriş (12 saatda 1 dəfə)'), },
-      { key: 'incident_auto_restore', type: 'bool', label: tr('"Gəldi" deyəndə bağla'), sub: tr('Ən azı 2 sakin və bildirənlərin yarısı "həll olundu" desə — avtomatik həll olunur') },
+      { key: 'incident_auto_restore', type: 'bool', label: tr('"Gəldi" deyəndə binanı yaşıllaşdır'), sub: tr('Hər bina ayrıca: kifayət qədər qonşu "gəldi" desə və onlar "hələ yox" deyənlərdən çox olsa — bina yaşıl olur') },
+      { key: 'incident_restore_min', type: 'num', label: tr('Yaşıl üçün neçə "gəldi" lazımdır'), sub: tr('Bir binada bu qədər sakin "gəldi" desə bina yaşıllaşır'), min: 1, max: 10, unit: 'nəfər', dep: 'incident_auto_restore' },
+      { key: 'incident_restore_solo_min', type: 'num', label: tr('Kiçik bina qaydası'), sub: tr('1 nəfər "gəldi" dedi və bu müddətdə heç kim "hələ yox" demədi — bina yaşıllaşır'), min: 15, max: 240, step: 15, unit: 'dəq', dep: 'incident_auto_restore' },
+      { key: 'incident_green_hours', type: 'num', label: tr('Yaşıl bina neçə saat görünsün'), sub: tr('Yaşıllaşan bina kartda bu qədər qalır; bütün binalar yaşıl olanda elan arxivə düşür'), min: 1, max: 24, step: 1, unit: 'saat' },
+      { key: 'quiet_from', type: 'num', label: tr('Gecə rejimi başlanğıcı'), sub: tr('Bu saatdan səhərə qədər "Gəldi?" / "Hələ də var?" sualları göndərilmir'), min: 0, max: 23, step: 1, unit: 'saat' },
+      { key: 'quiet_to', type: 'num', label: tr('Gecə rejimi sonu'), sub: tr('Gecə saxlanılan suallar bu saatdan sonra göndərilir'), min: 0, max: 23, step: 1, unit: 'saat' },
       { key: 'incident_auto_close', type: 'bool', label: tr('Köhnə problemləri bağla'), sub: tr('Uzun müddət yeni bildiriş gəlməyən aktiv problem bağlanır (admin vaxt yazıbsa toxunulmur)') },
       { key: 'incident_close_hours', type: 'num', label: tr('Problem neçə saat aktiv qalsın'), sub: tr('Son "Məndə də"-dən sonra bu qədər yeni bildiriş gəlməsə problem bağlanıb arxivə düşür'), min: 4, max: 168, step: 4, unit: 'saat', dep: 'incident_auto_close' },
       { key: 'incident_fade_hours', type: 'num', label: tr('Neçə saatdan sonra solsun'), sub: tr('Yeni "Məndə də var" gəlməsə problem solğun görünür, "Hələ də var?" soruşulur'), min: 2, max: 48, step: 1, unit: 'saat' },
@@ -63,7 +68,7 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
 
 const RULE: Record<string, string> = {
   incident_activate: '⚡ Problem avtomatik təsdiqləndi', incident_mass: '🔴 Problem kütləvi oldu', incident_cluster: '🔴 Binalar üzrə kütləvi',
-  incident_restored: '✅ Qonşular həll olunduğunu dedi', incident_merge: '🔗 Təkrar problemlər birləşdirildi', incident_still_ask: '❓ "Hələ də var?" soruşuldu', incident_archive_old: '🗄 Köhnə problemlər arxivləndi', incident_close: '🕒 Köhnə problemlər bağlandı', incident_expire: '💤 Siqnallar söndü',
+  incident_restored: '✅ Qonşular həll olunduğunu dedi', incident_merge: '🔗 Təkrar problemlər birləşdirildi', incident_still_ask: '❓ "Hələ də var?" soruşuldu', incident_archive_old: '🗄 Köhnə problemlər arxivləndi', incident_close: '🕒 Köhnə problemlər bağlandı', incident_expire: '💤 Siqnallar söndü', incident_reopen: '🔴 Bina yenidən qırmızı oldu',
   phonebook_merge: '📒 Nömrə birləşdirildi', password_auto: '🔑 Şifrə avtomatik göndərildi', phonebook_vote: '👥 Nömrəyə səs əlavə olundu', phonebook_approve: '✅ Nömrə avtomatik əlavə olundu',
 };
 

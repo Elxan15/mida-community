@@ -17,6 +17,7 @@ import { Avatar, Btn, Card, Row, Title, s } from '@/components/ui';
 import { initials } from '@/lib/format';
 import { IncidentCard, PollCard } from '@/components/cards';
 import { ClusterCard } from '@/components/ClusterCard';
+import { askRestored, restoreLabel } from '@/lib/restore';
 import type { IncidentCluster, Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
@@ -86,7 +87,13 @@ export default function Home() {
     : firstSignal
       ? `${tr('Qonşunuz bildirib')}: ${firstSignal.down.toLowerCase()}`
       : tr('Binanızda problem yoxdur');
-  const statusSub = firstDown
+  const myTop = myConfirmed[0] || mySignals[0];
+  const upN = myTop?.restored_count || 0;
+  const statusSub = myTop?.mine_up
+    ? tr('✓ Siz "gəldi" dediniz · qonşular gözlənilir')
+    : upN > 0
+      ? `🟡 ${upN} ${tr('qonşu "gəldi" deyir')}`
+      : firstDown
     ? [othersFor(firstDown.key) ? `${tr('daha')} ${othersFor(firstDown.key)} ${tr('binada da')}` : '', myConfirmed.length > 1 ? `+${myConfirmed.length - 1} ${tr('problem')}` : ''].filter(Boolean).join(' · ') || tr('Qonşular təsdiqləyib')
     : firstSignal
       ? tr('Sizdə də belədirsə — "Məndə də" basın')
@@ -150,6 +157,11 @@ export default function Home() {
             {areaKinds.filter((a) => a.kind !== firstDown?.key).slice(0, 2).map((a) => (
               <View key={a.kind} style={hs.pill}><Text style={hs.pillT}>{tr('Ərazidə')}: {kindOf(a.kind).down.toLowerCase()} · {a.n} {tr('bina')}</Text></View>
             ))}
+            {myTop && myTop.kind !== 'diger' && !myTop.mine_up ? (
+              <Pressable onPress={() => askRestored(myTop.kind, myTop.id, () => refresh())} hitSlop={6} style={[hs.pill, { borderWidth: 1, borderColor: 'rgba(255,255,255,.6)' }]} accessibilityRole="button">
+                <Text style={hs.pillT}>✓ {restoreLabel(myTop.kind)}</Text>
+              </Pressable>
+            ) : null}
             <Pressable onPress={() => router.push('/problems/new')} hitSlop={6} style={[hs.pill, { backgroundColor: '#fff' }]}><Text style={[hs.pillT, { color: statusColor }]}>{tr('Problem bildir')} +</Text></Pressable>
           </Row>
         </Pressable>
@@ -223,13 +235,14 @@ export default function Home() {
 
         {(() => {
           // eyni problem bir neçə binada — tək başlıq; qalanları ayrıca
-          const cls = data?.clusters || [];
+          const myRank = (c: IncidentCluster) => { const m = c.items?.find((x) => x.building_id === profile?.building_id); return m && m.state !== 'green' ? 0 : 1; };
+          const cls = [...(data?.clusters || [])].sort((a, b) => myRank(a) - myRank(b));
           const rest = inc.filter((i) => i.status === 'active' && !(i.scope === 'building' && cls.some((c) => c.kind === i.kind && c.building_ids.includes(i.building_id as number))));
           if (!cls.length && !rest.length) return null;
           return (
             <>
               <Title right={<Text onPress={() => router.push('/problems')} style={hs.link}>{tr('Hamısı')}</Text>}>{tr('Aktiv problemlər')}</Title>
-              {cls.slice(0, 3).map((c) => <ClusterCard key={c.kind} c={c} onChanged={refresh} />)}
+              {cls.slice(0, 3).map((c) => <ClusterCard key={c.kind} c={c} onChanged={refresh} compactIfNotMine />)}
               {rest.slice(0, Math.max(0, 3 - cls.length)).map((i) => <IncidentCard key={i.id} i={i} />)}
             </>
           );
