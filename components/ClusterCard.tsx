@@ -45,7 +45,7 @@ export function ClusterCard({ c, onChanged, compactIfNotMine = false }: { c: Inc
     green === 0
       ? `${total} ${tr('binada')} · ${c.reports} ${tr('nəfər bildirib')}`
       : left.length === 1
-        ? `${tr('Yalnız')} ${g.buildingName(left[0].building_id) || tr('bir binada')} — ${tr('hələ yoxdur')}`
+        ? `${tr('Yalnız')} ${left[0] ? shortName(g.buildingName(left[0].building_id)) : tr('bir binada')} — ${tr('hələ yoxdur')}`
         : `${green} ${tr('binada gəldi')} · ${left.length}-${tr('də hələ yoxdur')}`;
 
   const reportMine = () => {
@@ -69,10 +69,12 @@ export function ClusterCard({ c, onChanged, compactIfNotMine = false }: { c: Inc
     ]);
   };
 
+  // admin: "bərpa olundu" → bütün təsirlənən sakinlərə "Gəldi? Hə / Yox" sualı; nəticə bina-bina görünür
   const adminAll = () =>
-    Alert.alert(tr('Hamısında bərpa olundu?'), `${tr(k.down)} — ${total} ${tr('bina yaşıl olacaq')}`, [
+    Alert.alert(tr('Sakinlərdən soruşulsun?'), `${total} ${tr('binanın sakinlərinə bildiriş gedəcək')}: "${restoreLabel(c.kind)}" ${tr('— Hə / Yox. Cavablara görə binalar yaşıllaşacaq; 2 saat ərzində etiraz olmayan bina avtomatik yaşıl olur.')}`, [
       { text: tr('Ləğv et'), style: 'cancel' },
-      { text: tr('Bəli'), onPress: () => rpc('admin_resolve_kind', { p_kind: c.kind, p_area: null }).then(() => onChanged?.()).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
+      { text: tr('Məcburi bağla'), style: 'destructive', onPress: () => rpc('admin_resolve_kind', { p_kind: c.kind, p_area: null }).then(() => onChanged?.()).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
+      { text: tr('Soruş'), onPress: () => rpc<{ users: number }>('admin_ask_restored', { p_kind: c.kind, p_area: null }).then((r) => { Alert.alert(tr('Göndərildi ✓'), `${r?.users || 0} ${tr('sakinə sual getdi')}`); onChanged?.(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
     ]);
 
   // ── Kiçik, sakit görünüş: sakinin binası siyahıda deyil və ya artıq yaşıldır ──
@@ -197,7 +199,7 @@ export function ClusterCard({ c, onChanged, compactIfNotMine = false }: { c: Inc
           ) : null}
           {isAdmin ? (
             <Pressable onPress={adminAll} style={{ alignSelf: 'center', padding: 4 }} accessibilityRole="button">
-              <Text style={{ color: '#1E8E5A', fontWeight: '900', fontSize: 12.5 }}>🛡 {tr('Hamısında bərpa olundu (admin)')}</Text>
+              <Text style={{ color: '#1E8E5A', fontWeight: '900', fontSize: 12.5 }}>🛡 {tr('Bərpa olundu — sakinlərdən soruş (admin)')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -206,7 +208,7 @@ export function ClusterCard({ c, onChanged, compactIfNotMine = false }: { c: Inc
   );
 }
 
-const shortName = (n?: string | null) => (n || '').replace(/^Bina\s*/i, '') || '—';
+const shortName = (n?: string | null) => { const t = (n || '').trim(); return !t ? '—' : /^[0-9]/.test(t) ? `${tr('Bina')} ${t}` : t; };
 
 function Bar({ pct, light, w }: { pct: number; light?: boolean; w?: number }) {
   return (

@@ -10,7 +10,7 @@ import { tr } from '@/lib/i18n';
 export type DaySum = {
   building: string | null; area: string | null;
   mine: { id: number; kind: string; n: number; up: number; status: string; eta: string | null; at: string }[];
-  fixed: { id: number; kind: string; at: string }[];
+  today: { id: number; kind: string; n: number; from: string; to: string | null; how: 'fixed' | 'closed' }[];
   around: { kind: string; b: number; n: number }[];
   ann: { id: number; title: string; kind: string; at: string }[];
   questions: { id: number; q: string; yes: number; no: number }[];
@@ -20,28 +20,33 @@ export type DaySum = {
 
 /** "Bu gün nə var?" — sakit, minimal xülasə. Boş bölmələr göstərilmir. */
 export function DaySummary({ d }: { d: DaySum }) {
-  const empty = !d.mine.length && !d.fixed.length && !d.around.length && !d.ann.length && !d.questions.length && !d.help.length && !d.polls;
+  const empty = !d.mine.length && !(d.today || []).length && !d.around.length && !d.ann.length && !d.questions.length && !d.help.length && !d.polls;
   return (
     <View style={{ width: '94%', backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: '#EEEAE1', overflow: 'hidden' }}>
       <View style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 8 }}>
         <Text style={{ fontSize: 12, fontWeight: '800', color: C.muted, letterSpacing: 0.4 }}>☀️ {tr('BU GÜN')}{d.building ? ` · ${d.area ? `${d.area}, ` : ''}${d.building}` : ''}</Text>
       </View>
 
-      {/* binanın vəziyyəti — ən vacib */}
-      {d.mine.length ? (
-        d.mine.map((i) => {
-          const k = kindOf(i.kind);
-          return (
-            <Line key={i.id} dot={i.up > 0 ? '#E0A100' : C.red} onPress={() => router.push(`/problems/${i.id}`)}
-              title={tr(k.down)} sub={[`${i.n} ${tr('nəfər')}`, i.up > 0 ? `🟡 ${i.up} ${tr('"gəldi" deyir')}` : '', i.eta ? `⏱ ${i.eta}` : ''].filter(Boolean).join(' · ')} />
-          );
-        })
-      ) : (
-        <Line dot={C.green} title={tr('Binanızda problem yoxdur')} sub={tr('Su, işıq, qaz — qaydasındadır')} onPress={() => router.push('/problems')} />
-      )}
-      {d.fixed.length ? (
-        <Line dot={C.green} title={`${tr('Düzəldi')}: ${d.fixed.map((f) => tr(kindOf(f.kind).label).toLowerCase()).join(', ')}`} sub={ago(d.fixed[0].at)} onPress={() => router.push('/problems')} />
-      ) : null}
+      {/* bir cümləlik nəticə — dəqiq və aydın */}
+      <View style={{ marginHorizontal: 14, marginBottom: 6, borderRadius: 14, padding: 12, backgroundColor: d.mine.length ? '#FDECEC' : '#E8F5EE' }}>
+        <Text style={{ fontWeight: '900', fontSize: 15, color: d.mine.length ? C.red : C.green }}>{headline(d)}</Text>
+      </View>
+
+      {d.mine.map((i) => {
+        const k = kindOf(i.kind);
+        return (
+          <Line key={i.id} dot={i.up > 0 ? '#E0A100' : C.red} onPress={() => router.push(`/problems/${i.id}`)}
+            title={`${tr('İndi')}: ${tr(k.down).toLowerCase()}`} sub={[`${tr('başladı')} ${hm(i.at)}`, `${i.n} ${tr('nəfər bildirib')}`, i.up > 0 ? `🟡 ${i.up} ${tr('"gəldi" deyir')}` : '', i.eta ? `⏱ ${i.eta}` : ''].filter(Boolean).join(' · ')} />
+        );
+      })}
+      {(d.today || []).map((i) => {
+        const k = kindOf(i.kind);
+        return (
+          <Line key={i.id} dot={C.green} onPress={() => router.push(`/problems/${i.id}`)}
+            title={`${tr(k.down)} ${tr('idi')} — ${i.how === 'fixed' ? tr('düzəldi') : tr('bağlandı')}`}
+            sub={`${hm(i.from)}${i.to ? `–${hm(i.to)}` : ''} · ${i.n} ${tr('nəfər bildirmişdi')}`} />
+        );
+      })}
       {d.around.length ? (
         <Line icon="map-outline" title={tr('Başqa binalarda')} sub={d.around.slice(0, 3).map((a) => `${tr(kindOf(a.kind).down).toLowerCase()} · ${a.b}`).join('  ·  ')} onPress={() => router.push('/problems')} />
       ) : null}
@@ -66,6 +71,16 @@ export function DaySummary({ d }: { d: DaySum }) {
       <View style={{ height: 6 }} />
     </View>
   );
+}
+
+const hm = (iso?: string | null) => { if (!iso) return ''; const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+/** "Bu gün binanızda internet yox idi (14:20–18:05), indi qaydasındadır" */
+function headline(d: DaySum) {
+  if (d.mine.length) return `${tr('Hazırda binanızda')}: ${d.mine.map((i) => tr(kindOf(i.kind).down).toLowerCase()).join(', ')}`;
+  const t = d.today || [];
+  if (t.length) return `${tr('Bu gün')} ${t.map((i) => `${tr(kindOf(i.kind).label).toLowerCase()} (${hm(i.from)}${i.to ? `–${hm(i.to)}` : ''})`).join(', ')} ${tr('problemi olub, indi hər şey qaydasındadır')} ✅`;
+  return `${tr('Bu gün binanızda problem olmayıb')} ✅`;
 }
 
 function Head({ t }: { t: string }) {

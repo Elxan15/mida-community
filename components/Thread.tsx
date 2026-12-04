@@ -10,6 +10,8 @@ import { titleOf } from '@/lib/labels';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
+import { ReasonModal, type ReasonAsk } from './ReasonModal';
 
 export type ThreadItem = {
   id: number; parent_id: number | null; body: string; created_at: string; user_id: string; name: string; avatar: string | null;
@@ -32,11 +34,13 @@ export function NameTag({ id, name, title, size = 15 }: { id: string; name: stri
   );
 }
 
-function Comment({ c, kind, reply, onReply, onChanged }: { c: ThreadItem; kind: Kind; reply?: boolean; onReply: (c: ThreadItem) => void; onChanged: () => void }) {
+function Comment({ c, kind, reply, onReply, onChanged, onAdminDelete }: { c: ThreadItem; kind: Kind; reply?: boolean; onReply: (c: ThreadItem) => void; onChanged: () => void; onAdminDelete: (c: ThreadItem) => void }) {
+  const { profile, isAdmin } = useAuth();
+  const own = c.user_id === profile?.id;
   const [st, setSt] = useState({ up: c.up, down: c.down, mine: c.mine });
   const react = (v: 1 | -1) =>
     rpc<{ up: number; down: number; mine: number | null }>('react', { p_target: kind === 'incident' ? 'ic' : 'pc', p_id: c.id, p_value: v })
-      .then((r) => r && setSt(r))
+      .then((r) => { if (r) setSt(r); onChanged(); })
       .catch((e) => Alert.alert((e as Error).message));
   const t = titleOf(c.title);
   return (
@@ -52,11 +56,11 @@ function Comment({ c, kind, reply, onReply, onChanged }: { c: ThreadItem; kind: 
         </Row>
         <Text style={s.body}>{c.body}</Text>
         <Row style={{ gap: 14, flexWrap: 'wrap' }}>
-          <Pressable onPress={() => react(1)} hitSlop={8} style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }} accessibilityLabel={tr('Bəyən')}>
+          <Pressable disabled={own} onPress={() => react(1)} hitSlop={8} style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }} accessibilityLabel={tr('Bəyən')}>
             <Ionicons name={st.mine === 1 ? 'thumbs-up' : 'thumbs-up-outline'} size={16} color={C.teal} />
             <Text style={{ color: C.teal, fontWeight: '800', fontSize: 12 }}>{st.up || ''}</Text>
           </Pressable>
-          <Pressable onPress={() => react(-1)} hitSlop={8} style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }} accessibilityLabel={tr('Bəyənmə')}>
+          <Pressable disabled={own} onPress={() => react(-1)} hitSlop={8} style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }} accessibilityLabel={tr('Bəyənmə')}>
             <Ionicons name={st.mine === -1 ? 'thumbs-down' : 'thumbs-down-outline'} size={16} color={C.muted} />
             <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12 }}>{st.down || ''}</Text>
           </Pressable>
@@ -64,7 +68,7 @@ function Comment({ c, kind, reply, onReply, onChanged }: { c: ThreadItem; kind: 
           {c.can_delete ? (
             <Text
               style={{ color: C.red, fontWeight: '700', fontSize: 12 }}
-              onPress={() => confirm(tr('Şərh silinsin?'), '', async () => {
+              onPress={() => !own && isAdmin ? onAdminDelete(c) : confirm(tr('Şərh silinsin?'), '', async () => {
                 const { error } = await supabase.from(kind === 'incident' ? 'incident_comments' : 'post_comments').delete().eq('id', c.id);
                 if (error) Alert.alert(error.message); else onChanged();
               })}
@@ -79,6 +83,9 @@ function Comment({ c, kind, reply, onReply, onChanged }: { c: ThreadItem; kind: 
 }
 
 export function ThreadView({ items, kind, onReply, onChanged }: { items: ThreadItem[]; kind: Kind; onReply: (c: ThreadItem) => void; onChanged: () => void }) {
+  const [ask, setAsk] = useState<ReasonAsk>(null);
+  const adminDelete = (c: ThreadItem) =>
+    setAsk({ title: tr('Şərh silinsin?'), danger: tr('Sil'), onDone: (r) => rpc('admin_delete_comment', { p_kind: kind, p_id: c.id, p_reason: r || null }).then(onChanged).catch((e) => Alert.alert((e as Error).message)) });
   // ən çox bəyənilən şərh yuxarıda, bərabərdirsə — köhnədən yeniyə
   const score = (c: ThreadItem) => (c.up || 0) - (c.down || 0);
   const top = items
@@ -86,10 +93,11 @@ export function ThreadView({ items, kind, onReply, onChanged }: { items: ThreadI
     .sort((a, b) => score(b) - score(a) || a.created_at.localeCompare(b.created_at));
   return (
     <View style={{ gap: 10 }}>
+      <ReasonModal ask={ask} onClose={() => setAsk(null)} />
       {top.map((c) => (
         <View key={c.id} style={{ gap: 8 }}>
-          <Comment c={c} kind={kind} onReply={onReply} onChanged={onChanged} />
-          {items.filter((r) => r.parent_id === c.id).map((r) => <Comment key={r.id} c={r} kind={kind} reply onReply={onReply} onChanged={onChanged} />)}
+          <Comment c={c} kind={kind} onReply={onReply} onChanged={onChanged} onAdminDelete={adminDelete} />
+          {items.filter((r) => r.parent_id === c.id).map((r) => <Comment key={r.id} c={r} kind={kind} reply onReply={onReply} onChanged={onChanged} onAdminDelete={adminDelete} />)}
         </View>
       ))}
     </View>

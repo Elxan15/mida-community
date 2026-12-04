@@ -70,8 +70,8 @@ export default function Ai() {
     }
   };
   useEffect(() => {
-    // açılan kimi bu günün xülasəsi — ən çox lazım olan budur
-    ask('xülasə', true).then(() => setMenu(true));
+    // açılanda yalnız salam + hazır suallar; xülasə istifadəçi basanda göstərilir
+    ask('salam', true).then(() => setMenu(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { setTimeout(() => sv.current?.scrollToEnd({ animated: true }), 80); }, [msgs.length, busy]);

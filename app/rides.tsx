@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar, Badge, Btn, Card, Chip, Chips, Empty, Field, KeyboardView, Note, Row, Screen, s } from '@/components/ui';
+import { Avatar, Badge, Btn, Chip, Empty, Field, KeyboardView, Row, Screen, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { useGeo } from '@/lib/geo';
@@ -29,106 +29,161 @@ export default function Rides() {
   const { profile } = useAuth();
   const g = useGeo();
   const [kind, setKind] = useState<'all' | 'offer' | 'need'>('all');
-  const [form, setForm] = useState(false);
+  const [form, setForm] = useState<'offer' | 'need' | null>(null);
   const { data, refresh, refreshing, reload } = useLoad(async () => (await rpc<Ride[]>('rides_feed')) || []);
-  const list = (data || []).filter((r) => kind === 'all' || r.kind === kind);
+  const all = data || [];
+  const list = all.filter((r) => kind === 'all' || r.kind === kind);
   const run = (fn: () => Promise<unknown>, ok?: string) =>
     fn().then(() => { if (ok) Alert.alert(ok); reload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
+  const nOffer = all.filter((r) => r.kind === 'offer').length;
+  const nNeed = all.filter((r) => r.kind === 'need').length;
 
   return (
-    <Screen onRefresh={refresh} refreshing={refreshing} footer={<Btn title={tr('Yolüstü əlavə et')} icon="add" onPress={() => setForm(true)} />}>
-      <Stack.Screen options={{ title: tr('Yolüstü 🚗') }} />
-      <Note icon="car-outline">Haraya gedirsinizsə yazın — eyni istiqamətə gedən qonşular qoşulsun. Vaxtı keçən yolüstülər avtomatik silinir.</Note>
-      <Chips>
-        <Chip label={tr('Hamısı')} active={kind === 'all'} onPress={() => setKind('all')} />
-        <Chip label={tr('🚗 Gedirəm, yer var')} active={kind === 'offer'} onPress={() => setKind('offer')} />
-        <Chip label={tr('🙋 Məni də aparın')} active={kind === 'need'} onPress={() => setKind('need')} />
-      </Chips>
+    <Screen onRefresh={refresh} refreshing={refreshing}>
+      <Stack.Screen options={{ title: tr('Yolüstü') }} />
+
+      {/* iki böyük seçim — nə etmək istədiyiniz bir baxışda */}
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Pressable onPress={() => setForm('offer')} style={({ pressed }) => [rs.hero, { backgroundColor: C.teal }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+          <Text style={{ fontSize: 30 }}>🚗</Text>
+          <Text style={rs.heroT}>{tr('Gedirəm')}</Text>
+          <Text style={rs.heroS}>{tr('Boş yerim var, qonşu götürüm')}</Text>
+        </Pressable>
+        <Pressable onPress={() => setForm('need')} style={({ pressed }) => [rs.hero, { backgroundColor: '#F2A93B' }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+          <Text style={{ fontSize: 30 }}>🙋</Text>
+          <Text style={rs.heroT}>{tr('Məni də aparın')}</Text>
+          <Text style={rs.heroS}>{tr('Eyni yerə gedən tapılsın')}</Text>
+        </Pressable>
+      </View>
+
+      <View style={{ flexDirection: 'row', backgroundColor: '#EDEAE1', borderRadius: 14, padding: 3 }}>
+        {([['all', tr('Hamısı'), all.length], ['offer', tr('Aparan'), nOffer], ['need', tr('Gedən'), nNeed]] as const).map(([k, l, n]) => (
+          <Pressable key={k} onPress={() => setKind(k)} style={{ flex: 1, minHeight: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: kind === k ? '#fff' : 'transparent' }}>
+            <Text style={{ fontWeight: '800', color: kind === k ? C.ink : C.muted, fontSize: 13 }}>{l} · {n}</Text>
+          </Pressable>
+        ))}
+      </View>
+
       {list.map((r) => {
         const mine = r.user_id === profile?.id;
         const left = r.seats - r.taken;
+        const offer = r.kind === 'offer';
+        const accent = offer ? C.teal : '#D98A1A';
         return (
-          <Card key={r.id} style={mine ? { borderWidth: 2, borderColor: C.teal } : undefined}>
-            <Row>
-              <Avatar name={r.full_name} url={r.avatar_url} size={40} />
-              <View style={{ flex: 1 }}>
-                <Text style={s.title} numberOfLines={1}>{r.from_text} → {r.to_text}</Text>
-                <Text style={s.muted}>{r.full_name || 'Qonşu'}{r.building_id ? ` · ${g.fullName(r.building_id)}` : ''}</Text>
+          <View key={r.id} style={[rs.ticket, mine && { borderColor: C.teal, borderWidth: 2 }]}>
+            {/* bilet: vaxt + marşrut */}
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <View style={{ alignItems: 'center', width: 62 }}>
+                <Text style={{ fontSize: 22, fontWeight: '900', color: C.ink }}>{hm(r.depart_at)}</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: C.muted }}>{dayLabel(r.depart_at)}</Text>
               </View>
-              <Badge text={r.kind === 'offer' ? 'Gedirəm' : 'Axtarıram'} tone={r.kind === 'offer' ? 'teal' : 'yellow'} />
-            </Row>
-            <Row style={{ gap: 14, flexWrap: 'wrap' }}>
-              <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>🕒 {slotStr(r.depart_at)}</Text>
-              <Text style={{ fontWeight: '700', color: C.ink2 }}>{r.kind === 'offer' ? (left > 0 ? `💺 ${left} boş yer` : 'Yer qalmayıb') : `👥 ${r.seats} nəfər`}</Text>
-            </Row>
-            {r.note ? <Text style={s.body}>{r.note}</Text> : null}
+              <View style={{ alignItems: 'center', paddingTop: 4 }}>
+                <View style={[rs.dot, { borderColor: accent }]} />
+                <View style={{ width: 2, flex: 1, backgroundColor: accent, opacity: 0.35, marginVertical: 2 }} />
+                <View style={[rs.dot, { backgroundColor: accent, borderColor: accent }]} />
+              </View>
+              <View style={{ flex: 1, justifyContent: 'space-between', gap: 10 }}>
+                <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15 }} numberOfLines={1}>{r.from_text}</Text>
+                <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }} numberOfLines={1}>{r.to_text}</Text>
+              </View>
+              <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                <View style={{ backgroundColor: accent + '1A', borderRadius: 99, paddingHorizontal: 9, paddingVertical: 4 }}>
+                  <Text style={{ color: accent, fontWeight: '900', fontSize: 11.5 }}>{offer ? tr('Aparır') : tr('Axtarır')}</Text>
+                </View>
+                <Text style={{ fontSize: 13 }}>{offer ? (left > 0 ? '💺'.repeat(Math.min(left, 4)) : tr('dolu')) : '👤'.repeat(Math.min(r.seats, 4))}</Text>
+              </View>
+            </View>
+
+            <View style={rs.tear} />
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Avatar name={r.full_name} url={r.avatar_url} size={34} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{mine ? tr('Siz') : r.full_name || tr('Qonşu')}</Text>
+                <Text style={s.muted} numberOfLines={1}>{r.building_id ? g.fullName(r.building_id) : ''}{r.note ? `${r.building_id ? ' · ' : ''}${r.note}` : ''}</Text>
+              </View>
+              {!mine && !r.my_status ? (
+                <>
+                  <Pressable onPress={() => openChat(r.user_id)} hitSlop={6} style={rs.round} accessibilityLabel={tr('Yaz')}><Ionicons name="chatbubble-outline" size={18} color={C.ink} /></Pressable>
+                  <Pressable
+                    disabled={offer && left <= 0}
+                    onPress={() => run(() => rpc('ride_join', { p_ride: r.id }), tr('Sorğu göndərildi ✅ Cavab gələndə bildiriş alacaqsınız.'))}
+                    style={[rs.cta, { backgroundColor: accent, opacity: offer && left <= 0 ? 0.4 : 1 }]}
+                  >
+                    <Text style={{ color: '#fff', fontWeight: '900' }}>{offer ? tr('Qoşul') : tr('Aparım')}</Text>
+                  </Pressable>
+                </>
+              ) : null}
+            </View>
 
             {mine ? (
-              <>
+              <View style={{ gap: 8 }}>
                 {(r.joins || []).map((j) => (
-                  <View key={j.user_id} style={{ gap: 6, padding: 10, borderRadius: 12, backgroundColor: C.bg }}>
-                    <Row>
-                      <Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>{j.full_name || 'Qonşu'}{j.note ? ` — ${j.note}` : ''}</Text>
-                      <Badge text={j.status === 'accepted' ? 'Təsdiq' : j.status === 'declined' ? 'Rədd' : 'Gözləyir'} tone={j.status === 'accepted' ? 'green' : j.status === 'declined' ? 'gray' : 'yellow'} />
-                    </Row>
-                    <Row>
-                      {j.status === 'pending' ? (
-                        <>
-                          <Btn title={tr('Qəbul et')} icon="checkmark" onPress={() => run(() => rpc('ride_answer', { p_ride: r.id, p_user: j.user_id, p_ok: true }))} style={{ flex: 1 }} />
-                          <Btn title={tr('Yox')} kind="ghost" onPress={() => run(() => rpc('ride_answer', { p_ride: r.id, p_user: j.user_id, p_ok: false }))} style={{ flex: 1 }} />
-                        </>
-                      ) : null}
-                      <Btn title={tr('Yaz')} icon="chatbubble" kind="ghost" onPress={() => openChat(j.user_id)} style={{ flex: 1 }} />
-                      {j.phone ? <Btn title={tr('Zəng')} icon="call" kind="ghost" onPress={() => call(j.phone)} style={{ flex: 1 }} /> : null}
-                    </Row>
+                  <View key={j.user_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 14, backgroundColor: C.bg }}>
+                    <Text style={{ flex: 1, fontWeight: '800', color: C.ink }} numberOfLines={1}>{j.full_name || tr('Qonşu')}{j.note ? ` — ${j.note}` : ''}</Text>
+                    {j.status === 'pending' ? (
+                      <>
+                        <Pressable onPress={() => run(() => rpc('ride_answer', { p_ride: r.id, p_user: j.user_id, p_ok: false }))} style={rs.round}><Ionicons name="close" size={18} color={C.red} /></Pressable>
+                        <Pressable onPress={() => run(() => rpc('ride_answer', { p_ride: r.id, p_user: j.user_id, p_ok: true }))} style={[rs.round, { backgroundColor: C.green }]}><Ionicons name="checkmark" size={18} color="#fff" /></Pressable>
+                      </>
+                    ) : <Badge text={j.status === 'accepted' ? tr('Təsdiq') : tr('Rədd')} tone={j.status === 'accepted' ? 'green' : 'gray'} />}
+                    <Pressable onPress={() => openChat(j.user_id)} style={rs.round}><Ionicons name="chatbubble-outline" size={17} color={C.ink} /></Pressable>
+                    {j.phone ? <Pressable onPress={() => call(j.phone)} style={rs.round}><Ionicons name="call-outline" size={17} color={C.ink} /></Pressable> : null}
                   </View>
                 ))}
                 {!r.joins?.length ? <Text style={s.muted}>{tr('Hələ qoşulan yoxdur — qoşulan olanda bildiriş gələcək.')}</Text> : null}
-                <Btn title={tr('Ləğv et')} kind="danger" icon="close-circle" onPress={() => confirm(tr('Yolüstü ləğv edilsin?'), '', () => run(async () => {
+                <Pressable onPress={() => confirm(tr('Yolüstü ləğv edilsin?'), '', () => run(async () => {
                   const { error } = await supabase.from('rides').update({ status: 'cancelled' }).eq('id', r.id);
                   if (error) throw error;
-                }))} />
-              </>
+                }))} style={{ alignSelf: 'center', padding: 4 }}>
+                  <Text style={{ color: C.red, fontWeight: '800' }}>{tr('Ləğv et')}</Text>
+                </Pressable>
+              </View>
             ) : r.my_status === 'accepted' ? (
-              <>
-                <Badge text={tr('✅ Təsdiqləndi — görüşmək üçün əlaqə saxlayın')} tone="green" />
-                <Row>
-                  <Btn title={tr('Yaz')} icon="chatbubble" onPress={() => openChat(r.user_id)} style={{ flex: 1 }} />
-                  {r.phone ? <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(r.phone, `Salam! Yolüstü: ${r.from_text} → ${r.to_text}`)} style={{ flex: 1 }} /> : null}
-                  <Btn title={tr('İmtina')} kind="ghost" onPress={() => run(() => rpc('ride_leave', { p_ride: r.id }))} style={{ flex: 1 }} />
-                </Row>
-              </>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#E8F5EE', borderRadius: 14, padding: 10 }}>
+                <Text style={{ flex: 1, color: C.green, fontWeight: '800' }}>✅ {tr('Təsdiqləndi — görüşün')}</Text>
+                <Pressable onPress={() => openChat(r.user_id)} style={rs.round}><Ionicons name="chatbubble-outline" size={17} color={C.ink} /></Pressable>
+                {r.phone ? <Pressable onPress={() => whatsapp(r.phone, `Salam! Yolüstü: ${r.from_text} → ${r.to_text}`)} style={rs.round}><Ionicons name="logo-whatsapp" size={17} color="#25D366" /></Pressable> : null}
+                <Pressable onPress={() => run(() => rpc('ride_leave', { p_ride: r.id }))} hitSlop={6}><Text style={{ color: C.muted, fontWeight: '800' }}>{tr('İmtina')}</Text></Pressable>
+              </View>
             ) : r.my_status === 'pending' ? (
-              <Row>
-                <Badge text={tr('⏳ Cavab gözlənilir')} tone="yellow" />
-                <View style={{ flex: 1 }} />
-                <Btn title={tr('Yaz')} icon="chatbubble" kind="ghost" onPress={() => openChat(r.user_id)} />
-                <Btn title={tr('Geri götür')} kind="ghost" onPress={() => run(() => rpc('ride_leave', { p_ride: r.id }))} />
-              </Row>
-            ) : (
-              <Row>
-                <Btn
-                  title={r.kind === 'offer' ? 'Qoşulmaq istəyirəm' : 'Mən apararam'}
-                  icon="hand-left"
-                  disabled={r.kind === 'offer' && left <= 0}
-                  onPress={() => run(() => rpc('ride_join', { p_ride: r.id }), 'Sorğu göndərildi ✅ Cavab gələndə bildiriş alacaqsınız.')}
-                  style={{ flex: 2 }}
-                />
-                <Btn title={tr('Yaz')} icon="chatbubble" kind="ghost" onPress={() => openChat(r.user_id)} style={{ flex: 1 }} />
-              </Row>
-            )}
-          </Card>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFF6DC', borderRadius: 14, padding: 10 }}>
+                <Text style={{ flex: 1, color: '#9A6B00', fontWeight: '800' }}>⏳ {tr('Cavab gözlənilir')}</Text>
+                <Pressable onPress={() => run(() => rpc('ride_leave', { p_ride: r.id }))} hitSlop={6}><Text style={{ color: C.muted, fontWeight: '800' }}>{tr('Geri götür')}</Text></Pressable>
+              </View>
+            ) : null}
+          </View>
         );
       })}
-      {data && !list.length ? <Empty icon="car-outline" text={tr('Hazırda yolüstü yoxdur. İlk siz əlavə edin!')} /> : null}
-      <RideForm visible={form} onClose={() => setForm(false)} onDone={() => { setForm(false); reload(); }} />
+      {data && !list.length ? <Empty icon="car-outline" text={tr('Hazırda yolüstü yoxdur. Yuxarıdan ilk siz əlavə edin!')} /> : null}
+      <Text style={[s.muted, { textAlign: 'center', fontSize: 12 }]}>{tr('Vaxtı keçən yolüstülər avtomatik silinir.')}</Text>
+      <RideForm visible={!!form} initial={form || 'offer'} onClose={() => setForm(null)} onDone={() => { setForm(null); reload(); }} />
     </Screen>
   );
 }
 
-function RideForm({ visible, onClose, onDone }: { visible: boolean; onClose: () => void; onDone: () => void }) {
+const hm = (iso: string) => { const b = baku(new Date(iso).getTime()); return `${String(b.h).padStart(2, '0')}:${String(b.mi).padStart(2, '0')}`; };
+const dayLabel = (iso: string) => {
+  const b = baku(new Date(iso).getTime()); const n = baku(Date.now());
+  const diff = Math.round((Date.UTC(b.y, b.mo, b.d) - Date.UTC(n.y, n.mo, n.d)) / 864e5);
+  return diff === 0 ? tr('bu gün') : diff === 1 ? tr('sabah') : `${b.d}.${String(b.mo + 1).padStart(2, '0')}`;
+};
+
+const rs = {
+  hero: { flex: 1, borderRadius: 22, padding: 14, gap: 2, minHeight: 118, justifyContent: 'flex-end' as const },
+  heroT: { color: '#fff', fontWeight: '900' as const, fontSize: 17 },
+  heroS: { color: 'rgba(255,255,255,.88)', fontSize: 12 },
+  ticket: { backgroundColor: '#fff', borderRadius: 22, padding: 14, gap: 12, borderWidth: 1, borderColor: '#ECE8DE' },
+  dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, backgroundColor: '#fff' },
+  tear: { height: 1, borderTopWidth: 1, borderStyle: 'dashed' as const, borderColor: '#E2DDD0', marginHorizontal: -14 },
+  round: { width: 36, height: 36, borderRadius: 12, backgroundColor: '#F3F1EA', alignItems: 'center' as const, justifyContent: 'center' as const },
+  cta: { paddingHorizontal: 16, minHeight: 38, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const },
+};
+
+function RideForm({ visible, initial, onClose, onDone }: { visible: boolean; initial: 'offer' | 'need'; onClose: () => void; onDone: () => void }) {
   const now = baku(Date.now());
-  const [kind, setKind] = useState<'offer' | 'need'>('offer');
+  const [kind, setKind] = useState<'offer' | 'need'>(initial);
+  useEffect(() => { if (visible) setKind(initial); }, [visible, initial]);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [day, setDay] = useState(0);

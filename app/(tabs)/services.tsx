@@ -3,7 +3,7 @@ import { Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Badge, Btn, Card, Empty, Note, Row, Segmented, Stars, Title, s } from '@/components/ui';
+import { Avatar, Badge, Btn, Card, Empty, Note, Row, Stars, Title, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -96,13 +96,28 @@ export default function Services() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.teal} />}
       >
         <Row>
-          <Text style={[s.h1, { flex: 1 }]} numberOfLines={1}>{tr('Kimə ehtiyacınız var?')}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.h1, { fontSize: 26 }]} numberOfLines={1}>{tr('Xidmətlər')}</Text>
+            <Text style={s.muted} numberOfLines={1}>{tr('Qonşularınızdan usta, həkim, müəllim və daha çox')}</Text>
+          </View>
           <Pressable onPress={() => router.push('/phonebook')} style={sv.pb} accessibilityLabel={tr('Telefon kitabçası')}>
             <Ionicons name="call" size={18} color={C.blue} />
           </Pressable>
         </Row>
         <ProInviteCard />
-        <Segmented<Tab> value={tab} onChange={setTab} items={[{ key: 'buy', label: tr('Xidmət alıram') }, { key: 'sell', label: tr('Xidmət göstərirəm') }]} />
+        {/* iki rejim — böyük, aydın kartlar */}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {([['buy', 'search', tr('Xidmət alıram'), tr('Usta tap, sifariş ver')], ['sell', 'briefcase', tr('Xidmət göstərirəm'), pro?.status === 'approved' ? tr('Sorğular, təkliflər') : tr('Qoşul, qazan')]] as const).map(([k, ic, t1, t2]) => {
+            const on = tab === k;
+            return (
+              <Pressable key={k} onPress={() => setTab(k)} style={({ pressed }) => [{ flex: 1, borderRadius: 18, padding: 12, gap: 6, backgroundColor: on ? (k === 'buy' ? C.purple : C.teal) : '#fff', borderWidth: 1, borderColor: on ? 'transparent' : C.line }, pressed && { opacity: 0.9 }]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+                <Ionicons name={ic} size={20} color={on ? '#fff' : C.ink} />
+                <Text style={{ fontWeight: '900', color: on ? '#fff' : C.ink, fontSize: 14.5 }}>{t1}</Text>
+                <Text style={{ color: on ? 'rgba(255,255,255,.85)' : C.muted, fontSize: 12 }} numberOfLines={1}>{t2}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
         {tab === 'buy' ? (
           <>
@@ -275,37 +290,41 @@ function SellTab({
   const waiting = myOffers.filter((o) => o.status === 'sent');
   return (
     <>
-      <Card>
+      <View style={{ backgroundColor: C.dark, borderRadius: 22, padding: 16, gap: 12 }}>
         <Row>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Row style={{ gap: 6 }}>
-              {pro.status === 'approved' ? <Badge text={tr('Təsdiqlənmiş xidmət göstərən')} tone="green" /> : <Badge text={st.label} tone={st.tone} />}
-            </Row>
-            <Text style={s.muted} numberOfLines={2}>{pro.title ? `${pro.title} · ` : ''}{myCats.join(' · ')}</Text>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12, fontWeight: '800' }}>{pro.status === 'approved' ? tr('TƏSDİQLƏNMİŞ XİDMƏT GÖSTƏRƏN') : st.label.toUpperCase()}{isFuture(pro.boost_until) ? ' · ⭐ PRO' : ''}</Text>
+            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 17 }} numberOfLines={2}>{pro.title || myCats.join(' · ') || tr('Xidmətim')}</Text>
           </View>
         </Row>
         {pro.status === 'approved' ? (
           <>
-            <Pressable onPress={() => router.push('/services/panel')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.bg, borderRadius: 14, padding: 12 }}>
-              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: av.color }} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '900', color: C.ink }}>İş rejimi: {av.label}</Text>
-                <Text style={s.muted}>{availOf(pro) === 'paused' && pro.pause_until ? `${slotStr(pro.pause_until)}-dək` : 'Dəyişmək üçün toxunun'}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#A9B5B4" />
+            <Pressable onPress={() => router.push('/services/panel')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,.12)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7 }}>
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: av.color }} />
+              <Text style={{ color: '#fff', fontWeight: '800' }}>{av.label}{availOf(pro) === 'paused' && pro.pause_until ? ` · ${slotStr(pro.pause_until)}-dək` : ''}</Text>
+              <Ionicons name="chevron-forward" size={14} color="#fff" />
             </Pressable>
-            <Row style={{ gap: 18 }}>
-              <View><Text style={sv.big}>{pro.rating_count ? Number(pro.rating_avg).toFixed(1) : '—'}</Text><Text style={s.muted}>{tr('reytinq')}</Text></View>
-              <View><Text style={sv.big}>{pro.jobs_done}</Text><Text style={s.muted}>{tr('iş')}</Text></View>
-              <View><Text style={sv.big}>{pro.rating_count}</Text><Text style={s.muted}>{tr('rəy')}</Text></View>
-              {isFuture(pro.boost_until) ? <Badge text={tr('⭐ PRO aktivdir')} tone="yellow" /> : null}
-            </Row>
+            <View style={{ flexDirection: 'row' }}>
+              {([[pro.rating_count ? Number(pro.rating_avg).toFixed(1) : '—', tr('reytinq')], [String(pro.jobs_done), tr('iş')], [String(pro.rating_count), tr('rəy')], [String(personal.length + general.length), tr('yeni sorğu')]] as const).map(([v, l]) => (
+                <View key={l} style={{ flex: 1, alignItems: 'center' }}>
+                  <Text style={{ color: '#fff', fontWeight: '900', fontSize: 20 }}>{v}</Text>
+                  <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 11.5 }}>{l}</Text>
+                </View>
+              ))}
+            </View>
           </>
         ) : null}
-        {pro.status === 'pending' ? <Note icon="time-outline">Admin profilinizi yoxlayır. Təsdiq olunan kimi bildiriş alacaqsınız.</Note> : null}
-        {pro.admin_note && pro.status !== 'approved' ? <Note icon="chatbox-ellipses-outline">Admin: {pro.admin_note}</Note> : null}
-        <Btn title={tr('Xidmət panelim')} kind="soft" icon="speedometer" onPress={() => router.push('/services/panel')} />
-      </Card>
+        {pro.status === 'pending' ? <Text style={{ color: '#FFE9A8' }}>{tr('Admin profilinizi yoxlayır. Təsdiq olunan kimi bildiriş alacaqsınız.')}</Text> : null}
+        {pro.admin_note && pro.status !== 'approved' ? <Text style={{ color: '#FFE9A8' }}>{tr('Admin')}: {pro.admin_note}</Text> : null}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {([['speedometer-outline', tr('Panel'), '/services/panel'], ['chatbubbles-outline', tr('Hazır cavablar'), '/services/replies'], ['person-circle-outline', tr('Profilim'), `/services/pro/${pro.user_id}`], ['qr-code-outline', tr('QR təsdiq'), '/scan?mode=job']] as const).map(([ic, l, to]) => (
+          <Pressable key={l} onPress={() => router.push(to as never)} style={({ pressed }) => [{ flex: 1, alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: 16, paddingVertical: 12, borderWidth: 1, borderColor: C.line }, pressed && { opacity: 0.8 }]}>
+            <Ionicons name={ic} size={21} color={C.teal} />
+            <Text style={{ fontSize: 11.5, fontWeight: '800', color: C.ink }} numberOfLines={1}>{l}</Text>
+          </Pressable>
+        ))}
+      </View>
       {pro.status === 'approved' && !isFuture(pro.boost_until) ? (
         <Pressable onPress={async () => {
           const st = await settings().catch(() => ({} as Record<string, string>));

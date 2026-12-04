@@ -77,7 +77,8 @@ export function useGeo() {
     placeCats: g?.placeCats || [],
     complexes: g?.complexes || [],
     areaName: (id?: number | null) => areas.find((a) => a.id === id)?.name || '',
-    buildingName: (id?: number | null) => buildings.find((b) => b.id === id)?.name || '',
+    // "3" əvəzinə "Bina 3" — hamı nə olduğunu başa düşsün
+    buildingName: (id?: number | null) => { const n = (buildings.find((b) => b.id === id)?.name || '').trim(); return /^[0-9]/.test(n) ? `Bina ${n}` : n; },
     /** "MİDA 2 · Bina 6" */
     fullName: (bid?: number | null) => {
       const b = buildings.find((x) => x.id === bid);

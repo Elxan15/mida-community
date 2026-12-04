@@ -96,7 +96,7 @@ export default function Home() {
     ? [othersFor(firstDown.key) ? `${tr('daha')} ${othersFor(firstDown.key)} ${tr('binada da')}` : '', myConfirmed.length > 1 ? `+${myConfirmed.length - 1} ${tr('problem')}` : ''].filter(Boolean).join(' · ') || tr('Qonşular təsdiqləyib')
     : firstSignal
       ? tr('Sizdə də belədirsə — "Məndə də" basın')
-      : utilities.map((k) => k.label).join(' · ') + ' — ' + tr('qaydasındadır');
+      : [...utilities.map((k) => tr(k.label)), tr('İnternet')].join(' · ') + ' — ' + tr('qaydasındadır');
 
   const tiles: Tile[] = [
     { icon: 'hammer-outline', label: tr('Xidmət sifariş et'), color: C.teal, to: '/services/new' },
@@ -325,6 +325,7 @@ const hs = {
 };
 
 function greet() {
+  // gecə yarısından sonra "sabahınız xeyir" demirik: 05–12 səhər, 12–18 gündüz, 18–23 axşam, qalanı gecə
   const h = new Date().getHours();
-  return h < 12 ? tr('Sabahınız xeyir') : h < 18 ? tr('Günortanız xeyir') : tr('Axşamınız xeyir');
+  return h >= 5 && h < 12 ? tr('Sabahınız xeyir') : h >= 12 && h < 18 ? tr('Günortanız xeyir') : h >= 18 && h < 23 ? tr('Axşamınız xeyir') : tr('Xoş gecələr');
 }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -33,10 +33,20 @@ export default function Chats() {
     };
   }, [profile, reload, refreshUnread]);
 
+  const [showReq, setShowReq] = useState(false);
+  const reqs = (data || []).filter((c) => c.request && !c.blocked);
+  const list = (data || []).filter((c) => !c.request || c.blocked);
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('Mesajlar') }} />
-      {(data || []).map((c) => (
+      {reqs.length ? (
+        <Pressable onPress={() => setShowReq(!showReq)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF6DC', borderRadius: 16, padding: 12 }}>
+          <Ionicons name="mail-unread-outline" size={22} color="#9A6B00" />
+          <Text style={{ flex: 1, fontWeight: '900', color: C.ink }}>{tr('Mesaj istəkləri')} · {reqs.length}</Text>
+          <Ionicons name={showReq ? 'chevron-up' : 'chevron-down'} size={18} color="#9A6B00" />
+        </Pressable>
+      ) : null}
+      {[...(showReq ? reqs : []), ...list].map((c) => (
         <Pressable key={c.id} onPress={() => router.push(`/chat/${c.id}`)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 16, padding: 12 }, pressed && { opacity: 0.85 }]}>
           <Avatar name={c.name} url={c.avatar} size={50} />
           <View style={{ flex: 1, gap: 2 }}>
@@ -44,6 +54,8 @@ export default function Chats() {
               <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1}>{c.name}</Text>
               {c.is_pro ? <Ionicons name="briefcase" size={14} color={C.teal} /> : null}
               {c.blocked ? <Ionicons name="ban" size={14} color={C.red} /> : null}
+              {c.closed ? <Ionicons name="lock-closed" size={13} color={C.muted} /> : null}
+              {c.request ? <Text style={{ fontSize: 11, fontWeight: '800', color: '#9A6B00' }}>{tr('istək')}</Text> : null}
               <View style={{ flex: 1 }} />
               <Text style={s.muted}>{ago(c.last_at)}</Text>
             </View>

@@ -96,6 +96,7 @@ export default function ProPanel() {
         ))}
         {!upcoming.length ? <Text style={s.muted}>{tr('Yaxın 30 gündə təsdiqlənmiş sifariş yoxdur.')}</Text> : null}
         <Btn title={tr('QR ilə işi təsdiqlət')} kind="soft" icon="qr-code" onPress={() => router.push({ pathname: '/scan', params: { mode: 'job' } })} />
+        <Btn title={tr('Mesaj asistanı: hazır cavablar, avto-cavab')} kind="soft" icon="chatbubbles-outline" onPress={() => router.push('/services/replies')} />
       </Card>
 
       <Title right={<Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => router.push('/services/pro-setup')}>Xidmət əlavə et ›</Text>}>Xidmətlərim</Title>

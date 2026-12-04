@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { openNavigation } from '@/lib/location';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
@@ -16,11 +16,13 @@ import { C } from '@/lib/theme';
 import type { Place } from '@/lib/types';
 import { PlaceReviews, Stars } from '@/components/Reviews';
 import { tr } from '@/lib/i18n';
+import { CardSheet } from '@/components/ChatCards';
 
 export default function PlaceScreen() {
   const { id, review } = useLocalSearchParams<{ id: string; review?: string }>();
   const { profile, isAdmin } = useAuth();
   const g = useGeo();
+  const [resv, setResv] = useState(false);
   const { data: p, loading } = useLoad(async () => {
     const { data } = await supabase.from('places').select('*').eq('id', Number(id)).maybeSingle();
     return data as Place | null;
@@ -72,6 +74,15 @@ export default function PlaceScreen() {
           <Btn title={tr('Sakin kartımı aç')} icon="qr-code" onPress={() => router.push('/card')} />
         </Card>
       ) : null}
+      {/* sahibi tətbiqdədirsə — masa rezervi mesaj kimi gedir, sahibi bir toxunuşla təsdiqləyir */}
+      {(p as Place & { owner_id?: string | null }).owner_id && (p as Place & { owner_id?: string | null }).owner_id !== profile?.id
+        && /restor|kafe|cafe|coffee|qəhvə|çay|pizza|burger|kabab|şadlıq|salon|gözəllik|bərbər|barber|spa|fitness|idman|klinik|stomat|food|yemək/i.test(`${p.category} ${p.name}`) ? (
+        <Btn title={tr('📅 Rezerv et')} onPress={() => setResv(true)} />
+      ) : null}
+      <CardSheet kind={resv ? 'reserve' : null} onClose={() => setResv(false)} onSend={async (meta, note) => {
+        const conv = await rpc<number>('reserve_place', { p_place: p.id, p_at: meta.at, p_people: meta.people, p_note: note || null });
+        router.push(`/chat/${conv}`);
+      }} />
       <Row>
         {p.phone ? <Btn title={tr('Zəng')} icon="call" onPress={() => { ev('call'); call(p.phone); }} style={{ flex: 1 }} /> : null}
         {p.whatsapp || p.phone ? <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => { ev('whatsapp'); whatsapp(p.whatsapp || p.phone); }} style={{ flex: 1 }} /> : null}

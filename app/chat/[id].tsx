@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,8 +13,10 @@ import { getMyLocation, openNavigation } from '@/lib/location';
 import { C, MAX_W } from '@/lib/theme';
 import type { Msg, Person } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { CardBubble, CardSheet, DEFAULT_REPLIES, scheduleText } from '@/components/ChatCards';
 
-type Conv = { id: number; a: string; b: string; a_read_at: string | null; b_read_at: string | null };
+type Conv = { id: number; a: string; b: string; a_read_at: string | null; b_read_at: string | null; started_by?: string | null; accepted_at?: string | null; closed_by?: string | null; closed_at?: string | null };
+const CONV_COLS = 'id, a, b, a_read_at, b_read_at, started_by, accepted_at, closed_by, closed_at';
 type Pending = { key: string; photos: Picked[]; done: number; err?: string };
 const PAGE = 40;
 
@@ -27,7 +29,7 @@ const dayKey = (iso: string) => new Date(iso).toDateString();
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const convId = Number(id);
-  const { profile, refreshUnread } = useAuth();
+  const { profile, refreshUnread, pro } = useAuth();
   const insets = useSafeAreaInsets();
   const me = profile?.id;
   const [conv, setConv] = useState<Conv | null>(null);
@@ -46,6 +48,15 @@ export default function ChatScreen() {
   const [mapOpen, setMapOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const loadingOlder = useRef(false);
+  const [sheet, setSheet] = useState<'offer' | 'slot' | 'reserve' | null>(null);
+  const [replies, setReplies] = useState<string[]>([]);
+  const iAmPro = pro?.status === 'approved';
+  // xidmət göstərənin hazır cavabları (panelindən idarə olunur)
+  useEffect(() => {
+    if (!iAmPro || !me) return;
+    supabase.from('pro_replies').select('body').eq('user_id', me).order('sort_order').order('id')
+      .then(({ data }) => setReplies(((data as { body: string }[]) || []).map((x) => x.body)));
+  }, [iAmPro, me]);
 
   const upsert = useCallback((m: Msg) => {
     setMsgs((x) => {
@@ -66,7 +77,7 @@ export default function ChatScreen() {
   const loadNew = useCallback(async () => {
     const { data } = await supabase.from('messages').select('*').eq('conv_id', convId).order('id', { ascending: false }).limit(PAGE);
     ((data as Msg[]) || []).forEach(upsert);
-    const c = await supabase.from('conversations').select('id, a, b, a_read_at, b_read_at').eq('id', convId).maybeSingle();
+    const c = await supabase.from('conversations').select(CONV_COLS).eq('id', convId).maybeSingle();
     if (c.data) setConv(c.data as Conv);
   }, [convId, upsert]);
 
@@ -75,7 +86,7 @@ export default function ChatScreen() {
     if (!me) return;
     (async () => {
       try {
-        const c = await supabase.from('conversations').select('id, a, b, a_read_at, b_read_at').eq('id', convId).maybeSingle();
+        const c = await supabase.from('conversations').select(CONV_COLS).eq('id', convId).maybeSingle();
         if (!c.data) throw new Error('Yazışma tapılmadı');
         const cv = c.data as Conv;
         setConv(cv);
@@ -135,10 +146,10 @@ export default function ChatScreen() {
     loadingOlder.current = false;
   };
 
-  const send = async (kind: 'text' | 'photo' | 'location' | 'request', extra: { body?: string; photos?: string[]; lat?: number; lng?: number; request?: number } = {}) => {
-    const id2 = await rpc<number>('send_message', {
+  const send = async (kind: Msg['kind'], extra: { body?: string; photos?: string[]; lat?: number; lng?: number; request?: number; meta?: Record<string, unknown> } = {}) => {
+    const id2 = await rpc<number>('send_message_x', {
       p_conv: convId, p_kind: kind, p_body: extra.body ?? null, p_photos: extra.photos ?? [], p_lat: extra.lat ?? null, p_lng: extra.lng ?? null,
-      p_reply: reply?.id ?? null, p_request: extra.request ?? null,
+      p_reply: reply?.id ?? null, p_request: extra.request ?? null, p_meta: extra.meta ?? null,
     });
     setReply(null);
     const { data } = await supabase.from('messages').select('*').eq('id', id2).maybeSingle();
@@ -197,8 +208,9 @@ export default function ChatScreen() {
       { text: tr('🖼️ Şəkillər (10-a qədər)'), onPress: () => addPhotos(false) },
       { text: tr('📍 Mənim yerim'), onPress: sendMyLocation },
       { text: tr('🗺️ Xəritədə yer seç'), onPress: () => setMapOpen(true) },
-      ...(otherPro && other ? [{ text: tr('📩 Sifariş / vaxt təklifi yarat'), onPress: () => router.push({ pathname: '/services/new', params: { pro: other.id } }) }] : []),
-      { text: tr('Bağla'), style: 'cancel' as const },
+      ...(otherPro && other ? [{ text: tr('📩 Sifariş yarat'), onPress: () => router.push({ pathname: '/services/new', params: { pro: other.id } }) }] : []),
+      ...(iAmPro ? [{ text: tr('💰 Qiymət təklifi'), onPress: () => setSheet('offer') }, { text: tr('🕒 Vaxt təklif et'), onPress: () => setSheet('slot') }] : []),
+      { text: tr('Ləğv et'), style: 'cancel' as const },
     ]);
 
   const onLong = (m: Msg) => {
@@ -211,7 +223,7 @@ export default function ChatScreen() {
       ...(canEdit ? [{ text: tr('Redaktə et'), onPress: () => { setReply(null); setEditing(m); setText(m.body || ''); } }] : []),
       ...(mine ? [{ text: tr('Hər kəs üçün geri çək'), style: 'destructive' as const, onPress: () => rpc('unsend_message', { p_id: m.id }).then(() => upsert({ ...m, deleted_at: new Date().toISOString(), body: null, photos: [], lat: null, lng: null })).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) }] : []),
       ...(!mine ? [{ text: tr('Şikayət et'), style: 'destructive' as const, onPress: () => report(m.id) }] : []),
-      { text: tr('Bağla'), style: 'cancel' as const },
+      { text: tr('Ləğv et'), style: 'cancel' as const },
     ]);
   };
 
@@ -222,16 +234,32 @@ export default function ChatScreen() {
         text: r,
         onPress: () => rpc('report_user', { p_user: other.id, p_reason: r, p_message: msgId ?? null }).then(() => Alert.alert(tr('Şikayətiniz göndərildi'), tr('Təşəkkürlər, admin baxacaq.'))).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)),
       })),
-      { text: tr('Bağla'), style: 'cancel' as const },
+      { text: tr('Ləğv et'), style: 'cancel' as const },
     ]);
   const menu = () =>
     other &&
     Alert.alert(other.full_name, '', [
       ...(otherPro ? [{ text: tr('Profilə bax'), onPress: () => router.push(`/services/pro/${other.id}`) }] : []),
+      ...(!conv?.closed_at
+        ? [{ text: tr('🔒 Söhbəti bağla (hər iki tərəf üçün)'), onPress: () => closeChat(true) }]
+        : conv.closed_by === me ? [{ text: tr('🔓 Söhbəti yenidən aç'), onPress: () => closeChat(false) }] : []),
+      { text: tr('🗑 Siyahıdan sil'), onPress: hideChat },
       { text: blockedByMe ? 'Bloku götür' : 'Blokla', style: 'destructive' as const, onPress: () => rpc('block_user', { p_user: other.id, p_block: !blockedByMe }).then(() => setBlockedByMe(!blockedByMe)).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
       { text: tr('Şikayət et'), style: 'destructive' as const, onPress: () => report() },
-      { text: tr('Bağla'), style: 'cancel' as const },
+      { text: tr('Ləğv et'), style: 'cancel' as const },
     ]);
+
+  const closeChat = (close: boolean) =>
+    rpc('chat_close', { p_conv: convId, p_close: close }).then(() => loadNew()).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
+  const hideChat = () =>
+    Alert.alert(tr('Siyahıdan silinsin?'), tr('Yalnız sizdə gizlənir. Yeni mesaj gələndə yenidən görünəcək.'), [
+      { text: tr('Ləğv et'), style: 'cancel' },
+      { text: tr('Sil'), style: 'destructive', onPress: () => rpc('chat_hide', { p_conv: convId }).then(() => router.back()).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
+    ]);
+  // mesaj istəyi: tanımadığı adam ilk dəfə yazıb, hələ cavab verilməyib
+  const accepted = !conv || !conv.started_by || !!conv.accepted_at || msgs.some((m) => (m.sender_id && m.sender_id !== conv.started_by) || m.kind === 'request' || m.kind === 'system');
+  const isRequest = !accepted && conv?.started_by !== me;
+  const waiting = !accepted && conv?.started_by === me;
 
   const otherRead = conv && me ? (conv.a === me ? conv.b_read_at : conv.a_read_at) : null;
   const byId = useMemo(() => Object.fromEntries(msgs.map((m) => [m.id, m])), [msgs]);
@@ -277,6 +305,9 @@ export default function ChatScreen() {
             return (
               <View>
                 {showDay ? <Text style={{ alignSelf: 'center', color: C.muted, fontSize: 12, fontWeight: '700', marginVertical: 6 }}>{new Date(m.created_at).toLocaleDateString('az-AZ', { day: 'numeric', month: 'long' })}</Text> : null}
+                {m.kind === 'offer' || m.kind === 'slot' || m.kind === 'reserve' ? (
+                  <CardBubble m={m} mine={m.sender_id === me} onAnswered={() => loadNew()} />
+                ) : (
                 <Bubble
                   m={m}
                   mine={m.sender_id === me}
@@ -286,6 +317,7 @@ export default function ChatScreen() {
                   onLong={() => onLong(m)}
                   onPhoto={(i) => setViewer({ urls: m.photos, i })}
                 />
+                )}
               </View>
             );
           }}
@@ -304,7 +336,28 @@ export default function ChatScreen() {
           </View>
         ))}
 
-        {blockedByMe ? (
+        {isRequest && !blockedByMe ? (
+          <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderColor: C.line, padding: 14, gap: 10, paddingBottom: 14 + insets.bottom }}>
+            <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }}>📩 {tr('Mesaj istəyi')}</Text>
+            <Text style={s.muted}>{other?.full_name} {tr('sizə ilk dəfə yazır. Cavab versəniz söhbət açılacaq.')}</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable onPress={() => rpc('chat_accept', { p_conv: convId }).then(() => loadNew())} style={{ flex: 2, minHeight: 44, borderRadius: 12, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#fff', fontWeight: '900' }}>{tr('Qəbul et')}</Text>
+              </Pressable>
+              <Pressable onPress={hideChat} style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: '#F3F1EA', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: C.ink, fontWeight: '900' }}>{tr('Sil')}</Text>
+              </Pressable>
+              <Pressable onPress={() => other && rpc('block_user', { p_user: other.id, p_block: true }).then(() => setBlockedByMe(true))} style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: '#FDECEC', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: C.red, fontWeight: '900' }}>{tr('Blokla')}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : conv?.closed_at && !blockedByMe ? (
+          <View style={{ padding: 14, backgroundColor: '#fff', alignItems: 'center', gap: 6, paddingBottom: 14 + insets.bottom, borderTopWidth: 1, borderColor: C.line }}>
+            <Text style={{ fontWeight: '800', color: C.ink }}>🔒 {conv.closed_by === me ? tr('Söhbəti bağlamısınız') : tr('Qarşı tərəf söhbəti bağlayıb')}</Text>
+            {conv.closed_by === me ? <Pressable onPress={() => closeChat(false)} hitSlop={8}><Text style={{ color: C.teal, fontWeight: '900' }}>{tr('Yenidən aç')}</Text></Pressable> : null}
+          </View>
+        ) : blockedByMe ? (
           <View style={{ padding: 14, backgroundColor: '#fff', alignItems: 'center', gap: 6, paddingBottom: 14 + insets.bottom }}>
             <Text style={s.muted}>{tr('Bu istifadəçini bloklamısınız.')}</Text>
             <Pressable onPress={() => other && rpc('block_user', { p_user: other.id, p_block: false }).then(() => setBlockedByMe(false))}><Text style={{ color: C.teal, fontWeight: '900' }}>{tr('Bloku götür')}</Text></Pressable>
@@ -322,6 +375,18 @@ export default function ChatScreen() {
                   <Ionicons name="close-circle" size={22} color={C.muted} />
                 </Pressable>
               </View>
+            ) : null}
+            {waiting ? <Text style={{ color: C.muted, fontSize: 12, paddingHorizontal: 14, paddingTop: 8 }}>📩 {tr('Mesaj istəyi göndərildi — qəbul edənə qədər 3 mesaj yaza bilərsiniz')}</Text> : null}
+            {iAmPro && !editing ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6, paddingHorizontal: 8, paddingTop: 8 }}>
+                <QuickChip icon="cash-outline" label={tr('Təklif')} onPress={() => setSheet('offer')} strong />
+                <QuickChip icon="time-outline" label={tr('Vaxt')} onPress={() => setSheet('slot')} strong />
+                <QuickChip icon="calendar-outline" label={tr('Boş vaxtlarım')} onPress={() => setText(scheduleText(pro?.weekly))} strong />
+                {(replies.length ? replies : DEFAULT_REPLIES.map((x) => tr(x))).map((r) => (
+                  <QuickChip key={r} label={r} onPress={() => setText(r)} />
+                ))}
+                <QuickChip icon="settings-outline" label={tr('Düzəlt')} onPress={() => router.push('/services/replies')} />
+              </ScrollView>
             ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 8, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
               {!editing ? (
@@ -346,12 +411,25 @@ export default function ChatScreen() {
         )}
       </KeyboardView>
       <ImageViewer urls={viewer?.urls || []} index={viewer?.i || 0} visible={!!viewer} onClose={() => setViewer(null)} />
+      <CardSheet kind={sheet} onClose={() => setSheet(null)} onSend={(meta, note) => send(sheet!, { body: note || undefined, meta })} />
       <MapPicker visible={mapOpen} onClose={() => setMapOpen(false)} onPick={(lat, lng) => send('location', { lat, lng }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message))} />
     </View>
   );
 }
 
+function QuickChip({ label, onPress, icon, strong }: { label: string; onPress: () => void; icon?: React.ComponentProps<typeof Ionicons>['name']; strong?: boolean }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: 220, paddingHorizontal: 11, minHeight: 32, borderRadius: 99, backgroundColor: strong ? C.tealSoft : '#F3F1EA' }, pressed && { opacity: 0.7 }]}>
+      {icon ? <Ionicons name={icon} size={14} color={strong ? C.teal : C.ink} /> : null}
+      <Text style={{ fontSize: 12.5, fontWeight: '800', color: strong ? C.teal : C.ink }} numberOfLines={1}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function preview(m: Msg) {
+  if (m.kind === 'offer') return `💰 ${m.meta?.price ?? ''} ₼`;
+  if (m.kind === 'slot') return '🕒 Vaxt təklifi';
+  if (m.kind === 'reserve') return '📅 Rezerv';
   if (m.deleted_at) return 'Mesaj geri çəkildi';
   if (m.kind === 'photo') return `📷 Şəkil${m.photos.length > 1 ? ` (${m.photos.length})` : ''}`;
   if (m.kind === 'location') return '📍 Məkan';
@@ -399,7 +477,7 @@ function Bubble({ m, mine, replied, read, showTick, onLong, onPhoto }: {
           <Pressable onPress={() => Alert.alert(tr('Məkan'), '', [
             { text: tr('Piyada yol'), onPress: () => openNavigation({ lat: m.lat!, lng: m.lng! }, 'foot') },
             { text: tr('Maşınla yol'), onPress: () => openNavigation({ lat: m.lat!, lng: m.lng! }, 'car') },
-            { text: tr('Bağla'), style: 'cancel' },
+            { text: tr('Ləğv et'), style: 'cancel' },
           ])} onLongPress={onLong} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Ionicons name="location" size={26} color={mine ? '#fff' : C.red} />
             <View>
