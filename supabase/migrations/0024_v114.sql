@@ -725,3 +725,55 @@ begin
   return json_build_object('pros', v_pros, 'reqs', v_reqs, 'pb', v_pb);
 end $$;
 grant execute on function public.admin_merge_categories(int, int[]) to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 6. MİDA ASİSTAN — "Bu gün nə var?" strukturlaşdırılmış xülasə
+-- ═══════════════════════════════════════════════════════════════════
+create or replace function public.my_day_summary() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare me profiles; v_area int; v_green int := greatest(1, public.auto_num('incident_green_hours', 2));
+begin
+  select * into me from profiles where id = auth.uid();
+  v_area := coalesce(me.area_id, (select area_id from buildings where id = me.building_id));
+  return json_build_object(
+    'building', (select name from buildings where id = me.building_id),
+    'area', (select name from areas where id = v_area),
+    -- mənim binama / ərazimə aid canlı problemlər
+    'mine', (select coalesce(json_agg(json_build_object('id', i.id, 'kind', i.kind, 'n', i.confirm_count, 'up', i.restored_count,
+                                                        'status', i.status, 'eta', i.eta, 'at', coalesce(i.last_report_at, i.created_at)) order by i.confirm_count desc), '[]'::json)
+               from incidents i
+              where i.status in ('active', 'pending')
+                and (i.eta is not null or public.incident_live_until(i.status, coalesce(i.last_report_at, i.created_at)) > now())
+                and ((i.scope = 'building' and i.building_id = me.building_id) or (i.scope = 'area' and i.area_id = v_area) or i.scope = 'global')),
+    -- bu gün düzələnlər
+    'fixed', (select coalesce(json_agg(json_build_object('id', i.id, 'kind', i.kind, 'at', i.resolved_at) order by i.resolved_at desc), '[]'::json)
+               from incidents i where i.status = 'resolved' and i.resolved_at > now() - interval '18 hours'
+                and ((i.scope = 'building' and i.building_id = me.building_id) or (i.scope = 'area' and i.area_id = v_area) or i.scope = 'global')),
+    -- ərazidə / bütün MİDA-da (başqa binalarda) növ üzrə
+    'around', (select coalesce(json_agg(x order by x.b desc), '[]'::json) from (
+                 select i.kind, count(distinct i.building_id) b, sum(i.confirm_count) n
+                   from incidents i
+                  where i.status in ('active', 'pending') and i.scope = 'building' and i.building_id is distinct from me.building_id
+                    and (i.eta is not null or public.incident_live_until(i.status, coalesce(i.last_report_at, i.created_at)) > now())
+                  group by i.kind) x),
+    'ann', (select coalesce(json_agg(json_build_object('id', a.id, 'title', a.title, 'kind', a.kind, 'at', a.created_at)
+                                     order by (a.kind = 'xeberdarliq') desc, a.pinned desc, a.created_at desc), '[]'::json)
+              from (select * from announcements a
+                     where (a.expires_at is null or a.expires_at > now()) and a.created_at > now() - interval '3 days'
+                       and (a.area_id is null or a.area_id = v_area)
+                     order by a.created_at desc limit 4) a),
+    'questions', (select coalesce(json_agg(json_build_object('id', q.id, 'q', q.question, 'yes', q.yes_count, 'no', q.no_count) order by q.created_at desc), '[]'::json)
+                    from (select * from building_questions q
+                           where (q.building_id = me.building_id or me.building_id = any(coalesce(q.building_ids, '{}')))
+                             and (q.closes_at is null or q.closes_at > now()) and q.created_at > now() - interval '2 days'
+                           order by q.created_at desc limit 3) q),
+    'help', (select coalesce(json_agg(json_build_object('id', p.id, 'title', p.title, 'kind', p.kind) order by p.created_at desc), '[]'::json)
+               from (select * from posts p where p.status = 'active' and p.kind in ('komek', 'itdi')
+                        and p.created_at > now() - interval '2 days' and (p.area_id is null or p.area_id = v_area)
+                      order by p.created_at desc limit 3) p),
+    'polls', (select count(*) from polls pl where pl.is_active and (pl.closes_at is null or pl.closes_at > now())
+                and (pl.area_id is null or pl.area_id = v_area) and (pl.building_id is null or pl.building_id = me.building_id)
+                and not exists (select 1 from poll_votes v where v.poll_id = pl.id and v.user_id = me.id)),
+    'at', now());
+end $$;
+grant execute on function public.my_day_summary() to authenticated;

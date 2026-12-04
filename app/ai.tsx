@@ -10,10 +10,11 @@ import { rpc } from '@/lib/api';
 import { call } from '@/lib/phone';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { DaySummary, type DaySum } from '@/components/DaySummary';
 
 type Card = { type: 'place' | 'phone' | 'pro'; id: string; title: string; sub?: string; emoji?: string };
 type Action = { label: string; route?: string; params?: Record<string, string>; rpc?: string; args?: Record<string, unknown>; ok?: string; ask?: string };
-type Msg = { id: number; me: boolean; text: string; cards?: Card[]; actions?: Action[] };
+type Msg = { id: number; me: boolean; text: string; cards?: Card[]; actions?: Action[]; sum?: DaySum };
 
 // Bir toxunuşla hazır suallar — yazmağa ehtiyac yoxdur
 const QUICK: { e: string; t: string; q: string; c: string }[] = [
@@ -39,13 +40,25 @@ export default function Ai() {
   const [menu, setMenu] = useState(true);
   const headerH = Number(useContext(HeaderHeightContext) ?? 0) || 0;
 
-  const ask = async (raw: string) => {
+  const ask = async (raw: string, silent = false) => {
     const t = raw.trim();
     if (!t || busy) return;
     setText('');
     setMenu(false);
-    setMsgs((m) => [...m, { id: seq.current++, me: true, text: t }]);
+    if (!silent) setMsgs((m) => [...m, { id: seq.current++, me: true, text: t === 'xülasə' ? tr('Bu gün nə var?') : t }]);
     setBusy(true);
+    // "Bu gün nə var?" — səliqəli xülasə kartı
+    if (/^(xülasə|xulase|bu gün nə var\??|bugun ne var\??|bu gün|bugün)$/i.test(t)) {
+      try {
+        const d = await rpc<DaySum>('my_day_summary');
+        Haptics.selectionAsync().catch(() => null);
+        setMsgs((m) => [...m, { id: seq.current++, me: false, text: '', sum: d }]);
+        setBusy(false);
+        return;
+      } catch {
+        /* köhnə yol ilə davam */
+      }
+    }
     try {
       const r = await rpc<{ reply: string; cards: Card[]; actions: Action[] }>('ai_ask', { p_text: t });
       Haptics.selectionAsync().catch(() => null);
@@ -57,7 +70,8 @@ export default function Ai() {
     }
   };
   useEffect(() => {
-    ask('salam').then(() => setMenu(true));
+    // açılan kimi bu günün xülasəsi — ən çox lazım olan budur
+    ask('xülasə', true).then(() => setMenu(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { setTimeout(() => sv.current?.scrollToEnd({ animated: true }), 80); }, [msgs.length, busy]);
@@ -67,6 +81,17 @@ export default function Ai() {
     if (a.rpc) return rpc(a.rpc, a.args || {}).then(() => Alert.alert(a.ok || 'Hazırdır ✅')).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
     if (a.route) router.push((a.params ? { pathname: a.route, params: a.params } : a.route) as never);
   };
+  // mesajı sil (uzun bas) və ya bütün söhbəti təmizlə
+  const removeMsg = (id: number) =>
+    Alert.alert(tr('Mesaj silinsin?'), '', [
+      { text: tr('Ləğv et'), style: 'cancel' },
+      { text: tr('Sil'), style: 'destructive', onPress: () => setMsgs((m) => m.filter((x) => x.id !== id)) },
+    ]);
+  const clearAll = () =>
+    Alert.alert(tr('Söhbət təmizlənsin?'), tr('Bütün mesajlar silinəcək.'), [
+      { text: tr('Ləğv et'), style: 'cancel' },
+      { text: tr('Təmizlə'), style: 'destructive', onPress: () => { setMsgs([]); setMenu(true); } },
+    ]);
   const openCard = (c: Card) => {
     if (c.type === 'place') router.push(`/place/${c.id}`);
     else if (c.type === 'pro') router.push(`/services/pro/${c.id}`);
@@ -76,7 +101,17 @@ export default function Ai() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['bottom']}>
     <KeyboardView offset={headerH}>
-      <Stack.Screen options={{ title: tr('MİDA Asistan') }} />
+      <Stack.Screen
+        options={{
+          title: tr('MİDA Asistan'),
+          headerRight: () =>
+            msgs.length > 1 ? (
+              <Pressable onPress={clearAll} hitSlop={10} accessibilityLabel={tr('Söhbəti təmizlə')} style={{ paddingHorizontal: 6 }}>
+                <Ionicons name="trash-outline" size={21} color={C.ink} />
+              </Pressable>
+            ) : null,
+        }}
+      />
       <ScrollView ref={sv} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 14, gap: 10 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 4 }}>
           <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}>
@@ -84,14 +119,17 @@ export default function Ai() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: C.ink, fontWeight: '900', fontSize: 16 }}>{tr('MİDA Asistan')}</Text>
-            <Text style={{ color: C.muted, fontSize: 12 }}>{tr('Bir toxunuşla soruşun və ya özünüz yazın')}</Text>
+            <Text style={{ color: C.muted, fontSize: 12 }}>{tr('Bir toxunuşla soruşun · mesajı silmək üçün üzərinə basıb saxlayın')}</Text>
           </View>
         </View>
         {msgs.map((m) => (
           <View key={m.id} style={{ alignItems: m.me ? 'flex-end' : 'flex-start', gap: 6 }}>
-            <View style={{ maxWidth: '88%', backgroundColor: m.me ? C.dark : '#fff', borderRadius: 20, borderBottomRightRadius: m.me ? 6 : 20, borderBottomLeftRadius: m.me ? 20 : 6, padding: 13, borderWidth: m.me ? 0 : 1, borderColor: '#EEEAE1' }}>
+            {m.sum ? <DaySummary d={m.sum} /> : null}
+            {m.text ? (
+            <Pressable onLongPress={() => removeMsg(m.id)} delayLongPress={350} style={{ maxWidth: '88%', backgroundColor: m.me ? C.dark : '#fff', borderRadius: 20, borderBottomRightRadius: m.me ? 6 : 20, borderBottomLeftRadius: m.me ? 20 : 6, padding: 13, borderWidth: m.me ? 0 : 1, borderColor: '#EEEAE1' }}>
               <Text style={{ color: m.me ? '#fff' : C.ink, fontSize: 15, lineHeight: 21 }}>{m.text}</Text>
-            </View>
+            </Pressable>
+            ) : null}
             {m.cards?.map((c) => (
               <Pressable key={c.type + c.id} onPress={() => openCard(c)} style={{ width: '88%', backgroundColor: '#fff', borderRadius: 14, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'center', borderWidth: 1, borderColor: C.line }}>
                 <Text style={{ fontSize: 22 }}>{c.emoji || '•'}</Text>
@@ -122,11 +160,11 @@ export default function Ai() {
                 <Pressable
                   key={x.q}
                   onPress={() => ask(x.q)}
-                  style={({ pressed }) => [{ width: '48.5%', backgroundColor: x.c, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.7 }]}
+                  style={({ pressed }) => [{ width: '48.5%', backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#EEEAE1', paddingVertical: 11, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { backgroundColor: x.c }]}
                   accessibilityRole="button"
                 >
-                  <Text style={{ fontSize: 22 }}>{x.e}</Text>
-                  <Text style={{ flex: 1, color: C.ink, fontWeight: '800', fontSize: 14 }} numberOfLines={2}>{tr(x.t)}</Text>
+                  <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: x.c, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 17 }}>{x.e}</Text></View>
+                  <Text style={{ flex: 1, color: C.ink, fontWeight: '800', fontSize: 13.5 }} numberOfLines={2}>{tr(x.t)}</Text>
                 </Pressable>
               ))}
             </View>
