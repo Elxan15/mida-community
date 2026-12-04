@@ -33,7 +33,7 @@ export default function Forgot() {
         <Card>
           <Text style={s.title}>{tr('Müraciətiniz qəbul olundu ✅')}</Text>
           <Text style={s.body}>
-            {tr('Admin nömrənizi yoxlayıb yeni müvəqqəti şifrəni sizə zəng və ya WhatsApp ilə bildirəcək. Daxil olandan sonra şifrəni Profil bölməsindən dəyişə bilərsiniz.')}
+            {tr('Telefonunuzda MİDA İcma quraşdırılıbsa, yeni müvəqqəti şifrə bir neçə saniyəyə bildiriş kimi gələcək. Gəlməsə, admin sizinlə zəng və ya WhatsApp ilə əlaqə saxlayacaq. Daxil olandan sonra şifrəni Profil bölməsindən dəyişin.')}
           </Text>
         </Card>
         <Btn title={tr('Girişə qayıt')} onPress={() => goBack()} />
@@ -42,7 +42,7 @@ export default function Forgot() {
 
   return (
     <Screen footer={<Btn title={tr('Müraciət göndər')} onPress={submit} loading={busy} />}>
-      <Text style={s.muted}>{tr('Təhlükəsizlik üçün şifrəni admin bərpa edir. Məlumatlarınızı yazın, sizinlə əlaqə saxlanılacaq.')}</Text>
+      <Text style={s.muted}>{tr('Qeydiyyatdakı nömrənizi yazın. Yeni şifrə yalnız sizin telefonunuza — tətbiqə bildiriş kimi göndərilir.')}</Text>
       <Field label={tr('Telefon')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" />
       <Field label={tr('Ad və soyad')} value={name} onChangeText={setName} placeholder={tr('Qeydiyyatdakı adınız')} />
       <Field label={tr('Qeyd (istəyə bağlı)')} value={note} onChangeText={setNote} placeholder={tr('Məs.: 10-cu bina, 45-ci mənzil')} multiline />

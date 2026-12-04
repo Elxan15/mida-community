@@ -1,6 +1,7 @@
 import { Alert, AppState } from 'react-native';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { ensureWidgetToken, setWidgetCfg } from '@/lib/widget';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 import { readCache, saveCache, setOnline } from './offline';
@@ -128,7 +129,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else if (prof) {
         setOnline(true);
         saveCache('me:' + uid, { profile: prof, pro: (pr.data as Pro) || null });
-        AsyncStorage.setItem('mida.widget', JSON.stringify({ b: prof.building_id, a: prof.area_id, l: getLang() })).catch(() => null);
+        setWidgetCfg({ b: prof.building_id, a: prof.area_id, l: getLang() }).then(ensureWidgetToken);
       }
       if (!p.error && (!prof || prof.status === 'blocked')) {
         // admin bloklayıb və ya hesab silinib — sessiyanı bağla

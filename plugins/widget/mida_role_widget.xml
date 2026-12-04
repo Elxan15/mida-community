@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="14dp"
+    android:background="@drawable/mida_widget_bg_pro">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+    <TextView android:id="@+id/rw_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:text="MİDA" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/rw_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="⟳" android:textColor="#E8E2FF" android:textSize="12sp" android:paddingStart="8dp" android:paddingBottom="4dp" />
+  </LinearLayout>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="bottom" android:layout_marginTop="4dp">
+    <TextView android:id="@+id/rw_big" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="—" android:textColor="#FFFFFF" android:textSize="34sp" android:textStyle="bold" android:maxLines="1" />
+    <TextView android:id="@+id/rw_label" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:textColor="#FFFFFF" android:textSize="12sp" android:paddingStart="8dp" android:paddingBottom="6dp" android:maxLines="2" android:ellipsize="end" />
+  </LinearLayout>
+  <TextView android:id="@+id/rw_l1" android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:layout_marginTop="4dp" android:textColor="#F2F0FF" android:textSize="12sp" android:maxLines="2" android:ellipsize="end" android:visibility="gone" />
+  <TextView android:id="@+id/rw_l2" android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:layout_marginTop="4dp" android:textColor="#FFE9A8" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
+</LinearLayout>

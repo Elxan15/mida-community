@@ -30,6 +30,7 @@ export const INCIDENT_STATUS: Record<string, { label: string; tone: 'yellow' | '
   active: { label: 'Aktiv', tone: 'red' },
   resolved: { label: 'Həll olundu', tone: 'green' },
   rejected: { label: 'Rədd edildi', tone: 'gray' },
+  archived: { label: 'Arxivdə', tone: 'gray' },
 };
 
 export const SCOPES: { key: 'building' | 'area' | 'global'; label: string }[] = [
@@ -166,3 +167,11 @@ export const TITLES: Record<string, { e: string; t: string; how: string }> = {
   new: { e: '🌱', t: 'Yeni qonşu', how: 'İcmaya yeni qoşulub' },
 };
 export const titleOf = (k?: string | null) => (k ? TITLES[k] : undefined);
+
+/** Problem neçə saatdan sonra "solur" (admin Avtomatika-dan dəyişir) */
+let FADE_H = 6;
+export const setFadeHours = (h: number) => { if (h > 0) FADE_H = h; };
+export const fadeHours = () => FADE_H;
+/** Aktiv problem son bildirişdən FADE_H saat keçibsə solğun görünür */
+export const isFaded = (i: { status: string; last_report_at?: string | null; created_at: string; eta?: string | null }) =>
+  i.status === 'active' && !i.eta && Date.now() - new Date(i.last_report_at || i.created_at).getTime() > FADE_H * 3600000;

@@ -12,11 +12,12 @@ import { useGeo } from '@/lib/geo';
 import { C, MAX_W } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { LangSwitch } from '@/components/LangSwitch';
+import { WidgetOffer } from '@/components/WidgetOffer';
 
 export default function Profile() {
   const { profile, pro, ownsPlaces, isAdmin, isSuper, unread, unreadChats, signOut, refresh } = useAuth();
   const g = useGeo();
-  const { data: bs } = useLoad(() => rpc<{ residents: number; area_residents: number; building: string | null }>('my_building_stats').catch(() => null), [profile?.id]);
+  const { data: bs } = useLoad(() => rpc<{ residents: number; area_residents: number; total?: number; building: string | null; area?: string | null }>('my_building_stats').catch(() => null), [profile?.id]);
   if (!profile) return null;
   const tt = titleOf((profile as { title?: string | null }).title);
   const uname = (profile as { username?: string | null }).username;
@@ -78,18 +79,22 @@ export default function Profile() {
           </Row>
         </Card>
 
-        {bs?.building ? (
+        {bs ? (
           <Card style={{ backgroundColor: C.tealSoft }}>
             <Row>
               <Text style={{ fontSize: 28 }}>🏢</Text>
               <View style={{ flex: 1 }}>
-                <Text style={[s.title, { color: C.teal }]}>{bs.building}: {bs.residents} sakin tətbiqdədir</Text>
-                <Text style={s.muted}>Ərazidə cəmi {bs.area_residents} nəfər. Kimlərin olduğu gizli saxlanılır.</Text>
+                {bs.building ? <Text style={[s.title, { color: C.teal }]}>{bs.building}: {bs.residents} {tr('sakin tətbiqdədir')}</Text> : null}
+                <Text style={s.muted}>
+                  {bs.area ? `${bs.area}: ${bs.area_residents} · ` : ''}{tr('Tətbiqdə cəmi')} {bs.total ?? '—'} {tr('nəfər')}
+                </Text>
+                <Text style={[s.muted, { fontSize: 12 }]}>{tr('Kimlərin olduğu gizli saxlanılır.')}</Text>
               </View>
             </Row>
-            <Btn title={tr('Qonşulardan soruş')} icon="chatbubbles" kind="ghost" onPress={() => router.push('/bq')} />
           </Card>
         ) : null}
+
+        <WidgetOffer isPro={!!pro && pro.status === 'approved'} />
 
         <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={s.title}>🌐 {tr('Dil')} / Язык</Text>
@@ -124,7 +129,7 @@ export default function Profile() {
         <Pressable onPress={deleteAccount} style={{ alignSelf: 'center', padding: 10 }} accessibilityLabel={tr('Hesabı sil')}>
           <Text style={{ color: C.red, fontWeight: '700' }}>{tr('Hesabımı sil')}</Text>
         </Pressable>
-        <Text style={[s.muted, { textAlign: 'center' }]}>{tr('MİDA İcma · v1.8.0')}</Text>
+        <Text style={[s.muted, { textAlign: 'center' }]}>MİDA İcma · v1.9.0</Text>
       </ScrollView>
     </SafeAreaView>
   );

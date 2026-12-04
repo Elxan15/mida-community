@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Btn, Card, Chip, Chips, Empty, Field, Note, Row, Screen, Segmented, Title, s } from '@/components/ui';
+import { Avatar, Btn, Card, Chip, Chips, Empty, Field, Note, Row, Screen, Title, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useGeo } from '@/lib/geo';
 import { useLoad } from '@/lib/hooks';
@@ -12,7 +12,7 @@ import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
-type Q = { id: number; building_id: number; entrance: string | null; author_id: string; question: string; yes_count: number; no_count: number; created_at: string; closes_at: string };
+type Q = { id: number; building_id: number; building_ids?: number[] | null; entrance: string | null; author_id: string; question: string; yes_count: number; no_count: number; created_at: string; closes_at: string };
 type A = { user_id: string; name: string; avatar: string | null; answer: boolean; comment: string | null; at: string };
 
 const QUICK = ['Su gəlir?', 'İşıq var?', 'Qaz gəlir?', 'Lift işləyir?', 'İnternet var?', 'İsti su gəlir?'];
@@ -24,7 +24,10 @@ export default function BuildingQuestions() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
-  const [scope, setScope] = useState<'building' | 'entrance'>('building');
+  const [picked, setPicked] = useState<number[]>([]);
+  const myB = g.buildings.find((b) => b.id === profile?.building_id);
+  // eyni ərazidəki (yoxdursa eyni kompleksdəki) binalar
+  const near = g.buildings.filter((b) => b.is_active !== false && myB && (myB.area_id ? b.area_id === myB.area_id : b.complex_id === myB.complex_id));
   const { data, reload, refresh, refreshing } = useLoad(async () => {
     const [q, mine] = await Promise.all([
       supabase.from('building_questions').select('*').order('created_at', { ascending: false }).limit(40),
@@ -37,7 +40,8 @@ export default function BuildingQuestions() {
     if (!q.trim()) return;
     setBusy(true);
     try {
-      await rpc('ask_building', { p_question: q, p_scope: scope });
+      await rpc('ask_building', { p_question: q, p_scope: 'building', p_buildings: picked.length ? picked : null });
+      setPicked([]);
       setText('');
       reload();
     } catch (e) {
@@ -68,34 +72,36 @@ export default function BuildingQuestions() {
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('Binamdan soruş') }} />
       <Card>
-        <Text style={s.title}>{tr('Kimdən soruşursunuz?')}</Text>
-        <Segmented<'building' | 'entrance'>
-          value={scope}
-          onChange={(v) => {
-            if (v === 'entrance' && !profile.entrance) {
-              Alert.alert(tr('Girişinizi seçin'), tr('Profilinizdə girişinizi qeyd edin, sonra yalnız öz girişinizə soruşa bilərsiniz.'), [
-                { text: tr('Bağla') },
-                { text: tr('Profili aç'), onPress: () => router.push('/profile-edit') },
-              ]);
-              return;
-            }
-            setScope(v);
-          }}
-          items={[
-            { key: 'building', label: tr('Bütün bina') },
-            { key: 'entrance', label: profile.entrance ? `${profile.entrance}-cü giriş` : 'Mənim girişim' },
-          ]}
-        />
+        <Text style={s.title}>{tr('Hansı binalardan soruşursunuz?')}</Text>
+        <Text style={s.muted}>{tr('Öz binanız həmişə daxildir. Yaxın binaları da seçə bilərsiniz (ən çoxu 8).')}</Text>
+        <Chips>
+          {near.map((b) => {
+            const own = b.id === profile.building_id;
+            const on = own || picked.includes(b.id);
+            return (
+              <Chip
+                key={b.id}
+                label={own ? `${b.name} · ${tr('mənim')}` : b.name}
+                icon={on ? 'checkmark-circle' : 'business-outline'}
+                active={on}
+                onPress={() => {
+                  if (own) return;
+                  setPicked((p) => (p.includes(b.id) ? p.filter((x) => x !== b.id) : p.length >= 7 ? p : [...p, b.id]));
+                }}
+              />
+            );
+          })}
+        </Chips>
         <View style={st.where}>
           <Ionicons name="business" size={18} color={C.teal} />
           <Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>
-            {g.fullName(profile.building_id)}{scope === 'entrance' && profile.entrance ? ` · ${profile.entrance}-cü giriş` : ''}
+            {g.fullName(profile.building_id)}{picked.length ? ` + ${picked.length} ${tr('bina')}` : ''}
           </Text>
         </View>
         <Chips>{QUICK.map((q) => <Chip key={q} label={q} onPress={() => ask(q)} />)}</Chips>
         <Field label={tr('Və ya öz sualınız')} value={text} onChangeText={setText} placeholder={tr('Məs.: Kimdə nərdivan var?')} maxLength={200} />
         <Btn title={tr('Soruş')} icon="send" onPress={() => ask(text)} loading={busy} disabled={!text.trim()} />
-        <Text style={s.hint}>{tr('Sual yalnız seçdiyiniz bina/girişdəki qonşulara bildiriş kimi gedir və 24 saat açıq qalır. Başqa binaların (məs. MİDA 1 · Bina 6) sakinləri görmür.')}</Text>
+        <Text style={s.hint}>{tr('Sual yalnız seçdiyiniz binaların sakinlərinə bildiriş kimi gedir və 24 saat açıq qalır. Digər binalar görmür.')}</Text>
       </Card>
       <Title>{tr('Suallar')}</Title>
       {(data?.qs || []).filter((q) => !q.entrance || q.entrance === profile.entrance || q.author_id === profile.id).map((q) => {
@@ -112,7 +118,7 @@ export default function BuildingQuestions() {
                 </Pressable>
               ) : null}
             </Row>
-            <Text style={s.muted}>{q.entrance ? `${q.entrance}-cü giriş · ` : 'Bütün bina · '}{ago(q.created_at)}{closed ? ' · bağlanıb' : ''}</Text>
+            <Text style={s.muted}>{q.entrance ? `${q.entrance}-cü giriş · ` : q.building_ids?.length ? `${q.building_ids.map((b) => g.buildingName(b)).join(', ')} · ` : `${g.buildingName(q.building_id)} · `}{ago(q.created_at)}{closed ? ' · bağlanıb' : ''}</Text>
             <Row>
               <Pressable disabled={closed} onPress={() => answer(q.id, true)} style={[st.ans, mine === true && { backgroundColor: C.green, borderColor: C.green }]}>
                 <Text style={[st.ansT, mine === true && { color: '#fff' }]}>👍 Hə · {q.yes_count}</Text>

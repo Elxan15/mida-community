@@ -15,7 +15,7 @@ type Counts = { pros: number; partners: number; phones: number; claims: number; 
 type Item = [IonName, string, string, string, number?];
 
 export default function AdminHome() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isSuper } = useAuth();
   const L = useLayout();
   const [q, setQ] = useState('');
   const { data: st, refresh, refreshing } = useLoad(() => rpc<Record<string, number>>('admin_stats'));
@@ -37,6 +37,8 @@ export default function AdminHome() {
       ['ribbon', 'Partnyorluq müraciətləri', 'Yeni, baxılır, məlumat istənib', '/admin/partners', c?.partners],
       ['call', 'Kitabça təklifləri', 'Yeni nömrə, kateqoriya, sahiblik', '/admin/phonebook', (c?.phones || 0) + (c?.claims || 0)],
       ['flag', 'Şikayətlər və tarixçə', 'Mesaj şikayətləri, admin əməliyyatları', '/admin/moderation', c?.reports],
+      ['archive', 'Problem arxivi', 'Silinən problemlər — geri qaytar', '/admin/archive'],
+      ...(isSuper ? [['time', 'Adminlərin jurnalı', 'Kim nə etdi, nə sildi — geri qaytar', '/admin/journal'] as Item] : []),
     ]],
     ['İstifadəçilər və əlaqə', [
       ['people', 'İstifadəçilər', 'Şifrə sıfırla, blokla, rol ver', '/admin/users'],

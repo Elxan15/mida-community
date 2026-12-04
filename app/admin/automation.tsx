@@ -31,7 +31,14 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
       { key: 'incident_auto_restore', type: 'bool', label: tr('"Gəldi" deyəndə bağla'), sub: tr('Ən azı 2 sakin və bildirənlərin yarısı "həll olundu" desə — avtomatik həll olunur') },
       { key: 'incident_auto_close', type: 'bool', label: tr('Köhnə problemləri bağla'), sub: tr('Uzun müddət yeni bildiriş gəlməyən aktiv problem bağlanır (admin vaxt yazıbsa toxunulmur)') },
       { key: 'incident_close_hours', type: 'num', label: tr('Neçə saatdan sonra'), sub: tr('Son bildirişdən keçən vaxt'), min: 4, max: 168, step: 4, unit: 'saat', dep: 'incident_auto_close' },
+      { key: 'incident_fade_hours', type: 'num', label: tr('Neçə saatdan sonra solsun'), sub: tr('Yeni "Məndə də var" gəlməsə problem solğun görünür, "Hələ də var?" soruşulur'), min: 2, max: 48, step: 1, unit: 'saat' },
       { key: 'incident_pending_expire_hours', type: 'num', label: tr('Siqnalın ömrü'), sub: tr('Təsdiq toplamayan tək bildiriş bu müddətdən sonra sönür'), min: 2, max: 72, step: 2, unit: 'saat' },
+    ],
+  },
+  {
+    title: tr('Hesablar'), icon: '🔑',
+    items: [
+      { key: 'password_auto', type: 'bool', label: tr('Şifrə bərpası avtomatik'), sub: tr('Sakinin telefonunda tətbiq varsa yeni şifrə ona bildiriş kimi gedir. Adminlərə aid deyil. Hamısı jurnalda görünür') },
     ],
   },
   {
@@ -53,7 +60,7 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
 const RULE: Record<string, string> = {
   incident_activate: '⚡ Problem avtomatik təsdiqləndi', incident_mass: '🔴 Problem kütləvi oldu', incident_cluster: '🔴 Binalar üzrə kütləvi',
   incident_restored: '✅ Qonşular həll olunduğunu dedi', incident_close: '🕒 Köhnə problemlər bağlandı', incident_expire: '💤 Siqnallar söndü',
-  phonebook_merge: '📒 Nömrə birləşdirildi', phonebook_vote: '👥 Nömrəyə səs əlavə olundu', phonebook_approve: '✅ Nömrə avtomatik əlavə olundu',
+  phonebook_merge: '📒 Nömrə birləşdirildi', password_auto: '🔑 Şifrə avtomatik göndərildi', phonebook_vote: '👥 Nömrəyə səs əlavə olundu', phonebook_approve: '✅ Nömrə avtomatik əlavə olundu',
 };
 
 export default function Automation() {

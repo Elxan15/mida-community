@@ -3,7 +3,7 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge, Card, IconBox, Row, s } from './ui';
-import { INCIDENT_LEVEL, INCIDENT_STATUS, kindOf, postKind, incTitle } from '@/lib/labels';
+import { INCIDENT_LEVEL, INCIDENT_STATUS, kindOf, postKind, incTitle, isFaded } from '@/lib/labels';
 import { ago } from '@/lib/format';
 import { useGeo } from '@/lib/geo';
 import { rpc } from '@/lib/api';
@@ -16,9 +16,10 @@ export function IncidentCard({ i }: { i: Incident }) {
   const g = useGeo();
   const st = INCIDENT_STATUS[i.status];
   const lv = i.level && i.status !== 'resolved' ? INCIDENT_LEVEL[i.level] : null;
+  const faded = isFaded(i);
   const where = i.scope === 'global' ? 'Bütün MİDA' : i.scope === 'area' ? g.areaName(i.area_id) : `${g.areaName(i.area_id)} · ${g.buildingName(i.building_id)}`;
   return (
-    <Card onPress={() => router.push(`/problems/${i.id}`)} style={i.level === 'mass' && i.status !== 'resolved' ? { borderWidth: 2, borderColor: '#D7263D' } : i.level === 'signal' ? { borderWidth: 1, borderColor: '#F2D27A', borderStyle: 'dashed' } : undefined}>
+    <Card onPress={() => router.push(`/problems/${i.id}`)} style={{ ...(i.level === 'mass' && i.status !== 'resolved' && !faded ? { borderWidth: 2, borderColor: '#D7263D' } : i.level === 'signal' ? { borderWidth: 1, borderColor: '#F2D27A', borderStyle: 'dashed' } : {}), ...(faded ? { opacity: 0.55 } : {}) }}>
       <Row>
         <IconBox name={k.icon} color="#fff" bg={i.status === 'resolved' ? C.green : k.color} />
         <View style={{ flex: 1, gap: 2 }}>
@@ -40,6 +41,7 @@ export function IncidentCard({ i }: { i: Incident }) {
       <Row style={{ gap: 16 }}>
         <Text style={s.muted}>👥 {i.confirm_count} nəfər{i.mine ? ' · siz də' : ''}</Text>
         {i.level === 'signal' ? <Text style={{ color: '#7A5B00', fontSize: 13 }}>{tr('Sizdə də varsa təsdiqləyin')}</Text> : null}
+        {faded ? <Text style={{ color: C.ink2, fontSize: 13, fontWeight: '700' }}>{tr('Hələ də var? Təsdiqləyin, yoxsa özü bağlanacaq')}</Text> : null}
         {i.comments_count ? <Text style={s.muted}>💬 {i.comments_count}</Text> : null}
       </Row>
     </Card>

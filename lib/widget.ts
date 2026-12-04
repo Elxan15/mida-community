@@ -1,0 +1,53 @@
+import { Linking, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { rpc } from '@/lib/api';
+
+/** Android ana ekran widgetləri. Widget "mida.widget" açarından oxuyur: {b, a, l, t} */
+const KEY = 'mida.widget';
+const OFFER = 'mida.widget.offer';
+
+export type WidgetKind = 'home' | 'pro' | 'estate';
+export const widgetsSupported = Platform.OS === 'android';
+
+export async function setWidgetCfg(patch: Record<string, unknown>) {
+  try {
+    const v = await AsyncStorage.getItem(KEY);
+    await AsyncStorage.setItem(KEY, JSON.stringify({ ...(v ? JSON.parse(v) : {}), ...patch }));
+  } catch {
+    /* boş */
+  }
+}
+
+/** Şəxsi widgetlər (sifariş, elan) üçün açar — yalnız bu telefonda saxlanılır */
+export async function ensureWidgetToken() {
+  if (!widgetsSupported) return;
+  try {
+    const t = await rpc<string>('my_widget_token');
+    if (t) await setWidgetCfg({ t });
+  } catch {
+    /* boş */
+  }
+}
+
+/** Telefonun "Ana ekrana əlavə edilsin?" pəncərəsini açır */
+export async function pinWidget(kind: WidgetKind) {
+  await ensureWidgetToken();
+  await Linking.openURL(`midawidget://pin?k=${kind}`);
+  await markOffer({ added: true });
+}
+
+type Offer = { until?: number; added?: boolean };
+export async function getOffer(): Promise<Offer> {
+  try {
+    const v = await AsyncStorage.getItem(OFFER);
+    return v ? (JSON.parse(v) as Offer) : {};
+  } catch {
+    return {};
+  }
+}
+export async function markOffer(p: Offer) {
+  const o = await getOffer();
+  await AsyncStorage.setItem(OFFER, JSON.stringify({ ...o, ...p })).catch(() => null);
+}
+/** "Sonra" — 14 gün göstərmə */
+export const snoozeOffer = () => markOffer({ until: Date.now() + 14 * 86400000 });

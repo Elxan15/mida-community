@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { confirm, rpc, shareItem } from '@/lib/api';
-import { INCIDENT_STATUS, kindOf, incTitle } from '@/lib/labels';
+import { INCIDENT_STATUS, kindOf, incTitle, isFaded } from '@/lib/labels';
 import { ago, timeStr } from '@/lib/format';
 import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
@@ -101,6 +101,9 @@ export default function ProblemScreen() {
               {i.eta ? <Text style={{ fontWeight: '800' }}>⏱ Təxmini: {i.eta}</Text> : null}
             </View>
           ) : null}
+          {isFaded(i) ? (
+            <Text style={{ color: C.ink2, fontWeight: '700' }}>{tr('Bir müddətdir yeni təsdiq yoxdur — problem solur. Hələ də varsa təsdiqləyin, yoxsa avtomatik bağlanacaq.')}</Text>
+          ) : null}
           <Text style={s.muted}>{timeStr(i.created_at)}{i.resolved_at ? ` · həll: ${timeStr(i.resolved_at)}` : ''}</Text>
         </Card>
 
@@ -108,6 +111,8 @@ export default function ProblemScreen() {
           <Row>
             {!data!.mine.includes('down') ? (
               <Btn title={tr('Məndə də var')} icon="people" kind="danger" loading={busy} onPress={() => run(() => rpc('confirm_incident', { p_id: i.id }), 'Səsiniz əlavə olundu')} style={{ flex: 1 }} />
+            ) : isFaded(i) ? (
+              <Btn title={tr('Hələ də var')} icon="refresh" kind="danger" loading={busy} onPress={() => run(() => rpc('incident_still', { p_id: i.id }), 'Təşəkkürlər, problem yenidən önə çıxdı')} style={{ flex: 1 }} />
             ) : null}
             {k.utility || ['istilik', 'lift', 'internet'].includes(i.kind) ? (
               !data!.mine.includes('restored') ? (

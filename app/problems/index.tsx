@@ -9,7 +9,7 @@ import { useGeo } from '@/lib/geo';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { rpc } from '@/lib/api';
-import { INCIDENT_KINDS, INCIDENT_LEVEL, kindOf } from '@/lib/labels';
+import { INCIDENT_KINDS, INCIDENT_LEVEL, kindOf, setFadeHours } from '@/lib/labels';
 import { ago } from '@/lib/format';
 import type { Incident, IncidentCluster, IncidentFeed } from '@/lib/types';
 import { tr } from '@/lib/i18n';
@@ -23,8 +23,9 @@ export default function Problems() {
   const [kind, setKind] = useState<string | null>(null);
   const [cluster, setCluster] = useState<IncidentCluster | null>(null);
   const { data, refresh, refreshing } = useLoad(async () => {
-    const [feed, all] = await Promise.all([
+    const [feed, , all] = await Promise.all([
       rpc<IncidentFeed>('incident_feed').catch(() => null),
+      rpc<Record<string, number>>('auto_cfg').then((c) => setFadeHours(Number(c?.incident_fade_hours) || 6)).catch(() => null),
       supabase.from('incidents').select('*').order('created_at', { ascending: false }).limit(200),
     ]);
     return { feed, all: (all.data as Incident[]) || [] };

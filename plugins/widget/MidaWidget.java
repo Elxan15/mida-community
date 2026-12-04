@@ -134,7 +134,7 @@ public class MidaWidget extends AppWidgetProvider {
           if (n > 1) status.append(ru ? " · " + n + " соседей" : " · " + n + " qonşu");
         }
       } else if (json != null) {
-        status.append(ru ? "✅ В вашем здании всё в порядке" : "✅ Binanızda hər şey qaydasındadır");
+        status.append(ru ? "✅ Проблем нет" : "✅ Problem yoxdur");
       } else {
         status.append(ru ? "Откройте приложение один раз" : "Tətbiqi bir dəfə açın");
       }
@@ -154,7 +154,7 @@ public class MidaWidget extends AppWidgetProvider {
     }
     v.setTextViewText(R.id.mw_title, title);
     v.setTextViewText(R.id.mw_status, status.toString());
-    v.setInt(R.id.mw_root, "setBackgroundResource", alarm ? R.drawable.mida_widget_bg_alarm : R.drawable.mida_widget_bg);
+    v.setInt(R.id.mw_root, "setBackgroundResource", alarm ? R.drawable.mida_widget_bg_alarm : json != null ? R.drawable.mida_widget_bg_ok : R.drawable.mida_widget_bg);
     v.setTextViewText(R.id.mw_area, area);
     v.setViewVisibility(R.id.mw_area, area.length() > 0 ? View.VISIBLE : View.GONE);
     v.setTextViewText(R.id.mw_ann, ann);

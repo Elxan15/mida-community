@@ -1,5 +1,5 @@
 export type Area = { id: number; complex_id?: number; name: string; color: string; center_lat: number | null; center_lng: number | null; boundary: [number, number][] | null; sort_order: number; is_active: boolean; description?: string | null };
-export type Building = { id: number; area_id: number | null; name: string; number: string | null; polygon: [number, number][] | null; center_lat: number | null; center_lng: number | null; floors: number | null; apartments: number | null; entrances?: string | null; apt_per_floor?: number | null; sort_order: number; is_active: boolean };
+export type Building = { id: number; area_id: number | null; complex_id?: number | null; name: string; number: string | null; polygon: [number, number][] | null; center_lat: number | null; center_lng: number | null; floors: number | null; apartments: number | null; entrances?: string | null; apt_per_floor?: number | null; sort_order: number; is_active: boolean };
 export type PlaceCategory = { slug: string; name: string; icon: string; color: string; sort_order: number };
 export type Place = {
   id: number; area_id: number | null; building_id: number | null; category: string | null; name: string; description: string | null;

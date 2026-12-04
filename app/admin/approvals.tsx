@@ -14,7 +14,7 @@ import { Thumb } from '@/components/Media';
 import { LISTING_KINDS, listingTitle, priceLine } from '@/lib/labels';
 import { tr } from '@/lib/i18n';
 
-type PwReq = { id: number; phone: string; full_name: string | null; note: string | null; created_at: string };
+type PwReq = { id: number; phone: string; full_name: string | null; note: string | null; created_at: string; temp_password?: string | null; handled_at?: string | null };
 
 export default function Approvals() {
   const { data, reload, refresh, refreshing } = useLoad(async () => {
@@ -24,6 +24,8 @@ export default function Approvals() {
       supabase.from('password_requests').select('*').eq('status', 'new').order('created_at'),
       supabase.from('pro_categories').select('user_id, service_categories(name)'),
     ]);
+    const auto = await supabase.from('password_requests').select('*').eq('status', 'auto')
+      .gt('handled_at', new Date(Date.now() - 3 * 86400000).toISOString()).order('handled_at', { ascending: false });
     const [pa, ps, pcl] = await Promise.all([
       supabase.from('partner_applications').select('id, name, status, created_at').in('status', ['pending', 'reviewing', 'info_requested']).order('created_at'),
       supabase.from('phonebook_submissions').select('id, name, phone, votes, created_at').eq('status', 'pending').order('created_at'),
@@ -39,6 +41,7 @@ export default function Approvals() {
       pros,
       incidents: (i.data as Incident[]) || [],
       pw: (w.data as PwReq[]) || [],
+      pwAuto: (auto.data as PwReq[]) || [],
       people: Object.fromEntries(((ppl.data as Person[]) || []).map((x) => [x.id, x])),
       cats: (pc.data as unknown as { user_id: string; service_categories: { name: string } | null }[]) || [],
       partnerApps: (pa.data as { id: number; name: string | null; status: string; created_at: string }[]) || [],
@@ -179,6 +182,18 @@ export default function Approvals() {
         </Card>
       ))}
       {data && !data.pw.length ? <Empty icon="key-outline" text={tr('Şifrə sorğusu yoxdur')} /> : null}
+      {data?.pwAuto.length ? (
+        <>
+          <Title>{tr('Avtomatik göndərilən şifrələr (3 gün)')}</Title>
+          {data.pwAuto.map((r) => (
+            <Card key={r.id}>
+              <Text style={s.title}>{r.full_name || 'Adsız'} · {prettyPhone(r.phone)}</Text>
+              <Text style={s.body}>{tr('Yeni şifrə')}: <Text style={{ fontWeight: '900' }}>{r.temp_password}</Text></Text>
+              <Text style={s.muted}>{tr('Telefonuna bildiriş kimi getdi')} · {ago(r.handled_at || r.created_at)}</Text>
+            </Card>
+          ))}
+        </>
+      ) : null}
       <Btn title={tr('Bütün istifadəçilər')} kind="soft" icon="people" onPress={() => router.push('/admin/users')} />
     </Screen>
   );
