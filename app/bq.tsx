@@ -98,8 +98,8 @@ export default function BuildingQuestions() {
             {g.fullName(profile.building_id)}{picked.length ? ` + ${picked.length} ${tr('bina')}` : ''}
           </Text>
         </View>
-        <Chips>{QUICK.map((q) => <Chip key={q} label={q} onPress={() => ask(q)} />)}</Chips>
-        <Field label={tr('Və ya öz sualınız')} value={text} onChangeText={setText} placeholder={tr('Məs.: Kimdə nərdivan var?')} maxLength={200} />
+        <Chips>{QUICK.map((q) => <Chip key={q} label={q} onPress={() => setText(tr(q))} />)}</Chips>
+        <Field label={tr('Və ya öz sualınız')} value={text} onChangeText={setText} placeholder={tr('Məs.: Kimdə nərdivan var?')} maxLength={200} textContentType="none" autoComplete="off" />
         <Btn title={tr('Soruş')} icon="send" onPress={() => ask(text)} loading={busy} disabled={!text.trim()} />
         <Text style={s.hint}>{tr('Sual yalnız seçdiyiniz binaların sakinlərinə bildiriş kimi gedir və 24 saat açıq qalır. Digər binalar görmür.')}</Text>
       </Card>

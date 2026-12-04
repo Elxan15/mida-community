@@ -84,8 +84,8 @@ export default function NewProblem() {
           <BuildingPicker areaId={areaId} buildingId={scope === 'building' ? buildingId : null} onChange={(a, b) => { setAreaId(a); setBuildingId(b); }} allowAreaOnly={scope === 'area'} />
         </Card>
       ) : null}
-      <Field label={['su', 'isiq', 'qaz', 'istilik', 'internet'].includes(kind) ? tr('Başlıq (istəyə görə)') : tr('Qısaca nə baş verib? *')} value={title} onChangeText={setTitle} placeholder={tr('Məs.: Girişdə lampa yanmır')} maxLength={120} />
-      <Field label={tr('Ətraflı')} value={note} onChangeText={setNote} multiline placeholder={tr('Nə vaxtdan, harada, necə?')} />
+      <Field label={['su', 'isiq', 'qaz', 'istilik', 'internet'].includes(kind) ? tr('Başlıq (istəyə görə)') : tr('Qısaca nə baş verib? *')} value={title} onChangeText={setTitle} placeholder={tr('Məs.: Girişdə lampa yanmır')} maxLength={120} textContentType="none" autoComplete="off" />
+      <Field label={tr('Ətraflı')} value={note} onChangeText={setNote} multiline placeholder={tr('Nə vaxtdan, harada, necə?')} textContentType="none" autoComplete="off" />
       <Photo uri={photo} />
       <Btn title={photo ? tr('Şəkli dəyiş') : tr('Şəkil əlavə et')} kind="ghost" icon="camera" style={{ borderStyle: 'dashed', borderWidth: 2, backgroundColor: 'transparent' }} onPress={() => profile && askPhoto(profile.id, 'problem', setPhoto)} />
       <Note>Eyni problemi başqası da bildiribsə, avtomatik birləşir və sayğac artır. Admin təsdiqləyəndən sonra əlaqədar sakinlərə bildiriş gedir. {g.areaName(areaId) ? '' : ''}</Note>
