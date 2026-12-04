@@ -3,7 +3,7 @@
     "name": "MIDA Community",
     "slug": "mida-community",
     "scheme": "midacommunity",
-    "version": "1.9.0",
+    "version": "1.9.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -73,14 +73,28 @@
           "locationWhenInUsePermission": "Xəritədə yerinizi göstərmək və yol çəkmək üçün."
         }
       ],
-      "./plugins/withMidaWidget"
+      "./plugins/withMidaWidget",
+      "./plugins/withMidaIosWidget"
     ],
     "experiments": {
       "typedRoutes": false
     },
     "extra": {
       "eas": {
-        "projectId": "322315fe-0817-469d-bc02-5fb965fb25e2"
+        "projectId": "322315fe-0817-469d-bc02-5fb965fb25e2",
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "MidaWidget",
+                  "bundleIdentifier": "com.midacommunity.app.widget",
+                  "entitlements": {}
+                }
+              ]
+            }
+          }
+        }
       }
     },
     "owner": "ganiyevart"

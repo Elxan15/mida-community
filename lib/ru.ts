@@ -1300,4 +1300,8 @@ export const RU: Record<string, string> = {
  "Şifrələr": "Пароли",
  "Əvvəl": "Было",
  "Təşəkkürlər, problem yenidən önə çıxdı": "Спасибо, проблема снова вверху",
+ "iPhone-da widget belə əlavə olunur": "Как добавить виджет на iPhone",
+ "1. Ana ekranda boş yerə basıb saxlayın.\n2. Yuxarı solda \"Düzəliş et\" → \"Widget əlavə et\".\n3. Axtarışda MİDA yazın, ölçünü seçin.\n4. Widgetə basıb saxlayın → \"Widgeti redaktə et\" → binanızı seçin.": "1. Нажмите и удерживайте пустое место на главном экране.\n2. Вверху слева «Править» → «Добавить виджет».\n3. Найдите MİDA, выберите размер.\n4. Нажмите и удерживайте виджет → «Изменить виджет» → выберите своё здание.",
+ "Başa düşdüm": "Понятно",
+ "Necə əlavə edim?": "Как добавить?",
 };

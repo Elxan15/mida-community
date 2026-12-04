@@ -7,7 +7,8 @@ const KEY = 'mida.widget';
 const OFFER = 'mida.widget.offer';
 
 export type WidgetKind = 'home' | 'pro' | 'estate';
-export const widgetsSupported = Platform.OS === 'android';
+export const widgetsSupported = Platform.OS === 'android' || Platform.OS === 'ios';
+export const canPinWidget = Platform.OS === 'android';
 
 export async function setWidgetCfg(patch: Record<string, unknown>) {
   try {
@@ -20,7 +21,7 @@ export async function setWidgetCfg(patch: Record<string, unknown>) {
 
 /** Şəxsi widgetlər (sifariş, elan) üçün açar — yalnız bu telefonda saxlanılır */
 export async function ensureWidgetToken() {
-  if (!widgetsSupported) return;
+  if (!canPinWidget) return;
   try {
     const t = await rpc<string>('my_widget_token');
     if (t) await setWidgetCfg({ t });

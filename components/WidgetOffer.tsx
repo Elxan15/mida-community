@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Btn, Card } from '@/components/ui';
-import { getOffer, pinWidget, snoozeOffer, widgetsSupported, type WidgetKind } from '@/lib/widget';
+import { canPinWidget, getOffer, markOffer, pinWidget, snoozeOffer, widgetsSupported, type WidgetKind } from '@/lib/widget';
 import { rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
@@ -25,11 +25,17 @@ export function WidgetOffer({ isPro, force }: { isPro: boolean; force?: boolean 
   const opts: { k: WidgetKind; t: string; sub: string; icon: keyof typeof Ionicons.glyphMap }[] = [
     { k: 'home', t: tr('Bina vəziyyəti'), sub: tr('Problem varmı — rəngdən bilinir'), icon: 'business' },
   ];
-  if (isPro) opts.push({ k: 'pro', t: tr('Sifarişlərim'), sub: tr('Yeni sorğular, bugünkü iş, reytinq'), icon: 'briefcase' });
-  if (agent) opts.push({ k: 'estate', t: tr('Elanlarım'), sub: tr('Aktiv elan, limit, baxış, VIP'), icon: 'home' });
+  if (isPro && canPinWidget) opts.push({ k: 'pro', t: tr('Sifarişlərim'), sub: tr('Yeni sorğular, bugünkü iş, reytinq'), icon: 'briefcase' });
+  if (agent && canPinWidget) opts.push({ k: 'estate', t: tr('Elanlarım'), sub: tr('Aktiv elan, limit, baxış, VIP'), icon: 'home' });
 
   const add = () =>
-    pinWidget(kind)
+    !canPinWidget
+      ? Alert.alert(
+          tr('iPhone-da widget belə əlavə olunur'),
+          tr('1. Ana ekranda boş yerə basıb saxlayın.\n2. Yuxarı solda "Düzəliş et" → "Widget əlavə et".\n3. Axtarışda MİDA yazın, ölçünü seçin.\n4. Widgetə basıb saxlayın → "Widgeti redaktə et" → binanızı seçin.'),
+          [{ text: tr('Başa düşdüm'), onPress: () => { markOffer({ added: true }); setShow(false); } }],
+        )
+      : pinWidget(kind)
       .then(() => setShow(false))
       .catch(() =>
         Alert.alert(tr('Widget əlavə et'), tr('Ana ekranda boş yerə basıb saxlayın → "Vidcetlər" → MİDA İcma seçin.')),
@@ -55,7 +61,7 @@ export function WidgetOffer({ isPro, force }: { isPro: boolean; force?: boolean 
           <Ionicons name={kind === o.k ? 'radio-button-on' : 'radio-button-off'} size={20} color="#fff" />
         </Pressable>
       ))}
-      <Btn title={tr('Ana ekrana əlavə et')} kind="yellow" icon="add-circle" onPress={add} />
+      <Btn title={canPinWidget ? tr('Ana ekrana əlavə et') : tr('Necə əlavə edim?')} kind="yellow" icon="add-circle" onPress={add} />
       {!force ? (
         <Pressable onPress={() => snoozeOffer().then(() => setShow(false))} style={{ alignSelf: 'center', padding: 6 }}>
           <Text style={{ color: '#D8ECEE', fontWeight: '700' }}>{tr('Sonra')}</Text>
