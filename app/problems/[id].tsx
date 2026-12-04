@@ -54,6 +54,14 @@ export default function ProblemScreen() {
   if (!i) return <Screen><Stack.Screen options={{ title: tr('Problem') }} /><Empty text={tr('Problem tapılmadı')} /></Screen>;
   const k = kindOf(i.kind);
   const st = INCIDENT_STATUS[i.status];
+  const hero = i.status === 'resolved' ? C.green : isFaded(i) ? '#5B6B6A' : i.level === 'mass' ? C.redDark : i.status === 'active' ? C.red : '#B07A10';
+  const x = i as Incident & { approved_at?: string | null; mass_at?: string | null };
+  const steps = [
+    i.resolved_at ? { t: tr('Həll olundu'), at: i.resolved_at, c: C.green } : null,
+    x.mass_at ? { t: tr('Kütləvi oldu'), at: x.mass_at, c: C.redDark } : null,
+    x.approved_at ? { t: tr('Təsdiqləndi — qonşulara bildiriş getdi'), at: x.approved_at, c: C.yellow } : null,
+    { t: tr('İlk bildiriş'), at: i.created_at, c: '#A9BDBB' },
+  ].filter(Boolean) as { t: string; at: string; c: string }[];
   const where = i.scope === 'global' ? 'Bütün MİDA' : i.scope === 'area' ? g.areaName(i.area_id) : `${g.areaName(i.area_id)} · ${g.buildingName(i.building_id)}`;
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
@@ -78,34 +86,62 @@ export default function ProblemScreen() {
         footer={<Composer kind="incident" id={Number(id)} replyTo={replyTo} setReplyTo={setReplyTo} onSent={th.reload} />}
       >
         <Stack.Screen options={{ title: k.label }} />
-        <Card>
+        <View style={{ backgroundColor: hero, borderRadius: 28, padding: 18, gap: 14 }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <View style={{ backgroundColor: 'rgba(255,255,255,.18)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99 }}>
+              <Text style={{ color: '#fff', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>{(i.level === 'mass' ? tr('Kütləvi') : st.label).toUpperCase()}</Text>
+            </View>
+            <Pressable onPress={() => shareItem(`⚠️ ${incTitle(i)} — ${where}${i.eta ? `\n⏱ ${i.eta}` : ''}`, `problems/${i.id}`, true)} accessibilityLabel={tr('Paylaş')} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,.16)', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="share-outline" size={20} color="#fff" />
+            </Pressable>
+          </Row>
           <Row>
-            <IconBox name={k.icon} color="#fff" bg={i.status === 'resolved' ? C.green : k.color} size={52} />
+            <View style={{ width: 52, height: 52, borderRadius: 17, backgroundColor: 'rgba(255,255,255,.16)', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={k.icon} size={28} color="#fff" />
+            </View>
             <View style={{ flex: 1 }}>
-              <Text style={[s.h1, { fontSize: 21 }]}>{incTitle(i)}</Text>
-              <Text style={s.muted}>{where}</Text>
+              <Text style={{ color: '#fff', fontSize: 23, fontWeight: '900', letterSpacing: -0.4 }}>{incTitle(i)}</Text>
+              <Text style={{ color: 'rgba(255,255,255,.88)', fontSize: 13.5 }}>{where} · {ago(i.created_at)}</Text>
             </View>
           </Row>
-          <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-            <Badge text={st.label} tone={st.tone} />
-            <Badge text={`👥 ${i.confirm_count} nəfər`} tone="gray" />
-            {mb?.building && mb.same_building > 0 ? <Badge text={`🏢 ${mb.building}: ${mb.same_building} nəfər`} tone={mb.same_building ? 'red' : 'gray'} /> : null}
-            {i.restored_count ? <Badge text={`✅ ${i.restored_count} "gəldi" deyib`} tone="green" /> : null}
-          </Row>
-          {i.note ? <Text style={s.body}>{i.note}</Text> : null}
-          <Photo uri={i.photo_url} h={220} />
-          {i.admin_message || i.eta ? (
-            <View style={{ backgroundColor: C.yellowSoft, borderRadius: 12, padding: 12, gap: 4 }}>
-              <Text style={{ fontWeight: '800', color: '#7A4F00' }}>{tr('Admin:')}</Text>
-              {i.admin_message ? <Text style={s.body}>{i.admin_message}</Text> : null}
-              {i.eta ? <Text style={{ fontWeight: '800' }}>⏱ Təxmini: {i.eta}</Text> : null}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={hs.stat}><Text style={hs.statN}>{i.confirm_count}</Text><Text style={hs.statL}>{tr('bildirib')}</Text></View>
+            <View style={hs.stat}><Text style={hs.statN}>{i.restored_count || 0}</Text><Text style={hs.statL}>{tr('"gəldi" deyib')}</Text></View>
+            {i.eta ? (
+              <View style={[hs.stat, { backgroundColor: C.yellow }]}><Text style={[hs.statN, { color: C.ink, fontSize: 17 }]} numberOfLines={1}>{i.eta}</Text><Text style={[hs.statL, { color: C.ink }]}>{tr('təxmini')}</Text></View>
+            ) : mb?.building ? (
+              <View style={hs.stat}><Text style={hs.statN}>{mb.same_building}</Text><Text style={hs.statL} numberOfLines={1}>{mb.building}</Text></View>
+            ) : null}
+          </View>
+        </View>
+
+        {i.admin_message ? (
+          <View style={{ backgroundColor: C.yellowSoft, borderRadius: 18, padding: 14, flexDirection: 'row', gap: 10 }}>
+            <Ionicons name="information-circle" size={20} color="#B07A10" />
+            <Text style={[s.body, { flex: 1 }]}><Text style={{ fontWeight: '900' }}>{tr('Admin:')} </Text>{i.admin_message}</Text>
+          </View>
+        ) : null}
+        {i.note ? <Text style={s.body}>{i.note}</Text> : null}
+        <Photo uri={i.photo_url} h={220} />
+        {isFaded(i) ? (
+          <Text style={{ color: C.ink2, fontWeight: '700' }}>{tr('Bir müddətdir yeni təsdiq yoxdur — problem solur. Hələ də varsa təsdiqləyin, yoxsa avtomatik bağlanacaq.')}</Text>
+        ) : null}
+
+        <Title>{tr('Gedişat')}</Title>
+        <View>
+          {steps.map((st2, n) => (
+            <View key={n} style={{ flexDirection: 'row', gap: 12 }}>
+              <View style={{ alignItems: 'center' }}>
+                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: st2.c, marginTop: 3 }} />
+                {n < steps.length - 1 ? <View style={{ width: 2, flex: 1, backgroundColor: C.line }} /> : null}
+              </View>
+              <View style={{ paddingBottom: 12, flex: 1 }}>
+                <Text style={{ fontSize: 13.5, fontWeight: '800', color: C.ink }}>{st2.t}</Text>
+                <Text style={{ fontSize: 12, color: C.muted }}>{timeStr(st2.at)}</Text>
+              </View>
             </View>
-          ) : null}
-          {isFaded(i) ? (
-            <Text style={{ color: C.ink2, fontWeight: '700' }}>{tr('Bir müddətdir yeni təsdiq yoxdur — problem solur. Hələ də varsa təsdiqləyin, yoxsa avtomatik bağlanacaq.')}</Text>
-          ) : null}
-          <Text style={s.muted}>{timeStr(i.created_at)}{i.resolved_at ? ` · həll: ${timeStr(i.resolved_at)}` : ''}</Text>
-        </Card>
+          ))}
+        </View>
 
         {i.status === 'active' || i.status === 'pending' ? (
           <Row>
@@ -135,7 +171,7 @@ export default function ProblemScreen() {
               <Btn
                 title={tr('Sil')}
                 kind="danger"
-                onPress={() => confirm(tr('Silinsin?'), tr('Bu problem həmişəlik silinəcək.'), () => run(async () => {
+                onPress={() => confirm(tr('Silinsin?'), tr('Problem arxivə düşəcək — lazım olsa geri qaytarmaq olar.'), () => run(async () => {
                   const { error } = await supabase.from('incidents').delete().eq('id', i.id);
                   if (error) throw error;
                   goBack();
@@ -177,3 +213,9 @@ function EditIncident({ i, onSaved }: { i: Incident; onSaved: () => void }) {
     </View>
   );
 }
+
+const hs = {
+  stat: { flex: 1, backgroundColor: 'rgba(255,255,255,.14)', borderRadius: 16, padding: 10 },
+  statN: { color: '#fff', fontSize: 21, fontWeight: '900' as const },
+  statL: { color: 'rgba(255,255,255,.85)', fontSize: 11.5, fontWeight: '700' as const },
+};

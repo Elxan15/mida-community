@@ -193,7 +193,7 @@ function Bars({ data }: { data: { d: string; n: number }[] }) {
       {data.map((x) => (
         <View key={x.d} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
           {x.n ? <Text style={{ fontSize: 9, color: C.muted }}>{x.n}</Text> : null}
-          <View style={{ width: '100%', height: Math.max(3, (x.n / max) * 70), backgroundColor: x.n ? C.teal : '#E3E8E7', borderRadius: 4 }} />
+          <View style={{ width: '100%', height: Math.max(3, (x.n / max) * 70), backgroundColor: x.n ? C.teal : '#E4E0D6', borderRadius: 4 }} />
           <Text style={{ fontSize: 9, color: C.muted }}>{new Date(x.d).getDate()}</Text>
         </View>
       ))}

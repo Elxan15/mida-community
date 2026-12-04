@@ -1,6 +1,8 @@
+import { useRef, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { Avatar, Badge, Btn, Card, ListRow, Row, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -13,9 +15,13 @@ import { C, MAX_W } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { LangSwitch } from '@/components/LangSwitch';
 import { WidgetOffer } from '@/components/WidgetOffer';
+import { widgetsSupported } from '@/lib/widget';
 
 export default function Profile() {
   const { profile, pro, ownsPlaces, isAdmin, isSuper, unread, unreadChats, signOut, refresh } = useAuth();
+  const [wForce, setWForce] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const [wY, setWY] = useState(0);
   const g = useGeo();
   const { data: bs } = useLoad(() => rpc<{ residents: number; area_residents: number; total?: number; building: string | null; area?: string | null }>('my_building_stats').catch(() => null), [profile?.id]);
   if (!profile) return null;
@@ -57,44 +63,51 @@ export default function Profile() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
-        <Card style={{ alignItems: 'center', gap: 6 }}>
-          <Pressable onPress={setAvatar} accessibilityLabel={tr('Profil şəklini dəyiş')}>
-            <Avatar name={profile.full_name} url={profile.avatar_url} size={86} />
-            <View style={{ position: 'absolute', right: 0, bottom: 0, backgroundColor: C.yellow, borderRadius: 12, paddingHorizontal: 6 }}>
-              <Text style={{ fontWeight: '900' }}>✎</Text>
+      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
+        {/* sakin kartı üslubunda başlıq */}
+        <View style={{ backgroundColor: C.teal, borderRadius: 28, padding: 18, gap: 14 }}>
+          <Row style={{ alignItems: 'flex-start' }}>
+            <Pressable onPress={setAvatar} accessibilityLabel={tr('Profil şəklini dəyiş')}>
+              <Avatar name={profile.full_name} url={profile.avatar_url} size={68} color={C.yellow} />
+              <View style={{ position: 'absolute', right: -4, bottom: -4, backgroundColor: C.yellow, borderRadius: 10, width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.teal }}>
+                <Ionicons name="pencil" size={12} color={C.ink} />
+              </View>
+            </Pressable>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{profile.full_name}</Text>
+              <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 13 }} numberOfLines={1}>
+                {uname ? `@${uname} · ` : ''}{g.address(profile.building_id, profile.apartment) || tr('Ünvan seçilməyib')}{profile.hide_address ? ` · ${tr('gizli')}` : ''}
+              </Text>
+              <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12.5 }}>{prettyPhone(profile.phone)}{profile.hide_phone ? ` · ${tr('gizli')}` : ''}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                {tt ? <View style={ps.pill}><Text style={ps.pillT}>{tt.e} {tt.t}</Text></View> : null}
+                {isSuper ? <View style={ps.pill}><Text style={ps.pillT}>{tr('Baş admin')}</Text></View> : isAdmin ? <View style={ps.pill}><Text style={ps.pillT}>{tr('Admin')}</Text></View> : null}
+                {pro && pro.status !== 'left' ? <View style={ps.pill}><Text style={ps.pillT}>{pro.status === 'approved' ? tr('Xidmət göstərən') : `${tr('Xidmət')} · ${PRO_STATUS[pro.status]?.label}`}</Text></View> : null}
+                {ownsPlaces ? <View style={ps.pill}><Text style={ps.pillT}>{tr('Partnyor')}</Text></View> : null}
+                <View style={[ps.pill, { backgroundColor: C.yellow }]}><Text style={[ps.pillT, { color: C.ink }]}>{profile.points} {tr('bonus')}</Text></View>
+              </View>
             </View>
-          </Pressable>
-          {tt ? <Text style={{ fontWeight: '800', color: '#7A4F00' }}>{tt.e} {tt.t}</Text> : null}
-          <Text style={[s.h1, { fontSize: 22, textAlign: 'center' }]}>{profile.full_name}</Text>
-          {uname ? <Text style={{ color: C.teal, fontWeight: '700' }}>@{uname}</Text> : null}
-          <Text style={s.muted}>{prettyPhone(profile.phone)}{profile.hide_phone ? ' · gizli' : ''}</Text>
-          <Text style={s.muted}>{g.address(profile.building_id, profile.apartment) || 'Ünvan seçilməyib'}{profile.hide_address ? ' · gizli' : ''}</Text>
-          <Row style={{ flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
-            {isSuper ? <Badge text={tr('Baş admin')} tone="red" /> : isAdmin ? <Badge text={tr('Admin')} tone="red" /> : null}
-            {profile.is_resident ? <Badge text={tr('Sakin')} /> : null}
-            {pro && pro.status !== 'left' ? <Badge text={pro.status === 'approved' ? 'Xidmət göstərən' : `Xidmət · ${PRO_STATUS[pro.status]?.label}`} tone={PRO_STATUS[pro.status]?.tone || 'gray'} /> : null}
-            {ownsPlaces ? <Badge text={tr('Partnyor')} tone="yellow" /> : null}
-            <Badge text={`⭐ ${profile.points} bonus`} tone="yellow" />
           </Row>
-        </Card>
+          <Pressable onPress={() => router.push('/card')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 14, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+            <Ionicons name="qr-code" size={22} color={C.teal} />
+            <Text style={{ flex: 1, fontWeight: '900', color: C.ink, fontSize: 14.5 }}>{tr('Sakin kartını göstər')}</Text>
+            <Text style={s.muted}>{tr('endirim üçün')}</Text>
+          </Pressable>
+        </View>
 
         {bs ? (
-          <Card style={{ backgroundColor: C.tealSoft }}>
-            <Row>
-              <Text style={{ fontSize: 28 }}>🏢</Text>
-              <View style={{ flex: 1 }}>
-                {bs.building ? <Text style={[s.title, { color: C.teal }]}>{bs.building}: {bs.residents} {tr('sakin tətbiqdədir')}</Text> : null}
-                <Text style={s.muted}>
-                  {bs.area ? `${bs.area}: ${bs.area_residents} · ` : ''}{tr('Tətbiqdə cəmi')} {bs.total ?? '—'} {tr('nəfər')}
-                </Text>
-                <Text style={[s.muted, { fontSize: 12 }]}>{tr('Kimlərin olduğu gizli saxlanılır.')}</Text>
-              </View>
-            </Row>
-          </Card>
+          <View style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {bs.building ? <View style={ps.stat}><Text style={ps.statN}>{bs.residents}</Text><Text style={ps.statL} numberOfLines={1}>{bs.building}</Text></View> : null}
+              {bs.area ? <View style={ps.stat}><Text style={ps.statN}>{bs.area_residents}</Text><Text style={ps.statL} numberOfLines={1}>{bs.area}</Text></View> : null}
+              <View style={ps.stat}><Text style={ps.statN}>{bs.total ?? '—'}</Text><Text style={ps.statL}>{tr('tətbiqdə')}</Text></View>
+            </View>
+            <Text style={[s.muted, { fontSize: 12, textAlign: 'center' }]}>{tr('Kimlərin olduğu gizli saxlanılır.')}</Text>
+          </View>
         ) : null}
 
-        <WidgetOffer isPro={!!pro && pro.status === 'approved'} />
+        <View onLayout={(e) => setWY(e.nativeEvent.layout.y)} />
+        <WidgetOffer key={wForce ? 'f' : 'n'} isPro={!!pro && pro.status === 'approved'} force={wForce} onClose={() => setWForce(false)} />
 
         <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={s.title}>🌐 {tr('Dil')} / Язык</Text>
@@ -104,6 +117,7 @@ export default function Profile() {
         <Card style={{ gap: 0 }}>
           <ListRow icon="id-card" title={tr('Açıq profilim')} sub={tr('Qonşular sizi necə görür · titullarınız')} onPress={() => router.push(`/user/${profile.id}`)} />
           <ListRow icon="person" title={tr('Məlumatlarım və gizlilik')} sub={tr('Ad, ünvan, nömrəni gizlət, şifrə')} onPress={() => router.push('/profile-edit')} />
+          {widgetsSupported ? <ListRow icon="apps" iconColor={C.purple} iconBg={C.purpleSoft} title={tr('Ana ekran widgetləri')} sub={tr('Bina, sifarişlər, elanlar — tətbiqi açmadan')} onPress={() => { setWForce(true); scrollRef.current?.scrollTo({ y: Math.max(0, wY - 12), animated: true }); }} /> : null}
           <ListRow icon="qr-code" title={tr('Sakin kartı')} sub={tr('Canlı QR — endirim və təsdiq üçün')} onPress={() => router.push('/card')} />
           <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Bonuslarım')} onPress={() => router.push('/points')} />
           <ListRow icon="chatbubbles" title={tr('Mesajlar')} badge={unreadChats} onPress={() => router.push('/chats')} />
@@ -129,8 +143,16 @@ export default function Profile() {
         <Pressable onPress={deleteAccount} style={{ alignSelf: 'center', padding: 10 }} accessibilityLabel={tr('Hesabı sil')}>
           <Text style={{ color: C.red, fontWeight: '700' }}>{tr('Hesabımı sil')}</Text>
         </Pressable>
-        <Text style={[s.muted, { textAlign: 'center' }]}>MİDA İcma · v1.9.1</Text>
+        <Text style={[s.muted, { textAlign: 'center' }]}>MİDA İcma · v1.10.0</Text>
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+const ps = {
+  pill: { backgroundColor: 'rgba(255,255,255,.16)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 99 },
+  pillT: { color: '#fff', fontSize: 11, fontWeight: '800' as const },
+  stat: { flex: 1, backgroundColor: '#fff', borderRadius: 18, padding: 12, alignItems: 'center' as const, borderWidth: 1, borderColor: '#EEEAE1' },
+  statN: { fontSize: 22, fontWeight: '900' as const, color: C.teal },
+  statL: { fontSize: 11.5, fontWeight: '700' as const, color: C.muted },
+};

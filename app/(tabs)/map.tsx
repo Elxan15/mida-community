@@ -165,8 +165,8 @@ export default function MapTab() {
               { k: 'c', icon: 'apps-outline' as const, label: st.cats.length ? `Növ (${st.cats.length})` : 'Növlər', on: st.cats.length > 0, press: () => setCatOpen(true) },
             ].map((x) => (
               <Pressable key={x.k} onPress={x.press} style={[ms.layerBtn, x.on && (x.k === 'u' ? { backgroundColor: C.redSoft, borderColor: C.red } : ms.on)]}>
-                <Ionicons name={x.icon} size={18} color={x.on ? (x.k === 'u' ? C.red : C.teal) : C.muted} />
-                <Text style={[ms.layer, { fontSize: 11 }]} numberOfLines={1}>{x.label}</Text>
+                <Ionicons name={x.icon} size={18} color={x.on ? (x.k === 'u' ? C.red : C.yellow) : C.muted} />
+                <Text style={[ms.layer, { fontSize: 11 }, x.on && x.k !== 'u' && { color: '#fff' }]} numberOfLines={1}>{x.label}</Text>
               </Pressable>
             ))}
           </View>
@@ -308,7 +308,7 @@ export default function MapTab() {
                 <Pressable
                   key={m}
                   onPress={() => startRoute(nav.to, nav.label, m)}
-                  style={[ms.tab, nav.mode === m && { backgroundColor: C.teal, borderColor: C.teal }]}
+                  style={[ms.tab, nav.mode === m && { backgroundColor: C.dark, borderColor: C.dark }]}
                 >
                   <Text style={{ fontWeight: '800', color: nav.mode === m ? '#fff' : C.ink }}>{m === 'foot' ? '🚶 Piyada' : '🚗 Maşınla'}</Text>
                 </Pressable>
@@ -413,21 +413,21 @@ export default function MapTab() {
 }
 
 const ms = {
-  search: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line },
+  search: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 12, borderWidth: 1.5, borderColor: C.line },
   tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line },
-  on: { backgroundColor: C.tealSoft, borderColor: C.teal },
+  on: { backgroundColor: C.dark, borderColor: C.dark },
   layer: { fontWeight: '800' as const, color: C.ink, fontSize: 13 },
   fabs: { position: 'absolute' as const, right: 12, top: 12, gap: 10 },
-  fab: { width: 48, height: 48, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const, ...shadow },
+  fab: { width: 48, height: 48, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const, ...shadow },
   count: { position: 'absolute' as const, top: -5, right: -5, backgroundColor: C.red, borderRadius: 10, minWidth: 22, height: 20, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 4 },
   cx: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: C.line },
   seg: { flexDirection: 'row' as const, backgroundColor: '#fff', borderRadius: 12, padding: 3, borderWidth: 1, borderColor: C.line },
   segItem: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 9 },
-  segOn: { backgroundColor: C.teal },
+  segOn: { backgroundColor: C.dark },
   layerBtn: { flex: 1, alignItems: 'center' as const, gap: 2, paddingVertical: 6, borderRadius: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line },
   catTile: { flex: 1, alignItems: 'center' as const, gap: 6, padding: 12, borderRadius: 16, backgroundColor: '#fff', borderWidth: 2, borderColor: 'transparent' },
   catIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center' as const, justifyContent: 'center' as const },
-  sheet: { position: 'absolute' as const, left: 12, right: 12, bottom: 12, backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10, alignSelf: 'center' as const, ...shadow },
+  sheet: { position: 'absolute' as const, left: 12, right: 12, bottom: 12, backgroundColor: '#fff', borderRadius: 26, padding: 18, gap: 10, alignSelf: 'center' as const, ...shadow },
   close: { position: 'absolute' as const, right: 12, top: 12, zIndex: 2 },
   dot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center' as const, justifyContent: 'center' as const },
   item: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: '#fff', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: C.line },

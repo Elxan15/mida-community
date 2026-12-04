@@ -26,7 +26,7 @@ export default function NewProblem() {
   const [note, setNote] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const t = L.tile(L.isTablet ? 130 : 96);
+  const t = L.tile(L.isTablet ? 130 : 100);
 
   const submit = async () => {
     if (!kind) return Alert.alert(tr('Problemin növünü seçin'));
@@ -52,9 +52,12 @@ export default function NewProblem() {
   };
 
   return (
-    <Screen footer={<Btn title={tr('Göndər')} kind="danger" icon="send" onPress={submit} loading={busy} />}>
+    <Screen footer={<Btn title={tr('Bildir — qonşular görsün')} kind="danger" icon="send" onPress={submit} loading={busy} />}>
       <Stack.Screen options={{ title: tr('Problem bildir') }} />
-      <Text style={s.label}>{tr('Nə problemi var? *')}</Text>
+      <View>
+        <Text style={[s.h1, { fontSize: 22 }]}>{tr('Nə baş verib?')}</Text>
+        <Text style={s.muted}>{tr('1 dəqiqə · qonşular dərhal görəcək')}</Text>
+      </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {INCIDENT_KINDS.map((k) => {
           const on = kind === k.key;
@@ -62,10 +65,12 @@ export default function NewProblem() {
             <Pressable
               key={k.key}
               onPress={() => setKind(k.key)}
-              style={{ width: t.w, padding: 12, borderRadius: 16, alignItems: 'center', gap: 6, borderWidth: 2, borderColor: on ? k.color : C.line, backgroundColor: on ? k.color : '#fff' }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              style={{ width: t.w, paddingVertical: 14, paddingHorizontal: 6, borderRadius: 20, alignItems: 'center', gap: 6, borderWidth: on ? 2.5 : 2, borderColor: on ? k.color : C.line, backgroundColor: on ? k.color + '1A' : '#fff' }}
             >
-              <Ionicons name={k.icon} size={26} color={on ? '#fff' : k.color} />
-              <Text style={{ fontWeight: '800', color: on ? '#fff' : C.ink, textAlign: 'center', fontSize: 13 }}>{k.down}</Text>
+              <Ionicons name={k.icon} size={28} color={k.color} />
+              <Text style={{ fontWeight: '800', color: C.ink, textAlign: 'center', fontSize: 13 }}>{k.label}</Text>
             </Pressable>
           );
         })}
@@ -82,7 +87,7 @@ export default function NewProblem() {
       <Field label={['su', 'isiq', 'qaz', 'istilik', 'internet'].includes(kind) ? tr('Başlıq (istəyə görə)') : tr('Qısaca nə baş verib? *')} value={title} onChangeText={setTitle} placeholder={tr('Məs.: Girişdə lampa yanmır')} maxLength={120} />
       <Field label={tr('Ətraflı')} value={note} onChangeText={setNote} multiline placeholder={tr('Nə vaxtdan, harada, necə?')} />
       <Photo uri={photo} />
-      <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'problem', setPhoto)} />
+      <Btn title={photo ? tr('Şəkli dəyiş') : tr('Şəkil əlavə et')} kind="ghost" icon="camera" style={{ borderStyle: 'dashed', borderWidth: 2, backgroundColor: 'transparent' }} onPress={() => profile && askPhoto(profile.id, 'problem', setPhoto)} />
       <Note>Eyni problemi başqası da bildiribsə, avtomatik birləşir və sayğac artır. Admin təsdiqləyəndən sonra əlaqədar sakinlərə bildiriş gedir. {g.areaName(areaId) ? '' : ''}</Note>
     </Screen>
   );

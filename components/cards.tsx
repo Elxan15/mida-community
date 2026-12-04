@@ -3,7 +3,7 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge, Card, IconBox, Row, s } from './ui';
-import { INCIDENT_LEVEL, INCIDENT_STATUS, kindOf, postKind, incTitle, isFaded } from '@/lib/labels';
+import { INCIDENT_STATUS, kindOf, postKind, incTitle, isFaded } from '@/lib/labels';
 import { ago } from '@/lib/format';
 import { useGeo } from '@/lib/geo';
 import { rpc } from '@/lib/api';
@@ -14,37 +14,100 @@ import { tr } from '@/lib/i18n';
 export function IncidentCard({ i }: { i: Incident }) {
   const k = kindOf(i.kind);
   const g = useGeo();
-  const st = INCIDENT_STATUS[i.status];
-  const lv = i.level && i.status !== 'resolved' ? INCIDENT_LEVEL[i.level] : null;
+  const [busy, setBusy] = useState(false);
   const faded = isFaded(i);
+  const resolved = i.status === 'resolved';
+  const mass = i.level === 'mass' && !resolved && !faded;
+  const signal = i.level === 'signal' && !resolved;
   const where = i.scope === 'global' ? 'Bütün MİDA' : i.scope === 'area' ? g.areaName(i.area_id) : `${g.areaName(i.area_id)} · ${g.buildingName(i.building_id)}`;
-  return (
-    <Card onPress={() => router.push(`/problems/${i.id}`)} style={{ ...(i.level === 'mass' && i.status !== 'resolved' && !faded ? { borderWidth: 2, borderColor: '#D7263D' } : i.level === 'signal' ? { borderWidth: 1, borderColor: '#F2D27A', borderStyle: 'dashed' } : {}), ...(faded ? { opacity: 0.55 } : {}) }}>
-      <Row>
-        <IconBox name={k.icon} color="#fff" bg={i.status === 'resolved' ? C.green : k.color} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={s.title} numberOfLines={2}>{incTitle(i)}</Text>
-          <Text style={s.muted} numberOfLines={1}>{k.label} · {where} · {ago(i.last_report_at || i.created_at)}</Text>
-          {i.title && i.note ? <Text style={{ color: C.ink2, fontSize: 14 }} numberOfLines={2}>{i.note}</Text> : null}
-        </View>
-        {lv ? (
-          <View style={{ backgroundColor: lv.bg, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 }}>
-            <Text style={{ color: lv.color, fontWeight: '900', fontSize: 12 }}>{i.level === 'mass' ? '🔴 ' : ''}{lv.label}</Text>
+  const open = () => router.push(`/problems/${i.id}`);
+  const confirm = async () => {
+    setBusy(true);
+    try {
+      await rpc('confirm_incident', { p_id: i.id });
+      Alert.alert(tr('Səsiniz əlavə olundu'));
+    } catch (e) {
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (mass)
+    return (
+      <Pressable onPress={open} style={({ pressed }) => [{ backgroundColor: C.redDark, borderRadius: 24, padding: 16, gap: 10 }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+        <Row style={{ justifyContent: 'space-between' }}>
+          <View style={{ backgroundColor: 'rgba(255,255,255,.18)', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 99 }}>
+            <Text style={{ color: '#fff', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>{tr('KÜTLƏVİ')}</Text>
           </View>
+          <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 12 }}>{ago(i.last_report_at || i.created_at)}</Text>
+        </Row>
+        <Row>
+          <View style={{ width: 46, height: 46, borderRadius: 15, backgroundColor: 'rgba(255,255,255,.16)', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={k.icon} size={24} color="#fff" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#fff', fontSize: 18, fontWeight: '900' }} numberOfLines={2}>{incTitle(i)}</Text>
+            <Text style={{ color: 'rgba(255,255,255,.88)', fontSize: 13 }} numberOfLines={1}>{where}</Text>
+          </View>
+        </Row>
+        <Row>
+          <View style={{ flex: 1, height: 8, borderRadius: 8, backgroundColor: 'rgba(255,255,255,.2)', overflow: 'hidden' }}>
+            <View style={{ width: `${Math.min(100, Math.max(12, i.confirm_count * 4))}%`, height: 8, backgroundColor: C.yellow }} />
+          </View>
+          <Text style={{ color: '#fff', fontSize: 12, fontWeight: '900' }}>{i.confirm_count} {tr('qonşu')}{i.mine ? ` · ${tr('siz də')}` : ''}</Text>
+        </Row>
+        {i.admin_message || i.eta ? <Text style={{ color: '#FFE9A8', fontSize: 13 }} numberOfLines={2}>{i.admin_message || ''}{i.eta ? `  ⏱ ${i.eta}` : ''}</Text> : null}
+      </Pressable>
+    );
+
+  if (signal)
+    return (
+      <Pressable onPress={open} style={({ pressed }) => [{ backgroundColor: C.yellowSoft, borderRadius: 22, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.yellow, borderWidth: 4, borderColor: 'rgba(242,181,68,.35)' }} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 14, color: C.ink, lineHeight: 19 }} numberOfLines={2}>
+            <Text style={{ fontWeight: '900' }}>{tr('Siqnal')}: </Text>{incTitle(i)}
+          </Text>
+          <Text style={{ fontSize: 12, color: C.muted }} numberOfLines={1}>{where} · {ago(i.last_report_at || i.created_at)}</Text>
+        </View>
+        {i.mine ? (
+          <Text style={{ fontSize: 12, fontWeight: '800', color: '#7A5B00' }}>{tr('siz də')}</Text>
+        ) : (
+          <Pressable onPress={confirm} disabled={busy} style={{ backgroundColor: C.dark, borderRadius: 12, paddingHorizontal: 12, minHeight: 40, justifyContent: 'center', opacity: busy ? 0.6 : 1 }} accessibilityRole="button">
+            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12.5 }}>{tr('Məndə də')}</Text>
+          </Pressable>
+        )}
+      </Pressable>
+    );
+
+  const st = INCIDENT_STATUS[i.status];
+  return (
+    <Pressable
+      onPress={open}
+      style={({ pressed }) => [
+        { backgroundColor: '#fff', borderRadius: 22, padding: 14, gap: 8, borderWidth: 1.5, borderColor: resolved ? '#D3EBDD' : C.line },
+        i.status === 'active' && !faded ? { borderColor: '#F3C9C4' } : null,
+        faded ? { opacity: 0.6, borderStyle: 'dashed', borderColor: '#CFC9BC' } : null,
+        pressed && { opacity: 0.85 },
+      ]}
+      accessibilityRole="button"
+    >
+      <Row>
+        <IconBox name={k.icon} color={resolved ? C.green : faded ? C.muted : C.red} bg={resolved ? C.greenSoft : faded ? '#F3F1EA' : C.redSoft} size={44} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontSize: 15, fontWeight: '900', color: C.ink }} numberOfLines={2}>{incTitle(i)}</Text>
+          <Text style={{ fontSize: 12.5, color: C.muted }} numberOfLines={1}>{where} · {ago(i.last_report_at || i.created_at)}</Text>
+        </View>
+        {i.status === 'active' && !faded ? (
+          <View style={{ backgroundColor: C.redSoft, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 5 }}><Text style={{ color: C.redDark, fontWeight: '900', fontSize: 12 }}>{i.confirm_count}</Text></View>
         ) : <Badge text={st?.label || i.status} tone={st?.tone || 'gray'} />}
       </Row>
-      {i.admin_message || i.eta ? (
-        <Text style={{ color: C.ink2, fontSize: 14 }} numberOfLines={2}>
-          {i.admin_message || ''}{i.eta ? `  ⏱ ${i.eta}` : ''}
-        </Text>
-      ) : null}
-      <Row style={{ gap: 16 }}>
-        <Text style={s.muted}>👥 {i.confirm_count} nəfər{i.mine ? ' · siz də' : ''}</Text>
-        {i.level === 'signal' ? <Text style={{ color: '#7A5B00', fontSize: 13 }}>{tr('Sizdə də varsa təsdiqləyin')}</Text> : null}
-        {faded ? <Text style={{ color: C.ink2, fontSize: 13, fontWeight: '700' }}>{tr('Hələ də var? Təsdiqləyin, yoxsa özü bağlanacaq')}</Text> : null}
-        {i.comments_count ? <Text style={s.muted}>💬 {i.comments_count}</Text> : null}
-      </Row>
-    </Card>
+      {i.title && i.note ? <Text style={{ color: C.ink2, fontSize: 13.5 }} numberOfLines={2}>{i.note}</Text> : null}
+      {i.admin_message || i.eta ? <Text style={{ color: C.ink2, fontSize: 13.5 }} numberOfLines={2}>{i.admin_message || ''}{i.eta ? `  ⏱ ${i.eta}` : ''}</Text> : null}
+      {faded ? <Text style={{ color: C.ink2, fontSize: 12.5, fontWeight: '800' }}>{tr('Hələ də var? Təsdiqləyin, yoxsa özü bağlanacaq')}</Text> : null}
+      {i.comments_count ? <Text style={s.muted}>💬 {i.comments_count}</Text> : null}
+    </Pressable>
   );
 }
 

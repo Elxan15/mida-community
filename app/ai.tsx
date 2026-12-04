@@ -79,8 +79,8 @@ export default function Ai() {
       <Stack.Screen options={{ title: tr('MİDA Asistan') }} />
       <ScrollView ref={sv} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 14, gap: 10 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 4 }}>
-          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 20 }}>🤖</Text>
+          <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="sparkles" size={21} color={C.yellow} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: C.ink, fontWeight: '900', fontSize: 16 }}>{tr('MİDA Asistan')}</Text>
@@ -89,7 +89,7 @@ export default function Ai() {
         </View>
         {msgs.map((m) => (
           <View key={m.id} style={{ alignItems: m.me ? 'flex-end' : 'flex-start', gap: 6 }}>
-            <View style={{ maxWidth: '88%', backgroundColor: m.me ? C.teal : '#fff', borderRadius: 18, borderBottomRightRadius: m.me ? 4 : 18, borderBottomLeftRadius: m.me ? 18 : 4, padding: 12, borderWidth: m.me ? 0 : 1, borderColor: C.line }}>
+            <View style={{ maxWidth: '88%', backgroundColor: m.me ? C.dark : '#fff', borderRadius: 20, borderBottomRightRadius: m.me ? 6 : 20, borderBottomLeftRadius: m.me ? 20 : 6, padding: 13, borderWidth: m.me ? 0 : 1, borderColor: '#EEEAE1' }}>
               <Text style={{ color: m.me ? '#fff' : C.ink, fontSize: 15, lineHeight: 21 }}>{m.text}</Text>
             </View>
             {m.cards?.map((c) => (

@@ -3,18 +3,18 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Btn, Chip, Chips, Empty, Row, Title, s } from '@/components/ui';
+import { Avatar, Chip, Chips, Empty, Row, Title, s } from '@/components/ui';
 import { PollCard, PostCard } from '@/components/cards';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { POST_KINDS } from '@/lib/labels';
-import { C, MAX_W, shadow } from '@/lib/theme';
+import { C, MAX_W } from '@/lib/theme';
 import type { Poll, Post } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
 export default function Community() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, profile } = useAuth();
   const [kind, setKind] = useState<string | null>(null);
   const { data, refresh, refreshing } = useLoad(async () => {
     let q = supabase.from('posts').select('*').neq('status', 'hidden').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(80);
@@ -38,9 +38,31 @@ export default function Community() {
       >
         <Row>
           <Text style={[s.h1, { flex: 1 }]}>{tr('İcma')}</Text>
-          {isAdmin ? <Btn title={tr('Sorğu yarat')} kind="soft" icon="stats-chart" onPress={() => router.push('/admin/polls')} /> : null}
+          {isAdmin ? (
+            <Pressable onPress={() => router.push('/admin/polls')} style={cs.round} accessibilityLabel={tr('Sorğu yarat')}>
+              <Ionicons name="stats-chart-outline" size={20} color={C.ink} />
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => router.push('/chats')} style={cs.round} accessibilityLabel={tr('Mesajlar')}>
+            <Ionicons name="chatbubble-ellipses-outline" size={20} color={C.ink} />
+          </Pressable>
         </Row>
-        <Text style={s.muted}>{tr('Fikir bildir, qonşuya kömək et, paylaş, itmiş əşyanı tap')}</Text>
+
+        {/* yazmaq — bir toxunuşla növ seçilir */}
+        <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 12, gap: 10, borderWidth: 1.5, borderColor: C.line }}>
+          <Pressable onPress={() => router.push({ pathname: '/community/new', params: kind ? { kind } : {} })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityRole="button" accessibilityLabel={tr('Yeni paylaşım')}>
+            <Avatar name={profile?.full_name} url={profile?.avatar_url} size={38} />
+            <Text style={{ flex: 1, color: C.muted, fontWeight: '700' }}>{tr('Qonşulara nə demək istəyirsiniz?')}</Text>
+          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {POST_KINDS.slice(0, 4).map((k) => (
+              <Pressable key={k.key} onPress={() => router.push({ pathname: '/community/new', params: { kind: k.key } })} style={{ flex: 1, minHeight: 40, borderRadius: 12, backgroundColor: k.color + '1A', alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button">
+                <Text style={{ color: k.color, fontWeight: '900', fontSize: 12 }} numberOfLines={1}>{k.short}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
         <Chips>
           <Chip label={tr('Hamısı')} active={!kind} onPress={() => setKind(null)} />
           {POST_KINDS.map((k) => <Chip key={k.key} label={k.short} icon={k.icon} active={kind === k.key} onPress={() => setKind(kind === k.key ? null : k.key)} />)}
@@ -56,14 +78,10 @@ export default function Community() {
         {(data?.posts || []).map((p) => <PostCard key={p.id} p={p} author={data?.names[p.author_id]} />)}
         {data && !data.posts.length ? <Empty icon="chatbubbles-outline" text={tr('Hələ heç nə yoxdur. İlk siz yazın!')} /> : null}
       </ScrollView>
-      <Pressable
-        onPress={() => router.push({ pathname: '/community/new', params: kind ? { kind } : {} })}
-        style={{ position: 'absolute', right: 20, bottom: 20, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.teal, paddingHorizontal: 18, paddingVertical: 14, borderRadius: 18, ...shadow }}
-        accessibilityLabel={tr('Yeni paylaşım')}
-      >
-        <Ionicons name="add" size={22} color="#fff" />
-        <Text style={{ color: '#fff', fontWeight: '900' }}>{tr('Yaz')}</Text>
-      </Pressable>
     </SafeAreaView>
   );
 }
+
+const cs = {
+  round: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const },
+};

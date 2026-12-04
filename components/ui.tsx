@@ -195,7 +195,7 @@ export function Chip({ label, active, onPress, icon }: { label: string; active?:
   return (
     <Pressable
       onPress={onPress}
-      style={[s.chip, active ? { backgroundColor: C.teal, borderColor: C.teal } : null]}
+      style={[s.chip, active ? { backgroundColor: C.dark, borderColor: C.dark } : null]}
       accessibilityState={{ selected: !!active }}
     >
       {icon ? <Ionicons name={icon} size={15} color={active ? '#fff' : C.ink} /> : null}
@@ -260,7 +260,7 @@ export function Badge({ text, tone = 'teal' }: { text: string; tone?: 'teal' | '
 
 export function IconBox({ name, bg = C.tealSoft, color = C.teal, size = 44 }: { name: IonName; bg?: string; color?: string; size?: number }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: size * 0.34, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Ionicons name={name} size={size * 0.5} color={color} />
     </View>
   );
@@ -345,7 +345,7 @@ export function Segmented<T extends string>({ value, onChange, items }: { value:
         const on = it.key === value;
         return (
           <Pressable key={it.key} onPress={() => onChange(it.key)} style={[s.segItem, on && s.segOn]} accessibilityState={{ selected: on }}>
-            <Text numberOfLines={1} style={[s.segText, on && { color: C.teal }]}>{it.label}</Text>
+            <Text numberOfLines={1} style={[s.segText, on && { color: C.ink }]}>{it.label}</Text>
           </Pressable>
         );
       })}
@@ -409,26 +409,26 @@ export function Note({ icon = 'shield-checkmark-outline', children }: { icon?: I
 }
 
 export const s = StyleSheet.create({
-  card: { backgroundColor: C.card, borderRadius: R.l, padding: 14, gap: 8, ...shadow },
+  card: { backgroundColor: C.card, borderRadius: R.l, padding: 14, gap: 8, borderWidth: 1, borderColor: '#EEEAE1', ...shadow },
   title: { fontSize: 17, fontWeight: '800', color: C.ink },
-  h1: { fontSize: 26, fontWeight: '900', color: C.ink },
+  h1: { fontSize: 26, fontWeight: '900', color: C.ink, letterSpacing: -0.4 },
   muted: { fontSize: 13, color: C.muted },
   body: { fontSize: 15, color: C.ink, lineHeight: 21 },
   label: { fontSize: 13, fontWeight: '700', color: C.ink2 },
   hint: { fontSize: 12, color: C.muted },
   input: {
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: C.line,
     backgroundColor: '#fff',
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 16,
     color: C.ink,
   },
   btn: {
-    minHeight: 50,
-    borderRadius: 14,
+    minHeight: 52,
+    borderRadius: 16,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -441,21 +441,21 @@ export const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderWidth: 1,
+    borderWidth: 0,
     borderColor: C.line,
-    backgroundColor: '#fff',
+    backgroundColor: C.sand,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 9,
   },
   chipText: { fontSize: 14, fontWeight: '700', color: C.ink },
-  kbBar: { flexDirection: 'row', justifyContent: 'flex-end', backgroundColor: '#F4F6F6', borderTopWidth: 1, borderTopColor: '#DDE3E2', paddingHorizontal: 16, paddingVertical: 8 },
+  kbBar: { flexDirection: 'row', justifyContent: 'flex-end', backgroundColor: '#F4F6F6', borderTopWidth: 1, borderTopColor: '#E4E0D6', paddingHorizontal: 16, paddingVertical: 8 },
   kbBtn: { paddingHorizontal: 8, paddingVertical: 4 },
-  footer: { padding: 16, paddingTop: 10, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E3E8E7' },
-  back: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  seg: { flexDirection: 'row', backgroundColor: '#E6ECEB', borderRadius: 14, padding: 4, gap: 4 },
+  footer: { padding: 16, paddingTop: 10, backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.line },
+  back: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  seg: { flexDirection: 'row', backgroundColor: C.sand, borderRadius: 14, padding: 4, gap: 4 },
   segItem: { flex: 1, paddingVertical: 10, borderRadius: 11, alignItems: 'center' },
-  segOn: { backgroundColor: '#fff', ...shadow },
+  segOn: { backgroundColor: '#fff' },
   segText: { fontWeight: '800', color: C.muted, fontSize: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   dot: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },

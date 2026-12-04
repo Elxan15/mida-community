@@ -3,7 +3,7 @@
     "name": "MIDA Community",
     "slug": "mida-community",
     "scheme": "midacommunity",
-    "version": "1.9.1",
+    "version": "1.10.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",

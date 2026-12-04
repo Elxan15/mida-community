@@ -34,10 +34,25 @@ export async function ensureWidgetToken() {
 export async function pinWidget(kind: WidgetKind) {
   await ensureWidgetToken();
   await Linking.openURL(`midawidget://pin?k=${kind}`);
-  await markOffer({ added: true });
+  await markAdded(kind);
 }
 
-type Offer = { until?: number; added?: boolean };
+/** iPhone rol widgetləri üçün 8 simvollu kod (widget ayarlarına yazılır) */
+export async function widgetCode(): Promise<string | null> {
+  try {
+    return (await rpc<string>('my_widget_code')) || null;
+  } catch {
+    return null;
+  }
+}
+
+type Offer = { until?: number; added?: boolean; kinds?: WidgetKind[] };
+/** Hansı widgetlər artıq əlavə olunub (köhnə "added" = bina widgeti) */
+export const addedKinds = (o: Offer): WidgetKind[] => [...new Set([...(o.kinds || []), ...(o.added ? (['home'] as WidgetKind[]) : [])])];
+export async function markAdded(kind: WidgetKind) {
+  const o = await getOffer();
+  await markOffer({ kinds: [...new Set([...addedKinds(o), kind])] });
+}
 export async function getOffer(): Promise<Offer> {
   try {
     const v = await AsyncStorage.getItem(OFFER);

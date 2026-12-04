@@ -81,22 +81,22 @@ export default function Emlak() {
           <Pressable
             key={k.key}
             onPress={() => { setKind(k.key); setDeal(null); }}
-            style={[es.kind, kind === k.key && { backgroundColor: C.teal, borderColor: C.teal }]}
+            style={[es.kind, kind === k.key && { backgroundColor: C.dark, borderColor: C.dark }]}
             accessibilityState={{ selected: kind === k.key }}
           >
-            <Ionicons name={k.icon} size={20} color={kind === k.key ? '#fff' : C.teal} />
+            <Ionicons name={k.icon} size={20} color={kind === k.key ? C.yellow : C.teal} />
             <Text style={{ fontWeight: '800', fontSize: 12, color: kind === k.key ? '#fff' : C.ink }} numberOfLines={1}>{k.label}</Text>
           </Pressable>
         ))}
       </Row>
       {kind === 'estate' && agent ? (
-        <View style={{ backgroundColor: '#0D5C63', borderRadius: 18, padding: 14, gap: 6 }}>
-          <Text style={{ color: '#FFE9A8', fontWeight: '900', fontSize: 12, letterSpacing: 1 }}>{tr('ƏMLAKÇI PANELİ')}</Text>
+        <View style={{ backgroundColor: C.blue, borderRadius: 22, padding: 14, gap: 6 }}>
+          <Text style={{ color: 'rgba(255,255,255,.85)', fontWeight: '900', fontSize: 12, letterSpacing: 1 }}>{tr('ƏMLAKÇI PANELİ')}</Text>
           <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{pkg?.emoji} {pkg ? tr(pkg.name) : ''}</Text>
           <Row style={{ gap: 14 }}>
-            <Text style={{ color: '#D8F1EE' }}>📋 {ecfg?.me?.used}/{ecfg?.me?.max} {tr('aktiv elan')}</Text>
-            <Text style={{ color: '#D8F1EE' }}>⭐ {ecfg?.me?.vip_used}/{ecfg?.me?.vip} VIP</Text>
-            {pkg ? <Text style={{ color: '#D8F1EE' }}>⏳ {pkg.days} {tr('gün')}</Text> : null}
+            <Text style={{ color: '#fff' }}>📋 {ecfg?.me?.used}/{ecfg?.me?.max} {tr('aktiv elan')}</Text>
+            <Text style={{ color: '#fff' }}>⭐ {ecfg?.me?.vip_used}/{ecfg?.me?.vip} VIP</Text>
+            {pkg ? <Text style={{ color: '#fff' }}>⏳ {pkg.days} {tr('gün')}</Text> : null}
           </Row>
           <Text style={{ color: '#D8F1EE', fontSize: 12 }}>{tr('"Mənim elanlarım"da elanı açın: redaktə, VIP, satıldı, yenidən aç.')}</Text>
         </View>
@@ -212,7 +212,7 @@ export default function Emlak() {
 
 const es = {
   card: { backgroundColor: '#fff', borderRadius: R.l, overflow: 'hidden' as const, borderWidth: 1, borderColor: C.line, ...shadow },
-  img: { width: '100%' as const, height: 190, backgroundColor: '#E6ECEB' },
+  img: { width: '100%' as const, height: 190, backgroundColor: '#EAE6DC' },
   tags: { position: 'absolute' as const, top: 10, left: 10, right: 10, flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },
   count: { position: 'absolute' as const, bottom: 10, right: 10, backgroundColor: 'rgba(0,0,0,.55)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   heart: { position: 'absolute' as const, bottom: 10, left: 10, backgroundColor: '#fff', borderRadius: 16, padding: 5 },

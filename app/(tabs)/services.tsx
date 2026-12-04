@@ -86,10 +86,9 @@ export default function Services() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.teal} />}
       >
         <Row>
-          <Text style={[s.h1, { flex: 1 }]}>{tr('Xidmət')}</Text>
-          <Pressable onPress={() => router.push('/phonebook')} style={sv.pb}>
-            <Ionicons name="call" size={16} color={C.blue} />
-            <Text style={{ color: C.blue, fontWeight: '800' }}>{tr('Telefon kitabçası')}</Text>
+          <Text style={[s.h1, { flex: 1 }]} numberOfLines={1}>{tr('Kimə ehtiyacınız var?')}</Text>
+          <Pressable onPress={() => router.push('/phonebook')} style={sv.pb} accessibilityLabel={tr('Telefon kitabçası')}>
+            <Ionicons name="call" size={18} color={C.blue} />
           </Pressable>
         </Row>
         <Segmented<Tab> value={tab} onChange={setTab} items={[{ key: 'buy', label: tr('Xidmət alıram') }, { key: 'sell', label: tr('Xidmət göstərirəm') }]} />
@@ -101,7 +100,7 @@ export default function Services() {
                 <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{tr('Xidmət lazımdır?')}</Text>
                 <Text style={{ color: 'rgba(255,255,255,.85)' }}>{tr('Ümumi sorğu göndərin — xidmət göstərənlər təklif etsin. Və ya aşağıdan birini seçib birbaşa müraciət edin.')}</Text>
               </View>
-              <View style={sv.heroBtn}><Ionicons name="add" size={28} color={C.teal} /></View>
+              <View style={sv.heroBtn}><Ionicons name="create-outline" size={26} color={C.purple} /></View>
             </Pressable>
 
             {data?.mine.length ? (
@@ -353,10 +352,10 @@ function ReqCard({ r, catName, personal }: { r: ServiceRequest; catName: (id: nu
 }
 
 const sv = {
-  pb: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, backgroundColor: C.blueSoft, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
-  hero: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: C.teal, borderRadius: R.xl, padding: 18, ...shadow },
-  heroBtn: { width: 52, height: 52, borderRadius: 18, backgroundColor: C.yellow, alignItems: 'center' as const, justifyContent: 'center' as const },
-  cat: { backgroundColor: '#fff', borderRadius: R.l, padding: 12, alignItems: 'center' as const, gap: 6, borderWidth: 1, borderColor: C.line },
+  pb: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: C.blueSoft, borderRadius: 14 },
+  hero: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: C.purple, borderRadius: 24, padding: 18 },
+  heroBtn: { width: 52, height: 52, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const },
+  cat: { backgroundColor: '#fff', borderRadius: 20, padding: 12, alignItems: 'center' as const, gap: 6, borderWidth: 1.5, borderColor: C.line },
   selBar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, backgroundColor: '#fff', borderRadius: R.l, padding: 10, borderWidth: 2 },
   catIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center' as const, justifyContent: 'center' as const },
   big: { fontSize: 22, fontWeight: '900' as const, color: C.ink },

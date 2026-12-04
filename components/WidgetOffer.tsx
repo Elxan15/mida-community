@@ -1,72 +1,124 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Share, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Btn, Card } from '@/components/ui';
-import { canPinWidget, getOffer, markOffer, pinWidget, snoozeOffer, widgetsSupported, type WidgetKind } from '@/lib/widget';
+import { Btn } from '@/components/ui';
+import { addedKinds, canPinWidget, getOffer, markAdded, pinWidget, snoozeOffer, widgetCode, widgetsSupported, type WidgetKind } from '@/lib/widget';
 import { rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
-/** Profildə "Widget əlavə et" — hər kəsə öz roluna uyğun (yalnız Android) */
-export function WidgetOffer({ isPro, force }: { isPro: boolean; force?: boolean }) {
-  const [show, setShow] = useState(false);
+type Opt = { k: WidgetKind; t: string; sub: string; icon: keyof typeof Ionicons.glyphMap; color: string };
+
+/** Profildə "Widget əlavə et" — hər kəsə öz roluna uyğun (Android və iPhone) */
+export function WidgetOffer({ isPro, force, onClose }: { isPro: boolean; force?: boolean; onClose?: () => void }) {
+  const [offer, setOffer] = useState<{ until?: number; kinds: WidgetKind[] } | null>(null);
   const [agent, setAgent] = useState(false);
-  const [kind, setKind] = useState<WidgetKind>('home');
+  const [kind, setKind] = useState<WidgetKind | null>(null);
+  const [code, setCode] = useState<string | null>(null);
+  const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
     if (!widgetsSupported) return;
-    getOffer().then((o) => setShow(!!force || (!o.added && (!o.until || o.until < Date.now()))));
+    getOffer().then((o) => setOffer({ until: o.until, kinds: addedKinds(o) }));
     rpc<{ agents?: boolean; me?: { status: string } | null }>('estate_settings')
       .then((e) => setAgent(!!e?.agents && e?.me?.status === 'active'))
       .catch(() => null);
   }, [force]);
 
-  if (!widgetsSupported || !show) return null;
-  const opts: { k: WidgetKind; t: string; sub: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-    { k: 'home', t: tr('Bina vəziyyəti'), sub: tr('Problem varmı — rəngdən bilinir'), icon: 'business' },
-  ];
-  if (isPro && canPinWidget) opts.push({ k: 'pro', t: tr('Sifarişlərim'), sub: tr('Yeni sorğular, bugünkü iş, reytinq'), icon: 'briefcase' });
-  if (agent && canPinWidget) opts.push({ k: 'estate', t: tr('Elanlarım'), sub: tr('Aktiv elan, limit, baxış, VIP'), icon: 'home' });
+  const opts: Opt[] = [];
+  if (isPro) opts.push({ k: 'pro', t: tr('Sifarişlərim'), sub: tr('Yeni sorğular, bugünkü iş, reytinq'), icon: 'briefcase', color: C.purple });
+  if (agent) opts.push({ k: 'estate', t: tr('Elanlarım'), sub: tr('Aktiv elan, limit, baxış, VIP'), icon: 'home', color: C.blue });
+  opts.push({ k: 'home', t: tr('Bina vəziyyəti'), sub: tr('Problem varmı — rəngdən bilinir'), icon: 'business', color: C.green });
+
+  const added = offer?.kinds || [];
+  const pending = opts.filter((o) => !added.includes(o.k));
+  const sel = kind || pending[0]?.k || opts[0].k;
+  const role = sel === 'pro' || sel === 'estate';
+
+  useEffect(() => {
+    if (!canPinWidget && role && !code) widgetCode().then(setCode);
+  }, [role, code]);
+
+  if (!widgetsSupported || !offer || hidden) return null;
+  const snoozed = !!offer.until && offer.until > Date.now();
+  if (!force && (snoozed || !pending.length)) return null;
+
+  const close = () => { setHidden(true); onClose?.(); };
+  const done = () => markAdded(sel).then(() => setOffer({ ...offer, kinds: [...added, sel] }));
+
+  const iosSteps = role
+    ? tr('1. Aşağıdakı kodu köçürün.\n2. Ana ekranda boş yerə basıb saxlayın → "Düzəliş et" → "Widget əlavə et".\n3. MİDA yazın, "{0}" widgetini seçin.\n4. Widgetə basıb saxlayın → "Widgeti redaktə et" → Kod sahəsinə yapışdırın.').replace('{0}', sel === 'pro' ? tr('Xidmət göstərən') : tr('Əmlakçı'))
+    : tr('1. Ana ekranda boş yerə basıb saxlayın.\n2. Yuxarı solda "Düzəliş et" → "Widget əlavə et".\n3. Axtarışda MİDA yazın, ölçünü seçin.\n4. Widgetə basıb saxlayın → "Widgeti redaktə et" → binanızı seçin.');
 
   const add = () =>
     !canPinWidget
-      ? Alert.alert(
-          tr('iPhone-da widget belə əlavə olunur'),
-          tr('1. Ana ekranda boş yerə basıb saxlayın.\n2. Yuxarı solda "Düzəliş et" → "Widget əlavə et".\n3. Axtarışda MİDA yazın, ölçünü seçin.\n4. Widgetə basıb saxlayın → "Widgeti redaktə et" → binanızı seçin.'),
-          [{ text: tr('Başa düşdüm'), onPress: () => { markOffer({ added: true }); setShow(false); } }],
-        )
-      : pinWidget(kind)
-      .then(() => setShow(false))
-      .catch(() =>
-        Alert.alert(tr('Widget əlavə et'), tr('Ana ekranda boş yerə basıb saxlayın → "Vidcetlər" → MİDA İcma seçin.')),
-      );
+      ? Alert.alert(tr('iPhone-da widget belə əlavə olunur'), iosSteps, [
+          { text: tr('Sonra') },
+          { text: tr('Əlavə etdim'), onPress: done },
+        ])
+      : pinWidget(sel)
+          .then(() => setOffer({ ...offer, kinds: [...added, sel] }))
+          .catch(() => Alert.alert(tr('Widget əlavə et'), tr('Ana ekranda boş yerə basıb saxlayın → "Vidcetlər" → MİDA İcma seçin.')));
 
   return (
-    <Card style={{ backgroundColor: C.teal, gap: 10 }}>
-      <Text style={{ color: '#fff', fontSize: 17, fontWeight: '900' }}>{tr('Widget əlavə et')}</Text>
-      <Text style={{ color: '#E4F0F1' }}>{tr('Lazım olanı ana ekranda görün — tətbiqi açmadan.')}</Text>
-      {opts.map((o) => (
-        <Pressable
-          key={o.k}
-          onPress={() => setKind(o.k)}
-          accessibilityRole="radio"
-          accessibilityState={{ selected: kind === o.k }}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: kind === o.k ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)' }}
-        >
-          <Ionicons name={o.icon} size={20} color={C.yellow} />
+    <View style={{ backgroundColor: C.dark, borderRadius: 24, padding: 16, gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Ionicons name="apps" size={20} color={C.yellow} />
+        <Text style={{ color: '#fff', fontSize: 17, fontWeight: '900', flex: 1 }}>{tr('Ana ekran widgeti')}</Text>
+        {force ? (
+          <Pressable onPress={close} hitSlop={10} accessibilityLabel={tr('Bağla')}>
+            <Ionicons name="close" size={22} color="rgba(255,255,255,.7)" />
+          </Pressable>
+        ) : null}
+      </View>
+      <Text style={{ color: 'rgba(255,255,255,.75)' }}>{tr('Lazım olanı ana ekranda görün — tətbiqi açmadan.')}</Text>
+      {opts.map((o) => {
+        const on = sel === o.k;
+        return (
+          <Pressable
+            key={o.k}
+            onPress={() => setKind(o.k)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: on ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)', borderWidth: 1.5, borderColor: on ? C.yellow : 'transparent' }}
+          >
+            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: o.color, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={o.icon} size={19} color="#fff" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#fff', fontWeight: '800' }}>{o.t}</Text>
+              <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12 }}>{added.includes(o.k) ? `✓ ${tr('əlavə olunub')}` : o.sub}</Text>
+            </View>
+            <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? C.yellow : '#fff'} />
+          </Pressable>
+        );
+      })}
+      {!canPinWidget && role ? (
+        <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#fff', fontWeight: '800' }}>{o.t}</Text>
-            <Text style={{ color: '#D8ECEE', fontSize: 12 }}>{o.sub}</Text>
+            <Text style={{ color: C.muted, fontSize: 12, fontWeight: '700' }}>{tr('Widget kodunuz')}</Text>
+            <Text selectable style={{ color: C.ink, fontSize: 22, fontWeight: '900', letterSpacing: 3 }}>{code || '········'}</Text>
           </View>
-          <Ionicons name={kind === o.k ? 'radio-button-on' : 'radio-button-off'} size={20} color="#fff" />
-        </Pressable>
-      ))}
+          <Pressable
+            disabled={!code}
+            onPress={() => code && Share.share({ message: code })}
+            style={{ backgroundColor: C.yellow, borderRadius: 12, paddingHorizontal: 12, minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+            accessibilityRole="button"
+          >
+            <Ionicons name="copy-outline" size={18} color={C.ink} />
+            <Text style={{ color: C.ink, fontWeight: '900' }}>{tr('Köçür')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {!canPinWidget && role ? (
+        <Text style={{ color: 'rgba(255,255,255,.6)', fontSize: 11.5 }}>{tr('Kodu heç kimə verməyin — widget sizin sifariş və elanlarınızı göstərir.')}</Text>
+      ) : null}
       <Btn title={canPinWidget ? tr('Ana ekrana əlavə et') : tr('Necə əlavə edim?')} kind="yellow" icon="add-circle" onPress={add} />
       {!force ? (
-        <Pressable onPress={() => snoozeOffer().then(() => setShow(false))} style={{ alignSelf: 'center', padding: 6 }}>
-          <Text style={{ color: '#D8ECEE', fontWeight: '700' }}>{tr('Sonra')}</Text>
+        <Pressable onPress={() => snoozeOffer().then(close)} style={{ alignSelf: 'center', padding: 6 }}>
+          <Text style={{ color: 'rgba(255,255,255,.7)', fontWeight: '700' }}>{tr('Sonra')}</Text>
         </Pressable>
       ) : null}
-    </Card>
+    </View>
   );
 }

@@ -10,10 +10,11 @@ import { rpc } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { useGeo } from '@/lib/geo';
 import { useLayout } from '@/lib/layout';
-import { C, MAX_W, R, shadow } from '@/lib/theme';
+import { C, MAX_W, R } from '@/lib/theme';
 import { INCIDENT_KINDS, type IonName } from '@/lib/labels';
 import { isFuture } from '@/lib/format';
-import { Btn, Card, Row, Title, s } from '@/components/ui';
+import { Avatar, Btn, Card, Row, Title, s } from '@/components/ui';
+import { initials } from '@/lib/format';
 import { IncidentCard, PollCard } from '@/components/cards';
 import type { Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
 import { tr } from '@/lib/i18n';
@@ -34,6 +35,7 @@ export default function Home() {
     return { ai: a?.assistant !== false, listings: e?.enabled !== false || e?.auto_enabled !== false };
   }, [profile?.id]);
   const { data: wn } = useLoad(() => rpc<{ user_id: string; name: string; avatar: string | null; reason: string | null; building: string | null } | null>('weekly_neighbor').catch(() => null), [profile?.id]);
+  const { data: bs } = useLoad(() => rpc<{ residents: number; building: string | null }>('my_building_stats').catch(() => null), [profile?.id]);
   const { data: pbMatch } = useLoad(async () => (await rpc<{ id: number; name: string; description: string | null } | null>('my_phonebook_match').catch(() => null)), [profile?.id]);
   const { data, refresh, refreshing } = useLoad(async () => {
     const [inc, ann, deals, polls, adm] = await Promise.all([
@@ -76,7 +78,8 @@ export default function Home() {
     { icon: 'storefront-outline', label: tr('Partnyorlar'), color: '#B8860B', to: '/partners' },
     { icon: 'chatbubbles-outline', label: tr('Binamdan soruş'), color: C.blue, to: '/bq' },
   ];
-  const t = L.tile(L.isTablet ? 120 : 76);
+  const cols = L.isTablet ? 6 : 4;
+  const signals = inc.filter((i) => i.level === 'signal' && i.area_id === profile?.area_id).length;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
@@ -86,49 +89,48 @@ export default function Home() {
       >
         <Row>
           <View style={{ flex: 1 }}>
-            <Text style={s.h1} numberOfLines={1}>Salam, {profile?.full_name?.split(' ')[0] || 'qonşu'} 👋</Text>
-            <Text style={s.muted} numberOfLines={1}>{g.address(profile?.building_id, profile?.apartment) || 'MİDA Community'}</Text>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: C.muted }}>{greet()}</Text>
+            <Text style={{ fontSize: 22, fontWeight: '900', color: C.ink, letterSpacing: -0.4 }} numberOfLines={1}>
+              {profile?.full_name?.split(' ')[0] || tr('qonşu')}{bs?.building ? `, ${bs.building}` : ''}
+            </Text>
           </View>
           <Pressable onPress={() => router.push('/chats')} style={hs.round} accessibilityLabel={tr('Mesajlar')}>
-            <Ionicons name="chatbubbles-outline" size={22} color={C.ink} />
-            {unreadChats ? (
-              <View style={hs.badge}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{unreadChats > 9 ? '9+' : unreadChats}</Text></View>
-            ) : null}
+            <Ionicons name="chatbubble-ellipses-outline" size={21} color={C.ink} />
+            {unreadChats ? <View style={hs.badge}><Text style={hs.badgeT}>{unreadChats > 9 ? '9+' : unreadChats}</Text></View> : null}
           </Pressable>
           <Pressable onPress={() => router.push('/notifications')} style={hs.round} accessibilityLabel={tr('Bildirişlər')}>
-            <Ionicons name="notifications-outline" size={22} color={C.ink} />
-            {unread ? (
-              <View style={hs.badge}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{unread > 9 ? '9+' : unread}</Text></View>
-            ) : null}
+            <Ionicons name="notifications-outline" size={21} color={C.ink} />
+            {unread ? <View style={hs.badge}><Text style={hs.badgeT}>{unread > 9 ? '9+' : unread}</Text></View> : null}
           </Pressable>
-          <Pressable onPress={() => router.push('/card')} style={[hs.round, { backgroundColor: C.teal }]} accessibilityLabel={tr('Sakin kartı')}>
-            <Ionicons name="qr-code-outline" size={20} color="#fff" />
+          <Pressable onPress={() => router.push('/profile')} style={[hs.round, { backgroundColor: C.teal }]} accessibilityLabel={tr('Profil')}>
+            {profile?.avatar_url ? <Avatar name={profile.full_name} url={profile.avatar_url} size={44} /> : <Text style={{ color: C.yellow, fontWeight: '900' }}>{initials(profile?.full_name || '')}</Text>}
           </Pressable>
         </Row>
 
-        <Pressable
-          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => null); router.push('/problems/new'); }}
-          style={({ pressed }) => [hs.sos, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}
-          accessibilityRole="button"
-          accessibilityLabel={tr('Problem bildir')}
-        >
-          <View style={hs.sosIcon}><Ionicons name="megaphone" size={26} color={C.red} /></View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{tr('Problem bildir')}</Text>
-            <Text style={{ color: '#FFE3E0', fontSize: 13 }}>{tr('Su, işıq, qaz, lift, təmizlik… 1 dəqiqəyə')}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={22} color="#fff" />
+        {/* binanın vəziyyəti — widget kimi */}
+        <Pressable onPress={() => router.push('/problems')} style={({ pressed }) => [hs.status, { backgroundColor: myDown.size ? C.red : C.green }, pressed && { opacity: 0.92 }]} accessibilityRole="button">
+          <Row>
+            <View style={hs.statusIcon}><Ionicons name={myDown.size ? 'warning' : 'checkmark-circle'} size={28} color="#fff" /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 19 }}>{myDown.size ? tr('Binanızda problem var') : tr('Binanızda problem yoxdur')}</Text>
+              <Text style={{ color: 'rgba(255,255,255,.9)', fontSize: 13 }} numberOfLines={1}>
+                {utilities.map((k) => (myDown.has(k.key) ? k.down : k.label)).join(' · ')}
+              </Text>
+            </View>
+          </Row>
+          <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+            {signals ? <View style={hs.pill}><Text style={hs.pillT}>{tr('Ərazidə')}: {signals} {tr('siqnal')}</Text></View> : null}
+            {bs?.residents ? <View style={hs.pill}><Text style={hs.pillT}>{bs.residents} {tr('sakin tətbiqdə')}</Text></View> : null}
+            <View style={[hs.pill, { backgroundColor: '#fff' }]}><Text style={[hs.pillT, { color: myDown.size ? C.red : C.green }]}>{tr('Problem bildir')} +</Text></View>
+          </Row>
         </Pressable>
 
         {flags?.ai === false ? null : (
-        <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderColor: C.teal }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('MİDA Asistan')}>
-          <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 24 }}>🤖</Text></View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: C.teal, fontWeight: '900', fontSize: 16 }}>{tr('MİDA Asistandan soruş')}</Text>
-            <Text style={s.muted} numberOfLines={1}>{tr('"su yoxdur", "kran axır", "aptek", "endirim"…')}</Text>
-          </View>
-          <Ionicons name="sparkles" size={20} color={C.teal} />
-        </Pressable>
+          <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [hs.ai, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('MİDA Asistan')}>
+            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="sparkles" size={20} color={C.teal} /></View>
+            <Text style={{ flex: 1, color: C.muted, fontWeight: '700' }} numberOfLines={1}>{tr('MİDA Asistandan soruş')}… {tr('"su yoxdur", "kran axır", "aptek", "endirim"…')}</Text>
+            <Ionicons name="arrow-forward" size={18} color={C.teal} />
+          </Pressable>
         )}
 
         {pbMatch && !pbHide ? (
@@ -147,31 +149,11 @@ export default function Home() {
           </Card>
         ) : null}
 
-        <Card onPress={() => router.push('/problems')} style={{ backgroundColor: myDown.size ? C.redSoft : C.greenSoft }}>
-          <Row>
-            <Text style={{ fontWeight: '800', color: C.ink, flex: 1 }}>
-              {myDown.size ? 'Binanızda problem var' : 'Binanızda hər şey qaydasındadır'}
-            </Text>
-            <Ionicons name="chevron-forward" size={18} color={C.muted} />
-          </Row>
-          <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-            {utilities.map((k) => {
-              const down = myDown.has(k.key);
-              return (
-                <View key={k.key} style={[hs.util, { backgroundColor: down ? C.red : '#fff' }]}>
-                  <Ionicons name={k.icon} size={16} color={down ? '#fff' : k.color} />
-                  <Text style={{ fontWeight: '800', color: down ? '#fff' : C.ink }}>{down ? k.down : k.label + ' ✓'}</Text>
-                </View>
-              );
-            })}
-          </Row>
-        </Card>
-
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
           {tiles.map((x) => (
-            <Pressable key={x.to} onPress={() => { Haptics.selectionAsync().catch(() => null); router.push(x.to as never); }} style={({ pressed }) => [hs.tile, { width: t.w }, pressed && { opacity: 0.8 }]}>
-              <View style={[hs.tileIcon, { backgroundColor: x.color + '14' }]}>
-                <Ionicons name={x.icon} size={23} color={x.color} />
+            <Pressable key={x.to} onPress={() => { Haptics.selectionAsync().catch(() => null); router.push(x.to as never); }} style={({ pressed }) => [{ width: `${100 / cols}%`, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityLabel={x.label}>
+              <View style={[hs.tileIcon, { backgroundColor: x.color + '1A' }]}>
+                <Ionicons name={x.icon} size={24} color={x.color} />
               </View>
               <Text style={hs.tileText} numberOfLines={2}>{x.label}</Text>
             </Pressable>
@@ -218,22 +200,30 @@ export default function Home() {
         ) : null}
 
         {wn ? (
-          <Pressable onPress={() => router.push(`/user/${wn.user_id}`)} style={{ backgroundColor: '#FFF4DD', borderRadius: 18, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center', borderWidth: 2, borderColor: C.yellow }} accessibilityRole="button">
-            <Text style={{ fontSize: 34 }}>🏆</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: '#7A4F00', fontWeight: '900', fontSize: 12, letterSpacing: 1 }}>{tr('HƏFTƏNİN QONŞUSU')}</Text>
-              <Text style={{ color: C.ink, fontWeight: '900', fontSize: 18 }} numberOfLines={1}>{wn.name}</Text>
-              <Text style={s.muted} numberOfLines={2}>{[wn.building, wn.reason].filter(Boolean).join(' · ')}</Text>
+          <Pressable onPress={() => router.push(`/user/${wn.user_id}`)} style={hs.wn} accessibilityRole="button">
+            <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center' }}>
+              {wn.avatar ? <Avatar name={wn.name} url={wn.avatar} size={48} /> : <Text style={{ fontWeight: '900', color: C.ink }}>{initials(wn.name)}</Text>}
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#7A4F00" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: C.yellow, fontWeight: '900', fontSize: 11, letterSpacing: 1 }}>{tr('HƏFTƏNİN QONŞUSU')}</Text>
+              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }} numberOfLines={1}>{wn.name}</Text>
+              <Text style={{ color: 'rgba(255,255,255,.75)', fontSize: 12.5 }} numberOfLines={2}>{[wn.building, wn.reason].filter(Boolean).join(' · ')}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,.7)" />
           </Pressable>
         ) : null}
 
         {data?.star ? (
-          <Pressable onPress={() => router.push(`/place/${data.star!.id}`)} style={hs.star}>
-            <Text style={{ color: C.yellow, fontWeight: '900', fontSize: 12, letterSpacing: 1 }}>{tr('⭐ HƏFTƏNİN PARTNYORU')}</Text>
-            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 20 }} numberOfLines={1}>{data.star.name}</Text>
-            {data.star.discount_text ? <Text style={{ color: '#fff' }} numberOfLines={2}>🎁 {data.star.discount_text}</Text> : null}
+          <Pressable onPress={() => router.push(`/place/${data.star!.id}`)} style={hs.star} accessibilityRole="button">
+            <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: C.yellowSoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontWeight: '900', color: '#8A5A00', fontSize: Number(data.star.discount_percent) > 0 ? 13 : 20 }}>{Number(data.star.discount_percent) > 0 ? `−${Number(data.star.discount_percent)}%` : '★'}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: C.muted, fontWeight: '900', fontSize: 11, letterSpacing: 1 }}>{tr('⭐ HƏFTƏNİN PARTNYORU')}</Text>
+              <Text style={{ color: C.ink, fontWeight: '900', fontSize: 16 }} numberOfLines={1}>{data.star.name}</Text>
+              {data.star.discount_text ? <Text style={s.muted} numberOfLines={2}>{data.star.discount_text}</Text> : null}
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={C.muted} />
           </Pressable>
         ) : null}
 
@@ -284,15 +274,23 @@ export default function Home() {
 }
 
 const hs = {
-  sos: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: C.red, borderRadius: 18, padding: 14, ...shadow },
-  sosIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const },
-  round: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const, ...shadow },
-  badge: { position: 'absolute' as const, top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 4 },
-  util: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10 },
-  tile: { backgroundColor: '#fff', borderRadius: R.l, paddingVertical: 14, paddingHorizontal: 8, gap: 8, alignItems: 'center' as const, borderWidth: 1, borderColor: '#E8EDEC' },
-  tileIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center' as const, justifyContent: 'center' as const },
-  tileText: { fontSize: 12, fontWeight: '700' as const, color: C.ink, textAlign: 'center' as const, lineHeight: 15 },
+  round: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'hidden' as const },
+  badge: { position: 'absolute' as const, top: 4, right: 4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: C.red, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff' },
+  badgeT: { color: '#fff', fontSize: 9, fontWeight: '900' as const },
+  status: { borderRadius: 26, padding: 18, gap: 12 },
+  statusIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,.18)', alignItems: 'center' as const, justifyContent: 'center' as const },
+  pill: { backgroundColor: 'rgba(255,255,255,.18)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99 },
+  pillT: { color: '#fff', fontSize: 12, fontWeight: '800' as const },
+  ai: { backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, borderWidth: 1.5, borderColor: C.line },
+  tileIcon: { width: 58, height: 58, borderRadius: 20, alignItems: 'center' as const, justifyContent: 'center' as const },
+  tileText: { fontSize: 11.5, fontWeight: '800' as const, color: C.ink, textAlign: 'center' as const, lineHeight: 14, paddingHorizontal: 2 },
   link: { color: C.teal, fontWeight: '800' as const },
   deal: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, backgroundColor: '#fff', borderRadius: R.l, padding: 14, borderWidth: 1, borderColor: C.line },
-  star: { backgroundColor: C.dark, borderRadius: R.l, padding: 16, gap: 4, borderWidth: 2, borderColor: C.yellow },
+  wn: { backgroundColor: C.dark, borderRadius: 22, padding: 14, flexDirection: 'row' as const, gap: 12, alignItems: 'center' as const },
+  star: { backgroundColor: '#fff', borderRadius: 22, padding: 14, flexDirection: 'row' as const, gap: 12, alignItems: 'center' as const, borderWidth: 1.5, borderColor: C.line },
 };
+
+function greet() {
+  const h = new Date().getHours();
+  return h < 12 ? tr('Sabahınız xeyir') : h < 18 ? tr('Günortanız xeyir') : tr('Axşamınız xeyir');
+}

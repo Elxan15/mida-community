@@ -181,9 +181,172 @@ struct MidaStatusWidget: Widget {
     }
 }
 
+// MARK: - Rol widgetləri (xidmət göstərən / əmlakçı) — tətbiqdəki 8 simvollu kodla
+
+struct RoleCodeIntent: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Widget kodu"
+    static var description = IntentDescription("Kodu tətbiqdə Profil → Widget bölməsindən götürün")
+
+    @Parameter(title: "Kod")
+    var code: String?
+
+    init() {}
+}
+
+struct RoleEntry: TimelineEntry {
+    let date: Date
+    let pro: Bool
+    let big: String
+    let label: String
+    let line1: String
+    let line2: String
+    let ok: Bool
+}
+
+private func num(_ v: Any?) -> Int { (v as? Int) ?? Int((v as? Double) ?? 0) }
+
+struct RoleProvider: AppIntentTimelineProvider {
+    let pro: Bool
+
+    func placeholder(in context: Context) -> RoleEntry {
+        RoleEntry(date: Date(), pro: pro, big: "3", label: pro ? "yeni sorğu" : "aktiv elan", line1: "", line2: "", ok: true)
+    }
+
+    func snapshot(for configuration: RoleCodeIntent, in context: Context) async -> RoleEntry {
+        await load(configuration)
+    }
+
+    func timeline(for configuration: RoleCodeIntent, in context: Context) async -> Timeline<RoleEntry> {
+        let e = await load(configuration)
+        return Timeline(entries: [e], policy: .after(Date().addingTimeInterval(30 * 60)))
+    }
+
+    private func load(_ c: RoleCodeIntent) async -> RoleEntry {
+        let code = (c.code ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if code.count < 6 {
+            return RoleEntry(date: Date(), pro: pro, big: "—", label: "Kodu daxil edin",
+                             line1: "Basıb saxlayın → Widgeti redaktə et", line2: "Kod: Profil → Widget", ok: false)
+        }
+        do {
+            let data = try await callRpc("widget_personal", ["p_token": code, "p_kind": pro ? "pro" : "estate"])
+            let o = (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+            if o["error"] != nil {
+                return RoleEntry(date: Date(), pro: pro, big: "—", label: "Kod yanlışdır",
+                                 line1: "Tətbiqdən kodu yenidən köçürün", line2: "", ok: false)
+            }
+            if pro {
+                let open = num(o["open"]); let today = num(o["today"])
+                var l1 = ""
+                if let la = o["latest"] as? [[String: Any]] {
+                    l1 = la.prefix(2).map { (x: [String: Any]) -> String in
+                        let t = (x["t"] as? String) ?? ""
+                        let b = (x["b"] as? String) ?? ""
+                        return "• " + t + (b.isEmpty ? "" : " · " + b)
+                    }.joined(separator: "\n")
+                }
+                var l2 = ""
+                if let nx = o["next"] as? [String: Any] {
+                    l2 = "Növbəti: \((nx["at"] as? String) ?? "") · \((nx["t"] as? String) ?? "")"
+                } else if let r = o["rating"] as? Double, r > 0 {
+                    l2 = String(format: "★ %.1f · %ld rəy", r, num(o["reviews"]))
+                }
+                return RoleEntry(date: Date(), pro: true, big: "\(open)",
+                                 label: "yeni sorğu" + (today > 0 ? " · bu gün \(today)" : ""), line1: l1, line2: l2, ok: true)
+            } else {
+                let act = num(o["active"])
+                let noMax = (o["max"] == nil) || (o["max"] is NSNull)
+                let big = noMax ? "\(act)" : "\(act)/\(num(o["max"]))"
+                var label = "aktiv elan"
+                if let pk = o["package"] as? String { label += " · " + pk }
+                var l1 = "👁 \(num(o["views"])) baxış"
+                if o["vip"] != nil && !(o["vip"] is NSNull) { l1 += " · VIP \(num(o["vip_used"]))/\(num(o["vip"]))" }
+                var l2 = ""
+                if let last = o["last"] as? [String: Any], let t = last["t"] as? String, !t.isEmpty {
+                    let cl = (last["closed"] as? String) ?? ""
+                    let clt = cl == "sold" ? " — Satıldı" : cl == "rented" ? " — Kirayə verildi" : ""
+                    l2 = "Son: " + t + clt
+                }
+                return RoleEntry(date: Date(), pro: false, big: big, label: label, line1: l1, line2: l2, ok: true)
+            }
+        } catch {
+            return RoleEntry(date: Date(), pro: pro, big: "—", label: "Oflayn", line1: "Bir azdan yenilənəcək", line2: "", ok: false)
+        }
+    }
+}
+
+struct RoleWidgetView: View {
+    var entry: RoleEntry
+    @Environment(\.widgetFamily) var family
+
+    private var bg: Color {
+        entry.pro ? Color(red: 0.42, green: 0.25, blue: 0.63) : Color(red: 0.16, green: 0.42, blue: 0.75)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 5) {
+                Image(systemName: entry.pro ? "wrench.and.screwdriver.fill" : "house.fill")
+                    .font(.caption)
+                Text(entry.pro ? "Sifarişlər" : "Elanlarım")
+                    .font(.caption).fontWeight(.bold).lineLimit(1)
+            }
+            .foregroundColor(Color.white.opacity(0.9))
+            Spacer(minLength: 0)
+            Text(entry.big)
+                .font(.system(size: entry.ok ? 34 : 24, weight: .heavy))
+                .foregroundColor(.white)
+                .minimumScaleFactor(0.6).lineLimit(1)
+            Text(entry.label)
+                .font(.caption).fontWeight(.semibold)
+                .foregroundColor(Color.white.opacity(0.92)).lineLimit(2)
+            if family != .systemSmall || !entry.ok {
+                if !entry.line1.isEmpty {
+                    Text(entry.line1).font(.caption2).foregroundColor(Color.white.opacity(0.85)).lineLimit(2)
+                }
+                if !entry.line2.isEmpty {
+                    Text(entry.line2).font(.caption2).fontWeight(.bold).foregroundColor(Color.white).lineLimit(1)
+                }
+            } else if !entry.line2.isEmpty {
+                Text(entry.line2).font(.caption2).foregroundColor(Color.white.opacity(0.85)).lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .containerBackground(for: .widget) { bg }
+        .widgetURL(URL(string: entry.pro ? "midacommunity://services/panel" : "midacommunity://emlak"))
+    }
+}
+
+struct MidaProWidget: Widget {
+    let kind: String = "MidaProWidget"
+
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: kind, intent: RoleCodeIntent.self, provider: RoleProvider(pro: true)) { entry in
+            RoleWidgetView(entry: entry)
+        }
+        .configurationDisplayName("MİDA · Xidmət göstərən")
+        .description("Yeni sorğular, növbəti iş, reytinq")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+struct MidaEstateWidget: Widget {
+    let kind: String = "MidaEstateWidget"
+
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: kind, intent: RoleCodeIntent.self, provider: RoleProvider(pro: false)) { entry in
+            RoleWidgetView(entry: entry)
+        }
+        .configurationDisplayName("MİDA · Əmlakçı")
+        .description("Aktiv elanlar, baxışlar, VIP")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
 @main
 struct MidaWidgetBundle: WidgetBundle {
     var body: some Widget {
         MidaStatusWidget()
+        MidaProWidget()
+        MidaEstateWidget()
     }
 }
