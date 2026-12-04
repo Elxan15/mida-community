@@ -11,7 +11,7 @@ import { tr } from '@/lib/i18n';
 
 type Ag = { user_id: string; status: string; max: number; used: number; vip: number; package: string; company: string | null; note: string | null; name: string; phone: string; at: string };
 type Pkg = { name: string; emoji: string; max: number; vip: number; days: number };
-type D = { cfg: { enabled?: boolean; auto_enabled?: boolean; resident_post?: boolean; agents?: boolean; packages?: Record<string, Pkg> }; agents: Ag[] };
+type D = { cfg: { enabled?: boolean; auto_enabled?: boolean; resident_post?: boolean; auto_resident_post?: boolean; agents?: boolean; packages?: Record<string, Pkg> }; agents: Ag[] };
 const PK = ['start', 'pro', 'premium'];
 const ST: Record<string, { t: string; tone: 'yellow' | 'green' | 'gray' | 'red' }> = {
   pending: { t: 'Gözləyir', tone: 'yellow' }, active: { t: 'Aktiv', tone: 'green' }, off: { t: 'Dayandırılıb', tone: 'gray' }, rejected: { t: 'Rədd', tone: 'red' },
@@ -53,9 +53,16 @@ export default function AdminEstate() {
         <Row style={{ paddingVertical: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={s.title}>{tr('Sakinlər əmlak elanı verə bilsin')}</Text>
-            <Text style={s.muted}>{tr('Açıq olsa — admin təsdiqindən sonra dərc olunur. Bağlı olsa — yalnız admin və əmlakçılar.')}</Text>
+            <Text style={s.muted}>{tr('Açıq olsa — admin təsdiqindən sonra dərc olunur. Bağlı olsa — yalnız admin və siz təsdiqlədiyiniz əmlakçılar. Xidmətlərdə "əmlakçı" kateqoriyası elan icazəsi vermir.')}</Text>
           </View>
           <Switch value={!!cfg.resident_post} onValueChange={(v) => set({ resident_post: v })} trackColor={{ true: C.teal }} />
+        </Row>
+        <Row style={{ paddingVertical: 10 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.title}>{tr('Sakinlər avto elanı verə bilsin')}</Text>
+            <Text style={s.muted}>{tr('Bağlı olsa — avto elanını yalnız admin və təsdiqlənmiş əmlakçılar yerləşdirir.')}</Text>
+          </View>
+          <Switch value={!!cfg.auto_resident_post} onValueChange={(v) => set({ auto_resident_post: v })} trackColor={{ true: C.teal }} />
         </Row>
         <Row style={{ paddingVertical: 10 }}>
           <View style={{ flex: 1 }}>

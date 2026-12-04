@@ -27,11 +27,13 @@ export default function NewPost() {
     const { data, error } = await supabase
       .from('posts')
       .insert({ kind, title: title.trim(), body: body.trim() || null, photo_url: photo, author_id: profile!.id })
-      .select('id')
+      .select('id, status')
       .single();
     setBusy(false);
     if (error) return Alert.alert(tr('Göndərilmədi'), error.message);
-    router.replace(`/community/${(data as { id: number }).id}`);
+    const d = data as { id: number; status: string };
+    if (d.status === 'pending') Alert.alert(tr('Göndərildi ✓'), tr('Admin baxandan sonra hamıya görünəcək. Nəticə barədə bildiriş alacaqsınız.'));
+    router.replace(`/community/${d.id}`);
   };
 
   return (

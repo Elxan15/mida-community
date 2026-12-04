@@ -52,6 +52,10 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
       return router.push(`/services/review/${id}`);
     case 'pro':
       return router.push(`/services/pro/${id}`);
+    case 'community':
+      return router.push('/community');
+    case 'pro_invite':
+      return router.push('/services');
     case 'post':
       return router.push(`/community/${id}`);
     case 'poll':

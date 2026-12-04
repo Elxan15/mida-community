@@ -21,7 +21,7 @@ const STATUS: Record<string, { t: string; tone: 'gray' | 'yellow' | 'red' }> = {
 };
 
 type Pkg = { name: string; emoji: string; max: number; vip: number; days: number };
-type EstateCfg = { enabled: boolean; auto_enabled: boolean; resident_post: boolean; agents: boolean; packages: Record<string, Pkg> | null; me: { status: string; package: string; max: number; used: number; vip: number; vip_used: number } | null };
+type EstateCfg = { enabled: boolean; auto_enabled: boolean; resident_post: boolean; auto_resident_post?: boolean; agents: boolean; packages: Record<string, Pkg> | null; me: { status: string; package: string; max: number; used: number; vip: number; vip_used: number } | null };
 
 export default function Emlak() {
   const { isAdmin, profile } = useAuth();
@@ -48,6 +48,7 @@ export default function Emlak() {
   const { data: ecfg, reload: esReload } = useLoad(() => rpc<EstateCfg>('estate_settings').catch(() => null), [profile?.id]);
   const agent = ecfg?.agents && ecfg?.me?.status === 'active';
   const canEstate = isAdmin || !!ecfg?.resident_post || !!agent;
+  const canAuto = isAdmin || !!ecfg?.auto_resident_post || !!agent;
   const kindOn = (k: string) => isAdmin || !ecfg || (k === 'estate' ? ecfg.enabled !== false : ecfg.auto_enabled !== false);
   useEffect(() => {
     if (ecfg && !kindOn(kind)) { const k = LISTING_KINDS.find((x) => kindOn(x.key)); if (k) setKind(k.key); }
@@ -73,7 +74,7 @@ export default function Emlak() {
     <Screen
       onRefresh={refresh}
       refreshing={refreshing}
-      footer={(kind === 'estate' && !canEstate) || !kindOn(kind) ? undefined : <Btn title={tr('Elan yerləşdir')} icon="add" onPress={() => router.push({ pathname: '/emlak/edit', params: { kind } })} />}
+      footer={(kind === 'estate' && !canEstate) || (kind !== 'estate' && !canAuto) || !kindOn(kind) ? undefined : <Btn title={tr('Elan yerləşdir')} icon="add" onPress={() => router.push({ pathname: '/emlak/edit', params: { kind } })} />}
     >
       <Stack.Screen options={{ title: tr('Elanlar: əmlak və avto') }} />
       <Row style={{ gap: 8 }}>

@@ -17,6 +17,7 @@ import { Avatar, Btn, Card, Row, Title, s } from '@/components/ui';
 import { initials } from '@/lib/format';
 import { IncidentCard, PollCard } from '@/components/cards';
 import { ClusterCard } from '@/components/ClusterCard';
+import { ProInviteCard } from '@/components/ProInviteCard';
 import { askRestored, restoreLabel } from '@/lib/restore';
 import type { IncidentCluster, Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
 import { tr } from '@/lib/i18n';
@@ -28,7 +29,6 @@ export default function Home() {
   const g = useGeo();
   const L = useLayout();
 
-  const [pbHide, setPbHide] = useState(false);
   const { data: flags } = useLoad(async () => {
     const [a, e] = await Promise.all([
       rpc<{ assistant: boolean }>('ai_status').catch(() => ({ assistant: true })),
@@ -38,7 +38,6 @@ export default function Home() {
   }, [profile?.id]);
   const { data: wn } = useLoad(() => rpc<{ user_id: string; name: string; avatar: string | null; reason: string | null; building: string | null } | null>('weekly_neighbor').catch(() => null), [profile?.id]);
   const { data: bs } = useLoad(() => rpc<{ residents: number; building: string | null; area?: string | null; area_residents?: number }>('my_building_stats').catch(() => null), [profile?.id]);
-  const { data: pbMatch } = useLoad(async () => (await rpc<{ id: number; name: string; description: string | null } | null>('my_phonebook_match').catch(() => null)), [profile?.id]);
   const { data, refresh, refreshing } = useLoad(async () => {
     const [inc, ann, deals, polls, adm] = await Promise.all([
       rpc<IncidentFeed>('incident_feed').then((f) => ({ data: f.items, clusters: f.clusters })).catch(() => supabase.from('incidents').select('*').in('status', ['active', 'pending']).order('created_at', { ascending: false }).limit(20)),
@@ -174,21 +173,7 @@ export default function Home() {
           </Pressable>
         )}
 
-        {pbMatch && !pbHide ? (
-          <Card style={{ borderWidth: 2, borderColor: C.teal }}>
-            <Row>
-              <Text style={{ fontSize: 26 }}>🛠</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={s.title}>{tr('Siz telefon kitabçasında varsınız')}</Text>
-                <Text style={s.muted}>"{pbMatch.name}" kimi qeyd olunmusunuz. Xidmət göstərirsinizsə, profil açın — sakinlər sizə birbaşa sifariş versin.</Text>
-              </View>
-            </Row>
-            <Row>
-              <Btn title={tr('Xidmət profili aç')} icon="hammer" onPress={() => router.push({ pathname: '/services/pro-setup', params: { pb: String(pbMatch.id), title: pbMatch.name, bio: pbMatch.description || '' } })} style={{ flex: 2 }} />
-              <Btn title={tr('Yox')} kind="ghost" onPress={() => setPbHide(true)} style={{ flex: 1 }} />
-            </Row>
-          </Card>
-        ) : null}
+        <ProInviteCard />
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
           {tiles.map((x) => (

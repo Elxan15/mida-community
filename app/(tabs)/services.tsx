@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,6 +14,7 @@ import { useLayout } from '@/lib/layout';
 import { settings } from '@/lib/api';
 import { whatsapp } from '@/lib/phone';
 import { CategoryPicker } from '@/components/CategoryPicker';
+import { ProInviteCard } from '@/components/ProInviteCard';
 import type { Offer, Person, Pro, ServiceCategory, ServiceRequest } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
@@ -34,11 +35,12 @@ export default function Services() {
 
   const { data, refresh, refreshing } = useLoad(async () => {
     const uid = profile?.id;
-    const [cats, mine, pros, pcs] = await Promise.all([
+    const [cats, mine, pros, pcs, pbs] = await Promise.all([
       supabase.from('service_categories').select('*').eq('is_active', true).order('sort_order'),
       supabase.from('service_requests').select('*').eq('customer_id', uid || '').order('created_at', { ascending: false }).limit(30),
       supabase.from('pros').select('*').eq('status', 'approved'),
       supabase.from('pro_categories').select('*'),
+      supabase.from('phonebook').select('id, name, phone, description, service_category_id, owner_id').eq('is_active', true).not('service_category_id', 'is', null),
     ]);
     const proList = (pros.data as Pro[]) || [];
     const ids = proList.map((p) => p.user_id);
@@ -66,6 +68,7 @@ export default function Services() {
       pc: ((pcs.data as { user_id: string; category_id: number; is_active?: boolean }[]) || []).filter((x) => x.is_active !== false),
       incoming,
       myOffers,
+      pb: ((pbs.data as { id: number; name: string; phone: string; description: string | null; service_category_id: number; owner_id: string | null }[]) || []),
     };
   }, [pro?.status]);
 
@@ -76,7 +79,14 @@ export default function Services() {
       .filter((p) => p.user_id !== profile?.id)
       .sort((a, b) => Number(isFuture(b.boost_until)) - Number(isFuture(a.boost_until)) || Number(availOf(a) === 'off') - Number(availOf(b) === 'off') || b.rating_avg - a.rating_avg || b.jobs_done - a.jobs_done);
   const t = L.tile(L.isTablet ? 150 : 100);
-  const counts = Object.fromEntries((data?.cats || []).map((c) => [c.id, prosIn(c.id).length]));
+  // kitabçadakı (tətbiqdə olmayan) xidmət göstərənlər — sahibi artıq xidmət profili açıbsa təkrar göstərilmir
+  const pbIn = (catId: number | null) =>
+    (data?.pb || []).filter((b) => (catId == null || b.service_category_id === catId) && !(b.owner_id && data?.pros.some((p) => p.user_id === b.owner_id)));
+  const counts = Object.fromEntries((data?.cats || []).map((c) => [c.id, prosIn(c.id).length + pbIn(c.id).length]));
+  // vaciblik ardıcıllığı: xidmət göstərəni olan növlər əvvəl, sonra adminin ardıcıllığı
+  const catsSorted = [...(data?.cats || [])].sort((a, b) => Number(!counts[a.id]) - Number(!counts[b.id]) || a.sort_order - b.sort_order);
+  const openReqs = (data?.mine || []).filter((r) => r.status === 'open' || r.status === 'assigned');
+  const [allReqs, setAllReqs] = useState(false);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
@@ -91,22 +101,24 @@ export default function Services() {
             <Ionicons name="call" size={18} color={C.blue} />
           </Pressable>
         </Row>
+        <ProInviteCard />
         <Segmented<Tab> value={tab} onChange={setTab} items={[{ key: 'buy', label: tr('Xidmət alıram') }, { key: 'sell', label: tr('Xidmət göstərirəm') }]} />
 
         {tab === 'buy' ? (
           <>
-            <Pressable onPress={() => router.push('/services/new')} style={sv.hero}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{tr('Xidmət lazımdır?')}</Text>
-                <Text style={{ color: 'rgba(255,255,255,.85)' }}>{tr('Ümumi sorğu göndərin — xidmət göstərənlər təklif etsin. Və ya aşağıdan birini seçib birbaşa müraciət edin.')}</Text>
+            <Pressable onPress={() => router.push('/services/new')} style={({ pressed }) => [sv.hero, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+              <View style={sv.heroBtn}><Ionicons name="create-outline" size={22} color={C.purple} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#fff', fontSize: 16, fontWeight: '900' }}>{tr('Sorğu yarat')}</Text>
+                <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 12.5 }} numberOfLines={1}>{tr('Yazın — uyğun xidmət göstərənlər təklif göndərsin')}</Text>
               </View>
-              <View style={sv.heroBtn}><Ionicons name="create-outline" size={26} color={C.purple} /></View>
+              <Ionicons name="chevron-forward" size={20} color="#fff" />
             </Pressable>
 
-            {data?.mine.length ? (
+            {openReqs.length ? (
               <>
-                <Title>{tr('Sorğularım')}</Title>
-                {data.mine.map((r) => (
+                <Title right={openReqs.length > 2 ? <Text onPress={() => setAllReqs(!allReqs)} style={{ color: C.teal, fontWeight: '800' }}>{allReqs ? tr('Yığ') : `${tr('Hamısı')} · ${openReqs.length}`}</Text> : undefined}>{tr('Aktiv sorğularım')}</Title>
+                {(allReqs ? openReqs : openReqs.slice(0, 2)).map((r) => (
                   <Card key={r.id} onPress={() => router.push(`/services/request/${r.id}`)}>
                     <Row>
                       <View style={{ flex: 1 }}>
@@ -127,7 +139,7 @@ export default function Services() {
               </>
             ) : null}
 
-            <Title>{tr('Kateqoriyalar')}</Title>
+            <Title>{tr('Xidmətlər')}</Title>
             {cat ? (
               (() => {
                 const c = data?.cats.find((x) => x.id === cat);
@@ -136,7 +148,7 @@ export default function Services() {
                     <View style={[sv.catIcon, { backgroundColor: c?.color || C.teal }]}><Ionicons name={ion(c?.icon, 'construct')} size={20} color="#fff" /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={s.title} numberOfLines={1}>{c?.name}</Text>
-                      <Text style={s.muted}>{prosIn(cat).length} xidmət göstərən</Text>
+                      <Text style={s.muted}>{counts[cat] || 0} {tr('xidmət göstərən')}</Text>
                     </View>
                     <CategoryPicker cats={data?.cats || []} value={[cat]} onChange={(v) => pick(v[0] ?? null)} max={1} label={tr('Xidmət növü')} counts={counts}
                       trigger={(open) => <Btn title={tr('Dəyiş')} kind="soft" icon="swap-horizontal" onPress={open} />} />
@@ -148,13 +160,13 @@ export default function Services() {
               })()
             ) : (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                {(data?.cats || []).slice(0, L.isTablet ? 11 : 8).map((c) => {
-                  const n = prosIn(c.id).length;
+                {catsSorted.slice(0, L.isTablet ? 11 : 7).map((c) => {
+                  const n = counts[c.id] || 0;
                   return (
                     <Pressable key={c.id} onPress={() => pick(c.id)} style={[sv.cat, { width: t.w }]}>
                       <View style={[sv.catIcon, { backgroundColor: c.color }]}><Ionicons name={ion(c.icon, 'construct')} size={20} color="#fff" /></View>
                       <Text style={{ fontWeight: '800', color: C.ink, textAlign: 'center', fontSize: 13 }} numberOfLines={2}>{c.name}</Text>
-                      <Text style={s.muted}>{n ? `${n} nəfər` : 'hələ yoxdur'}</Text>
+                      <Text style={[s.muted, { fontSize: 11.5 }]}>{n ? `${n} ${tr('nəfər')}` : tr('hələ yoxdur')}</Text>
                     </Pressable>
                   );
                 })}
@@ -170,8 +182,8 @@ export default function Services() {
             )}
 
             <View onLayout={(e) => { resultsY.current = e.nativeEvent.layout.y; }} />
-            <Title>{cat ? catName(cat) : 'Bütün xidmət göstərənlər'}</Title>
-            {prosIn(cat).map((p) => {
+            <Title>{cat ? catName(cat) : tr('Ən yaxşı xidmət göstərənlər')}</Title>
+            {(cat ? prosIn(cat) : prosIn(null).slice(0, 6)).map((p) => {
               const person = data?.people[p.user_id];
               const cats = (data?.pc || []).filter((x) => x.user_id === p.user_id).map((x) => catName(x.category_id)).filter(Boolean);
               const av = AVAIL[availOf(p)];
@@ -196,7 +208,23 @@ export default function Services() {
                 </Card>
               );
             })}
-            {data && !prosIn(cat).length ? (
+            {cat && pbIn(cat).length ? (
+              <Card style={{ gap: 0, paddingVertical: 4 }}>
+                <Text style={[s.muted, { fontWeight: '800', paddingVertical: 6 }]}>📒 {tr('Telefon kitabçasından')}</Text>
+                {pbIn(cat).map((b, n) => (
+                  <Row key={b.id} style={{ paddingVertical: 10, borderTopWidth: n ? 1 : 0, borderTopColor: C.line }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{b.name}</Text>
+                      {b.description ? <Text style={s.muted} numberOfLines={1}>{b.description}</Text> : null}
+                    </View>
+                    <Pressable onPress={() => Linking.openURL(`tel:${b.phone.replace(/[^\d+]/g, '')}`)} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('Zəng et')}>
+                      <Ionicons name="call" size={18} color={C.green} />
+                    </Pressable>
+                  </Row>
+                ))}
+              </Card>
+            ) : null}
+            {data && !prosIn(cat).length && !(cat && pbIn(cat).length) ? (
               <Empty icon="construct-outline" text={tr('Bu kateqoriyada hələ təsdiqlənmiş xidmət göstərən yoxdur. Sorğu yaradın — qoşulan kimi bildiriş gedəcək.')} />
             ) : null}
           </>
@@ -226,12 +254,15 @@ function SellTab({
   if (!pro || pro.status === 'left')
     return (
       <Card style={{ gap: 12 }}>
-        <Text style={[s.h1, { fontSize: 22 }]}>{pro ? 'Yenidən xidmət göstərin' : 'Xidmət göstərin, qazanın'}</Text>
-        <Text style={{ color: C.ink2, lineHeight: 21 }}>
-          {tr('Usta, fotoqraf, müəllim, dayə, təmizlik və ya başqa xidmət göstərirsinizsə qeydiyyatdan keçin. Sakin sizin sahənizdə xidmət axtaranda bildiriş alacaq, təklif verəcəksiniz.')}
-        </Text>
-        {['1–5 xidmət növü seçin', 'Admin təsdiqləyir', 'İş qrafikinizi qurun — boş vaxtlarınız görünsün', 'Sorğuları qəbul edin, başqa vaxt/qiymət təklif edin', 'İşi bitirin → müştəri təsdiqləyir → reytinq qazanın'].map((x, i) => (
-          <Row key={i}><Text style={{ fontWeight: '900', color: C.teal }}>{i + 1}</Text><Text style={{ flex: 1, color: C.ink }}>{x}</Text></Row>
+        <Row>
+          <View style={{ width: 46, height: 46, borderRadius: 15, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="briefcase" size={22} color={C.teal} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.title, { fontSize: 18 }]}>{pro ? tr('Yenidən xidmət göstərin') : tr('Xidmət göstərin, qazanın')}</Text>
+            <Text style={s.muted}>{tr('Usta, həkim, müəllim, dayə, təmizlik və s.')}</Text>
+          </View>
+        </Row>
+        {[['list', 'Xidmət növlərinizi seçin'], ['shield-checkmark', 'Admin təsdiqləyir'], ['notifications', 'Sorğular gəlir — təklif verirsiniz']].map(([ic, x]) => (
+          <Row key={x}><Ionicons name={ic as 'list'} size={16} color={C.teal} /><Text style={{ flex: 1, color: C.ink2 }}>{tr(x)}</Text></Row>
         ))}
         <Btn title={pro ? 'Yenidən qoşul' : 'Xidmət göstərən kimi qeydiyyat'} icon="briefcase" onPress={() => router.push('/services/pro-setup')} />
       </Card>
@@ -280,10 +311,13 @@ function SellTab({
           const st = await settings().catch(() => ({} as Record<string, string>));
           const ph = (st.admin_phone || '').replace(/\D/g, '');
           if (ph) whatsapp(ph, 'Salam! MIDA Community-də ⭐ PRO olmaq istəyirəm.');
-        }} style={({ pressed }) => ({ backgroundColor: '#FFF7E0', borderRadius: 18, padding: 14, gap: 6, borderWidth: 2, borderColor: C.yellow, opacity: pressed ? 0.85 : 1 })}>
-          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>{tr('⭐ PRO ol')}</Text>
-          <Text style={s.muted}>• Siyahıda ən yuxarıda və qızılı çərçivə ilə görünürsünüz{'\n'}• "PRO" nişanı — sakinlər daha çox etibar edir{'\n'}• Profiliniz axtarışda önə çıxır{'\n'}• 20-yə qədər iş şəkli və Instagram linki</Text>
-          <Text style={{ color: C.teal, fontWeight: '800' }}>{tr('Adminlə əlaqə ›')}</Text>
+        }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF7E0', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: C.yellow, opacity: pressed ? 0.85 : 1 })}>
+          <Text style={{ fontSize: 18 }}>⭐</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: '900', color: C.ink }}>{tr('PRO ol')}</Text>
+            <Text style={[s.muted, { fontSize: 12 }]} numberOfLines={1}>{tr('Siyahıda ən yuxarıda, qızılı çərçivə, PRO nişanı')}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#B08900" />
         </Pressable>
       ) : null}
 
@@ -353,9 +387,9 @@ function ReqCard({ r, catName, personal }: { r: ServiceRequest; catName: (id: nu
 
 const sv = {
   pb: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: C.blueSoft, borderRadius: 14 },
-  hero: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: C.purple, borderRadius: 24, padding: 18 },
-  heroBtn: { width: 52, height: 52, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const },
-  cat: { backgroundColor: '#fff', borderRadius: 20, padding: 12, alignItems: 'center' as const, gap: 6, borderWidth: 1.5, borderColor: C.line },
+  hero: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: C.purple, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 12 },
+  heroBtn: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const },
+  cat: { backgroundColor: '#fff', borderRadius: 18, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center' as const, gap: 5, borderWidth: 1, borderColor: C.line },
   selBar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, backgroundColor: '#fff', borderRadius: R.l, padding: 10, borderWidth: 2 },
   catIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center' as const, justifyContent: 'center' as const },
   big: { fontSize: 22, fontWeight: '900' as const, color: C.ink },

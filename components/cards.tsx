@@ -167,6 +167,7 @@ export function PostCard({ p, author }: { p: Post; author?: string }) {
           <Text style={{ fontSize: 12, fontWeight: '800', color: k.color }}>{k.label.toUpperCase()}{p.pinned ? ' · 📌' : ''}</Text>
           <Text style={s.title} numberOfLines={2}>{p.title}</Text>
         </View>
+        {p.status === 'pending' ? <Badge text={tr('Təsdiq gözləyir')} tone="yellow" /> : null}
         {p.status === 'closed' ? <Badge text={p.kind === 'komek' ? 'Kömək olundu' : 'Bağlı'} tone="green" /> : null}
       </Row>
       {p.body ? <Text style={{ color: C.ink2 }} numberOfLines={3}>{p.body}</Text> : null}

@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Alert, Pressable, Text } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { C } from '@/lib/theme';
 import { Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Btn, Card, Field, Row, Screen, Segmented, Toggle, s } from '@/components/ui';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
-import { confirm } from '@/lib/api';
+import { confirm, rpc } from '@/lib/api';
 import { loadGeo } from '@/lib/geo';
 import { ion } from '@/lib/labels';
 import { tr } from '@/lib/i18n';
@@ -71,6 +71,7 @@ export default function Categories() {
             <Btn title={tr('Yadda saxla')} onPress={save} style={{ flex: 1 }} />
             <Btn title={tr('Ləğv')} kind="ghost" onPress={() => setEdit(null)} style={{ flex: 1 }} />
           </Row>
+          {kind === 'service' && edit.id ? <PbForCategory cat={edit.id} /> : null}
           {edit.id || edit.slug ? (
             <Btn title={tr('Sil')} kind="danger" onPress={() => confirm(tr('Silinsin?'), tr('Bu kateqoriyaya bağlı məlumat kateqoriyasız qala bilər.'), async () => {
               const k = key(edit);
@@ -83,6 +84,7 @@ export default function Categories() {
           ) : null}
         </Card>
       ) : null}
+      {!edit && kind === 'service' ? <Dupes onDone={reload} /> : null}
       {!edit ? <Text style={s.hint}>{tr('Oxlarla sıranı dəyişin — yuxarıdakılar tətbiqdə ilk görünür (xidmətdə ilk 8-i ana səhifədə). Göz ikonu ilə gizlədin/göstərin.')}</Text> : null}
       {(data || []).map((r, i) => (
         <Card key={String(r.id ?? r.slug)} onPress={() => setEdit(r)} style={r.is_active === false ? { opacity: 0.5 } : undefined}>
@@ -105,5 +107,74 @@ export default function Categories() {
         </Card>
       ))}
     </Screen>
+  );
+}
+
+type Dup = { id: number; name: string; pros: number; reqs: number; active: boolean };
+
+/** Oxşar adlı kateqoriyalar (Əmlakçı / emlakci / Emlakçı) — bir toxunuşla birləşdir; heç kim itmir */
+function Dupes({ onDone }: { onDone: () => void }) {
+  const { data, reload } = useLoad(() => rpc<Dup[][]>('admin_category_dupes').catch(() => [] as Dup[][]), []);
+  const [keep, setKeep] = useState<Record<number, number>>({});
+  if (!data?.length) return null;
+  return (
+    <Card style={{ borderWidth: 2, borderColor: C.yellow, gap: 10 }}>
+      <Text style={s.title}>🔗 {tr('Oxşar kateqoriyalar')} ({data.length})</Text>
+      <Text style={s.muted}>{tr('Eyni xidmət fərqli yazılıb. Birləşdirəndə xidmət göstərənlər, sorğular və kitabça nömrələri seçdiyiniz kateqoriyaya keçir; digərləri gizlənir (silinmir).')}</Text>
+      {data.map((g, gi) => {
+        const k = keep[gi] ?? g[0].id;
+        return (
+          <View key={gi} style={{ backgroundColor: '#FFFBEF', borderRadius: 14, padding: 10, gap: 6 }}>
+            {g.map((c) => (
+              <Pressable key={c.id} onPress={() => setKeep({ ...keep, [gi]: c.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
+                <Ionicons name={k === c.id ? 'radio-button-on' : 'radio-button-off'} size={20} color={k === c.id ? C.teal : C.muted} />
+                <Text style={{ flex: 1, fontWeight: k === c.id ? '900' : '700', color: C.ink }}>{c.name}{c.active ? '' : ` (${tr('gizli')})`}</Text>
+                <Text style={s.muted}>{c.pros} {tr('usta')} · {c.reqs} {tr('sorğu')}</Text>
+              </Pressable>
+            ))}
+            <Btn
+              title={`${tr('Birləşdir')} → ${g.find((c) => c.id === k)?.name}`}
+              kind="soft"
+              icon="git-merge"
+              onPress={() => confirm(tr('Birləşdirilsin?'), `${g.filter((c) => c.id !== k).map((c) => c.name).join(', ')} → ${g.find((c) => c.id === k)?.name}`, async () => {
+                try {
+                  const r = await rpc<{ pros: number; reqs: number; pb: number }>('admin_merge_categories', { p_keep: k, p_from: g.map((c) => c.id) });
+                  Alert.alert(tr('Birləşdirildi ✅'), `${r.pros} ${tr('xidmət göstərən')} · ${r.reqs} ${tr('sorğu')} · ${r.pb} ${tr('nömrə')}`);
+                  reload();
+                  onDone();
+                  loadGeo(true);
+                } catch (e) {
+                  Alert.alert(tr('Alınmadı'), (e as Error).message);
+                }
+              })}
+            />
+          </View>
+        );
+      })}
+    </Card>
+  );
+}
+
+type PbRow = { id: number; name: string; phone: string; description: string | null; linked: boolean; pb_cat: string | null };
+
+/** Kateqoriyaya telefon kitabçasından nömrə bağla (məs. "Həkim" → kitabçadakı həkimlər) */
+function PbForCategory({ cat }: { cat: number }) {
+  const { data, reload } = useLoad(() => rpc<PbRow[]>('admin_pb_for_category', { p_cat: cat }).catch(() => [] as PbRow[]), [cat]);
+  const toggle = (r: PbRow) => rpc('admin_pb_link', { p_pb: r.id, p_cat: r.linked ? null : cat }).then(reload).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
+  return (
+    <View style={{ gap: 6, paddingTop: 6 }}>
+      <Text style={s.title}>📒 {tr('Telefon kitabçasından')}</Text>
+      <Text style={s.muted}>{tr('Bağlananlar "Xidmət alıram" bölməsində bu kateqoriyada zəng düyməsi ilə görünür. Sahibi tətbiqə qoşulanda ona xidmət göstərən olmaq təklif olunur.')}</Text>
+      {(data || []).map((r) => (
+        <Pressable key={r.id} onPress={() => toggle(r)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.line }}>
+          <Ionicons name={r.linked ? 'checkbox' : 'square-outline'} size={22} color={r.linked ? C.teal : C.muted} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{r.name}</Text>
+            <Text style={s.muted} numberOfLines={1}>{[r.pb_cat, r.description].filter(Boolean).join(' · ') || r.phone}</Text>
+          </View>
+        </Pressable>
+      ))}
+      {data && !data.length ? <Text style={s.muted}>{tr('Uyğun nömrə tapılmadı. Kitabçada nömrəni redaktə edib "Xidmət növü" seçə bilərsiniz.')}</Text> : null}
+    </View>
   );
 }

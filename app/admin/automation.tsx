@@ -45,6 +45,12 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
     ],
   },
   {
+    title: tr('İcma'), icon: '💬',
+    items: [
+      { key: 'post_approval', type: 'bool', label: tr('Paylaşımlar admin təsdiqi ilə'), sub: tr('Sakinin paylaşımı əvvəlcə "Təsdiq gözləyənlər"ə düşür; dərc edəndə, rədd edəndə və ya siləndə müəllifə səbəbi ilə bildiriş gedir') },
+    ],
+  },
+  {
     title: tr('Hesablar'), icon: '🔑',
     items: [
       { key: 'password_auto', type: 'bool', label: tr('Şifrə bərpası avtomatik'), sub: tr('Sakinin telefonunda tətbiq varsa yeni şifrə ona bildiriş kimi gedir. Adminlərə aid deyil. Hamısı jurnalda görünür') },
