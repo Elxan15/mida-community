@@ -8,12 +8,14 @@ import { BuildingPicker } from '@/components/BuildingPicker';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { tr } from '@/lib/i18n';
+import { rpc } from '@/lib/api';
 
 export default function ProfileEdit() {
   const { profile, refresh } = useAuth();
   const [name, setName] = useState(profile?.full_name || '');
   const [areaId, setAreaId] = useState<number | null>(profile?.area_id ?? null);
   const [buildingId, setBuildingId] = useState<number | null>(profile?.building_id ?? null);
+  const [manual, setManual] = useState<string | null>(null);
   const g = useGeo();
   const [apt, setApt] = useState(profile?.apartment || '');
   const [ent, setEnt] = useState(profile?.entrance || '');
@@ -27,9 +29,20 @@ export default function ProfileEdit() {
   const save = async () => {
     if (name.trim().split(/\s+/).length < 2) return Alert.alert(tr('Ad və soyad mütləqdir'));
     setBusy(true);
+    let bId = buildingId;
+    if (manual != null && manual.trim()) {
+      // siyahıda olmayan bina — sakin özü əlavə edir
+      try {
+        bId = await rpc<number>('add_building', { p_area: areaId ?? g.activeAreas[0]?.id, p_number: manual.trim() });
+        g.reload();
+      } catch (e) {
+        setBusy(false);
+        return Alert.alert(tr('Alınmadı'), (e as Error).message);
+      }
+    }
     const { error } = await supabase
       .from('profiles')
-      .update({ full_name: name.trim(), area_id: areaId, building_id: buildingId, apartment: apt.trim() || null, entrance: ent.trim() || null, floor: Number(floor) || null, hide_phone: hidePhone, hide_address: hideAddr, is_resident: resident })
+      .update({ full_name: name.trim(), area_id: areaId ?? g.activeAreas[0]?.id ?? null, building_id: bId, apartment: apt.trim() || null, entrance: ent.trim() || null, floor: Number(floor) || null, hide_phone: hidePhone, hide_address: hideAddr, is_resident: resident })
       .eq('id', profile!.id);
     setBusy(false);
     if (error) return Alert.alert(tr('Alınmadı'), error.message);
@@ -49,7 +62,7 @@ export default function ProfileEdit() {
       <Stack.Screen options={{ title: tr('Məlumatlarım') }} />
       <Field label={tr('Ad və soyad *')} value={name} onChangeText={setName} />
       <Card>
-        <BuildingPicker areaId={areaId} buildingId={buildingId} onChange={(a, b) => { setAreaId(a); setBuildingId(b); }} />
+        <BuildingPicker areaId={areaId} buildingId={buildingId} onChange={(a, b) => { setAreaId(a); setBuildingId(b); }} manual={manual} onManual={setManual} />
       </Card>
       {buildingId ? (
         <Card>

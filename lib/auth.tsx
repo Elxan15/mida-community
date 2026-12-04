@@ -2,6 +2,7 @@ import { Alert, AppState } from 'react-native';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { ensureWidgetToken, setWidgetCfg } from '@/lib/widget';
+import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 import { readCache, saveCache, setOnline } from './offline';
@@ -178,7 +179,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .subscribe();
     // tətbiq arxa fondan qayıdanda da təzələ
     const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active') loadProfile(uid).catch(() => null);
+      if (st === 'active') {
+        loadProfile(uid).catch(() => null);
+        loadUnread(uid).catch(() => null);
+      }
     });
     return () => {
       supabase.removeChannel(ch);
@@ -224,6 +228,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refresh = useCallback(() => loadProfile(session?.user.id), [loadProfile, session?.user.id]);
+  // tətbiq ikonundakı rəqəm (WhatsApp kimi) — oxunmamış bildirişlər qədər
+  useEffect(() => {
+    Notifications.setBadgeCountAsync(session ? unread : 0).catch(() => null);
+  }, [unread, session]);
+
   const refreshUnread = useCallback(() => loadUnread(session?.user.id), [loadUnread, session?.user.id]);
 
   const role = profile?.role;

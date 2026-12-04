@@ -83,9 +83,9 @@ export function BuildingPicker({
       </View>
       {onManual && manual != null ? (
         <View style={{ gap: 6 }}>
-          <Text style={s.label}>{tr('Binanızın adı və ya nömrəsi')}</Text>
-          <TextInput value={manual} onChangeText={onManual} placeholder={tr('Məs.: Kristal Abşeron, 3-cü korpus')} placeholderTextColor="#98A5A4" style={s.input} />
-          <Text style={s.muted}>{tr('Admin binanızı siyahıya əlavə edəcək.')}</Text>
+          <Text style={s.label}>{tr('Binanızın nömrəsi')}</Text>
+          <TextInput value={manual} onChangeText={onManual} placeholder={tr('Məs.: 3 və ya 12A')} placeholderTextColor="#98A5A4" style={s.input} maxLength={40} autoComplete="off" textContentType="none" />
+          <Text style={s.muted}>{tr('Nömrə yazsanız, binanız seçdiyiniz əraziyə dərhal əlavə olunur və qonşularınız da onu seçə bilər. Başqa ad yazsanız, admin əlavə edəcək.')}</Text>
         </View>
       ) : null}
     </View>

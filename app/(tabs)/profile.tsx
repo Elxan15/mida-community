@@ -143,7 +143,7 @@ export default function Profile() {
         <Pressable onPress={deleteAccount} style={{ alignSelf: 'center', padding: 10 }} accessibilityLabel={tr('Hesabı sil')}>
           <Text style={{ color: C.red, fontWeight: '700' }}>{tr('Hesabımı sil')}</Text>
         </Pressable>
-        <Text style={[s.muted, { textAlign: 'center' }]}>MİDA İcma · v1.10.0</Text>
+        <Text style={[s.muted, { textAlign: 'center' }]}>MİDA İcma · v1.11.0</Text>
       </ScrollView>
     </SafeAreaView>
   );

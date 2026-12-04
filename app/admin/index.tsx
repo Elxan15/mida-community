@@ -37,6 +37,7 @@ export default function AdminHome() {
       ['ribbon', 'Partnyorluq müraciətləri', 'Yeni, baxılır, məlumat istənib', '/admin/partners', c?.partners],
       ['call', 'Kitabça təklifləri', 'Yeni nömrə, kateqoriya, sahiblik', '/admin/phonebook', (c?.phones || 0) + (c?.claims || 0)],
       ['flag', 'Şikayətlər və tarixçə', 'Mesaj şikayətləri, admin əməliyyatları', '/admin/moderation', c?.reports],
+      ['pulse', 'Kim nə etdi', 'Bütün fəaliyyət: bildirdi, soruşdu, yazdı, göndərdi', '/admin/activity'],
       ['archive', 'Problem arxivi', 'Silinən problemlər — geri qaytar', '/admin/archive'],
       ...(isSuper ? [['time', 'Adminlərin jurnalı', 'Kim nə etdi, nə sildi — geri qaytar', '/admin/journal'] as Item] : []),
     ]],

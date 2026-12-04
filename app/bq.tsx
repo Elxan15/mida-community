@@ -33,7 +33,11 @@ export default function BuildingQuestions() {
       supabase.from('building_questions').select('*').order('created_at', { ascending: false }).limit(40),
       supabase.from('building_answers').select('question_id, answer').eq('user_id', profile?.id || ''),
     ]);
-    return { qs: (q.data as Q[]) || [], mine: Object.fromEntries(((mine.data as { question_id: number; answer: boolean }[]) || []).map((x) => [x.question_id, x.answer])) };
+    const qs = (q.data as Q[]) || [];
+    const ids = [...new Set(qs.map((x) => x.author_id))];
+    const ppl = ids.length ? await supabase.from('people').select('id, full_name, avatar_url').in('id', ids) : { data: [] };
+    const names = Object.fromEntries(((ppl.data as { id: string; full_name: string; avatar_url?: string | null }[]) || []).map((x) => [x.id, x]));
+    return { qs, names, mine: Object.fromEntries(((mine.data as { question_id: number; answer: boolean }[]) || []).map((x) => [x.question_id, x.answer])) };
   });
 
   const ask = (q: string) => {
@@ -118,6 +122,12 @@ export default function BuildingQuestions() {
         const mine = data?.mine[q.id];
         return (
           <Card key={q.id}>
+            <Row style={{ gap: 8 }}>
+              <Avatar name={data?.names[q.author_id]?.full_name} url={data?.names[q.author_id]?.avatar_url} size={30} />
+              <Text style={{ flex: 1, fontWeight: '800', color: C.ink2 }} numberOfLines={1}>
+                {q.author_id === profile.id ? tr('Siz soruşursunuz') : `${firstName(data?.names[q.author_id]?.full_name) || tr('Qonşu')} ${tr('soruşur')}`}
+              </Text>
+            </Row>
             <Row>
               <Text style={[s.title, { flex: 1 }]}>{q.question}</Text>
               {q.author_id === profile.id ? (
@@ -183,3 +193,10 @@ const st = {
   ansT: { fontWeight: '800' as const, color: C.ink },
   where: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, backgroundColor: C.tealSoft, borderRadius: 12, padding: 10 },
 };
+
+/** "Kamran Əliyev" → "Kamran"; ad əvəzinə nömrə yazılıbsa göstərmə */
+function firstName(n?: string | null) {
+  const t = (n || '').trim();
+  if (!t || /^\+?[0-9 ()-]+$/.test(t)) return '';
+  return t.split(/\s+/)[0];
+}
