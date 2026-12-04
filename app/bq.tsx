@@ -36,8 +36,16 @@ export default function BuildingQuestions() {
     return { qs: (q.data as Q[]) || [], mine: Object.fromEntries(((mine.data as { question_id: number; answer: boolean }[]) || []).map((x) => [x.question_id, x.answer])) };
   });
 
-  const ask = async (q: string) => {
+  const ask = (q: string) => {
     if (!q.trim()) return;
+    if (/^\+?[0-9][0-9 ()-]{6,}$/.test(q.trim())) return Alert.alert(tr('Sual yerinə telefon nömrəsi yazılıb — sualı sözlə yazın'));
+    const n = picked.length || 1;
+    Alert.alert(tr('Sual göndərilsin?'), `"${q.trim()}"\n${n > 1 ? tr('{0} binanın sakinlərinə bildiriş gedəcək.').replace('{0}', String(n)) : tr('Binanızın sakinlərinə bildiriş gedəcək.')}`, [
+      { text: tr('Xeyr'), style: 'cancel' },
+      { text: tr('Göndər'), onPress: () => askGo(q) },
+    ]);
+  };
+  const askGo = async (q: string) => {
     setBusy(true);
     try {
       await rpc('ask_building', { p_question: q, p_scope: 'building', p_buildings: picked.length ? picked : null });

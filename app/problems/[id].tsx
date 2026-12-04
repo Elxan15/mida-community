@@ -143,10 +143,29 @@ export default function ProblemScreen() {
           ))}
         </View>
 
+        {(i.status === 'active' || i.status === 'pending') && data!.mine.includes('down') ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.yellowSoft, borderRadius: 16, padding: 12 }}>
+            <Ionicons name="checkmark-circle" size={20} color="#7A5B00" />
+            <Text style={{ flex: 1, color: '#7A5B00', fontWeight: '800' }}>{tr('Siz də bildirmisiniz')}</Text>
+            <Pressable
+              disabled={busy}
+              onPress={() =>
+                Alert.alert(tr('Səsinizi geri alırsınız?'), tr('Səhvən basmısınızsa, səsiniz silinəcək.'), [
+                  { text: tr('Xeyr'), style: 'cancel' },
+                  { text: tr('Geri al'), style: 'destructive', onPress: () => run(() => rpc('unconfirm_incident', { p_id: i.id }), tr('Səsiniz geri alındı')) },
+                ])
+              }
+              style={{ backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 12, minHeight: 38, justifyContent: 'center' }}
+              accessibilityRole="button"
+            >
+              <Text style={{ color: C.ink, fontWeight: '900', fontSize: 13 }}>{tr('Geri al')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {i.status === 'active' || i.status === 'pending' ? (
           <Row>
             {!data!.mine.includes('down') ? (
-              <Btn title={tr('Məndə də var')} icon="people" kind="danger" loading={busy} onPress={() => run(() => rpc('confirm_incident', { p_id: i.id }), 'Səsiniz əlavə olundu')} style={{ flex: 1 }} />
+              <Btn title={tr('Məndə də var')} icon="people" kind="danger" loading={busy} onPress={() => run(() => rpc('confirm_incident', { p_id: i.id }), tr('Səsiniz əlavə olundu'))} style={{ flex: 1 }} />
             ) : isFaded(i) ? (
               <Btn title={tr('Hələ də var')} icon="refresh" kind="danger" loading={busy} onPress={() => run(() => rpc('incident_still', { p_id: i.id }), 'Təşəkkürlər, problem yenidən önə çıxdı')} style={{ flex: 1 }} />
             ) : null}

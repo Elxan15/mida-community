@@ -32,6 +32,7 @@ export default function NewProblem() {
     if (!kind) return Alert.alert(tr('Problemin növünü seçin'));
     if (scope === 'building' && !buildingId) return Alert.alert(tr('Binanı seçin'));
     const util = ['su', 'isiq', 'qaz', 'istilik', 'internet'].includes(kind);
+    if (/^\+?[0-9][0-9 ()-]{6,}$/.test(title.trim())) return Alert.alert(tr('Başlıqda telefon nömrəsi var — problemi sözlə yazın'));
     if (!util && title.trim().length < 4 && note.trim().length < 4) return Alert.alert(tr('Problemi qısaca yazın'), tr('Qonşular nə baş verdiyini bilsin — məs.: "Girişdə lampa yanmır"'));
     if (note.trim().length < 5 && kind === 'diger') return Alert.alert(tr('Ətraflı yazın ki, admin başa düşsün'));
     setBusy(true);

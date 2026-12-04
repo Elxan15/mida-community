@@ -21,17 +21,36 @@ export function IncidentCard({ i }: { i: Incident }) {
   const signal = i.level === 'signal' && !resolved;
   const where = i.scope === 'global' ? 'Bütün MİDA' : i.scope === 'area' ? g.areaName(i.area_id) : `${g.areaName(i.area_id)} · ${g.buildingName(i.building_id)}`;
   const open = () => router.push(`/problems/${i.id}`);
-  const confirm = async () => {
+  const [voted, setVoted] = useState(false);
+  const undo = async () => {
+    try {
+      await rpc('unconfirm_incident', { p_id: i.id });
+      setVoted(false);
+    } catch (e) {
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
+    }
+  };
+  const doConfirm = async () => {
     setBusy(true);
     try {
       await rpc('confirm_incident', { p_id: i.id });
-      Alert.alert(tr('Səsiniz əlavə olundu'));
+      setVoted(true);
+      Alert.alert(tr('Səsiniz əlavə olundu'), tr('Səhvən basmısınızsa, geri ala bilərsiniz.'), [
+        { text: tr('Geri al'), style: 'destructive', onPress: undo },
+        { text: tr('Oldu') },
+      ]);
     } catch (e) {
       Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally {
       setBusy(false);
     }
   };
+  // səhvən toxunuşla qonşulara bildiriş getməsin — əvvəlcə soruşulur
+  const confirm = () =>
+    Alert.alert(tr('Sizdə də bu problem var?'), incTitle(i), [
+      { text: tr('Xeyr'), style: 'cancel' },
+      { text: tr('Bəli, məndə də var'), onPress: doConfirm },
+    ]);
 
   if (mass)
     return (
@@ -71,7 +90,7 @@ export function IncidentCard({ i }: { i: Incident }) {
           </Text>
           <Text style={{ fontSize: 12, color: C.muted }} numberOfLines={1}>{where} · {ago(i.last_report_at || i.created_at)}</Text>
         </View>
-        {i.mine ? (
+        {i.mine || voted ? (
           <Text style={{ fontSize: 12, fontWeight: '800', color: '#7A5B00' }}>{tr('siz də')}</Text>
         ) : (
           <Pressable onPress={confirm} disabled={busy} style={{ backgroundColor: C.dark, borderRadius: 12, paddingHorizontal: 12, minHeight: 40, justifyContent: 'center', opacity: busy ? 0.6 : 1 }} accessibilityRole="button">

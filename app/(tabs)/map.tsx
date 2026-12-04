@@ -89,7 +89,12 @@ export default function MapTab() {
     const t = setTimeout(() => map.current?.focusBuilding(bid), 600);
     return () => clearTimeout(t);
   }, [q.b, g.ready]);
-  const metoo = async (id: number) => {
+  const metoo = (id: number) =>
+    Alert.alert(tr('Sizdə də bu problem var?'), tr('Qonşulara bildiriş gedə bilər.'), [
+      { text: tr('Xeyr'), style: 'cancel' },
+      { text: tr('Bəli, məndə də var'), onPress: () => metooGo(id) },
+    ]);
+  const metooGo = async (id: number) => {
     try {
       await rpc('confirm_incident', { p_id: id });
       Alert.alert(tr('Qeyd olundu'), tr('Təşəkkürlər! Bildiriş sayı artdı.'));
