@@ -275,7 +275,7 @@ struct RoleProvider: AppIntentTimelineProvider {
                              line1: "Basıb saxlayın → Widgeti redaktə et", line2: "Kod: Profil → Widget", ok: false)
         }
         do {
-            let data = try await callRpc("widget_personal", ["p_token": code, "p_kind": kind])
+            let data = try await callRpc("widget_personal2", ["p_token": code, "p_kind": kind])
             let o = (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
             if o["error"] != nil {
                 return RoleEntry(date: Date(), kind: kind, big: "—", label: "Kod yanlışdır",
@@ -315,6 +315,8 @@ struct RoleProvider: AppIntentTimelineProvider {
                 } else if dbl(o["rating"]) > 0 {
                     l2 = String(format: "★ %.1f · %ld rəy", dbl(o["rating"]), num(o["reviews"]))
                 }
+                let no = num(o["new_orders"])
+                if no > 0 { l2 = "🛍 \(no) aktiv sifariş" }
                 return RoleEntry(date: Date(), kind: kind, big: "\(num(o["scans_today"]))",
                                  label: "kartla gəlib · bu gün" + (name.isEmpty ? "" : "\n" + name), line1: l1, line2: l2, ok: true)
             } else if kind == "me" {
@@ -324,6 +326,14 @@ struct RoleProvider: AppIntentTimelineProvider {
                 var l2 = "⭐ \(num(o["points"])) bonus"
                 if let job = o["job"] as? [String: Any] {
                     l2 = "🛠 \((job["at"] as? String) ?? "") · \((job["t"] as? String) ?? "")"
+                }
+                if let ord = o["order"] as? [String: Any] {
+                    let st = (ord["st"] as? String) ?? ""
+                    let stT = st == "new" ? "Partnyor baxır" : st == "confirm" ? "Təsdiqləyin" : st == "accepted" ? "Hazırlanır" : st == "on_way" ? "Yoldadır" : st == "arrived" ? "Kuryer çatdı" : st
+                    let eta = num(ord["eta"])
+                    return RoleEntry(date: Date(), kind: kind, big: st == "on_way" || st == "arrived" ? "🛵" : "🛍",
+                                     label: stT + " · " + ((ord["place"] as? String) ?? ""),
+                                     line1: (eta > 0 && st != "new" ? "~\(eta) dəq" : ""), line2: "Təhvil kodu: " + ((ord["code"] as? String) ?? ""), ok: true)
                 }
                 return RoleEntry(date: Date(), kind: kind, big: "\(chats)",
                                  label: "oxunmamış söhbət" + (notif > 0 ? " · 🔔 \(notif)" : ""), line1: l1, line2: l2, ok: true)

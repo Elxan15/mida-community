@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>MİDA · Kuryer</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:#F5F3EE;color:#10201F}
+.w{max-width:480px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;align-items:center;gap:10px}.logo{width:38px;height:38px;border-radius:12px;background:#0D5C63;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center}
+.card{background:#fff;border:1px solid #E4E0D6;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.hero{background:#10201F;color:#fff;border:0}.big{font-size:26px;font-weight:900}.mut{color:#5B6B6A;font-size:14px}.hero .mut{color:rgba(255,255,255,.75)}
+.row{display:flex;gap:8px;align-items:center}.it{display:flex;justify-content:space-between;font-size:15px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:16px;border:0;font-size:17px;font-weight:900;text-decoration:none;width:100%}
+.y{background:#F2B544;color:#10201F}.g{background:#1E7A4F;color:#fff}.t{background:#E4F0F1;color:#0D5C63}.o{background:#fff;color:#10201F;border:1px solid #E4E0D6}
+.st{display:inline-block;padding:4px 10px;border-radius:99px;font-size:13px;font-weight:800;background:#FFF4DD;color:#7A5B00}
+input{width:100%;height:64px;border-radius:16px;border:2px solid #E4E0D6;font-size:34px;font-weight:900;letter-spacing:14px;text-align:center}
+.err{color:#C8372D;font-weight:800;text-align:center}.ok{color:#1E7A4F;font-weight:900;text-align:center;font-size:20px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="top"><div class="logo">M</div><div><b>MİDA İcma · Kuryer</b><div class="mut">Giriş tələb olunmur</div></div></div>
+  <div id="box" class="card"><div class="mut">Yüklənir…</div></div>
+</div>
+<script>
+var API='https://badlevhydnbrtzjwwjao.supabase.co/rest/v1/rpc/';
+var KEY='sb_publishable_5lf1SoK6PwNuLH1GcGC72g_G3kKxDuL';
+var T=new URLSearchParams(location.search).get('t')||location.hash.replace('#','');
+var ST={new:'Yeni',confirm:'Müştəri təsdiqi gözlənilir',accepted:'Hazırlanır',on_way:'Yoldasınız',arrived:'Binanın qarşısındasınız',delivered:'Təhvil verildi ✓',cancelled:'Ləğv olunub',rejected:'Ləğv olunub'};
+function rpc(n,b){return fetch(API+n,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.message||'Xəta');return j})})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function az(n){n=Number(n||0);return (n%1?n.toFixed(2):n)+' ₼'}
+function tel(p){return 'tel:+'+String(p).replace(/\D/g,'')}
+function render(o,msg){
+  var b=document.getElementById('box');
+  if(!o){b.innerHTML='<div class="big">Link etibarsızdır</div><div class="mut">Sifariş tapılmadı və ya artıq bağlanıb. Partnyorla əlaqə saxlayın.</div>';return}
+  var items=(o.items||[]).map(function(i){return '<div class="it"><span>'+esc(i.name)+' ×'+i.qty+'</span><b>'+az(i.price*i.qty)+'</b></div>'}).join('');
+  var map=o.building_lat?('https://maps.google.com/?q='+o.building_lat+','+o.building_lng):null;
+  var done=o.status==='delivered', dead=o.status==='cancelled'||o.status==='rejected';
+  var h='';
+  h+='<div class="card hero"><div class="mut">'+esc(o.place)+' · #'+o.id+'</div><div class="big">📍 '+(o.building?('Bina '+esc(o.building)):'MİDA')+'</div>'+(o.addr?'<div>'+esc(o.addr)+'</div>':'')+'<div><span class="st">'+(ST[o.status]||o.status)+'</span></div></div>';
+  h+='<div class="card"><div class="row"><div style="flex:1"><div class="mut">Müştəri</div><b style="font-size:18px">'+esc(o.customer)+'</b></div>'+(o.phone?'<a class="btn t" style="width:auto;padding:0 16px" href="'+tel(o.phone)+'">📞 Zəng</a>':'')+'</div>'+(map?'<a class="btn o" href="'+map+'" target="_blank">🗺 Binanı xəritədə aç</a>':'')+'</div>';
+  h+='<div class="card">'+items+(o.free_text?'<div>✍️ '+esc(o.free_text)+'</div>':'')+'<div class="it" style="border-top:1px solid #E4E0D6;padding-top:8px"><b>Cəmi (nağd)</b><b style="font-size:20px">'+az(o.total)+'</b></div></div>';
+  if(msg)h+='<div class="'+(msg.ok?'ok':'err')+'">'+esc(msg.t)+'</div>';
+  if(!done&&!dead){
+    if(o.status==='accepted')h+='<button class="btn t" onclick="go(\'on_way\')">🛵 Yola çıxdım</button>';
+    if(o.status==='accepted'||o.status==='on_way')h+='<button class="btn y" onclick="go(\'arrived\')">📍 Çatdım — müştəriyə bildir</button>';
+    if(['accepted','on_way','arrived'].indexOf(o.status)>=0){
+      h+='<div class="card"><b>🔐 Təhvil kodu</b><div class="mut">Müştəridən 4 rəqəmli kodu soruşun</div><input id="code" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="••••">'+(o.locked?'<div class="err">Kod 5 dəfə səhv yazılıb — partnyora zəng edin</div>':'<button class="btn g" onclick="deliver()">✅ Təhvil verdim</button>')+'</div>';
+    }
+  }
+  if(done)h+='<div class="ok">🎉 Təhvil verildi. Təşəkkürlər!</div>';
+  if(o.place_phone)h+='<a class="btn o" href="'+tel(o.place_phone)+'">☎ Partnyora zəng</a>';
+  b.className='';b.innerHTML=h;b.style.display='flex';b.style.flexDirection='column';b.style.gap='12px';
+}
+function load(msg){if(!T||T.length<10)return render(null);rpc('courier_view',{p_token:T}).then(function(o){render(o,msg)}).catch(function(){render(null)})}
+function go(a){rpc('courier_action',{p_token:T,p_action:a}).then(function(o){render(o,{ok:1,t:a==='arrived'?'Müştəriyə bildiriş getdi ✓':'Qeyd olundu ✓'})}).catch(function(e){load({t:e.message})})}
+function deliver(){var c=(document.getElementById('code').value||'').replace(/\D/g,'');if(c.length!==4)return alert('4 rəqəm yazın');
+  rpc('courier_action',{p_token:T,p_action:'deliver',p_code:c}).then(function(o){render(o,o&&o.error?{t:o.error}:{ok:1,t:'Təhvil verildi ✓'})}).catch(function(e){load({t:e.message})})}
+load();setInterval(function(){if(!document.getElementById('code')||!document.getElementById('code').value)load()},30000);
+</script>
+</body>
+</html>

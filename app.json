@@ -3,7 +3,7 @@
     "name": "MIDA Community",
     "slug": "mida-community",
     "scheme": "midacommunity",
-    "version": "1.16.0",
+    "version": "1.20.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -19,7 +19,8 @@
       "infoPlist": {
         "NSCameraUsageDescription": "Sakin kartının QR kodunu oxumaq və şəkil çəkmək üçün kamera lazımdır.",
         "NSPhotoLibraryUsageDescription": "Problemə, elana və profilə şəkil əlavə etmək üçün.",
-        "NSLocationWhenInUseUsageDescription": "Xəritədə yerinizi göstərmək üçün."
+        "NSLocationWhenInUseUsageDescription": "Xəritədə yerinizi göstərmək üçün.",
+        "NSMicrophoneUsageDescription": "Səsli sifariş və səsli mesaj yazmaq üçün mikrofon lazımdır."
       },
       "config": {
         "usesNonExemptEncryption": false
@@ -35,15 +36,16 @@
         "CAMERA",
         "POST_NOTIFICATIONS",
         "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
+        "ACCESS_COARSE_LOCATION",
+        "RECORD_AUDIO",
+        "MODIFY_AUDIO_SETTINGS"
       ],
       "blockedPermissions": [
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO",
         "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "googleServicesFile": "./google-services.json"
     },

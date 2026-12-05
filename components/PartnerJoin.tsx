@@ -11,6 +11,10 @@ import type { Package } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
 const BIZ: [IonName, string, string][] = [
+  ['bag-handle-outline', 'Onlayn sifariş — 0% komissiya', 'Sakinlər menyunuzdan, yazı və ya səslə sifariş verir. Pul birbaşa sizə, aradan faiz tutulmur.'],
+  ['business-outline', 'Hansı binadan sifariş gəlir', 'Binalar üzrə statistika və pik saatlar — reklamı və kuryeri ona görə planlayırsınız.'],
+  ['bicycle-outline', 'Öz kuryeriniz, bir toxunuşla', 'Sifarişi WhatsApp ilə kuryerə göndərirsiniz: ünvan, məbləğ, «Çatdım» linki hazır. Təhvil 4 rəqəmli kodla.'],
+  ['school-outline', 'Xidmət göstərirsinizsə', 'Kurs, təmir, gözəllik — öz səhifəniz, xidmət və qiymət siyahısı, «Müraciət et» düyməsi.'],
   ['people-outline', 'Hazır müştəri bazası', 'Kompleksdə yaşayan minlərlə sakin sizi xəritədə və "Partnyorlar" bölməsində tapır.'],
   ['options-outline', 'Qaydaları siz qoyursunuz', 'Endirim faizi, bonus qazanma və bonusla ödəniş qaydalarını özünüz seçir, istədiyiniz vaxt dəyişirsiniz.'],
   ['stats-chart-outline', 'Hər şey paneldə', 'Neçə nəfər obyektinizə baxdı, yol tapdı, zəng etdi, neçə alış oldu — hamısı rəqəmlərlə.'],
@@ -21,6 +25,7 @@ const RES: [IonName, string][] = [
   ['pricetag-outline', 'Hər alışda endirim — sakin kartını göstərmək kifayətdir'],
   ['gift-outline', 'Bonus toplanır, bonusla ödəniş edilir'],
   ['shield-checkmark-outline', 'Qonşuların tövsiyə etdiyi etibarlı yerlər'],
+  ['bag-handle-outline', 'Tətbiqdən sifariş — qiymət sabit, təhvil kodla'],
 ];
 
 export function PartnerJoin() {

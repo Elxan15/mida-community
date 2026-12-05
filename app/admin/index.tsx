@@ -61,6 +61,7 @@ export default function AdminHome() {
       ['book', 'Telefon kitabçası', 'Nömrələr, xidmətə bağlama', '/admin/phonebook'],
       ['home', 'Əmlak elanları', 'Bütün elanlar, əlavə et', '/emlak'],
       ['business', 'Əmlak idarəsi', 'Sakinlərə aç/bağla, əmlakçı partnyorlar, limit', '/admin/estate'],
+      ['bag-handle', 'Onlayn sifariş', 'Hamısında aç/bağla, səs, çatdırılma, partnyor açarları, gecikən sifarişlər', '/admin/orders'],
       ['analytics', 'Hesabatlar', 'QR istifadəsi, bonuslar, reytinq', '/admin/reports'],
       ['images', 'Fayl yaddaşı', 'İstifadəsiz şəkilləri təmizlə', '/admin/storage'],
       ['sparkles', 'MİDA Asistan', 'Köməkçi, bilik bazası, gecə növbətçisi, moderator', '/admin/ai'],

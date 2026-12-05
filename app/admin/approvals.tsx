@@ -1,8 +1,8 @@
-import { useState, type ComponentProps } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Badge, Btn, Card, Empty, Row, Screen, s } from '@/components/ui';
+import { Btn, Card, Empty, Row, Screen, s } from '@/components/ui';
 import { IncidentCard } from '@/components/cards';
 import { ReasonModal, type ReasonAsk } from '@/components/ReasonModal';
 import { useLoad } from '@/lib/hooks';
@@ -88,141 +88,139 @@ export default function Approvals() {
     });
 
   const other = (data?.partnerApps.length || 0) + (data?.phoneSubs.length || 0) + (data?.claims || 0);
-  const SECS: { key: Sec; label: string; icon: ComponentProps<typeof Ionicons>['name']; n: number }[] = [
-    { key: 'posts', label: tr('Paylaşımlar'), icon: 'chatbubbles-outline', n: data?.posts.length || 0 },
-    { key: 'listings', label: tr('Elanlar'), icon: 'pricetag-outline', n: data?.listings.length || 0 },
-    { key: 'pros', label: tr('Xidmət göstərənlər'), icon: 'briefcase-outline', n: data?.pros.length || 0 },
-    { key: 'match', label: tr('Kitabça uyğunluğu'), icon: 'git-compare-outline', n: data?.matches.filter((m) => !m.invited).length || 0 },
-    { key: 'incidents', label: tr('Problemlər'), icon: 'warning-outline', n: data?.incidents.length || 0 },
-    { key: 'places', label: tr('Xəritə'), icon: 'location-outline', n: data?.places.length || 0 },
-    { key: 'pw', label: tr('Şifrə'), icon: 'key-outline', n: data?.pw.length || 0 },
-    { key: 'other', label: tr('Digər'), icon: 'ellipsis-horizontal', n: other },
+
+  // ── Bütün işlər tək siyahıda: ən köhnəsi yuxarıda ──
+  type QI = { key: string; sec: Sec; tag: string; color: string; at: string; title: string; who: string; body?: string | null; thumb?: string | null;
+    approve: () => void; approveLabel?: string; edit?: () => void; reject?: () => void; open?: () => void; editing?: ReactNode };
+  const items: QI[] = [];
+  (data?.posts || []).forEach((p) => {
+    const u = data!.people[p.author_id];
+    const ed = edit?.id === p.id ? edit : null;
+    items.push({
+      key: `p${p.id}`, sec: 'posts', tag: `${tr('PAYLAŞIM')} · ${postKind(p.kind).label}`, color: C.teal, at: p.created_at, title: p.title,
+      who: `${u?.full_name || tr('Sakin')}${u?.building_id ? ` · ${g.buildingName(u.building_id)}` : ''}`, body: p.body, thumb: p.photo_url,
+      approve: () => act(() => rpc('admin_post_review', { p_id: p.id, p_action: 'approve', p_reason: null })), approveLabel: tr('Dərc et'),
+      edit: () => setEdit({ id: p.id, title: p.title, body: p.body || '' }),
+      reject: () => setReason({ title: tr('Paylaşım rədd edilsin?'), danger: tr('Rədd et'), onDone: (r) => act(() => rpc('admin_post_review', { p_id: p.id, p_action: 'reject', p_reason: r })) }),
+      editing: ed ? (
+        <View style={{ gap: 8 }}>
+          <TextInput value={ed.title} onChangeText={(t) => setEdit({ ...ed, title: t })} style={ap.input} placeholder={tr('Başlıq')} />
+          <TextInput value={ed.body} onChangeText={(t) => setEdit({ ...ed, body: t })} style={[ap.input, { minHeight: 80, textAlignVertical: 'top' }]} multiline placeholder={tr('Mətn')} />
+          <Row>
+            <Btn title={tr('Yadda saxla və dərc et')} icon="checkmark" onPress={() => act(async () => {
+              const { error } = await supabase.from('posts').update({ title: ed.title.trim(), body: ed.body.trim() || null }).eq('id', p.id);
+              if (error) throw error;
+              await rpc('admin_post_review', { p_id: p.id, p_action: 'approve', p_reason: null });
+              setEdit(null);
+            })} style={{ flex: 2 }} />
+            <Btn title={tr('Ləğv')} kind="ghost" onPress={() => setEdit(null)} style={{ flex: 1 }} />
+          </Row>
+        </View>
+      ) : null,
+    });
+  });
+  (data?.listings || []).forEach((l) => items.push({
+    key: `l${l.id}`, sec: 'listings', tag: `${tr('ELAN')} · ${LISTING_KINDS.find((k) => k.key === l.kind)?.label || ''}`, color: C.blue, at: l.created_at,
+    title: listingTitle(l), who: priceLine(l), thumb: l.photos?.[0],
+    approve: () => act(() => rpc('admin_listing', { p_id: l.id, p_action: 'approve', p_days: 30, p_note: null })), approveLabel: tr('Təsdiqlə · 30 gün'),
+    edit: () => router.push({ pathname: '/emlak/edit', params: { id: String(l.id) } }), open: () => router.push(`/emlak/${l.id}`),
+    reject: () => setReason({ title: tr('Elan rədd edilsin?'), danger: tr('Rədd et'), quick: [tr('Şəkil keyfiyyətsiz'), tr('Qiymət yazılmayıb'), tr('Təkrar elan'), tr('Yanlış bölmə')], onDone: (r) => act(() => rpc('admin_listing', { p_id: l.id, p_action: 'reject', p_days: null, p_note: r || null })) }),
+  }));
+  (data?.pros || []).forEach((p) => {
+    const u = data!.people[p.user_id];
+    items.push({
+      key: `r${p.user_id}`, sec: 'pros', tag: tr('USTA'), color: C.purple, at: p.created_at,
+      title: `${u?.full_name || ''} — ${data!.cats.filter((c) => c.user_id === p.user_id).map((c) => c.service_categories?.name).filter(Boolean).join(', ')}`,
+      who: `${prettyPhone(u?.phone)}${p.experience ? ` · ${p.experience}` : ''}`, body: p.bio, thumb: u?.avatar_url,
+      approve: () => act(() => rpc('admin_set_pro', { p_user: p.user_id, p_status: 'approved', p_note: null })),
+      open: () => router.push(`/services/pro/${p.user_id}`),
+      reject: () => setReason({ title: tr('Müraciət rədd edilsin?'), danger: tr('Rədd et'), onDone: (r) => act(() => rpc('admin_set_pro', { p_user: p.user_id, p_status: 'rejected', p_note: r || null })) }),
+    });
+  });
+  (data?.places || []).forEach((p) => items.push({
+    key: `m${p.id}`, sec: 'places', tag: tr('XƏRİTƏ'), color: C.green, at: p.created_at, title: p.name,
+    who: `${p.category}${p.address ? ` · ${p.address}` : ''}${p.phone ? ` · ${prettyPhone(p.phone)}` : ''}`, body: p.description, thumb: p.photos?.[0],
+    approve: () => act(() => rpc('admin_review_place', { p_id: p.id, p_ok: true, p_note: null })),
+    edit: () => router.push({ pathname: '/admin/place-edit', params: { id: String(p.id) } }),
+    reject: () => setReason({ title: tr('Təklif rədd edilsin?'), danger: tr('Rədd et'), onDone: (r) => act(() => rpc('admin_review_place', { p_id: p.id, p_ok: false, p_note: r || null })) }),
+  }));
+  (data?.pw || []).forEach((r) => items.push({
+    key: `w${r.id}`, sec: 'pw', tag: tr('ŞİFRƏ'), color: '#B26A00', at: r.created_at, title: `${r.full_name || tr('Adsız')} · ${prettyPhone(r.phone)}`, who: tr('Şifrəni unudub'), body: r.note,
+    approve: () => resetFor(r), approveLabel: tr('Yeni şifrə ver'),
+    reject: () => act(async () => { await supabase.from('password_requests').update({ status: 'rejected' }).eq('id', r.id); }),
+  }));
+  items.sort((x, y) => x.at.localeCompare(y.at));
+
+  const matchN = data?.matches.filter((m) => !m.invited).length || 0;
+  const SECS: { key: Sec | 'all'; label: string; n: number }[] = [
+    { key: 'all', label: tr('Hamısı'), n: items.length },
+    { key: 'posts', label: tr('Paylaşım'), n: data?.posts.length || 0 },
+    { key: 'listings', label: tr('Elan'), n: data?.listings.length || 0 },
+    { key: 'pros', label: tr('Usta'), n: data?.pros.length || 0 },
+    { key: 'places', label: tr('Xəritə'), n: data?.places.length || 0 },
+    { key: 'pw', label: tr('Şifrə'), n: data?.pw.length || 0 },
+    { key: 'incidents', label: tr('Problem'), n: data?.incidents.length || 0 },
+    { key: 'match', label: tr('Kitabça uyğunluğu'), n: matchN },
+    { key: 'other', label: tr('Digər'), n: other },
   ];
-  const total = SECS.reduce((t, x) => t + x.n, 0);
-  const cur: Sec = sec || SECS.find((x) => x.n > 0)?.key || 'posts';
+  const total = items.length + (data?.incidents.length || 0) + matchN + other;
+  const cur = (sec || 'all') as Sec | 'all';
+  const shown = cur === 'all' ? items : items.filter((i) => i.sec === cur);
+  const oldest = items[0]?.at;
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
-      <Stack.Screen options={{ title: tr('Təsdiq gözləyənlər') }} />
+      <Stack.Screen options={{ title: tr('Təsdiq gözləyir') }} />
       <ReasonModal ask={reason} onClose={() => setReason(null)} />
-
-      {/* bölmələr — bir baxışda nə qədər iş var */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
-        {SECS.map((x) => {
+      <Text style={s.muted}>{total ? `${total} ${tr('iş')}${oldest ? ` · ${tr('ən köhnəsi')} ${ago(oldest)}` : ''}` : tr('Hamısı yoxlanılıb')}</Text>
+      <Row style={{ gap: 8 }}>
+        {([[tr('Paylaşım'), data?.posts.length || 0, '#E3F0EE', 'posts'], [tr('Elan'), data?.listings.length || 0, '#E6EEF8', 'listings'], [tr('Usta'), data?.pros.length || 0, '#EFE7FA', 'pros'], [tr('Digər'), (data?.places.length || 0) + (data?.pw.length || 0) + other + matchN + (data?.incidents.length || 0), '#F3F1EA', 'other']] as const).map(([l, n, bg, k]) => (
+          <Pressable key={k} onPress={() => setSec(k as Sec)} style={{ flex: 1, backgroundColor: bg, borderRadius: 16, paddingVertical: 10, alignItems: 'center' }}>
+            <Text style={{ fontSize: 20, fontWeight: '900', color: C.ink }}>{n}</Text>
+            <Text style={{ fontSize: 11.5, color: C.muted, fontWeight: '700' }}>{l}</Text>
+          </Pressable>
+        ))}
+      </Row>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7, paddingVertical: 2 }}>
+        {SECS.filter((x) => x.key === 'all' || x.n).map((x) => {
           const on = cur === x.key;
           return (
-            <Pressable key={x.key} onPress={() => setSec(x.key)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 38, borderRadius: 99, backgroundColor: on ? C.dark : '#fff', borderWidth: 1, borderColor: on ? C.dark : C.line }}>
-              <Ionicons name={x.icon} size={15} color={on ? '#fff' : C.ink} />
-              <Text style={{ fontWeight: '800', color: on ? '#fff' : C.ink, fontSize: 13 }}>{x.label}</Text>
-              {x.n ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: on ? C.yellow : C.red, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: on ? C.ink : '#fff', fontSize: 11, fontWeight: '900' }}>{x.n}</Text></View> : null}
+            <Pressable key={x.key} onPress={() => setSec(x.key === 'all' ? null : (x.key as Sec))} style={{ paddingHorizontal: 13, minHeight: 36, justifyContent: 'center', borderRadius: 99, backgroundColor: on ? C.dark : '#fff', borderWidth: 1, borderColor: on ? C.dark : C.line }}>
+              <Text style={{ fontWeight: '800', color: on ? '#fff' : C.ink, fontSize: 13 }}>{x.label} {x.n}</Text>
             </Pressable>
           );
         })}
       </ScrollView>
-      {data && !total ? <Empty icon="checkmark-done-outline" text={tr('Gözləyən iş yoxdur 🎉')} /> : null}
+      {data && !total ? <Empty icon="checkmark-done-outline" text={tr('Hamısı yoxlanılıb ✓ Gözləyən iş yoxdur')} /> : null}
 
-      {/* ── İcma paylaşımları ── */}
-      {cur === 'posts' ? (
-        <>
-          {(data?.posts || []).map((p) => {
-            const u = data!.people[p.author_id];
-            const k = postKind(p.kind);
-            const ed = edit?.id === p.id ? edit : null;
-            return (
-              <Card key={p.id}>
-                <Row>
-                  <Avatar name={u?.full_name} url={u?.avatar_url} size={36} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{u?.full_name || tr('Sakin')}</Text>
-                    <Text style={s.muted}>{g.buildingName(u?.building_id) || ''} · {ago(p.created_at)}</Text>
-                  </View>
-                  <Badge text={k.label} tone="gray" />
-                </Row>
-                {ed ? (
-                  <View style={{ gap: 8 }}>
-                    <TextInput value={ed.title} onChangeText={(t) => setEdit({ ...ed, title: t })} style={ap.input} placeholder={tr('Başlıq')} />
-                    <TextInput value={ed.body} onChangeText={(t) => setEdit({ ...ed, body: t })} style={[ap.input, { minHeight: 80, textAlignVertical: 'top' }]} multiline placeholder={tr('Mətn')} />
-                    <Row>
-                      <Btn title={tr('Yadda saxla və dərc et')} icon="checkmark" onPress={() => act(async () => {
-                        const { error } = await supabase.from('posts').update({ title: ed.title.trim(), body: ed.body.trim() || null }).eq('id', p.id);
-                        if (error) throw error;
-                        await rpc('admin_post_review', { p_id: p.id, p_action: 'approve', p_reason: null });
-                        setEdit(null);
-                      })} style={{ flex: 2 }} />
-                      <Btn title={tr('Ləğv')} kind="ghost" onPress={() => setEdit(null)} style={{ flex: 1 }} />
-                    </Row>
-                  </View>
-                ) : (
-                  <>
-                    <Text style={s.title}>{p.title}</Text>
-                    {p.body ? <Text style={s.body} numberOfLines={6}>{p.body}</Text> : null}
-                    {p.photo_url ? <Thumb uri={p.photo_url} size={90} /> : null}
-                    <Row>
-                      <Btn title={tr('Dərc et')} icon="checkmark" onPress={() => act(() => rpc('admin_post_review', { p_id: p.id, p_action: 'approve', p_reason: null }))} style={{ flex: 2 }} />
-                      <IconBtn icon="create-outline" label={tr('Redaktə')} onPress={() => setEdit({ id: p.id, title: p.title, body: p.body || '' })} />
-                      <IconBtn icon="close" label={tr('Rədd')} danger onPress={() => ask(tr('Paylaşım rədd edilsin?'), tr('Rədd et'), (r) => rpc('admin_post_review', { p_id: p.id, p_action: 'reject', p_reason: r }))} />
-                      <IconBtn icon="trash-outline" label={tr('Sil')} danger onPress={() => ask(tr('Paylaşım silinsin?'), tr('Sil'), (r) => rpc('admin_post_review', { p_id: p.id, p_action: 'delete', p_reason: r }))} />
-                    </Row>
-                  </>
-                )}
-              </Card>
-            );
-          })}
-          {data && !data.posts.length ? <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Yeni paylaşım yoxdur')}</Text> : null}
-        </>
-      ) : null}
-
-      {/* ── Əmlak / avto elanları ── */}
-      {cur === 'listings' ? (
-        <>
-          {(data?.listings || []).map((l) => (
-            <Card key={l.id} onPress={() => router.push(`/emlak/${l.id}`)}>
-              <Row>
-                {l.photos?.[0] ? <Thumb uri={l.photos[0]} size={56} /> : null}
-                <View style={{ flex: 1 }}>
-                  <Text style={s.title} numberOfLines={1}>{listingTitle(l)}</Text>
-                  <Text style={s.muted}>{LISTING_KINDS.find((k) => k.key === l.kind)?.label} · {priceLine(l)} · {ago(l.created_at)}</Text>
-                </View>
+      {(cur === 'all' || ['posts', 'listings', 'pros', 'places', 'pw'].includes(cur)) ? shown.map((it) => (
+        <Card key={it.key} onPress={it.open} style={{ gap: 9 }}>
+          <Row style={{ alignItems: 'flex-start' }}>
+            {it.thumb ? <Thumb uri={it.thumb} size={56} /> : null}
+            <View style={{ flex: 1, gap: 2 }}>
+              <Row style={{ gap: 6 }}>
+                <Text style={{ backgroundColor: it.color + '1F', color: it.color, fontSize: 11, fontWeight: '900', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' }}>{it.tag}</Text>
+                <Text style={[s.muted, { fontSize: 11.5 }]}>{ago(it.at)}</Text>
               </Row>
-              <Row>
-                <Btn title={tr('Təsdiqlə (30 gün)')} icon="checkmark" onPress={() => act(() => rpc('admin_listing', { p_id: l.id, p_action: 'approve', p_days: 30, p_note: null }))} style={{ flex: 2 }} />
-                <IconBtn icon="create-outline" label={tr('Redaktə')} onPress={() => router.push({ pathname: '/emlak/edit', params: { id: String(l.id) } })} />
-                <IconBtn icon="close" label={tr('Rədd')} danger onPress={() => ask(tr('Elan rədd edilsin?'), tr('Rədd et'), (r) => rpc('admin_listing', { p_id: l.id, p_action: 'reject', p_days: null, p_note: r || null }))} />
+              <Text style={{ fontSize: 15, fontWeight: '900', color: C.ink }} numberOfLines={2}>{it.title}</Text>
+              <Text style={s.muted} numberOfLines={1}>{it.who}</Text>
+            </View>
+          </Row>
+          {it.editing || (
+            <>
+              {it.body ? <Text style={s.body} numberOfLines={5}>{it.body}</Text> : null}
+              <Row style={{ gap: 8 }}>
+                <Pressable onPress={it.approve} style={({ pressed }) => [{ flex: 2, minHeight: 44, borderRadius: 13, backgroundColor: C.green, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+                  <Ionicons name="checkmark" size={18} color="#fff" />
+                  <Text style={{ color: '#fff', fontWeight: '900' }}>{it.approveLabel || tr('Təsdiqlə')}</Text>
+                </Pressable>
+                {it.edit ? <IconBtn icon="create-outline" label={tr('Redaktə')} onPress={it.edit} /> : it.open ? <IconBtn icon="eye-outline" label={tr('Bax')} onPress={it.open} /> : null}
+                {it.reject ? <IconBtn icon="close" label={tr('Rədd')} danger onPress={it.reject} /> : null}
               </Row>
-            </Card>
-          ))}
-          {data && !data.listings.length ? <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Yeni elan yoxdur')}</Text> : null}
-        </>
-      ) : null}
-
-      {/* ── Xidmət göstərənlər ── */}
-      {cur === 'pros' ? (
-        <>
-          {(data?.pros || []).map((p) => {
-            const u = data!.people[p.user_id];
-            return (
-              <Card key={p.user_id}>
-                <Row>
-                  <Avatar name={u?.full_name} url={u?.avatar_url} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.title}>{u?.full_name}</Text>
-                    <Text style={s.muted}>{prettyPhone(u?.phone)} · {ago(p.created_at)}</Text>
-                  </View>
-                </Row>
-                <Text style={{ color: C.teal, fontWeight: '800' }}>{data!.cats.filter((c) => c.user_id === p.user_id).map((c) => c.service_categories?.name).join(' · ')}</Text>
-                {p.bio ? <Text style={s.body} numberOfLines={4}>{p.bio}</Text> : null}
-                {p.experience ? <Text style={s.muted}>{tr('Təcrübə')}: {p.experience}</Text> : null}
-                <Row>
-                  <Btn title={tr('Təsdiqlə')} icon="checkmark" onPress={() => act(() => rpc('admin_set_pro', { p_user: p.user_id, p_status: 'approved', p_note: null }))} style={{ flex: 2 }} />
-                  <IconBtn icon="person-outline" label={tr('Profil')} onPress={() => router.push(`/services/pro/${p.user_id}`)} />
-                  <IconBtn icon="close" label={tr('Rədd')} danger onPress={() => ask(tr('Müraciət rədd edilsin?'), tr('Rədd et'), (r) => rpc('admin_set_pro', { p_user: p.user_id, p_status: 'rejected', p_note: r || null }))} />
-                </Row>
-              </Card>
-            );
-          })}
-          {data && !data.pros.length ? <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Yeni müraciət yoxdur')}</Text> : null}
-        </>
-      ) : null}
+            </>
+          )}
+        </Card>
+      )) : null}
 
       {/* ── Kitabça ↔ sakin uyğunluğu ── */}
       {cur === 'match' ? (
@@ -251,67 +249,29 @@ export default function Approvals() {
               )}
             </Card>
           ))}
-          {data && !data.matches.length ? <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Uyğunluq yoxdur')}</Text> : null}
         </>
       ) : null}
 
-      {cur === 'incidents' ? (
-        <>
-          {(data?.incidents || []).map((i) => <IncidentCard key={i.id} i={i} />)}
-          {data && !data.incidents.length ? <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Yoxdur')}</Text> : null}
-        </>
-      ) : null}
-
-      {cur === 'places' ? (
-        <>
-          {(data?.places || []).map((p) => (
-            <Card key={p.id}>
-              <Row>
-                {p.photos?.[0] ? <Thumb uri={p.photos[0]} size={56} /> : null}
-                <View style={{ flex: 1 }}>
-                  <Text style={s.title}>{p.name}</Text>
-                  <Text style={s.muted}>{p.category}{p.address ? ` · ${p.address}` : ''}{p.phone ? ` · ${prettyPhone(p.phone)}` : ''}</Text>
-                  {p.description ? <Text style={s.body} numberOfLines={3}>{p.description}</Text> : null}
-                </View>
-              </Row>
-              <Row>
-                <Btn title={tr('Təsdiqlə')} icon="checkmark" onPress={() => act(() => rpc('admin_review_place', { p_id: p.id, p_ok: true, p_note: null }))} style={{ flex: 2 }} />
-                <IconBtn icon="create-outline" label={tr('Redaktə')} onPress={() => router.push({ pathname: '/admin/place-edit', params: { id: String(p.id) } })} />
-                <IconBtn icon="close" label={tr('Rədd')} danger onPress={() => ask(tr('Təklif rədd edilsin?'), tr('Rədd et'), (r) => rpc('admin_review_place', { p_id: p.id, p_ok: false, p_note: r || null }))} />
-              </Row>
-            </Card>
+      {cur === 'incidents' ? (data?.incidents || []).map((i) => <IncidentCard key={i.id} i={i} />) : null}
+      {cur === 'pw' && data?.pwAuto.length ? (
+        <Card style={{ gap: 6 }}>
+          <Text style={s.title}>{tr('Avtomatik göndərilənlər (3 gün)')}</Text>
+          {data.pwAuto.map((r) => (
+            <Text key={r.id} style={s.muted}>• {r.full_name || tr('Adsız')} · {prettyPhone(r.phone)} · <Text style={{ fontWeight: '900', color: C.ink }}>{r.temp_password}</Text> · {ago(r.handled_at || r.created_at)}</Text>
           ))}
-          {data && !data.places.length ? <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Yoxdur')}</Text> : null}
-        </>
-      ) : null}
-
-      {cur === 'pw' ? (
-        <>
-          {(data?.pw || []).map((r) => (
-            <Card key={r.id}>
-              <Text style={s.title}>{r.full_name || tr('Adsız')} · {prettyPhone(r.phone)}</Text>
-              {r.note ? <Text style={s.body}>{r.note}</Text> : null}
-              <Text style={s.muted}>{ago(r.created_at)}</Text>
-              <Row>
-                <Btn title={tr('Yeni şifrə ver')} icon="key" onPress={() => resetFor(r)} style={{ flex: 2 }} />
-                <Btn title={tr('Bağla')} kind="ghost" onPress={() => act(async () => { await supabase.from('password_requests').update({ status: 'rejected' }).eq('id', r.id); })} style={{ flex: 1 }} />
-              </Row>
-            </Card>
-          ))}
-          {data && !data.pw.length ? <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Şifrə sorğusu yoxdur')}</Text> : null}
-          {data?.pwAuto.length ? (
-            <Card style={{ gap: 6 }}>
-              <Text style={s.title}>{tr('Avtomatik göndərilənlər (3 gün)')}</Text>
-              {data.pwAuto.map((r) => (
-                <Text key={r.id} style={s.muted}>• {r.full_name || tr('Adsız')} · {prettyPhone(r.phone)} · <Text style={{ fontWeight: '900', color: C.ink }}>{r.temp_password}</Text> · {ago(r.handled_at || r.created_at)}</Text>
-              ))}
-            </Card>
-          ) : null}
-        </>
+        </Card>
       ) : null}
 
       {cur === 'other' ? (
         <>
+          {(data?.places.length || 0) + (data?.pw.length || 0) + (data?.incidents.length || 0) + matchN ? (
+            <Row style={{ flexWrap: 'wrap', gap: 8 }}>
+              {data?.places.length ? <Btn title={`${tr('Xəritə')} ${data.places.length}`} kind="soft" onPress={() => setSec('places')} /> : null}
+              {data?.pw.length ? <Btn title={`${tr('Şifrə')} ${data.pw.length}`} kind="soft" onPress={() => setSec('pw')} /> : null}
+              {data?.incidents.length ? <Btn title={`${tr('Problem')} ${data.incidents.length}`} kind="soft" onPress={() => setSec('incidents')} /> : null}
+              {matchN ? <Btn title={`${tr('Kitabça uyğunluğu')} ${matchN}`} kind="soft" onPress={() => setSec('match')} /> : null}
+            </Row>
+          ) : null}
           <Card onPress={() => router.push('/admin/partners')}>
             <Row>
               <Text style={[s.title, { flex: 1 }]}>🤝 {tr('Partnyorluq müraciətləri')} ({data?.partnerApps.length || 0})</Text>
@@ -326,7 +286,6 @@ export default function Approvals() {
             </Row>
             {(data?.phoneSubs || []).slice(0, 4).map((x) => <Text key={x.id} style={s.muted}>• {x.name}{(x.votes || 1) > 1 ? ` · 👥 ${x.votes}` : ''} · {ago(x.created_at)}</Text>)}
           </Card>
-          <Btn title={tr('Bütün istifadəçilər')} kind="soft" icon="people" onPress={() => router.push('/admin/users')} />
         </>
       ) : null}
     </Screen>

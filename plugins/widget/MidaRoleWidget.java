@@ -26,7 +26,7 @@ import java.util.Locale;
 
 /** Rol widgetləri: xidmət göstərən, əmlakçı, partnyor, "Mənim" (şəxsi açarla) və elanlar (açıq). */
 public abstract class MidaRoleWidget extends AppWidgetProvider {
-  static final String API = "https://badlevhydnbrtzjwwjao.supabase.co/rest/v1/rpc/widget_personal";
+  static final String API = "https://badlevhydnbrtzjwwjao.supabase.co/rest/v1/rpc/widget_personal2";
   static final String NEWS_API = "https://badlevhydnbrtzjwwjao.supabase.co/rest/v1/rpc/widget_news";
 
   abstract String kind();
@@ -182,8 +182,10 @@ public abstract class MidaRoleWidget extends AppWidgetProvider {
             l1 = (ru ? "Месяц: " : "Bu ay: ") + o.optInt("scans_month", 0) + (ru ? " визитов · " : " gəliş · ")
                 + String.format(Locale.US, "%.0f", o.optDouble("sum_month", 0)) + " ₼"
                 + "\n👁 " + o.optInt("views_today", 0) + (ru ? " просм. · ☎ " : " baxış · ☎ ") + o.optInt("calls_week", 0) + (ru ? " за 7 дн" : " (7 gün)");
+            int no = o.optInt("new_orders", 0);
             int nr = o.optInt("new_reviews", 0);
-            if (nr > 0) l2 = "💬 " + nr + (ru ? " отзывов ждут ответа" : " rəy cavab gözləyir");
+            if (no > 0) l2 = "🛍 " + no + (ru ? " активных заказов" : " aktiv sifariş");
+            else if (nr > 0) l2 = "💬 " + nr + (ru ? " отзывов ждут ответа" : " rəy cavab gözləyir");
             else if (!o.isNull("rating") && o.optDouble("rating", 0) > 0)
               l2 = "★ " + String.format(Locale.US, "%.1f", o.optDouble("rating")) + " · " + o.optInt("reviews", 0) + (ru ? " отзывов" : " rəy");
             else if (!o.isNull("flash")) l2 = "⚡ " + o.optString("flash");
@@ -199,6 +201,18 @@ public abstract class MidaRoleWidget extends AppWidgetProvider {
           JSONObject job = o.optJSONObject("job");
           if (job != null) l2 = "🛠 " + job.optString("at") + " · " + job.optString("t");
           else l2 = "⭐ " + o.optInt("points", 0) + (ru ? " бонусов" : " bonus");
+          JSONObject ord = o.optJSONObject("order");
+          if (ord != null) {
+            String st = ord.optString("st");
+            String stT = "new".equals(st) ? (ru ? "Партнёр смотрит" : "Partnyor baxır") : "confirm".equals(st) ? (ru ? "Подтвердите" : "Təsdiqləyin")
+                : "accepted".equals(st) ? (ru ? "Готовится" : "Hazırlanır") : "on_way".equals(st) ? (ru ? "В пути" : "Yoldadır") : "arrived".equals(st) ? (ru ? "Курьер приехал" : "Kuryer çatdı") : st;
+            big = ("on_way".equals(st) || "arrived".equals(st)) ? "🛵" : "🛍";
+            label = stT + " · " + ord.optString("place");
+            int eta = ord.optInt("eta", 0);
+            l1 = eta > 0 && !"new".equals(st) ? "~" + eta + (ru ? " мин" : " dəq") : l1;
+            l2 = (ru ? "Код: " : "Təhvil kodu: ") + ord.optString("code");
+            link = "midacommunity://order/track/" + ord.optInt("id");
+          }
         } else if ("news".equals(k)) {
           JSONArray an = o.optJSONArray("ann");
           int n = an == null ? 0 : an.length();

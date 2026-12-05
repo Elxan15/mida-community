@@ -21,11 +21,13 @@ import { ProInviteCard } from '@/components/ProInviteCard';
 import { askRestored, restoreLabel } from '@/lib/restore';
 import type { IncidentCluster, Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { ORDER_ST, minsLeft, stepIndex, useModules, type Order } from '@/lib/orders';
 
 type Tile = { icon: IonName; label: string; color: string; to: string };
 
 export default function Home() {
   const { profile, isAdmin, pro, ownsPlaces, unread, unreadChats } = useAuth();
+  const mods = useModules();
   const g = useGeo();
   const L = useLayout();
 
@@ -39,12 +41,13 @@ export default function Home() {
   const { data: wn } = useLoad(() => rpc<{ user_id: string; name: string; avatar: string | null; reason: string | null; building: string | null } | null>('weekly_neighbor').catch(() => null), [profile?.id]);
   const { data: bs } = useLoad(() => rpc<{ residents: number; building: string | null; area?: string | null; area_residents?: number }>('my_building_stats').catch(() => null), [profile?.id]);
   const { data, refresh, refreshing } = useLoad(async () => {
-    const [inc, ann, deals, polls, adm] = await Promise.all([
+    const [inc, ann, deals, polls, adm, myo] = await Promise.all([
       rpc<IncidentFeed>('incident_feed').then((f) => ({ data: f.items, clusters: f.clusters })).catch(() => supabase.from('incidents').select('*').in('status', ['active', 'pending']).order('created_at', { ascending: false }).limit(20)),
       supabase.from('announcements').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(3),
       supabase.from('places').select('*, partner_packages(home_banner)').eq('is_active', true).eq('is_partner', true).limit(40),
       supabase.from('polls').select('*').eq('is_active', true).order('created_at', { ascending: false }).limit(2),
       isAdmin ? supabase.rpc('admin_stats') : Promise.resolve({ data: null }),
+      rpc<Order[]>('my_orders').catch(() => [] as Order[]),
     ]);
     type P = Place & { partner_packages?: { home_banner: boolean } | null };
     const rank = (p: P) => (p.partner_packages?.home_banner && (!p.package_until || isFuture(p.package_until)) ? 4 : 0) + (isFuture(p.featured_until) ? 2 : 0) + (Number(p.discount_percent) > 0 ? 1 : 0);
@@ -58,6 +61,7 @@ export default function Home() {
       star,
       polls: (polls.data as Poll[]) || [],
       stats: adm.data as Record<string, number> | null,
+      orders: ((myo || []) as Order[]).filter((o) => o.active).slice(0, 2),
     };
   }, [isAdmin]);
 
@@ -99,7 +103,8 @@ export default function Home() {
       : [...utilities.map((k) => tr(k.label)), tr('İnternet')].join(' · ') + ' — ' + tr('qaydasındadır');
 
   const tiles: Tile[] = [
-    { icon: 'hammer-outline', label: tr('Xidmət sifariş et'), color: C.teal, to: '/services/new' },
+    ...(mods?.orders !== false ? [{ icon: 'bag-handle-outline', label: tr('Sifariş ver'), color: '#E8963F', to: '/(tabs)/services' } as Tile] : []),
+    { icon: 'hammer-outline', label: tr('Usta çağır'), color: C.teal, to: '/services/new' },
     { icon: 'call-outline', label: tr('Telefon kitabçası'), color: C.blue, to: '/phonebook' },
     { icon: 'qr-code-outline', label: tr('Sakin kartı'), color: C.ink, to: '/card' },
     { icon: 'flash-outline', label: tr('Problemlər'), color: '#D9731A', to: '/problems' },
@@ -109,6 +114,7 @@ export default function Home() {
     { icon: 'gift-outline', label: tr('Bonuslarım'), color: '#C08A00', to: '/points' },
     { icon: 'storefront-outline', label: tr('Partnyorlar'), color: '#B8860B', to: '/partners' },
     { icon: 'chatbubbles-outline', label: tr('Binamdan soruş'), color: C.blue, to: '/bq' },
+    { icon: 'map-outline', label: tr('Xəritə'), color: C.green, to: '/(tabs)/map' },
   ];
   const cols = L.isTablet ? 6 : 4;
 
@@ -125,7 +131,7 @@ export default function Home() {
               {profile?.full_name?.split(' ')[0] || tr('qonşu')}{bs?.building ? `, ${bs.building}` : ''}
             </Text>
           </View>
-          <Pressable onPress={() => router.push('/chats')} style={hs.round} accessibilityLabel={tr('Mesajlar')}>
+          <Pressable onPress={() => router.navigate('/(tabs)/messages')} style={hs.round} accessibilityLabel={tr('Mesajlar')}>
             <Ionicons name="chatbubble-ellipses-outline" size={21} color={C.ink} />
             {unreadChats ? <View style={hs.badge}><Text style={hs.badgeT}>{unreadChats > 9 ? '9+' : unreadChats}</Text></View> : null}
           </Pressable>
@@ -164,6 +170,26 @@ export default function Home() {
             <Pressable onPress={() => router.push('/problems/new')} hitSlop={6} style={[hs.pill, { backgroundColor: '#fff' }]}><Text style={[hs.pillT, { color: statusColor }]}>{tr('Problem bildir')} +</Text></Pressable>
           </Row>
         </Pressable>
+
+        {(data?.orders || []).map((o) => {
+          const st = ORDER_ST[o.status];
+          const left = minsLeft(o.eta_at);
+          return (
+            <Pressable key={o.id} onPress={() => router.push(`/order/track/${o.id}`)} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 20, padding: 14, gap: 8, borderWidth: 2, borderColor: o.status === 'confirm' ? C.purple : C.yellow }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+              <Row>
+                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: st.bg, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={st.icon as never} size={21} color={st.color} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{o.place_name} · {tr(st.label)}</Text>
+                  <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>{o.status === 'confirm' ? tr('Partnyor kartı göndərdi — təsdiqləyin') : left != null && o.status !== 'new' ? `~${left} ${tr('dəq')} · ${tr('kod')} ${o.code}` : `${tr('Təhvil kodu')}: ${o.code}`}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={C.muted} />
+              </Row>
+              <View style={{ flexDirection: 'row', gap: 4 }}>
+                {[0, 1, 2, 3].map((i) => <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i <= stepIndex(o.status) ? C.yellow : '#EEEBE3' }} />)}
+              </View>
+            </Pressable>
+          );
+        })}
 
         {flags?.ai === false ? null : (
           <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [hs.ai, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('MİDA Asistan')}>

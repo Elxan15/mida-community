@@ -87,6 +87,8 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
           <Quick icon="scan" label={tr('QR oxut')} onPress={() => router.push({ pathname: '/scan', params: { mode: 'partner', place: String(place.id) } })} />
           <Quick icon="megaphone-outline" label={`Push (${st?.push_left ?? 0})`} onPress={() => setPush(true)} />
           <Quick icon="eye-outline" label={tr('Səhifəm')} onPress={() => router.push(`/place/${place.id}`)} />
+          <Quick icon="bag-handle-outline" label={tr('Sifarişlər')} onPress={() => router.push({ pathname: '/partner/orders', params: { place: String(place.id) } })} />
+          <Quick icon="storefront-outline" label={tr('Mağazam')} onPress={() => router.push({ pathname: '/partner/shop', params: { place: String(place.id) } })} />
         </Row>
       </View>
       {expired ? <Note icon="alert-circle-outline">Paketinizin müddəti bitib. "Paket" bölməsindən yeniləyin.</Note> : null}

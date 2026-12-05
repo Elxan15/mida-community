@@ -413,6 +413,7 @@ export const s = StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: R.l, padding: 14, gap: 8, borderWidth: 1, borderColor: '#EEEAE1', ...shadow },
   title: { fontSize: 17, fontWeight: '800', color: C.ink },
   h1: { fontSize: 26, fontWeight: '900', color: C.ink, letterSpacing: -0.4 },
+  pill: { fontSize: 12.5, fontWeight: '700', color: C.ink, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden' },
   muted: { fontSize: 13, color: C.muted },
   body: { fontSize: 15, color: C.ink, lineHeight: 21 },
   label: { fontSize: 13, fontWeight: '700', color: C.ink2 },

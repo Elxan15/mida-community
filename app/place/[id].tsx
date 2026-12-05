@@ -17,16 +17,21 @@ import type { Place } from '@/lib/types';
 import { PlaceReviews, Stars } from '@/components/Reviews';
 import { tr } from '@/lib/i18n';
 import { CardSheet } from '@/components/ChatCards';
+import { openChat } from '@/lib/chat';
 
 export default function PlaceScreen() {
   const { id, review } = useLocalSearchParams<{ id: string; review?: string }>();
   const { profile, isAdmin } = useAuth();
   const g = useGeo();
   const [resv, setResv] = useState(false);
-  const { data: p, loading } = useLoad(async () => {
-    const { data } = await supabase.from('places').select('*').eq('id', Number(id)).maybeSingle();
-    return data as Place | null;
+  const { data: pd, loading } = useLoad(async () => {
+    const [{ data }, open] = await Promise.all([
+      supabase.from('places').select('*').eq('id', Number(id)).maybeSingle(),
+      rpc<boolean>('place_orders_open', { p_place: Number(id) }).catch(() => false),
+    ]);
+    return { p: data as (Place & { services?: { name: string; price?: string | null; note?: string | null }[]; order_mode?: string; apply_on?: boolean; prep_min?: number }) | null, open: !!open };
   }, [id]);
+  const p = pd?.p;
   // partnyor panelindəki statistika üçün (baxış, yol, zəng)
   const ev = (k: 'view' | 'route' | 'call' | 'share' | 'whatsapp') => rpc('log_place_event', { p_place: Number(id), p_kind: k }).catch(() => null);
   useEffect(() => {
@@ -72,6 +77,26 @@ export default function PlaceScreen() {
           {p.bonus_accept ? <Text style={s.body}>• Bonusla ödəniş qəbul olunur (100 bonus = {(Number(p.bonus_rate ?? 0.01) * 100).toFixed(2).replace(/\.00$/, '')} ₼, hesabın {Number(p.bonus_max_pct ?? 50)}%-nə qədər)</Text> : null}
           <Text style={s.muted}>{tr('Kassada Sakin Kartınızı göstərin')}</Text>
           <Btn title={tr('Sakin kartımı aç')} icon="qr-code" onPress={() => router.push('/card')} />
+        </Card>
+      ) : null}
+      {pd?.open && !owner ? (
+        <Btn title={`🛍 ${tr('Sifariş ver')} · ~${p.prep_min || 30} ${tr('dəq')}`} onPress={() => router.push(`/order/${p.id}`)} />
+      ) : null}
+      {(p.order_mode === 'service' || p.order_mode === 'both') && (p.services || []).length ? (
+        <Card style={{ gap: 8 }}>
+          <Text style={s.title}>🎓 {tr('Xidmətlər')}</Text>
+          {(p.services || []).map((x, i) => (
+            <Row key={i} style={{ alignItems: 'flex-start', paddingVertical: 4, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800', color: C.ink }}>{x.name}</Text>
+                {x.note ? <Text style={s.muted}>{x.note}</Text> : null}
+              </View>
+              {x.price ? <Text style={{ fontWeight: '900', color: C.teal }}>{x.price}</Text> : null}
+            </Row>
+          ))}
+          {p.apply_on !== false && p.owner_id && !owner ? (
+            <Btn title={tr('Müraciət et')} icon="paper-plane" onPress={() => openChat(p.owner_id!)} />
+          ) : null}
         </Card>
       ) : null}
       {/* sahibi tətbiqdədirsə — masa rezervi mesaj kimi gedir, sahibi bir toxunuşla təsdiqləyir */}

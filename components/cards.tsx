@@ -113,7 +113,7 @@ export function IncidentCard({ i, onChanged }: { i: Incident; onChanged?: () => 
           <Text style={{ fontSize: 14, color: C.ink, lineHeight: 19 }} numberOfLines={2}>
             <Text style={{ fontWeight: '900' }}>{tr('Siqnal')}: </Text>{incTitle(i)}
           </Text>
-          {i.title && i.note ? <Text style={{ fontSize: 12.5, color: C.ink2 }} numberOfLines={2}>{i.note}</Text> : null}
+          {i.note && i.note.trim() !== incTitle(i) ? <Text style={{ fontSize: 13, color: C.ink, fontWeight: '600' }} numberOfLines={4}>“{i.note.trim()}”</Text> : null}
           <Text style={{ fontSize: 12, color: '#7A5B00', fontWeight: '700' }} numberOfLines={2}>
             {i.mine || voted
               ? tr('Siz də təsdiqlədiniz — daha çox qonşu təsdiqləsə, problem rəsmiləşir')
@@ -153,7 +153,7 @@ export function IncidentCard({ i, onChanged }: { i: Incident; onChanged?: () => 
           <View style={{ backgroundColor: C.redSoft, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 5 }}><Text style={{ color: C.redDark, fontWeight: '900', fontSize: 12 }}>{i.confirm_count}</Text></View>
         ) : <Badge text={st?.label || i.status} tone={st?.tone || 'gray'} />}
       </Row>
-      {i.title && i.note ? <Text style={{ color: C.ink2, fontSize: 13.5 }} numberOfLines={2}>{i.note}</Text> : null}
+      {i.note && i.note.trim() !== incTitle(i) ? <Text style={{ color: C.ink2, fontSize: 13.5 }} numberOfLines={3}>{i.note}</Text> : null}
       {i.admin_message || i.eta ? <Text style={{ color: C.ink2, fontSize: 13.5 }} numberOfLines={2}>{i.admin_message || ''}{i.eta ? `  ⏱ ${i.eta}` : ''}</Text> : null}
       {faded ? <Text style={{ color: C.ink2, fontSize: 12.5, fontWeight: '800' }}>{tr('Hələ də var? Təsdiqləyin, yoxsa özü bağlanacaq')}</Text> : null}
       {i.restored_count > 0 && !resolved && !up ? <Text style={{ color: '#9A6B00', fontSize: 12.5, fontWeight: '800' }}>🟡 {i.restored_count} {tr('qonşu "gəldi" deyir')}</Text> : null}
