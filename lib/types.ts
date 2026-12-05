@@ -29,7 +29,7 @@ export type ClusterItem = { building_id: number; area_id?: number | null; n: num
 export type IncidentCluster = { kind: string; area_id: number; buildings: number; reports: number; building_ids: number[]; last_report_at: string; items?: ClusterItem[]; area_ids?: number[]; green?: number; yellow?: number };
 export type IncidentFeed = { items: Incident[]; clusters: IncidentCluster[]; cfg: { confirm: number; mass: number; cluster_min: number } };
 
-export type Person = { id: string; full_name: string; avatar_url: string | null; phone: string | null; building_id: number | null; apartment: string | null; area_id: number | null; is_pro: boolean; points: number; role: string };
+export type Person = { id: string; full_name: string; avatar_url: string | null; phone: string | null; building_id: number | null; apartment: string | null; area_id: number | null; is_pro: boolean; points: number; role: string; verified?: boolean; verified_note?: string | null };
 
 export type ServiceCategory = { id: number; name: string; icon: string; color: string; sort_order: number; is_active: boolean; grp?: string };
 export type Pro = { user_id: string; bio: string | null; experience: string | null; work_hours: string | null; status: string; rating_avg: number; rating_count: number; jobs_done: number; boost_until: string | null; admin_note: string | null; created_at: string;

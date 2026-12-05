@@ -16,7 +16,7 @@ const ITEMS: { name: string; label: string; icon: IonName }[] = [
   { name: 'community', label: 'İcma', icon: 'chatbubbles' },
 ];
 
-/** "Qonşu" dizaynı: tünd, yerdən asılı menyu; ortada "Problem bildir" düyməsi. Profil — yuxarıdakı avatardan */
+/** "Qonşu" dizaynı: tünd, yerdən asılı menyu; ortada "Xidmət al" düyməsi (problem bildir — əsas ekranın yuxarısında). Profil — yuxarıdakı avatardan */
 function MidaTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { unread } = useAuth();
@@ -54,16 +54,17 @@ function MidaTabBar({ state, navigation }: BottomTabBarProps) {
         {tab(ITEMS[1])}
         <View style={{ width: 70, alignItems: 'center' }}>
           <Pressable
-            onPress={() => router.push('/problems/new')}
+            onPress={() => router.push('/services/new')}
             accessibilityRole="button"
-            accessibilityLabel={tr('Problem bildir')}
+            accessibilityLabel={tr('Xidmət al')}
             style={({ pressed }) => ({
               width: 58, height: 58, marginTop: -30, borderRadius: 20, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center',
               borderWidth: 4, borderColor: C.bg, opacity: pressed ? 0.85 : 1,
             })}
           >
-            <Ionicons name="add" size={30} color={C.dark} />
+            <Ionicons name="hammer" size={25} color={C.dark} />
           </Pressable>
+          <Text style={{ color: C.yellow, fontSize: 10.5, fontWeight: '900', marginTop: 2 }} numberOfLines={1}>{tr('Xidmət al')}</Text>
         </View>
         {tab(ITEMS[2])}
         {tab(ITEMS[3])}

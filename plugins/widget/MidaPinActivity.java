@@ -8,7 +8,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.widget.Toast;
 
-/** midawidget://pin?k=home|pro|estate — telefonun "Ana ekrana əlavə edilsin?" pəncərəsini açır */
+/** midawidget://pin?k=home|pro|estate|partner|me|news|quick — telefonun "Ana ekrana əlavə edilsin?" pəncərəsini açır */
 public class MidaPinActivity extends Activity {
   @Override
   protected void onCreate(Bundle state) {
@@ -16,7 +16,13 @@ public class MidaPinActivity extends Activity {
     try {
       Uri u = getIntent() != null ? getIntent().getData() : null;
       String k = u != null ? u.getQueryParameter("k") : null;
-      Class<?> c = "pro".equals(k) ? MidaProWidget.class : "estate".equals(k) ? MidaEstateWidget.class : MidaWidget.class;
+      Class<?> c = "pro".equals(k) ? MidaProWidget.class
+          : "estate".equals(k) ? MidaEstateWidget.class
+          : "partner".equals(k) ? MidaPartnerWidget.class
+          : "me".equals(k) ? MidaMeWidget.class
+          : "news".equals(k) ? MidaNewsWidget.class
+          : "quick".equals(k) ? MidaQuickWidget.class
+          : MidaWidget.class;
       AppWidgetManager m = AppWidgetManager.getInstance(this);
       if (Build.VERSION.SDK_INT >= 26 && m.isRequestPinAppWidgetSupported()) {
         m.requestPinAppWidget(new ComponentName(this, c), null, null);

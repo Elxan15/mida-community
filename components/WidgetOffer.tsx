@@ -4,6 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Btn } from '@/components/ui';
 import { addedKinds, canPinWidget, getOffer, markAdded, pinWidget, snoozeOffer, widgetCode, widgetsSupported, type WidgetKind } from '@/lib/widget';
 import { rpc } from '@/lib/api';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/lib/auth';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
@@ -16,6 +18,8 @@ export function WidgetOffer({ isPro, force, onClose }: { isPro: boolean; force?:
   const [kind, setKind] = useState<WidgetKind | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
+  const [partner, setPartner] = useState(false);
+  const { profile } = useAuth();
 
   useEffect(() => {
     if (!widgetsSupported) return;
@@ -23,17 +27,24 @@ export function WidgetOffer({ isPro, force, onClose }: { isPro: boolean; force?:
     rpc<{ agents?: boolean; me?: { status: string } | null }>('estate_settings')
       .then((e) => setAgent(!!e?.agents && e?.me?.status === 'active'))
       .catch(() => null);
-  }, [force]);
+    if (profile?.id)
+      supabase.from('places').select('id', { count: 'exact', head: true }).eq('owner_id', profile.id)
+        .then(({ count }) => setPartner(!!count), () => null);
+  }, [force, profile?.id]);
 
   const opts: Opt[] = [];
   if (isPro) opts.push({ k: 'pro', t: tr('Sifarişlərim'), sub: tr('Yeni sorğular, bugünkü iş, reytinq'), icon: 'briefcase', color: C.purple });
   if (agent) opts.push({ k: 'estate', t: tr('Elanlarım'), sub: tr('Aktiv elan, limit, baxış, VIP'), icon: 'home', color: C.blue });
+  if (partner) opts.push({ k: 'partner', t: tr('Partnyor paneli'), sub: tr('Kartla gələnlər, baxış, zəng, rəylər'), icon: 'storefront', color: '#C26A1B' });
   opts.push({ k: 'home', t: tr('Bina vəziyyəti'), sub: tr('Problem varmı — rəngdən bilinir'), icon: 'business', color: C.green });
+  opts.push({ k: 'quick', t: tr('Tez keçidlər'), sub: tr('Xidmət al, problem, kitabça, sakin kartı, asistan'), icon: 'flash', color: C.yellow });
+  opts.push({ k: 'me', t: tr('Mənim'), sub: tr('Oxunmamış söhbətlər, sorğularım, bonus'), icon: 'person-circle', color: C.teal });
+  opts.push({ k: 'news', t: tr('Elanlar'), sub: tr('Son elanlar və aktiv sorğu'), icon: 'megaphone', color: C.dark });
 
   const added = offer?.kinds || [];
   const pending = opts.filter((o) => !added.includes(o.k));
   const sel = kind || pending[0]?.k || opts[0].k;
-  const role = sel === 'pro' || sel === 'estate';
+  const role = sel === 'pro' || sel === 'estate' || sel === 'partner' || sel === 'me';
 
   useEffect(() => {
     if (!canPinWidget && role && !code) widgetCode().then(setCode);
@@ -41,13 +52,16 @@ export function WidgetOffer({ isPro, force, onClose }: { isPro: boolean; force?:
 
   if (!widgetsSupported || !offer || hidden) return null;
   const snoozed = !!offer.until && offer.until > Date.now();
-  if (!force && (snoozed || !pending.length)) return null;
+  // özü-özünə yalnız əsas widgetlər üçün təklif edir; qalanları "Widget əlavə et" düyməsindən
+  if (!force && (snoozed || !pending.some((o) => ['home', 'pro', 'estate', 'partner'].includes(o.k)))) return null;
 
   const close = () => { setHidden(true); onClose?.(); };
   const done = () => markAdded(sel).then(() => setOffer({ ...offer, kinds: [...added, sel] }));
 
   const iosSteps = role
-    ? tr('1. Aşağıdakı kodu köçürün.\n2. Ana ekranda boş yerə basıb saxlayın → "Düzəliş et" → "Widget əlavə et".\n3. MİDA yazın, "{0}" widgetini seçin.\n4. Widgetə basıb saxlayın → "Widgeti redaktə et" → Kod sahəsinə yapışdırın.').replace('{0}', sel === 'pro' ? tr('Xidmət göstərən') : tr('Əmlakçı'))
+    ? tr('1. Aşağıdakı kodu köçürün.\n2. Ana ekranda boş yerə basıb saxlayın → "Düzəliş et" → "Widget əlavə et".\n3. MİDA yazın, "{0}" widgetini seçin.\n4. Widgetə basıb saxlayın → "Widgeti redaktə et" → Kod sahəsinə yapışdırın.').replace('{0}', sel === 'pro' ? tr('Xidmət göstərən') : sel === 'partner' ? tr('Partnyor') : sel === 'me' ? tr('Mənim') : tr('Əmlakçı'))
+    : sel === 'quick'
+    ? tr('1. Ana ekranda boş yerə basıb saxlayın.\n2. Yuxarı solda "Düzəliş et" → "Widget əlavə et".\n3. MİDA yazın, "Tez keçidlər" widgetini seçin (orta ölçü — 5 düymə).')
     : tr('1. Ana ekranda boş yerə basıb saxlayın.\n2. Yuxarı solda "Düzəliş et" → "Widget əlavə et".\n3. Axtarışda MİDA yazın, ölçünü seçin.\n4. Widgetə basıb saxlayın → "Widgeti redaktə et" → binanızı seçin.');
 
   const add = () =>

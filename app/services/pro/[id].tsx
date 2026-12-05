@@ -3,6 +3,7 @@ import { Alert, Linking, Text, View } from 'react-native';
 import { Thumbs } from '@/components/Media';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { VerifiedTick } from '@/components/Verified';
 import { Avatar, Badge, Btn, Card, Empty, Loading, Row, Screen, Stars, Title, s } from '@/components/ui';
 import { SlotPicker } from '@/components/SlotPicker';
 import { useAuth } from '@/lib/auth';
@@ -71,7 +72,10 @@ export default function ProProfile() {
       <Stack.Screen options={{ title: '' }} />
       <Card style={{ alignItems: 'center', gap: 8 }}>
         <Avatar name={person?.full_name} url={person?.avatar_url} size={84} />
-        <Text style={[s.h1, { fontSize: 22, textAlign: 'center' }]}>{person?.full_name}</Text>
+        <Row style={{ gap: 6, justifyContent: 'center' }}>
+          <Text style={[s.h1, { fontSize: 22, textAlign: 'center' }]}>{person?.full_name}</Text>
+          <VerifiedTick on={person?.verified} note={person?.verified_note} name={person?.full_name} size={22} />
+        </Row>
         <Text style={[s.body, { textAlign: 'center', fontWeight: '700' }]}>{title}</Text>
         <Row style={{ gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
           {working ? <Badge text={tr('Təsdiqlənmiş xidmət göstərən')} tone="green" /> : <Badge text={PRO_STATUS[pro.status]?.label || pro.status} tone={PRO_STATUS[pro.status]?.tone || 'gray'} />}

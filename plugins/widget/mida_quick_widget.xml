@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/q_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:padding="8dp"
+    android:background="@drawable/mida_widget_bg_quick">
+  <LinearLayout android:id="@+id/q_svc" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+      android:orientation="vertical" android:gravity="center">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🛠" android:textSize="20sp" />
+    <TextView android:id="@+id/q_svc_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Xidmət al"
+        android:textColor="#10201F" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
+  </LinearLayout>
+  <LinearLayout android:id="@+id/q_prob" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+      android:orientation="vertical" android:gravity="center">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⚠️" android:textSize="20sp" />
+    <TextView android:id="@+id/q_prob_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Problem"
+        android:textColor="#10201F" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
+  </LinearLayout>
+  <LinearLayout android:id="@+id/q_pb" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+      android:orientation="vertical" android:gravity="center">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📒" android:textSize="20sp" />
+    <TextView android:id="@+id/q_pb_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kitabça"
+        android:textColor="#10201F" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
+  </LinearLayout>
+  <LinearLayout android:id="@+id/q_card" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+      android:orientation="vertical" android:gravity="center">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🪪" android:textSize="20sp" />
+    <TextView android:id="@+id/q_card_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sakin kartı"
+        android:textColor="#10201F" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
+  </LinearLayout>
+  <LinearLayout android:id="@+id/q_ai" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+      android:orientation="vertical" android:gravity="center">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="✨" android:textSize="20sp" />
+    <TextView android:id="@+id/q_ai_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Asistan"
+        android:textColor="#10201F" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
+  </LinearLayout>
+</LinearLayout>

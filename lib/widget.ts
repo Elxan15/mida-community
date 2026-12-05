@@ -6,7 +6,7 @@ import { rpc } from '@/lib/api';
 const KEY = 'mida.widget';
 const OFFER = 'mida.widget.offer';
 
-export type WidgetKind = 'home' | 'pro' | 'estate';
+export type WidgetKind = 'home' | 'pro' | 'estate' | 'partner' | 'me' | 'news' | 'quick';
 export const widgetsSupported = Platform.OS === 'android' || Platform.OS === 'ios';
 export const canPinWidget = Platform.OS === 'android';
 

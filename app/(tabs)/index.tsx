@@ -282,7 +282,7 @@ export default function Home() {
           <>
             <Title right={<Text onPress={() => router.push('/elanlar')} style={hs.link}>Hamısı</Text>}>Elanlar</Title>
             {data.ann.map((a) => (
-              <Card key={a.id} onPress={() => router.push('/elanlar')}>
+              <Card key={a.id} onPress={() => router.push(`/elan/${a.id}`)}>
                 <Text style={s.title}>{a.pinned ? '📌 ' : ''}{a.title}</Text>
                 {a.body ? <Text style={{ color: C.ink2 }} numberOfLines={2}>{a.body}</Text> : null}
               </Card>

@@ -12,20 +12,28 @@ import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { ReasonModal, type ReasonAsk } from './ReasonModal';
+import { VerifiedTick } from './Verified';
 
 export type ThreadItem = {
   id: number; parent_id: number | null; body: string; created_at: string; user_id: string; name: string; avatar: string | null;
-  title: string | null; username: string | null; up: number; down: number; mine: number | null; can_delete: boolean;
+  title: string | null; username: string | null; verified?: boolean; up: number; down: number; mine: number | null; can_delete: boolean;
 };
-type Kind = 'incident' | 'post';
+type Kind = 'incident' | 'post' | 'ann';
 
 export function useThread(kind: Kind, id: number) {
   return useLoad(async () => (await rpc<ThreadItem[]>('comments_thread', { p_kind: kind, p_id: id })) || [], [kind, id]);
 }
 
 /** Ad + titul — toxunanda açıq profil açılır */
-export function NameTag({ id, name, title, size = 15 }: { id: string; name: string | null; title?: string | null; size?: number }) {
+export function NameTag({ id, name, title, size = 15, verified, note }: { id: string; name: string | null; title?: string | null; size?: number; verified?: boolean | null; note?: string | null }) {
   const t = titleOf(title);
+  if (verified)
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}>
+        <NameTag id={id} name={name} title={title} size={size} />
+        <VerifiedTick on name={name} note={note} size={size + 1} />
+      </View>
+    );
   return (
     <Text onPress={() => router.push(`/user/${id}`)} style={{ fontWeight: '800', color: C.ink, fontSize: size }} accessibilityRole="link">
       {t ? <Text style={{ color: '#7A4F00' }}>{t.e} </Text> : null}
@@ -39,7 +47,7 @@ function Comment({ c, kind, reply, onReply, onChanged, onAdminDelete }: { c: Thr
   const own = c.user_id === profile?.id;
   const [st, setSt] = useState({ up: c.up, down: c.down, mine: c.mine });
   const react = (v: 1 | -1) =>
-    rpc<{ up: number; down: number; mine: number | null }>('react', { p_target: kind === 'incident' ? 'ic' : 'pc', p_id: c.id, p_value: v })
+    rpc<{ up: number; down: number; mine: number | null }>('react', { p_target: kind === 'incident' ? 'ic' : kind === 'ann' ? 'ac' : 'pc', p_id: c.id, p_value: v })
       .then((r) => { if (r) setSt(r); onChanged(); })
       .catch((e) => Alert.alert((e as Error).message));
   const t = titleOf(c.title);
@@ -50,7 +58,7 @@ function Comment({ c, kind, reply, onReply, onChanged, onAdminDelete }: { c: Thr
       </Pressable>
       <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 14, padding: 10, gap: 4 }}>
         <Row style={{ gap: 6, flexWrap: 'wrap' }}>
-          <NameTag id={c.user_id} name={c.name} title={c.title} size={14} />
+          <NameTag id={c.user_id} name={c.name} title={c.title} size={14} verified={c.verified} />
           {t ? <Text style={{ fontSize: 11, color: '#7A4F00', fontWeight: '700' }}>{t.t}</Text> : null}
           <Text style={s.muted}>· {ago(c.created_at)}</Text>
         </Row>
@@ -69,7 +77,7 @@ function Comment({ c, kind, reply, onReply, onChanged, onAdminDelete }: { c: Thr
             <Text
               style={{ color: C.red, fontWeight: '700', fontSize: 12 }}
               onPress={() => !own && isAdmin ? onAdminDelete(c) : confirm(tr('Şərh silinsin?'), '', async () => {
-                const { error } = await supabase.from(kind === 'incident' ? 'incident_comments' : 'post_comments').delete().eq('id', c.id);
+                const { error } = await supabase.from(kind === 'incident' ? 'incident_comments' : kind === 'ann' ? 'ann_comments' : 'post_comments').delete().eq('id', c.id);
                 if (error) Alert.alert(error.message); else onChanged();
               })}
             >
@@ -105,8 +113,8 @@ export function ThreadView({ items, kind, onReply, onChanged }: { items: ThreadI
 }
 
 /** Aşağıdakı yazma sahəsi — cavab verilərkən kimə cavab olduğunu göstərir */
-export function Composer({ kind, id, replyTo, setReplyTo, onSent, placeholder = 'Şərh yazın...' }: {
-  kind: Kind; id: number; replyTo: ThreadItem | null; setReplyTo: (c: ThreadItem | null) => void; onSent: () => void; placeholder?: string;
+export function Composer({ kind, id, replyTo, setReplyTo, onSent, placeholder = 'Şərh yazın...', autoFocus }: {
+  kind: Kind; id: number; replyTo: ThreadItem | null; setReplyTo: (c: ThreadItem | null) => void; onSent: () => void; placeholder?: string; autoFocus?: boolean;
 }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -131,7 +139,7 @@ export function Composer({ kind, id, replyTo, setReplyTo, onSent, placeholder = 
         </Row>
       ) : null}
       <Row>
-        <TextInput value={text} onChangeText={setText} placeholder={replyTo ? 'Cavabınızı yazın...' : placeholder} placeholderTextColor="#98A5A4" style={[s.input, { flex: 1 }]} multiline />
+        <TextInput value={text} onChangeText={setText} placeholder={replyTo ? 'Cavabınızı yazın...' : placeholder} placeholderTextColor="#98A5A4" style={[s.input, { flex: 1 }]} multiline autoFocus={autoFocus} />
         <Pressable onPress={send} style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: busy ? C.muted : C.teal, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('Göndər')}>
           <Ionicons name="send" size={20} color="#fff" />
         </Pressable>

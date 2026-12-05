@@ -5,7 +5,7 @@ import { tr } from '@/lib/i18n';
 
 const QUICK = ['Qaydalara uyğun deyil', 'Reklam / spam', 'Təkrar paylaşım', 'Yanlış bölmə', 'Məlumat natamamdır'];
 
-export type ReasonAsk = { title: string; danger?: string; onDone: (reason: string) => void } | null;
+export type ReasonAsk = { title: string; danger?: string; sub?: string; quick?: string[]; placeholder?: string; onDone: (reason: string) => void } | null;
 
 /** Rədd / silmə səbəbi — iOS və Android-də eyni işləyən kiçik pəncərə. Səbəb müəllifə bildiriş kimi gedir. */
 export function ReasonModal({ ask, onClose }: { ask: ReasonAsk; onClose: () => void }) {
@@ -17,9 +17,9 @@ export function ReasonModal({ ask, onClose }: { ask: ReasonAsk; onClose: () => v
         <Pressable style={{ flex: 1 }} onPress={close} />
         <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, gap: 12 }}>
           <Text style={{ fontSize: 17, fontWeight: '900', color: C.ink }}>{ask?.title}</Text>
-          <Text style={{ color: C.muted, fontSize: 13 }}>{tr('Səbəb müəllifə bildiriş kimi gedəcək (istəyə bağlı).')}</Text>
+          <Text style={{ color: C.muted, fontSize: 13 }}>{ask?.sub ?? tr('Səbəb müəllifə bildiriş kimi gedəcək (istəyə bağlı).')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {QUICK.map((q) => (
+            {(ask?.quick ?? QUICK).map((q) => (
               <Pressable key={q} onPress={() => setT(tr(q))} style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 99, backgroundColor: t === tr(q) ? C.tealSoft : '#F3F1EA' }}>
                 <Text style={{ fontSize: 12.5, fontWeight: '700', color: C.ink }}>{tr(q)}</Text>
               </Pressable>
@@ -28,7 +28,7 @@ export function ReasonModal({ ask, onClose }: { ask: ReasonAsk; onClose: () => v
           <TextInput
             value={t}
             onChangeText={setT}
-            placeholder={tr('Səbəbi yazın…')}
+            placeholder={ask?.placeholder ?? tr('Səbəbi yazın…')}
             placeholderTextColor={C.muted}
             multiline
             style={{ minHeight: 70, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 12, fontSize: 15, color: C.ink, textAlignVertical: 'top' }}

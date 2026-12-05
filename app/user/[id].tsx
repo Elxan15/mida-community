@@ -1,4 +1,5 @@
-import { Alert, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Switch, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Avatar, Badge, Btn, Card, Empty, Loading, Note, Row, Screen, Title, s } from '@/components/ui';
 import { useLoad } from '@/lib/hooks';
@@ -9,6 +10,10 @@ import { TITLES, titleOf } from '@/lib/labels';
 import { dateStr } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
+import { VerifiedTick, BLUE } from '@/components/Verified';
+import { ReasonModal, type ReasonAsk } from '@/components/ReasonModal';
 
 type UP = {
   id: string; name: string; avatar: string | null; username: string | null; title: string | null; titles: string[]; joined: string;
@@ -20,7 +25,15 @@ type UP = {
 /** Açıq profil: titullar, fəallıq, nömrə yalnız icazə ilə */
 export default function UserProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: u, loading, reload } = useLoad(() => rpc<UP | null>('user_profile', { p_user: id }), [id]);
+  const { isAdmin } = useAuth();
+  const [ask, setAsk] = useState<ReasonAsk>(null);
+  const { data: u, loading, reload } = useLoad(async () => {
+    const [up, v] = await Promise.all([
+      rpc<UP | null>('user_profile', { p_user: id }),
+      supabase.from('people').select('verified, verified_note').eq('id', id).maybeSingle(),
+    ]);
+    return up ? { ...up, verified: !!(v.data as { verified?: boolean } | null)?.verified, verified_note: (v.data as { verified_note?: string | null } | null)?.verified_note ?? null } : null;
+  }, [id]);
   if (loading) return <Loading />;
   if (!u) return <Screen><Stack.Screen options={{ title: tr('Profil') }} /><Empty icon="person-outline" text={tr('Profil tapılmadı')} /></Screen>;
   const t = titleOf(u.title);
@@ -36,10 +49,33 @@ export default function UserProfile() {
             <Text style={{ fontWeight: '900', color: '#7A4F00' }}>{t.e} {t.t}</Text>
           </View>
         ) : null}
-        <Text style={[s.h1, { fontSize: 22, textAlign: 'center' }]}>{u.name}</Text>
+        <Row style={{ gap: 6, justifyContent: 'center' }}>
+          <Text style={[s.h1, { fontSize: 22, textAlign: 'center' }]}>{u.name}</Text>
+          <VerifiedTick on={u.verified} note={u.verified_note} name={u.name} size={22} />
+        </Row>
+        {u.verified ? <Text style={{ color: BLUE, fontWeight: '800', fontSize: 12.5 }}>{tr('Etibarlı şəxs — admin təsdiqləyib')}</Text> : null}
         {u.username ? <Text style={{ color: C.teal, fontWeight: '700' }}>@{u.username}</Text> : null}
         <Text style={s.muted}>{[u.area, u.building].filter(Boolean).join(' · ') || 'Ünvan gizlidir'} · {dateStr(u.joined)}-dən</Text>
       </Card>
+
+      <ReasonModal ask={ask} onClose={() => setAsk(null)} />
+      {isAdmin && !u.me ? (
+        <Card style={{ borderWidth: 1.5, borderColor: u.verified ? BLUE : C.line }}>
+          <Row>
+            <View style={{ flex: 1 }}>
+              <Text style={s.title}>☑️ {tr('Mavi tik — etibarlı şəxs')}</Text>
+              <Text style={s.muted}>{u.verified ? (u.verified_note || tr('Adının yanında mavi tik görünür')) : tr('Verəndə adının yanında mavi tik görünür, toxunanda izah açılır')}</Text>
+            </View>
+            <Switch
+              value={u.verified}
+              trackColor={{ true: BLUE }}
+              onValueChange={(v) => v
+                ? setAsk({ title: tr('Mavi tik ver'), danger: tr('Təsdiqlə'), sub: tr('Qısa qeyd tikə toxunanda görünəcək (istəyə bağlı).'), quick: [tr('Kimliyi yoxlanılıb'), tr('Etibarlı usta'), tr('Rəsmi partnyor'), tr('MTK nümayəndəsi')], placeholder: tr('Qeyd…'), onDone: (r) => run(() => rpc('admin_set_verified', { p_user: u.id, p_on: true, p_note: r || null }), tr('Mavi tik verildi')) })
+                : confirm(tr('Mavi tik götürülsün?'), '', () => run(() => rpc('admin_set_verified', { p_user: u.id, p_on: false })))}
+            />
+          </Row>
+        </Card>
+      ) : null}
 
       <Row style={{ gap: 8 }}>
         {[['📣', u.stats.reports, 'bildiriş'], ['👥', u.stats.confirms, 'təsdiq'], ['🤝', u.stats.helps, 'kömək'], ['💬', u.stats.comments, 'şərh']].map(([e, n, l]) => (

@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, FlatList, Platform, Pressable, ScrollView, Sh
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { VerifiedTick } from '@/components/Verified';
 import { Avatar, KeyboardView, Loading, s } from '@/components/ui';
 import { ImageViewer, Thumb } from '@/components/Media';
 import { MapPicker } from '@/components/MapPicker';
@@ -276,7 +277,10 @@ export default function ChatScreen() {
             <Pressable onPress={() => other && otherPro && router.push(`/services/pro/${other.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 240 }}>
               <Avatar name={other?.full_name} url={other?.avatar_url} size={32} />
               <View style={{ flexShrink: 1 }}>
-                <Text style={{ fontWeight: '900', color: C.ink }} numberOfLines={1}>{other?.full_name || 'Yazışma'}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Text style={{ fontWeight: '900', color: C.ink, flexShrink: 1 }} numberOfLines={1}>{other?.full_name || 'Yazışma'}</Text>
+                  <VerifiedTick on={other?.verified} note={other?.verified_note} name={other?.full_name} size={15} />
+                </View>
                 {otherPro ? <Text style={{ fontSize: 11, color: C.teal, fontWeight: '700' }}>{tr('Xidmət göstərən')}</Text> : null}
               </View>
             </Pressable>

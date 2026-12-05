@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { C, MAX_W, R, shadow } from '@/lib/theme';
+import { VerifiedTick } from '@/components/Verified';
 import { AVAIL, PRO_STATUS, availOf, ion, requestLabel } from '@/lib/labels';
 import { ago, isFuture, money, slotStr } from '@/lib/format';
 import { useLayout } from '@/lib/layout';
@@ -87,6 +88,8 @@ export default function Services() {
   const catsSorted = [...(data?.cats || [])].sort((a, b) => Number(!counts[a.id]) - Number(!counts[b.id]) || a.sort_order - b.sort_order);
   const openReqs = (data?.mine || []).filter((r) => r.status === 'open' || r.status === 'assigned');
   const [allReqs, setAllReqs] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const proTop = prosIn(null).filter((p) => isFuture(p.boost_until));
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
@@ -121,6 +124,30 @@ export default function Services() {
 
         {tab === 'buy' ? (
           <>
+            {proTop.length ? (
+              <>
+                <Title>⭐ {tr('PRO xidmət göstərənlər')}</Title>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
+                  {proTop.map((p) => {
+                    const person = data?.people[p.user_id];
+                    const c1 = (data?.pc || []).filter((x) => x.user_id === p.user_id).map((x) => catName(x.category_id)).filter(Boolean)[0];
+                    const av = AVAIL[availOf(p)];
+                    return (
+                      <Pressable key={p.user_id} onPress={() => router.push(`/services/pro/${p.user_id}`)} style={({ pressed }) => [sv.proCard, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+                        <Avatar name={person?.full_name} url={person?.avatar_url} size={52} />
+                        <Row style={{ gap: 4, justifyContent: 'center' }}>
+                          <Text style={{ fontWeight: '900', color: C.ink, fontSize: 13.5, flexShrink: 1 }} numberOfLines={1}>{person?.full_name?.split(' ')[0] || tr('Usta')}</Text>
+                          <VerifiedTick on={person?.verified} note={person?.verified_note} name={person?.full_name} size={14} />
+                        </Row>
+                        <Text style={[s.muted, { fontSize: 11.5, textAlign: 'center' }]} numberOfLines={1}>{p.title || c1 || ''}</Text>
+                        <Text style={{ fontSize: 11.5, fontWeight: '800', color: C.ink }}>★ {p.rating_count ? Number(p.rating_avg).toFixed(1) : tr('yeni')} · <Text style={{ color: av.color }}>●</Text></Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </>
+            ) : null}
+
             <Pressable onPress={() => router.push('/services/new')} style={({ pressed }) => [sv.hero, pressed && { opacity: 0.9 }]} accessibilityRole="button">
               <View style={sv.heroBtn}><Ionicons name="create-outline" size={22} color={C.purple} /></View>
               <View style={{ flex: 1 }}>
@@ -197,8 +224,8 @@ export default function Services() {
             )}
 
             <View onLayout={(e) => { resultsY.current = e.nativeEvent.layout.y; }} />
-            <Title>{cat ? catName(cat) : tr('Ən yaxşı xidmət göstərənlər')}</Title>
-            {(cat ? prosIn(cat) : prosIn(null).slice(0, 6)).map((p) => {
+            <Title right={!cat && prosIn(null).length ? <Text style={s.muted}>{prosIn(null).length} {tr('nəfər')}</Text> : undefined}>{cat ? catName(cat) : tr('Bütün xidmət göstərənlər')}</Title>
+            {(cat ? prosIn(cat) : prosIn(null).slice(0, showAll ? 999 : 8)).map((p) => {
               const person = data?.people[p.user_id];
               const cats = (data?.pc || []).filter((x) => x.user_id === p.user_id).map((x) => catName(x.category_id)).filter(Boolean);
               const av = AVAIL[availOf(p)];
@@ -209,6 +236,7 @@ export default function Services() {
                     <View style={{ flex: 1, gap: 2 }}>
                       <Row style={{ gap: 6 }}>
                         <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1}>{person?.full_name || 'Xidmət göstərən'}</Text>
+                        <VerifiedTick on={person?.verified} note={person?.verified_note} name={person?.full_name} />
                         {isFuture(p.boost_until) ? <Badge text={tr('⭐ PRO')} tone="yellow" /> : null}
                       </Row>
                       <Text style={s.muted} numberOfLines={1}>{p.title || cats.join(' · ')}</Text>
@@ -223,6 +251,9 @@ export default function Services() {
                 </Card>
               );
             })}
+            {!cat && !showAll && prosIn(null).length > 8 ? (
+              <Btn title={`${tr('Hamısını göstər')} · ${prosIn(null).length}`} kind="soft" icon="chevron-down" onPress={() => setShowAll(true)} />
+            ) : null}
             {cat && pbIn(cat).length ? (
               <Card style={{ gap: 0, paddingVertical: 4 }}>
                 <Text style={[s.muted, { fontWeight: '800', paddingVertical: 6 }]}>📒 {tr('Telefon kitabçasından')}</Text>
@@ -411,6 +442,7 @@ const sv = {
   cat: { backgroundColor: '#fff', borderRadius: 18, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center' as const, gap: 5, borderWidth: 1, borderColor: C.line },
   selBar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, backgroundColor: '#fff', borderRadius: R.l, padding: 10, borderWidth: 2 },
   catIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center' as const, justifyContent: 'center' as const },
+  proCard: { width: 116, backgroundColor: '#fff', borderRadius: 18, padding: 10, alignItems: 'center' as const, gap: 4, borderWidth: 2, borderColor: C.yellow },
   big: { fontSize: 22, fontWeight: '900' as const, color: C.ink },
 };
 

@@ -17,7 +17,7 @@ import type { Comment, Person, Post } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
 export default function PostScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, c: focusC } = useLocalSearchParams<{ id: string; c?: string }>();
   const { profile, isAdmin } = useAuth();
   const g = useGeo();
   const [replyTo, setReplyTo] = useState<ThreadItem | null>(null);
@@ -73,14 +73,14 @@ export default function PostScreen() {
     <>
       <Screen
         onRefresh={reload}
-        footer={<Composer kind="post" id={Number(id)} replyTo={replyTo} setReplyTo={setReplyTo} onSent={th.reload} />}
+        footer={<Composer kind="post" id={Number(id)} replyTo={replyTo} setReplyTo={setReplyTo} onSent={() => { th.reload(); reload(); }} autoFocus={focusC === '1'} />}
       >
         <Stack.Screen options={{ title: k.label }} />
         <Card>
           <Row>
             <Avatar name={author?.full_name} url={author?.avatar_url} />
             <View style={{ flex: 1 }}>
-              <NameTag id={p.author_id} name={author?.full_name || 'Sakin'} title={(author as { title?: string | null } | undefined)?.title} />
+              <NameTag id={p.author_id} name={author?.full_name || 'Sakin'} title={(author as { title?: string | null } | undefined)?.title} verified={author?.verified} note={author?.verified_note} />
               <Text style={s.muted}>{[g.areaName(p.area_id), ago(p.created_at)].filter(Boolean).join(' · ')}</Text>
             </View>
             <Badge text={k.short} tone="teal" />

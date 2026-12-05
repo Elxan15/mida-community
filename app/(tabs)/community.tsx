@@ -4,7 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar, Chip, Chips, Empty, Row, Title, s } from '@/components/ui';
-import { PollCard, PostCard } from '@/components/cards';
+import { PollCard, PostCard, type TopComment } from '@/components/cards';
+import { rpc } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -22,9 +23,14 @@ export default function Community() {
     const [p, polls] = await Promise.all([q, supabase.from('polls').select('*').order('is_active', { ascending: false }).order('created_at', { ascending: false }).limit(10)]);
     const posts = (p.data as Post[]) || [];
     const ids = [...new Set(posts.map((x) => x.author_id))];
-    const ppl = ids.length ? await supabase.from('people').select('id, full_name').in('id', ids) : { data: [] };
+    const [ppl, top] = await Promise.all([
+      ids.length ? supabase.from('people').select('id, full_name, verified').in('id', ids) : Promise.resolve({ data: [] }),
+      posts.length ? rpc<Record<string, TopComment>>('posts_top_comments', { p_ids: posts.map((x) => x.id) }).catch(() => ({})) : Promise.resolve({}),
+    ]);
     return {
       posts,
+      top: (top || {}) as Record<string, TopComment>,
+      verified: new Set(((ppl.data as { id: string; verified?: boolean }[]) || []).filter((x) => x.verified).map((x) => x.id)),
       polls: (polls.data as Poll[]) || [],
       names: Object.fromEntries(((ppl.data as { id: string; full_name: string }[]) || []).map((x) => [x.id, x.full_name])),
     };
@@ -75,7 +81,7 @@ export default function Community() {
           </>
         ) : null}
 
-        {(data?.posts || []).map((p) => <PostCard key={p.id} p={p} author={data?.names[p.author_id]} />)}
+        {(data?.posts || []).map((p) => <PostCard key={p.id} p={p} author={data?.names[p.author_id]} verified={data?.verified.has(p.author_id)} top={data?.top[String(p.id)]} />)}
         {data && !data.posts.length ? <Empty icon="chatbubbles-outline" text={tr('Hələ heç nə yoxdur. İlk siz yazın!')} /> : null}
       </ScrollView>
     </SafeAreaView>

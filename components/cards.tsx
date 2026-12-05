@@ -113,6 +113,12 @@ export function IncidentCard({ i, onChanged }: { i: Incident; onChanged?: () => 
           <Text style={{ fontSize: 14, color: C.ink, lineHeight: 19 }} numberOfLines={2}>
             <Text style={{ fontWeight: '900' }}>{tr('Siqnal')}: </Text>{incTitle(i)}
           </Text>
+          {i.title && i.note ? <Text style={{ fontSize: 12.5, color: C.ink2 }} numberOfLines={2}>{i.note}</Text> : null}
+          <Text style={{ fontSize: 12, color: '#7A5B00', fontWeight: '700' }} numberOfLines={2}>
+            {i.mine || voted
+              ? tr('Siz də təsdiqlədiniz — daha çox qonşu təsdiqləsə, problem rəsmiləşir')
+              : `${i.confirm_count || 1} ${tr('qonşu bildirib, hələ təsdiqlənməyib. Sizdə də varsa «Məndə də» basın')}`}
+          </Text>
           <Text style={{ fontSize: 12, color: C.muted }} numberOfLines={1}>{where} · {ago(i.last_report_at || i.created_at)}</Text>
         </View>
         {i.mine || voted ? (
@@ -157,10 +163,13 @@ export function IncidentCard({ i, onChanged }: { i: Incident; onChanged?: () => 
   );
 }
 
-export function PostCard({ p, author }: { p: Post; author?: string }) {
+export type TopComment = { body: string; name: string; up: number; verified?: boolean };
+
+export function PostCard({ p, author, verified, top }: { p: Post; author?: string; verified?: boolean; top?: TopComment }) {
   const k = postKind(p.kind);
+  const open = (c?: boolean) => router.push(c ? { pathname: '/community/[id]', params: { id: String(p.id), c: '1' } } : `/community/${p.id}`);
   return (
-    <Card onPress={() => router.push(`/community/${p.id}`)}>
+    <Card onPress={() => open()}>
       <Row>
         <IconBox name={k.icon} color="#fff" bg={k.color} size={40} />
         <View style={{ flex: 1 }}>
@@ -171,11 +180,28 @@ export function PostCard({ p, author }: { p: Post; author?: string }) {
         {p.status === 'closed' ? <Badge text={p.kind === 'komek' ? 'Kömək olundu' : 'Bağlı'} tone="green" /> : null}
       </Row>
       {p.body ? <Text style={{ color: C.ink2 }} numberOfLines={3}>{p.body}</Text> : null}
-      <Row style={{ gap: 16 }}>
-        <Text style={s.muted}>{author ? `${author} · ` : ''}{ago(p.created_at)}</Text>
+      {top ? (
+        <View style={{ backgroundColor: '#F6F4EE', borderRadius: 14, padding: 10, gap: 2 }}>
+          <Row style={{ gap: 4 }}>
+            <Text style={{ fontWeight: '800', fontSize: 12.5, color: C.ink, flexShrink: 1 }} numberOfLines={1}>{top.name}</Text>
+            {top.verified ? <Ionicons name="checkmark-circle" size={13} color="#1D9BF0" /> : null}
+            {top.up > 0 ? <Text style={{ fontSize: 11.5, color: C.teal, fontWeight: '800' }}>· 👍 {top.up}</Text> : null}
+          </Row>
+          <Text style={{ fontSize: 13, color: C.ink2 }} numberOfLines={2}>{top.body}</Text>
+        </View>
+      ) : null}
+      <Row style={{ gap: 14 }}>
+        <Row style={{ gap: 4, flexShrink: 1 }}>
+          <Text style={s.muted} numberOfLines={1}>{author ? `${author}` : ''}</Text>
+          {verified ? <Ionicons name="checkmark-circle" size={13} color="#1D9BF0" /> : null}
+          <Text style={s.muted}>{author ? ' · ' : ''}{ago(p.created_at)}</Text>
+        </Row>
         <View style={{ flex: 1 }} />
         <Text style={s.muted}>👍 {p.likes_count}</Text>
-        <Text style={s.muted}>💬 {p.comments_count}</Text>
+        <Pressable onPress={() => open(true)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.tealSoft, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5 }} accessibilityRole="button" accessibilityLabel={tr('Şərh yaz')}>
+          <Ionicons name="chatbubble-outline" size={14} color={C.teal} />
+          <Text style={{ color: C.teal, fontWeight: '800', fontSize: 12 }}>{p.comments_count ? p.comments_count : tr('Şərh yaz')}</Text>
+        </Pressable>
       </Row>
     </Card>
   );

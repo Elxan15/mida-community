@@ -53,7 +53,7 @@ export function DaySummary({ d }: { d: DaySum }) {
 
       {d.ann.length ? <Head t={tr('Elanlar')} /> : null}
       {d.ann.map((a) => (
-        <Line key={a.id} icon={annKind(a.kind).icon} title={a.title} sub={ago(a.at)} onPress={() => router.push('/elanlar')} />
+        <Line key={a.id} icon={annKind(a.kind).icon} title={a.title} sub={ago(a.at)} onPress={() => router.push(`/elan/${a.id}`)} />
       ))}
 
       {d.questions.length ? <Head t={tr('Binada soruşurlar')} /> : null}
