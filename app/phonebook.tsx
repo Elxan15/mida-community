@@ -96,17 +96,15 @@ export default function Phonebook() {
           {q ? <Pressable onPress={() => setQ('')} hitSlop={8}><Ionicons name="close-circle" size={18} color={C.muted} /></Pressable> : null}
         </View>
         {/* tək sətirlik üfüqi filtr — səhifənin aşağı sürüşməsinə mane olmur */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <Pressable onPress={() => setSheet(true)} style={[pb.filter, cat != null && cat !== FAV && { backgroundColor: C.teal, borderColor: C.teal }]} accessibilityLabel={tr('Kateqoriya seç')}>
             <Ionicons name="options" size={16} color={cat != null && cat !== FAV ? '#fff' : C.teal} />
             <Text style={{ fontWeight: '800', color: cat != null && cat !== FAV ? '#fff' : C.teal, maxWidth: 140 }} numberOfLines={1}>{cat != null && cat !== FAV ? catName : 'Kateqoriyalar'}</Text>
             <Ionicons name="chevron-down" size={14} color={cat != null && cat !== FAV ? '#fff' : C.teal} />
           </Pressable>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, flex: 1 }}>
-            <Pill label={tr('Hamısı')} active={cat == null} onPress={() => setCat(null)} />
-            <Pill label={`⭐ Seçilmişlər${data?.favs.size ? ` (${data.favs.size})` : ''}`} active={cat === FAV} onPress={() => setCat(cat === FAV ? null : FAV)} />
-            {usedCats.slice(0, 8).map((c) => <Pill key={c.id} label={c.name} active={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />)}
-          </View>
+          {/* yalnız 2 qısa seçim — qalan kateqoriyalar «Kateqoriyalar» düyməsində (ekran yığcam qalsın) */}
+          <Pill label={tr('Hamısı')} active={cat == null} onPress={() => setCat(null)} />
+          <Pill label={`⭐${data?.favs.size ? ` ${data.favs.size}` : ''}`} active={cat === FAV} onPress={() => setCat(cat === FAV ? null : FAV)} />
         </View>
       </View>
       <SectionList

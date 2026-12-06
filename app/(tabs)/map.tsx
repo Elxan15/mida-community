@@ -30,6 +30,7 @@ export default function MapTab() {
   const [sel, setSel] = useState<{ t: 'place' | 'building'; id: number } | null>(null);
   const [list, setList] = useState(false);
   const [catOpen, setCatOpen] = useState(false);
+  const [partnersOnly, setPartnersOnly] = useState(false);
   const complexes = g.complexes.filter((c) => c.is_active);
   const [cx, setCx] = useState<number | null>(profile?.complex_id ?? null);
   const curCx = cx ?? complexes[0]?.id ?? 1;
@@ -112,8 +113,9 @@ export default function MapTab() {
     return places
       .filter((p) => (!st.area || !p.area_id || p.area_id === st.area) && (!st.cats.length || st.cats.includes(p.category || '')))
       .filter((p) => !q || `${p.name} ${p.description || ''}`.toLowerCase().includes(q))
+      .filter((p) => !partnersOnly || p.is_partner)
       .sort((a, b) => Number(isFuture(b.featured_until)) - Number(isFuture(a.featured_until)) || Number(b.is_partner) - Number(a.is_partner) || a.name.localeCompare(b.name));
-  }, [places, st]);
+  }, [places, st, partnersOnly]);
 
   const set = (patch: Partial<MapState>) => setSt((x) => ({ ...x, ...patch }));
   const toggleCat = (slug: string) => set({ cats: st.cats.includes(slug) ? st.cats.filter((c) => c !== slug) : [...st.cats, slug] });
@@ -167,6 +169,7 @@ export default function MapTab() {
             {[
               { k: 'b', icon: 'business-outline' as const, label: tr('Binalar'), on: st.showBuildings, press: () => set({ showBuildings: !st.showBuildings }) },
               { k: 'p', icon: 'storefront-outline' as const, label: tr('Obyektlər'), on: st.showPlaces, press: () => set({ showPlaces: !st.showPlaces }) },
+              { k: 'pt', icon: 'ribbon-outline' as const, label: tr('Partnyorlar'), on: partnersOnly, press: () => { setPartnersOnly(!partnersOnly); if (!partnersOnly) set({ showPlaces: true }); } },
               { k: 'u', icon: 'water-outline' as const, label: tr('Kommunal'), on: st.utility, press: () => set({ utility: !st.utility }) },
               { k: 'c', icon: 'apps-outline' as const, label: st.cats.length ? `Növ (${st.cats.length})` : 'Növlər', on: st.cats.length > 0, press: () => setCatOpen(true) },
             ].map((x) => (
@@ -185,7 +188,7 @@ export default function MapTab() {
             ref={map}
             areas={g.areas}
             buildings={g.buildings}
-            places={places}
+            places={partnersOnly ? places.filter((p) => p.is_partner) : places}
             cats={g.placeCats}
             incidents={incidents}
             myBuilding={profile?.building_id}

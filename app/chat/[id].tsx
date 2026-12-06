@@ -36,6 +36,7 @@ export default function ChatScreen() {
   const [conv, setConv] = useState<Conv | null>(null);
   const [other, setOther] = useState<Person | null>(null);
   const [otherPro, setOtherPro] = useState(false);
+  const [otherTitle, setOtherTitle] = useState('');
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(true);
@@ -94,12 +95,13 @@ export default function ChatScreen() {
         const oid = cv.a === me ? cv.b : cv.a;
         const [p, pr, bl, m] = await Promise.all([
           supabase.from('people').select('*').eq('id', oid).maybeSingle(),
-          supabase.from('pros').select('status').eq('user_id', oid).maybeSingle(),
+          supabase.from('pros').select('status, title').eq('user_id', oid).maybeSingle(),
           supabase.from('user_blocks').select('blocked').eq('blocker', me).eq('blocked', oid).maybeSingle(),
           supabase.from('messages').select('*').eq('conv_id', convId).order('id', { ascending: false }).limit(PAGE),
         ]);
         setOther(p.data as Person | null);
         setOtherPro((pr.data as { status: string } | null)?.status === 'approved');
+        setOtherTitle((pr.data as { title?: string | null } | null)?.title || '');
         setBlockedByMe(!!bl.data);
         const list = (m.data as Msg[]) || [];
         setMsgs(list);
@@ -381,6 +383,18 @@ export default function ChatScreen() {
               </View>
             ) : null}
             {waiting ? <Text style={{ color: C.muted, fontSize: 12, paddingHorizontal: 14, paddingTop: 8 }}>📩 {tr('Mesaj istəyi göndərildi — qəbul edənə qədər 3 mesaj yaza bilərsiniz')}</Text> : null}
+            {/* müştəri tərəfi: ilk mesaj üçün hazır mətnlər (xidmət göstərənə yazanda) */}
+            {!editing && otherPro && !msgs.some((m) => m.sender_id === me) ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingTop: 8 }}>
+                {[
+                  `${tr('Salam')}, ${other?.full_name || ''}! ${otherTitle ? `«${otherTitle}» ${tr('xidmətinizdən yararlanmaq istəyirəm.')}` : tr('Xidmətinizdən yararlanmaq istəyirəm.')}`,
+                  tr('Qiyməti nə qədərdir?'),
+                  tr('Bu gün və ya sabah boş vaxtınız var?'),
+                  tr('Ünvana gələ bilərsiniz? MİDA-dayam.'),
+                  tr('Ətraflı məlumat verə bilərsiniz?'),
+                ].map((r) => <QuickChip key={r} label={r} onPress={() => setText(r)} />)}
+              </View>
+            ) : null}
             {iAmPro && !editing ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingTop: 8 }}>
                 <QuickChip icon="cash-outline" label={tr('Təklif')} onPress={() => setSheet('offer')} strong />

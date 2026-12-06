@@ -121,15 +121,8 @@ export default function Scan() {
     );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['bottom', 'left', 'right']}>
       <Stack.Screen options={{ title: result ? tr('Nəticə') : tr('QR oxut') }} />
-      {/* tam ekran pəncərədir (başlıq yoxdur) — öz başlığımız, status bar / kəsikdən aşağıda */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4, gap: 10, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-        <Text style={[s.h1, { flex: 1, fontSize: 22 }]} numberOfLines={1}>{result ? tr('Nəticə') : tr('QR oxut')}</Text>
-        <Pressable onPress={() => goBack()} hitSlop={12} accessibilityLabel={tr('Bağla')} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="close" size={24} color={C.ink} />
-        </Pressable>
-      </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, width: '100%', maxWidth: 520, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {result ? (
           <Result result={result} mode={mode!} stars={stars} setStars={setStars} comment={comment} setComment={setComment} rated={rated} onRate={rateCustomer} />

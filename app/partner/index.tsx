@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Badge, Btn, Card, Chip, Chips, Field, Loading, Note, Row, Screen, Segmented, Title, Toggle, s } from '@/components/ui';
 import { PackageCard, PartnerJoin } from '@/components/PartnerJoin';
 import { useAuth } from '@/lib/auth';
+import { ReasonModal } from '@/components/ReasonModal';
 import { useGeo } from '@/lib/geo';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -36,6 +37,7 @@ export default function PartnerPanel() {
     return { places: (pl.data as Place[]) || [], pkgs: (pk.data as Package[]) || [] };
   }, [profile?.id]);
   const [sel, setSel] = useState<number | null>(null);
+  const [quit, setQuit] = useState(false);
   const places = data?.places || [];
   const place = places.find((p) => p.id === sel) || places[0];
 
@@ -53,6 +55,19 @@ export default function PartnerPanel() {
       <Stack.Screen options={{ title: tr('Partnyor paneli') }} />
       {places.length > 1 ? <Chips>{places.map((p) => <Chip key={p.id} label={p.name} active={place.id === p.id} onPress={() => setSel(p.id)} />)}</Chips> : null}
       <Panel key={place.id} place={place} pkgs={data?.pkgs || []} onSaved={reload} />
+      {place.is_partner ? (
+        <Text
+          onPress={() => setQuit(true)}
+          style={{ color: C.red, fontWeight: '800', textAlign: 'center', paddingVertical: 14 }}
+          accessibilityRole="button"
+        >{tr('Partnyorluğa xitam ver')}</Text>
+      ) : null}
+      <ReasonModal ask={quit ? {
+        title: tr('Partnyorluğa xitam verilsin?'), danger: tr('Xitam ver'),
+        sub: tr('Endirimləriniz və sifariş qəbulu dayanacaq. Məkanınız xəritədə qalır, istəsəniz yenidən müraciət edə bilərsiniz.'),
+        quick: [tr('Biznesi bağlayıram'), tr('Hələlik ehtiyac yoxdur'), tr('Test üçün idi')],
+        onDone: (r) => rpc('partner_quit', { p_place: place.id, p_reason: r || null }).then(() => { Alert.alert(tr('Partnyorluğa xitam verildi')); reload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)),
+      } : null} onClose={() => setQuit(false)} />
     </Screen>
   );
 }

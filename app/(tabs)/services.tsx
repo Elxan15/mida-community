@@ -91,7 +91,6 @@ export default function Services() {
   const openReqs = (data?.mine || []).filter((r) => r.status === 'open' || r.status === 'assigned');
   const [allReqs, setAllReqs] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  const proTop = prosIn(null).filter((p) => isFuture(p.boost_until));
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
@@ -127,30 +126,6 @@ export default function Services() {
               </View>
               <Ionicons name="chevron-forward" size={20} color="#fff" />
             </Pressable>
-
-            {proTop.length ? (
-              <>
-                <Title>⭐ {tr('PRO xidmət göstərənlər')}</Title>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                  {proTop.slice(0, L.isTablet ? 8 : 6).map((p) => {
-                    const person = data?.people[p.user_id];
-                    const c1 = (data?.pc || []).filter((x) => x.user_id === p.user_id).map((x) => catName(x.category_id)).filter(Boolean)[0];
-                    const av = AVAIL[availOf(p)];
-                    return (
-                      <Pressable key={p.user_id} onPress={() => router.push(`/services/pro/${p.user_id}`)} style={({ pressed }) => [sv.proCard, { width: L.tile(L.isTablet ? 150 : 104).w }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
-                        <Avatar name={person?.full_name} url={person?.avatar_url} size={52} />
-                        <Row style={{ gap: 4, justifyContent: 'center' }}>
-                          <Text style={{ fontWeight: '900', color: C.ink, fontSize: 13.5, flexShrink: 1 }} numberOfLines={1}>{person?.full_name?.split(' ')[0] || tr('Usta')}</Text>
-                          <VerifiedTick on={person?.verified} note={person?.verified_note} name={person?.full_name} size={14} />
-                        </Row>
-                        <Text style={[s.muted, { fontSize: 11.5, textAlign: 'center' }]} numberOfLines={1}>{p.title || c1 || ''}</Text>
-                        <Text style={{ fontSize: 11.5, fontWeight: '800', color: C.ink }}>★ {p.rating_count ? Number(p.rating_avg).toFixed(1) : tr('yeni')} · <Text style={{ color: av.color }}>●</Text></Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </>
-            ) : null}
 
             {openReqs.length ? (
               <>
