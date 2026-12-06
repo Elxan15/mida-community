@@ -24,7 +24,7 @@ import { tr } from '@/lib/i18n';
 import { syncLive } from '@/lib/live';
 import { ORDER_ST, marketOn, minsLeft, modOn, ordersVisible, stepIndex, useModules, type Order } from '@/lib/orders';
 
-type Tile = { icon: IonName; label: string; color: string; to: string };
+type Tile = { icon: IonName; label: string; color: string; to: string; dot?: number };
 
 export default function Home() {
   const { profile, isAdmin, pro, ownsPlaces, unread, unreadChats } = useAuth();
@@ -112,6 +112,7 @@ export default function Home() {
     { icon: 'qr-code-outline', label: tr('Sakin kartı'), color: C.ink, to: '/card' },
     ...(modOn(mods, 'phonebook') ? [{ icon: 'call-outline', label: tr('Telefon kitabçası'), color: C.blue, to: '/phonebook' } as Tile] : []),
     ...(modOn(mods, 'ann') ? [{ icon: 'megaphone-outline', label: tr('Elanlar'), color: C.purple, to: '/elanlar' } as Tile] : []),
+    ...(modOn(mods, 'events') ? [{ icon: 'balloon-outline', label: tr('Tədbir və əyləncə'), color: '#D9466F', to: '/events', dot: mods?.events_today || 0 } as Tile] : []),
     ...(marketOn(mods) && flags?.listings !== false ? [{ icon: 'pricetags-outline', label: tr('Alqı-satqı'), color: C.green, to: '/emlak' } as Tile] : []),
     ...(modOn(mods, 'rides') ? [{ icon: 'car-outline', label: tr('Yolüstü'), color: '#2F6FED', to: '/rides' } as Tile] : []),
     ...(modOn(mods, 'discounts') ? [{ icon: 'storefront-outline', label: tr('Endirimlər'), color: '#B8860B', to: '/partners' } as Tile] : []),
@@ -208,6 +209,7 @@ export default function Home() {
             <Pressable key={x.to} onPress={() => { Haptics.selectionAsync().catch(() => null); router.push(x.to as never); }} style={({ pressed }) => [{ width: `${100 / cols}%`, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityLabel={x.label}>
               <View style={[hs.tileIcon, { backgroundColor: x.color + '1A' }]}>
                 <Ionicons name={x.icon} size={24} color={x.color} />
+                {x.dot ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, borderWidth: 2, borderColor: C.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: '#fff', fontSize: 10.5, fontWeight: '900' }}>{x.dot}</Text></View> : null}
               </View>
               <Text style={hs.tileText} numberOfLines={2}>{x.label}</Text>
             </Pressable>

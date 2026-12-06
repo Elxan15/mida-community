@@ -76,8 +76,9 @@ function Gate() {
       ) : null}
       {blocked ? (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16, backgroundColor: C.bg }}>
-          <Text style={{ fontSize: 18, fontWeight: '800', textAlign: 'center' }}>{tr('Hesabınız müvəqqəti dayandırılıb')}</Text>
-          <Text style={{ color: C.muted, textAlign: 'center' }}>{tr('Ətraflı məlumat üçün admin ilə əlaqə saxlayın.')}</Text>
+          <Text style={{ fontSize: 44 }}>⛔</Text>
+          <Text style={{ fontSize: 18, fontWeight: '800', textAlign: 'center' }}>{profile?.block_kind === 'complaints' ? tr('Hesabınız çoxlu şikayətlərə görə bloklanıb') : tr('Hesabınız müvəqqəti dayandırılıb')}</Text>
+          <Text style={{ color: C.muted, textAlign: 'center' }}>{profile?.block_kind === 'complaints' ? tr('Sakinlərdən çoxlu şikayət və mənfi rəy gəldiyi üçün hesab avtomatik bloklanıb. Hesabı yalnız admin aça bilər.') : tr('Ətraflı məlumat üçün admin ilə əlaqə saxlayın.')}</Text>
           <Btn title={tr('Çıxış')} kind="ghost" onPress={signOut} />
         </View>
       ) : null}

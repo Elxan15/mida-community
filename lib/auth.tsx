@@ -7,7 +7,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 import { readCache, saveCache, setOnline } from './offline';
 import { getLang } from './i18n';
-import { normalizePhone, phoneToEmail } from './phone';
+import { normalizePhone, phoneToEmail, whatsapp } from './phone';
+import { settings } from './api';
 import type { Pro } from './types';
 
 export type Profile = {
@@ -36,6 +37,10 @@ export type Profile = {
   lang?: string;
   building_text?: string | null;
   redeem_until?: string | null;
+  verified?: boolean;
+  verified_note?: string | null;
+  block_kind?: 'admin' | 'complaints' | null;
+  block_note?: string | null;
   cust_rating_avg?: number;
   cust_rating_count?: number;
   notif_prefs?: Record<string, boolean>;
@@ -137,7 +142,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await supabase.auth.signOut().catch(() => null);
         setProfile(null);
         setPro(null);
-        if (prof?.status === 'blocked') Alert.alert('Hesabınız bloklanıb', 'Ətraflı məlumat üçün adminlə əlaqə saxlayın.');
+        if (prof?.status === 'blocked')
+          Alert.alert(
+            prof.block_kind === 'complaints' ? 'Hesabınız çoxlu şikayətlərə görə bloklanıb' : 'Hesabınız bloklanıb',
+            prof.block_kind === 'complaints'
+              ? 'Sakinlərdən çoxlu şikayət və mənfi rəy gəldiyi üçün hesabınız avtomatik bloklanıb. Hesabı yalnız admin aça bilər — ətraflı məlumat üçün adminlə əlaqə saxlayın.'
+              : 'Ətraflı məlumat üçün adminlə əlaqə saxlayın.',
+            [
+              { text: 'Bağla', style: 'cancel' },
+              { text: 'Adminə yaz (WhatsApp)', onPress: () => { settings().then((st) => whatsapp(st.admin_phone, `Salam! Hesabım bloklanıb (${prof.phone}). Zəhmət olmasa baxın.`)).catch(() => null); } },
+            ],
+          );
         return;
       }
       setProfile(prof);

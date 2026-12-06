@@ -17,10 +17,11 @@ import type { Incident, Listing, Person, Post, Pro } from '@/lib/types';
 import { Thumb } from '@/components/Media';
 import { LISTING_KINDS, kindOf, listingTitle, postKind, priceLine } from '@/lib/labels';
 import { tr } from '@/lib/i18n';
+import { dayTitle, kindOfEvent, priceText, whenText, type MidaEvent } from '@/lib/events';
 
 type PwReq = { id: number; phone: string; full_name: string | null; note: string | null; created_at: string; temp_password?: string | null; handled_at?: string | null };
 type Match = { user_id: string; name: string; phone: string; building_id: number | null; pb_id: number; pb_name: string; pb_desc: string | null; cat_name: string | null; invited: string | null };
-type Sec = 'posts' | 'listings' | 'pros' | 'match' | 'incidents' | 'places' | 'pw' | 'other';
+type Sec = 'posts' | 'listings' | 'pros' | 'events' | 'match' | 'incidents' | 'places' | 'pw' | 'other';
 
 export default function Approvals() {
   const g = useGeo();
@@ -46,6 +47,7 @@ export default function Approvals() {
       supabase.from('places').select('id, name, category, photos, address, description, phone, submitted_by, created_at:updated_at').eq('review_status', 'pending').order('id'),
       rpc<Match[]>('admin_pb_matches').catch(() => [] as Match[]),
     ]);
+    const evs = await rpc<MidaEvent[]>('admin_events_pending').catch(() => [] as MidaEvent[]);
     const pros = (p.data as Pro[]) || [];
     const posts = (po.data as Post[]) || [];
     const ids = [...new Set([...pros.map((x) => x.user_id), ...posts.map((x) => x.author_id)])];
@@ -64,6 +66,7 @@ export default function Approvals() {
       listings: (ls.data as (Pick<Listing, 'id' | 'title' | 'kind' | 'deal' | 'brand' | 'model' | 'year' | 'rooms' | 'property_type' | 'price' | 'currency' | 'photos' | 'created_at'>)[]) || [],
       places: (pl.data as { id: number; name: string; category: string; photos: string[] | null; address: string | null; description: string | null; phone: string | null; created_at: string }[]) || [],
       matches: (mt || []).filter((m) => m.invited !== 'accepted' && m.invited !== 'declined'),
+      events: evs || [],
     };
   });
 
@@ -126,6 +129,18 @@ export default function Approvals() {
     edit: () => router.push({ pathname: '/emlak/edit', params: { id: String(l.id) } }), open: () => router.push(`/emlak/${l.id}`),
     reject: () => setReason({ title: tr('Elan rədd edilsin?'), danger: tr('Rədd et'), quick: [tr('Şəkil keyfiyyətsiz'), tr('Qiymət yazılmayıb'), tr('Təkrar elan'), tr('Yanlış bölmə')], onDone: (r) => act(() => rpc('admin_listing', { p_id: l.id, p_action: 'reject', p_days: null, p_note: r || null })) }),
   }));
+  (data?.events || []).forEach((e) => {
+    const k = kindOfEvent(e.kind);
+    items.push({
+      key: `e${e.id}`, sec: 'events', tag: `${tr('TƏDBİR')} · ${tr(k.label)}`, color: '#D9466F', at: e.created_at, title: `${k.emoji} ${e.title}`,
+      who: `${e.by_name || tr('Sakin')} · ${dayTitle(e.starts_at)} ${whenText(e)}`,
+      body: [`📍 ${e.place_name}${e.address ? ', ' + e.address : ''}${e.lat ? '' : ' · ' + tr('xəritədə yer yoxdur')}`, `💵 ${priceText(e)}${e.capacity ? ` · ${e.capacity} ${tr('yer')}` : ''}${e.scope === 'building' ? ' · ' + tr('yalnız öz binası') : ''}`, e.body || ''].filter(Boolean).join('\n'),
+      thumb: e.cover_url,
+      approve: () => act(() => rpc('admin_event_review', { p_id: e.id, p_action: 'approve' })), approveLabel: tr('Təsdiqlə'),
+      edit: () => router.push(`/events/new?id=${e.id}`), open: () => router.push(`/events/${e.id}`),
+      reject: () => setReason({ title: tr('Tədbir rədd edilsin?'), danger: tr('Rədd et'), quick: [tr('Qaydalara uyğun deyil'), tr('Kommersiya reklamı'), tr('Məlumat natamamdır'), tr('Təkrar tədbir')], onDone: (r) => act(() => rpc('admin_event_review', { p_id: e.id, p_action: 'reject', p_note: r || tr('Qəbul olunmadı') })) }),
+    });
+  });
   (data?.pros || []).forEach((p) => {
     const u = data!.people[p.user_id];
     items.push({
@@ -175,6 +190,7 @@ export default function Approvals() {
     { key: 'posts', label: tr('Paylaşım'), n: data?.posts.length || 0 },
     { key: 'listings', label: tr('Elan'), n: data?.listings.length || 0 },
     { key: 'pros', label: tr('Usta'), n: data?.pros.length || 0 },
+    { key: 'events', label: tr('Tədbir'), n: data?.events.length || 0 },
     { key: 'places', label: tr('Xəritə'), n: data?.places.length || 0 },
     { key: 'pw', label: tr('Şifrə'), n: data?.pw.length || 0 },
     { key: 'incidents', label: tr('Problem'), n: data?.incidents.length || 0 },

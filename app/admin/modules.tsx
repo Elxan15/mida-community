@@ -33,6 +33,7 @@ const GROUPS: [string, Item[]][] = [
     { k: 'polls', icon: 'stats-chart', t: 'Sorğular', sub: 'Səsvermələr', more: '/admin/polls' },
     { k: 'ann', icon: 'megaphone', t: 'Elanlar', sub: 'Rəhbərlik elanları', more: '/admin/announce' },
     { k: 'rides', icon: 'car', t: 'Yolüstü', sub: 'Birgə yol' },
+    { k: 'events', icon: 'balloon', t: 'Tədbir və əyləncə', sub: 'Təqvim, təklif, gəlirəm, xatırlatma', more: '/events' },
   ]],
   ['Digər', [
     { k: 'discounts', icon: 'storefront', t: 'Endirimlər', sub: 'Partnyor endirimləri, həftənin partnyoru', more: '/admin/partners' },
@@ -52,7 +53,7 @@ const MODES: { k: Mode; l: string; c: string }[] = [
 ];
 
 export default function AdminModules() {
-  const { data, reload } = useLoad(() => rpc<Raw>('admin_modules'));
+  const { data, reload } = useLoad(async () => ({ ...(await rpc<Raw>('admin_modules')), ...(await rpc<Raw>('admin_cfg').catch(() => ({}))) }));
   const [busy, setBusy] = useState<string | null>(null);
   if (!data) return <Loading />;
   const set = (p: Record<string, boolean | string>) => {
@@ -92,6 +93,9 @@ export default function AdminModules() {
                     </Pressable>
                   ))}
                 </View>
+                {it.k === 'events' && m === 'on' ? (
+                  <Toggle label={tr('Sakinlər tədbir təklif edə bilər')} sub={tr('Hər tədbir admin təsdiqindən keçir. Bağlı olsa yalnız admin əlavə edir.')} value={data.events_post !== false} onChange={(v) => { setBusy('events'); rpc('admin_cfg_set', { p: { events_post: v } }).then(() => { reload(); loadModules(true); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)).finally(() => setBusy(null)); }} />
+                ) : null}
                 {POST[it.k] && m === 'on' ? (
                   <Toggle label={tr('Sakinlər elan yerləşdirə bilər')} sub={tr('Bağlı olsa yalnız admin (və əmlakçı partnyor) yerləşdirir. Sakin elanı admin təsdiqindən keçir.')} value={!!data[POST[it.k]]} onChange={(v) => set({ [POST[it.k]]: v })} />
                 ) : null}

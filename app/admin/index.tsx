@@ -12,7 +12,7 @@ import { C } from '@/lib/theme';
 import type { IonName } from '@/lib/labels';
 import { tr } from '@/lib/i18n';
 
-type Counts = { pros: number; partners: number; phones: number; claims: number; reports: number; incidents: number; requests: number; auto_today?: number };
+type Counts = { pros: number; partners: number; phones: number; claims: number; reports: number; incidents: number; requests: number; auto_today?: number; events?: number; complaints?: number; auto_blocked?: number };
 type Item = [IonName, string, string, string, number?];
 
 export default function AdminHome() {
@@ -38,7 +38,7 @@ export default function AdminHome() {
       ['options', 'İdarə mərkəzi', 'Hər bölməni aç / yalnız admin / bağla: sifariş, əmlak, avto, xidmət, icma, yolüstü…', '/admin/modules'],
     ]],
     ['Gözləyən işlər', [
-      ['checkmark-done', 'Təsdiq gözləyənlər', 'Paylaşım, elan, usta, kitabça uyğunluğu, problem, obyekt, şifrə', '/admin/approvals', (postsN || 0) + (v17?.listings || 0) + (v17?.places || 0) + (c?.pros ?? st?.pros_pending ?? 0) + (c?.incidents ?? st?.incidents_pending ?? 0) + (st?.password_requests || 0) + (c?.partners || 0) + (c?.phones || 0) + (c?.claims || 0)],
+      ['checkmark-done', 'Təsdiq gözləyənlər', 'Paylaşım, elan, usta, tədbir, kitabça uyğunluğu, problem, obyekt, şifrə', '/admin/approvals', (c?.events || 0) + (postsN || 0) + (v17?.listings || 0) + (v17?.places || 0) + (c?.pros ?? st?.pros_pending ?? 0) + (c?.incidents ?? st?.incidents_pending ?? 0) + (st?.password_requests || 0) + (c?.partners || 0) + (c?.phones || 0) + (c?.claims || 0)],
       ['ribbon', 'Partnyorluq müraciətləri', 'Yeni, baxılır, məlumat istənib', '/admin/partners', c?.partners],
       ['call', 'Kitabça təklifləri', 'Yeni nömrə, kateqoriya, sahiblik', '/admin/phonebook', (c?.phones || 0) + (c?.claims || 0)],
       ['flag', 'Şikayətlər və tarixçə', 'Mesaj şikayətləri, admin əməliyyatları', '/admin/moderation', c?.reports],
@@ -47,9 +47,11 @@ export default function AdminHome() {
       ...(isSuper ? [['time', 'Adminlərin jurnalı', 'Kim nə etdi, nə sildi — geri qaytar', '/admin/journal'] as Item] : []),
     ]],
     ['İstifadəçilər və əlaqə', [
-      ['people', 'İstifadəçilər', 'Şifrə sıfırla, blokla, rol ver', '/admin/users'],
+      ['people', 'İstifadəçilər', 'Mavi tik, şifrə sıfırla, blokla, rol ver', '/admin/users'],
+      ['warning', 'Xidmət göstərənə şikayətlər', 'Sakin şikayətləri, avtomatik bloklananlar, hədd', '/admin/complaints', (c?.complaints || 0) + (c?.auto_blocked || 0)],
       ['paper-plane', 'Bildiriş göndər', 'Hamıya, əraziyə, binaya, xidmət göstərənlərə', '/admin/push'],
       ['megaphone', 'Elan yaz', 'Push ilə birlikdə', '/admin/announce'],
+      ['balloon', 'Tədbir və əyləncə', 'Təqvim, rəsmi tədbir yarat, təkliflər', '/events'],
       ['stats-chart', 'Sorğular', 'Sakinlərdən səs topla', '/admin/polls'],
     ]],
     ['Xəritə və obyektlər', [

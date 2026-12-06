@@ -17,10 +17,12 @@ import { WEEKDAYS, ago, daysFromNow, isFuture, dateStr, slotStr } from '@/lib/fo
 import { C } from '@/lib/theme';
 import type { Person, Pro, Review, ServiceCategory } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { ReasonModal, type ReasonAsk } from '@/components/ReasonModal';
 
 export default function ProProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isAdmin, profile } = useAuth();
+  const [complain, setComplain] = useState<ReasonAsk>(null);
   const [showCal, setShowCal] = useState(false);
   const { data, loading, reload } = useLoad(async () => {
     const [p, person, pcs, revs] = await Promise.all([
@@ -182,6 +184,28 @@ export default function ProProfile() {
         </Card>
       ))}
       {!data.reviews.length ? <Empty icon="star-outline" text={tr('Hələ rəy yoxdur')} /> : null}
+
+      {profile && !mine ? (
+        <Btn
+          title={tr('Şikayət et')}
+          icon="flag-outline"
+          kind="ghost"
+          onPress={() =>
+            setComplain({
+              title: tr('Xidmət göstərənə şikayət'),
+              sub: tr('Şikayət adminə gedir. Çoxlu sakin şikayət edəndə hesab avtomatik bloklanır. Yalanı şikayət etməyin.'),
+              danger: tr('Göndər'),
+              quick: [tr('Gəlmədi / gecikdi'), tr('Kobud davrandı'), tr('Razılaşdığımızdan baha aldı'), tr('İşi keyfiyyətsiz gördü'), tr('Aldatdı / pul alıb getdi'), tr('Narahat edir / spam')],
+              placeholder: tr('Nə baş verdi? (istəyə bağlı)'),
+              onDone: (r) =>
+                !r ? Alert.alert(tr('Səbəbi seçin və ya yazın')) : rpc('pro_complain', { p_pro: pro.user_id, p_reason: r.split('\n')[0].slice(0, 120) || tr('Şikayət'), p_body: r })
+                  .then(() => Alert.alert(tr('Şikayətiniz göndərildi'), tr('Admin baxacaq. Təşəkkür edirik.')))
+                  .catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)),
+            })
+          }
+        />
+      ) : null}
+      <ReasonModal ask={complain} onClose={() => setComplain(null)} />
 
       {isAdmin ? (
         <Card style={{ backgroundColor: C.dark }}>
