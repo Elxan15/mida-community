@@ -35,6 +35,7 @@ export default function AdminHome() {
   ];
   const sections: [string, Item[]][] = [
     ['İdarə', [
+      ['analytics', 'Statistika', 'Bu gün neçə nəfər açıb, neçə dəfə, təkrar gələnlər, bildirişlər', '/admin/usage'],
       ['options', 'İdarə mərkəzi', 'Hər bölməni aç / yalnız admin / bağla: sifariş, əmlak, avto, xidmət, icma, yolüstü…', '/admin/modules'],
     ]],
     ['Gözləyən işlər', [

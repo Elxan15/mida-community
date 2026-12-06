@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Text, View } from 'react-native';
 import { AuthProvider, nav, useAuth } from '@/lib/auth';
 import { listenNotificationTaps, registerPush } from '@/lib/push';
+import { trackOpens } from '@/lib/usage';
 import { Btn, KeyboardDone, Loading } from '@/components/ui';
 import { C } from '@/lib/theme';
 import { loadLang, tr, useLang } from '@/lib/i18n';
@@ -33,7 +34,9 @@ function Gate() {
   useEffect(() => {
     if (session?.user.id) {
       registerPush(session.user.id);
-      return listenNotificationTaps();
+      const stop = trackOpens();
+      const un = listenNotificationTaps();
+      return () => { stop(); un?.(); };
     }
   }, [session?.user.id]);
 
