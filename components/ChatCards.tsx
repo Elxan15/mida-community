@@ -103,20 +103,20 @@ export function CardSheet({ kind, onClose, onSend }: { kind: SheetKind | null; o
               style={{ borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, fontSize: 22, fontWeight: '900', color: C.ink }} />
           ) : (
             <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {days.map((d, i) => (
                   <Pressable key={i} onPress={() => setDay(i)} style={chip(day === i)}>
                     <Text style={{ fontWeight: '800', color: day === i ? '#fff' : C.ink }}>{i === 0 ? tr('Bu gün') : i === 1 ? tr('Sabah') : `${DOW[d.getDay()]} ${d.getDate()}`}</Text>
                   </Pressable>
                 ))}
-              </ScrollView>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {times.map((t) => (
                   <Pressable key={t} onPress={() => setTime(t)} style={chip(time === t)}>
                     <Text style={{ fontWeight: '800', color: time === t ? '#fff' : C.ink }}>{t}</Text>
                   </Pressable>
                 ))}
-              </ScrollView>
+              </View>
               {kind === 'reserve' ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                   <Text style={{ fontWeight: '800', color: C.ink, flex: 1 }}>{tr('Nəfər')}</Text>

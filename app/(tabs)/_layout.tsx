@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Tabs, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,15 +7,15 @@ import { C, MAX_W } from '@/lib/theme';
 import { useAuth } from '@/lib/auth';
 import type { IonName } from '@/lib/labels';
 import { tr } from '@/lib/i18n';
-import { useModules } from '@/lib/orders';
+import { marketOn, modOn, ordersVisible, useModules, loadModules } from '@/lib/orders';
 
 type BottomTabBarProps = { state: { index: number; routes: { name: string }[] }; navigation: { navigate: (name: never) => void } };
 
 const ITEMS: { name: string; label: string; icon: IonName }[] = [
   { name: 'index', label: 'Əsas', icon: 'home' },
-  { name: 'services', label: 'Sifariş', icon: 'bag-handle' },
+  { name: 'services', label: 'Xidmət', icon: 'construct' },
   { name: 'community', label: 'İcma', icon: 'chatbubbles' },
-  { name: 'messages', label: 'Mesajlar', icon: 'mail' },
+  { name: 'map', label: 'Xəritə', icon: 'map' },
 ];
 
 type Act = { icon: IonName; t: string; sub: string; color: string; to: string; show?: boolean };
@@ -24,15 +24,17 @@ type Act = { icon: IonName; t: string; sub: string; color: string; to: string; s
 function CreateSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const mods = useModules();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const acts: Act[] = [
-    { icon: 'bag-handle', t: tr('Sifariş ver'), sub: tr('Restoran, market, aptek — binanıza gətirsinlər'), color: '#E8963F', to: '/(tabs)/services', show: mods?.orders !== false },
-    { icon: 'hammer', t: tr('Usta çağır'), sub: tr('Santexnik, elektrik, təmizlik — təklif alın'), color: C.purple, to: '/services/new' },
-    { icon: 'warning', t: tr('Problem bildir'), sub: tr('Su, işıq, qaz, internet, lift'), color: C.red, to: '/problems/new' },
-    { icon: 'chatbubbles', t: tr('İcmada paylaş'), sub: tr('Sual, itən əşya, kömək, tövsiyə'), color: C.teal, to: '/community/new' },
-    { icon: 'home', t: tr('Elan yerləşdir'), sub: tr('Əmlak, avto, aksesuar'), color: C.blue, to: '/emlak' },
-    { icon: 'car', t: tr('Yolüstü'), sub: tr('Birgə yol tap və ya təklif et'), color: C.green, to: '/rides' },
+    { icon: 'warning', t: tr('Problem bildir'), sub: tr('Su, işıq, qaz, internet, lift, qapı'), color: C.red, to: '/problems/new' },
+    { icon: 'construct', t: tr('Xidmət al'), sub: tr('Usta, santexnik, elektrik, təmizlik, müəllim…'), color: C.purple, to: '/services/new', show: modOn(mods, 'services') },
+    { icon: 'bag-handle', t: tr('Sifariş ver'), sub: tr('Restoran, market, aptek — binanıza gətirsinlər'), color: '#E8963F', to: '/order', show: ordersVisible(mods) },
+    { icon: 'chatbubbles', t: tr('İcmada paylaş'), sub: tr('Sual, itən əşya, kömək, tövsiyə'), color: C.teal, to: '/community/new', show: modOn(mods, 'community') },
+    { icon: 'pricetag', t: tr('Elan yerləşdir'), sub: tr('Əmlak, avto, əşya — alqı-satqı'), color: C.blue, to: '/emlak/edit', show: marketOn(mods) && !!mods?.post_listing },
+    { icon: 'car', t: tr('Yolüstü'), sub: tr('Birgə yol tap və ya təklif et'), color: C.green, to: '/rides', show: modOn(mods, 'rides') },
   ];
   const go = (to: string) => { onClose(); setTimeout(() => router.push(to as never), 120); };
+  useEffect(() => { if (visible) loadModules(true); }, [visible]);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: 'rgba(16,32,31,.5)', justifyContent: 'flex-end' }}>
@@ -40,6 +42,7 @@ function CreateSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
         <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 16, paddingBottom: Math.max(insets.bottom, 12) + 8, gap: 9, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
           <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: C.line, alignSelf: 'center', marginBottom: 4 }} />
           <Text style={{ fontSize: 19, fontWeight: '900', color: C.ink }}>{tr('Nə etmək istəyirsiniz?')}</Text>
+          <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={{ gap: 9 }} bounces={false}>
           {acts.filter((a) => a.show !== false).map((a) => (
             <Pressable key={a.t} onPress={() => go(a.to)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: '#F7F5F0' }, pressed && { opacity: 0.8 }]} accessibilityRole="button">
               <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: a.color + '22', alignItems: 'center', justifyContent: 'center' }}><Ionicons name={a.icon} size={22} color={a.color} /></View>
@@ -50,25 +53,25 @@ function CreateSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
               <Ionicons name="chevron-forward" size={18} color={C.muted} />
             </Pressable>
           ))}
+          </ScrollView>
         </View>
       </View>
     </Modal>
   );
 }
 
-/** Tünd, yerdən asılı menyu: Əsas · Sifariş · + · İcma · Mesajlar. Profil — yuxarıdakı avatardan, xəritə — əsas səhifədən */
+/** Alt menyu: Əsas · Xidmət · + · İcma · Xəritə. Mesajlar və bildirişlər — yuxarıda, profil — avatardan */
 function MidaTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const { unread, unreadChats } = useAuth();
-  const mods = useModules();
+  const { unread } = useAuth();
   const [sheet, setSheet] = useState(false);
   const current = state.routes[state.index]?.name;
   const tab = (it: (typeof ITEMS)[number]) => {
     const on = current === it.name;
     const color = on ? C.yellow : '#A9BDBB';
-    const label = it.name === 'services' && mods?.orders === false ? 'Xidmət' : it.label;
-    const icon: IonName = it.name === 'services' && mods?.orders === false ? 'construct' : it.icon;
-    const badge = it.name === 'messages' ? unreadChats : 0;
+    const label = it.label;
+    const icon: IonName = it.icon;
+    const badge = 0;
     return (
       <Pressable
         key={it.name}
@@ -123,10 +126,10 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{ headerShown: false }} tabBar={(p) => <MidaTabBar {...(p as unknown as BottomTabBarProps)} />}>
       <Tabs.Screen name="index" options={{ title: tr('Əsas') }} />
-      <Tabs.Screen name="services" options={{ title: tr('Sifariş') }} />
+      <Tabs.Screen name="services" options={{ title: tr('Xidmət') }} />
       <Tabs.Screen name="community" options={{ title: tr('İcma') }} />
-      <Tabs.Screen name="messages" options={{ title: tr('Mesajlar') }} />
       <Tabs.Screen name="map" options={{ title: tr('Xəritə') }} />
+      <Tabs.Screen name="messages" options={{ title: tr('Mesajlar') }} />
       <Tabs.Screen name="profile" options={{ title: tr('Profil') }} />
     </Tabs>
   );

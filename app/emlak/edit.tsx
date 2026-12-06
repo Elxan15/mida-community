@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { modOn, useModules } from '@/lib/orders';
 import { Btn, Chip, Field, Note, Row, Screen, Toggle, s, goBack } from '@/components/ui';
 import { PhotoField } from '@/components/Media';
 import { MapPicker } from '@/components/MapPicker';
@@ -22,9 +23,13 @@ export default function EditListing() {
   const q = useLocalSearchParams<{ id?: string; kind?: string }>();
   const id = q.id;
   const { profile, isAdmin } = useAuth();
-  const { data: ecfg } = useLoad(() => rpc<{ enabled: boolean; auto_enabled: boolean; resident_post: boolean; agents: boolean; me: { status: string; vip: number; vip_used: number } | null }>('estate_settings').catch(() => null), []);
+  const { data: ecfg } = useLoad(() => rpc<{ enabled: boolean; auto_enabled: boolean; resident_post: boolean; auto_resident_post?: boolean; part_resident_post?: boolean; agents: boolean; me: { status: string; vip: number; vip_used: number } | null }>('estate_settings').catch(() => null), []);
+  const mods = useModules();
   const agentMode = !!ecfg?.agents && ecfg?.me?.status === 'active';
   const canEstate = isAdmin || !!ecfg?.resident_post || agentMode;
+  // sakin hansı növdə elan yerləşdirə bilər: bölmə açıq + paylaşma icazəsi
+  const canKind = (k: string) =>
+    isAdmin || (modOn(mods, k as 'estate') && (k === 'estate' ? canEstate : agentMode || (k === 'part' ? !!(ecfg?.part_resident_post ?? ecfg?.auto_resident_post) : !!ecfg?.auto_resident_post)));
   const [f, setF] = useState({
     kind: ((q.kind as ListingKind) || 'auto') as ListingKind,
     title: '', deal: 'sale', property_type: 'mənzil', rooms: '', area: '', floor: '', floors_total: '', building: '', price: '', currency: 'AZN',
@@ -43,6 +48,14 @@ export default function EditListing() {
   const [customArea, setCustomArea] = useState(false);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f, v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
+
+  // yeni elan: icazə olmayan növ seçilibsə — ilk icazəli növə keç
+  useEffect(() => {
+    if (id || !ecfg || canKind(f.kind)) return;
+    const k = LISTING_KINDS.find((x) => canKind(x.key));
+    if (k) setF((x) => ({ ...x, kind: k.key, property_type: k.key === 'estate' ? 'mənzil' : k.key === 'auto' ? 'Sedan' : 'Aksesuar' }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ecfg, mods]);
 
   useEffect(() => {
     if (!id) return;
@@ -107,7 +120,7 @@ export default function EditListing() {
       <Stack.Screen options={{ title: id ? 'Elanı redaktə et' : 'Yeni elan' }} />
       {!id ? (
         <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-          {LISTING_KINDS.filter((k) => (canEstate || k.key !== 'estate' || !!id) && (isAdmin || !ecfg || (k.key === 'estate' ? ecfg.enabled !== false : ecfg.auto_enabled !== false))).map((k) => <Chip key={k.key} icon={k.icon} label={k.label} active={f.kind === k.key} onPress={() => setF((x) => ({ ...x, kind: k.key, deal: 'sale', property_type: k.key === 'estate' ? 'mənzil' : k.key === 'auto' ? 'Sedan' : 'Aksesuar' }))} />)}
+          {LISTING_KINDS.filter((k) => !ecfg || canKind(k.key)).map((k) => <Chip key={k.key} icon={k.icon} label={k.label} active={f.kind === k.key} onPress={() => setF((x) => ({ ...x, kind: k.key, deal: 'sale', property_type: k.key === 'estate' ? 'mənzil' : k.key === 'auto' ? 'Sedan' : 'Aksesuar' }))} />)}
         </Row>
       ) : null}
       <Row style={{ flexWrap: 'wrap', gap: 8 }}>

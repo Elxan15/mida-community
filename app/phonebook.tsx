@@ -102,11 +102,11 @@ export default function Phonebook() {
             <Text style={{ fontWeight: '800', color: cat != null && cat !== FAV ? '#fff' : C.teal, maxWidth: 140 }} numberOfLines={1}>{cat != null && cat !== FAV ? catName : 'Kateqoriyalar'}</Text>
             <Ionicons name="chevron-down" size={14} color={cat != null && cat !== FAV ? '#fff' : C.teal} />
           </Pressable>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, flex: 1 }}>
             <Pill label={tr('Hamısı')} active={cat == null} onPress={() => setCat(null)} />
             <Pill label={`⭐ Seçilmişlər${data?.favs.size ? ` (${data.favs.size})` : ''}`} active={cat === FAV} onPress={() => setCat(cat === FAV ? null : FAV)} />
             {usedCats.slice(0, 8).map((c) => <Pill key={c.id} label={c.name} active={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />)}
-          </ScrollView>
+          </View>
         </View>
       </View>
       <SectionList

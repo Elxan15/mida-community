@@ -21,7 +21,8 @@ import { ProInviteCard } from '@/components/ProInviteCard';
 import { askRestored, restoreLabel } from '@/lib/restore';
 import type { IncidentCluster, Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
 import { tr } from '@/lib/i18n';
-import { ORDER_ST, minsLeft, stepIndex, useModules, type Order } from '@/lib/orders';
+import { syncLive } from '@/lib/live';
+import { ORDER_ST, marketOn, minsLeft, modOn, ordersVisible, stepIndex, useModules, type Order } from '@/lib/orders';
 
 type Tile = { icon: IonName; label: string; color: string; to: string };
 
@@ -49,6 +50,7 @@ export default function Home() {
       isAdmin ? supabase.rpc('admin_stats') : Promise.resolve({ data: null }),
       rpc<Order[]>('my_orders').catch(() => [] as Order[]),
     ]);
+    syncLive(myo as Order[]);
     type P = Place & { partner_packages?: { home_banner: boolean } | null };
     const rank = (p: P) => (p.partner_packages?.home_banner && (!p.package_until || isFuture(p.package_until)) ? 4 : 0) + (isFuture(p.featured_until) ? 2 : 0) + (Number(p.discount_percent) > 0 ? 1 : 0);
     const d = ((deals.data as P[]) || []).sort((a, b) => rank(b) - rank(a) || Math.random() - 0.5);
@@ -102,19 +104,19 @@ export default function Home() {
       ? tr('Sizdə də belədirsə — "Məndə də" basın')
       : [...utilities.map((k) => tr(k.label)), tr('İnternet')].join(' · ') + ' — ' + tr('qaydasındadır');
 
+  // hər bölmənin bir yeri: alt menyuda olanlar (Xidmət, İcma, Xəritə) burada təkrarlanmır
   const tiles: Tile[] = [
-    ...(mods?.orders !== false ? [{ icon: 'bag-handle-outline', label: tr('Sifariş ver'), color: '#E8963F', to: '/(tabs)/services' } as Tile] : []),
-    { icon: 'hammer-outline', label: tr('Usta çağır'), color: C.teal, to: '/services/new' },
-    { icon: 'call-outline', label: tr('Telefon kitabçası'), color: C.blue, to: '/phonebook' },
-    { icon: 'qr-code-outline', label: tr('Sakin kartı'), color: C.ink, to: '/card' },
+    ...(modOn(mods, 'services') ? [{ icon: 'construct-outline', label: tr('Xidmət al'), color: C.teal, to: '/(tabs)/services' } as Tile] : []),
+    ...(ordersVisible(mods) ? [{ icon: 'bag-handle-outline', label: tr('Sifariş ver'), color: '#E8963F', to: '/order' } as Tile] : []),
     { icon: 'flash-outline', label: tr('Problemlər'), color: '#D9731A', to: '/problems' },
-    { icon: 'megaphone-outline', label: tr('Elanlar'), color: C.purple, to: '/elanlar' },
-    { icon: 'home-outline', label: tr('Əmlak və avto'), color: C.green, to: '/emlak' },
-    { icon: 'car-outline', label: tr('Yolüstü'), color: '#2F6FED', to: '/rides' },
-    { icon: 'gift-outline', label: tr('Bonuslarım'), color: '#C08A00', to: '/points' },
-    { icon: 'storefront-outline', label: tr('Partnyorlar'), color: '#B8860B', to: '/partners' },
-    { icon: 'chatbubbles-outline', label: tr('Binamdan soruş'), color: C.blue, to: '/bq' },
-    { icon: 'map-outline', label: tr('Xəritə'), color: C.green, to: '/(tabs)/map' },
+    { icon: 'qr-code-outline', label: tr('Sakin kartı'), color: C.ink, to: '/card' },
+    ...(modOn(mods, 'phonebook') ? [{ icon: 'call-outline', label: tr('Telefon kitabçası'), color: C.blue, to: '/phonebook' } as Tile] : []),
+    ...(modOn(mods, 'ann') ? [{ icon: 'megaphone-outline', label: tr('Elanlar'), color: C.purple, to: '/elanlar' } as Tile] : []),
+    ...(marketOn(mods) && flags?.listings !== false ? [{ icon: 'pricetags-outline', label: tr('Alqı-satqı'), color: C.green, to: '/emlak' } as Tile] : []),
+    ...(modOn(mods, 'rides') ? [{ icon: 'car-outline', label: tr('Yolüstü'), color: '#2F6FED', to: '/rides' } as Tile] : []),
+    ...(modOn(mods, 'discounts') ? [{ icon: 'storefront-outline', label: tr('Endirimlər'), color: '#B8860B', to: '/partners' } as Tile] : []),
+    ...(modOn(mods, 'bonus') ? [{ icon: 'gift-outline', label: tr('Bonuslarım'), color: '#C08A00', to: '/points' } as Tile] : []),
+    ...(modOn(mods, 'ask') ? [{ icon: 'chatbubbles-outline', label: tr('Binamdan soruş'), color: C.blue, to: '/bq' } as Tile] : []),
   ];
   const cols = L.isTablet ? 6 : 4;
 
@@ -131,7 +133,7 @@ export default function Home() {
               {profile?.full_name?.split(' ')[0] || tr('qonşu')}{bs?.building ? `, ${bs.building}` : ''}
             </Text>
           </View>
-          <Pressable onPress={() => router.navigate('/(tabs)/messages')} style={hs.round} accessibilityLabel={tr('Mesajlar')}>
+          <Pressable onPress={() => router.push('/chats')} style={hs.round} accessibilityLabel={tr('Mesajlar')}>
             <Ionicons name="chatbubble-ellipses-outline" size={21} color={C.ink} />
             {unreadChats ? <View style={hs.badge}><Text style={hs.badgeT}>{unreadChats > 9 ? '9+' : unreadChats}</Text></View> : null}
           </Pressable>
@@ -191,7 +193,7 @@ export default function Home() {
           );
         })}
 
-        {flags?.ai === false ? null : (
+        {flags?.ai === false || !modOn(mods, 'assistant') ? null : (
           <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [hs.ai, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('MİDA Asistan')}>
             <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="sparkles" size={20} color={C.teal} /></View>
             <Text style={{ flex: 1, color: C.muted, fontWeight: '700' }} numberOfLines={1}>{tr('MİDA Asistandan soruş')}… {tr('"su yoxdur", "kran axır", "aptek", "endirim"…')}</Text>
@@ -273,7 +275,7 @@ export default function Home() {
           </Pressable>
         ) : null}
 
-        {data?.star ? (
+        {data?.star && modOn(mods, 'discounts') ? (
           <Pressable onPress={() => router.push(`/place/${data.star!.id}`)} style={hs.star} accessibilityRole="button">
             <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: C.yellowSoft, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ fontWeight: '900', color: '#8A5A00', fontSize: Number(data.star.discount_percent) > 0 ? 13 : 20 }}>{Number(data.star.discount_percent) > 0 ? `−${Number(data.star.discount_percent)}%` : '★'}</Text>
@@ -287,7 +289,7 @@ export default function Home() {
           </Pressable>
         ) : null}
 
-        {data?.deals.length ? (
+        {data?.deals.length && modOn(mods, 'discounts') ? (
           <>
             <Title right={<Text onPress={() => router.push('/partners')} style={hs.link}>Hamısı ({data.deals.length})</Text>}>Sakinlərə endirimlər</Title>
             {data.deals.filter((p) => p.id !== data.star?.id).slice(0, 3).map((p) => (
@@ -302,9 +304,9 @@ export default function Home() {
           </>
         ) : null}
 
-        {data?.polls.map((p) => <PollCard key={p.id} poll={p} />)}
+        {modOn(mods, 'polls') ? data?.polls.map((p) => <PollCard key={p.id} poll={p} />) : null}
 
-        {data?.ann.length ? (
+        {data?.ann.length && modOn(mods, 'ann') ? (
           <>
             <Title right={<Text onPress={() => router.push('/elanlar')} style={hs.link}>Hamısı</Text>}>Elanlar</Title>
             {data.ann.map((a) => (

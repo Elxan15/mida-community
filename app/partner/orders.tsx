@@ -4,6 +4,8 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge, Btn, Card, Chip, Chips, Empty, Field, Loading, Note, Row, Screen, Segmented, Title, s } from '@/components/ui';
 import { VoicePlayer } from '@/components/Voice';
+import { Sheet } from '@/components/Sheet';
+import { CourierEditor } from '@/components/CourierEditor';
 import { ReasonModal, type ReasonAsk } from '@/components/ReasonModal';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
@@ -58,6 +60,10 @@ function Live({ place, onPlace }: { place: Pl; onPlace: () => void }) {
     rpc<{ error?: string }>('partner_order', { p_id: o.id, p_action: action, ...extra })
       .then((r) => { if (r?.error) Alert.alert(r.error); reload(); return r; })
       .catch((e) => { Alert.alert(tr('Alınmadı'), (e as Error).message); return null; });
+  const act2 = (o: PartnerOrder, action: string, extra: Record<string, unknown> = {}) =>
+    rpc<PartnerOrder>('partner_order2', { p_id: o.id, p_action: action, ...extra })
+      .then((r) => { reload(); return r; })
+      .catch((e) => { Alert.alert(tr('Alınmadı'), (e as Error).message); return null; });
   const paused = !!place.pause_until && new Date(place.pause_until) > new Date();
   const togglePause = async () => {
     const { error } = await supabase.from('places').update({ pause_until: paused ? null : new Date(Date.now() + 30 * 60000).toISOString() }).eq('id', place.id);
@@ -92,6 +98,13 @@ function Live({ place, onPlace }: { place: Pl; onPlace: () => void }) {
           onSelf={() => act(o, 'on_way')}
           onArrived={() => act(o, 'arrived')}
           onDeliver={() => setCodeFor(o)}
+          onDelay={() => Alert.alert(tr('Sifariş gecikir?'), tr('Müştəriyə bildiriş gedəcək'), [
+            { text: '+10 ' + tr('dəq'), onPress: () => act2(o, 'delay', { p_min: 10 }) },
+            { text: '+20 ' + tr('dəq'), onPress: () => act2(o, 'delay', { p_min: 20 }) },
+            { text: '+30 ' + tr('dəq'), onPress: () => act2(o, 'delay', { p_min: 30 }) },
+            { text: tr('Bağla'), style: 'cancel' },
+          ])}
+          onCancel={() => setAsk({ title: tr('Qəbul olunmuş sifariş ləğv edilsin?'), danger: tr('Ləğv et'), sub: tr('Səbəb müştəriyə göndəriləcək. Yoldakı sifarişin ləğvi adminə də bildirilir.'), quick: [tr('Məhsul bitdi'), tr('Kuryer problemi'), tr('Müştəri ilə razılaşdıq')], onDone: (r) => act2(o, 'cancel', { p_reason: r || null }) })}
           onNoShow={() => setAsk({ title: tr('Müştəri sifarişi götürmədi?'), danger: tr('Təsdiqlə'), sub: tr('3 belə hal olsa, müştərinin sifarişi 7 gün dayandırılır.'), quick: [tr('Zəngə cavab vermədi'), tr('Qapını açmadı'), tr('Ünvanda yox idi')], onDone: (r) => act(o, 'noshow', { p_reason: r || null }) })}
         />
       ))}
@@ -105,25 +118,29 @@ function Live({ place, onPlace }: { place: Pl; onPlace: () => void }) {
               <Text style={[s.title, { flex: 1 }]} numberOfLines={1}>#{o.id} · {o.building ? `${tr('Bina')} ${o.building}` : ''}</Text>
               <Badge text={tr(st.label)} tone={o.status === 'delivered' ? 'green' : o.status === 'rejected' ? 'red' : 'gray'} />
             </Row>
-            <Text style={s.muted}>{az(o.total)} · {ago(o.created_at)}{o.rating ? ` · ${'★'.repeat(o.rating)}` : ''}{o.cancel_reason ? ` · ${o.cancel_reason}` : ''}</Text>
+            <Text style={s.muted}>{az(o.total)} · {o.pay_method === 'card' ? tr('kart') : tr('nağd')} · {ago(o.created_at)}{o.rating ? ` · ${'★'.repeat(o.rating)}` : ''}{o.courier_rating ? ` · 🛵 ${'★'.repeat(o.courier_rating)}` : ''}{o.cancel_reason ? ` · ${o.cancel_reason}` : ''}</Text>
           </Card>
         );
       })}
       {card ? <CardEditor o={card.o} kind={card.kind} place={place} onClose={() => setCard(null)} onSave={(items, total, eta, reason) => act(card.o, card.kind, { p_items: items, p_total: total, p_eta: eta, p_reason: reason }).then((r) => r && setCard(null))} /> : null}
-      {courierFor ? <CourierSheet o={courierFor} place={place} onClose={() => setCourierFor(null)} onSend={(c) => {
-        act(courierFor, 'on_way', { p_courier_name: c.name, p_courier_phone: c.phone }).then((r) => {
-          if (r) whatsapp(c.phone, courierMessage(courierFor, place.name));
-          setCourierFor(null);
-        });
-      }} /> : null}
+      <Sheet visible={!!courierFor} onClose={() => setCourierFor(null)} title={`🛵 ${tr('Kuryer seçin')} · #${courierFor?.id || ''}`}
+        sub={tr('Toxunun — WhatsApp açılır: ünvan, sifariş, məbləğ və link hazır yazılıb. Kuryer linkdə «Yoldayam», «Çatdım», «Təhvil verdim» basır. Sakin kuryerin adını və nömrəsini görür.')}>
+        {courierFor ? <CourierEditor placeId={place.id} placeName={place.name} onPick={(c) => {
+          const o = courierFor;
+          act2(o, 'courier', { p_courier_name: c.name, p_courier_phone: c.phone }).then((r) => {
+            if (r) whatsapp(c.phone, courierMessage({ ...o, courier_name: c.name }, place.name));
+            setCourierFor(null);
+          });
+        }} /> : null}
+      </Sheet>
       <CodeModal o={codeFor} onClose={() => setCodeFor(null)} onSubmit={(code) => codeFor && act(codeFor, 'deliver', { p_reason: code }).then((r) => { if (r && !r.error) setCodeFor(null); })} />
     </>
   );
 }
 
-function OrderCard({ o, place, onAccept, onReject, onCard, onHeard, onCourier, onSelf, onArrived, onDeliver, onNoShow }: {
+function OrderCard({ o, place, onAccept, onReject, onCard, onHeard, onCourier, onSelf, onArrived, onDeliver, onNoShow, onDelay, onCancel }: {
   o: PartnerOrder; place: Pl; onAccept: (eta: number) => void; onReject: () => void; onCard: (k: 'card' | 'price') => void; onHeard: () => void;
-  onCourier: () => void; onSelf: () => void; onArrived: () => void; onDeliver: () => void; onNoShow: () => void;
+  onCourier: () => void; onSelf: () => void; onArrived: () => void; onDeliver: () => void; onNoShow: () => void; onDelay: () => void; onCancel: () => void;
 }) {
   const st = ORDER_ST[o.status];
   const t = o.trust;
@@ -156,7 +173,7 @@ function OrderCard({ o, place, onAccept, onReject, onCard, onHeard, onCourier, o
         {o.items.map((i, n) => <Row key={n}><Text style={[s.body, { flex: 1 }]}>{i.name} ×{i.qty}</Text><Text style={{ fontWeight: '800' }}>{az(i.price * i.qty)}</Text></Row>)}
         {o.free_text ? <Text style={[s.body, { backgroundColor: '#F6F4EE', padding: 10, borderRadius: 12 }]}>✍️ {o.free_text}</Text> : null}
         {o.voice_url ? <VoicePlayer url={o.voice_url} onPlay={onHeard} /> : null}
-        {o.items.length ? <Row><Text style={[s.title, { flex: 1 }]}>{tr('Cəmi')} · {tr('nağd')}</Text><Text style={{ fontWeight: '900', fontSize: 17 }}>{az(o.total)}</Text></Row> : null}
+        {o.items.length ? <Row><Text style={[s.title, { flex: 1 }]}>{tr('Cəmi')} · {o.pay_method === 'card' ? `💳 ${tr('kartla')}` : `💵 ${tr('nağd')}`}</Text><Text style={{ fontWeight: '900', fontSize: 17 }}>{az(o.total)}</Text></Row> : null}
       </View>
       {o.status === 'confirm' ? <Note icon="time-outline">{tr('Müştərinin təsdiqi gözlənilir')}: {az(o.pending?.total)}</Note> : null}
 
@@ -182,11 +199,16 @@ function OrderCard({ o, place, onAccept, onReject, onCard, onHeard, onCourier, o
         </>
       ) : o.status === 'accepted' ? (
         <>
+          {o.courier_name ? <Note icon="bicycle-outline">{tr('Kuryerə göndərilib')}: {o.courier_name}{o.courier_phone ? ` · ${prettyPhone(o.courier_phone)}` : ''} — {tr('linkdə «Yoldayam» basacaq')}</Note> : null}
           <Row>
-            <Btn title={tr('Kuryerə göndər')} icon="logo-whatsapp" onPress={onCourier} style={{ flex: 2 }} />
-            <Btn title={tr('Özüm')} kind="soft" icon="bicycle" onPress={onSelf} style={{ flex: 1 }} />
+            <Btn title={o.courier_name ? tr('Başqa kuryer') : tr('Kuryerə göndər')} icon="logo-whatsapp" kind={o.courier_name ? 'soft' : 'primary'} onPress={onCourier} style={{ flex: 2 }} />
+            <Btn title={tr('Yola çıxdı')} kind="soft" icon="bicycle" onPress={onSelf} style={{ flex: 1 }} />
           </Row>
-          <Text onPress={() => onCard('price')} style={{ color: C.teal, fontWeight: '800', textAlign: 'center' }}>{tr('Qiyməti və ya tərkibi dəyiş (müştəri təsdiqləyir)')}</Text>
+          <Row style={{ flexWrap: 'wrap', gap: 14, justifyContent: 'center' }}>
+            <Text onPress={() => onCard('price')} style={{ color: C.teal, fontWeight: '800' }}>{tr('Qiyməti / tərkibi dəyiş')}</Text>
+            <Text onPress={onDelay} style={{ color: '#B07A00', fontWeight: '800' }}>⏳ {tr('Gecikir')}</Text>
+            <Text onPress={onCancel} style={{ color: C.red, fontWeight: '800' }}>{tr('Ləğv et')}</Text>
+          </Row>
         </>
       ) : o.status === 'on_way' || o.status === 'arrived' ? (
         <>
@@ -199,7 +221,11 @@ function OrderCard({ o, place, onAccept, onReject, onCard, onHeard, onCourier, o
             {o.courier_phone ? <Text onPress={() => whatsapp(o.courier_phone, courierMessage(o, place.name))} style={{ color: C.teal, fontWeight: '800', flex: 1 }}>↻ {tr('Kuryerə yenidən göndər')}</Text> : null}
             <Text onPress={() => Share.share({ message: courierLink(o.courier_token) })} style={{ color: C.teal, fontWeight: '800' }}>{tr('Linki paylaş')}</Text>
           </Row>
-          {o.status === 'arrived' || (o.eta_at && new Date(o.eta_at) < new Date()) ? <Text onPress={onNoShow} style={{ color: C.red, fontWeight: '800', textAlign: 'center' }}>{tr('Müştəri götürmədi')}</Text> : null}
+          <Row style={{ flexWrap: 'wrap', gap: 14, justifyContent: 'center' }}>
+            {o.status === 'on_way' ? <Text onPress={onDelay} style={{ color: '#B07A00', fontWeight: '800' }}>⏳ {tr('Gecikir')}</Text> : null}
+            {o.status === 'arrived' || (o.eta_at && new Date(o.eta_at) < new Date()) ? <Text onPress={onNoShow} style={{ color: C.red, fontWeight: '800' }}>{tr('Müştəri götürmədi')}</Text> : null}
+            <Text onPress={onCancel} style={{ color: C.muted, fontWeight: '800' }}>{tr('Ləğv et')}</Text>
+          </Row>
         </>
       ) : null}
       <Row>
@@ -231,14 +257,14 @@ function CardEditor({ o, kind, place, onClose, onSave }: { o: PartnerOrder; kind
         {menu?.length ? (
           <>
             <Title>{tr('Menyudan əlavə et')}</Title>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {menu.map((m) => (
                 <Pressable key={m.id} onPress={() => setLines((ls) => { const i = ls.findIndex((l) => l.id === m.id); return i >= 0 ? ls.map((l, n) => (n === i ? { ...l, qty: l.qty + 1 } : l)) : [...ls, { id: m.id, name: m.name, price: Number(m.price), qty: 1 }]; })}
                   style={{ backgroundColor: C.tealSoft, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9 }}>
                   <Text style={{ fontWeight: '800', color: C.teal }}>+ {m.name} · {az(m.price)}</Text>
                 </Pressable>
               ))}
-            </ScrollView>
+            </View>
           </>
         ) : null}
         <Title>{tr('Kart')}</Title>
@@ -255,44 +281,6 @@ function CardEditor({ o, kind, place, onClose, onSave }: { o: PartnerOrder; kind
         <Row style={{ gap: 6 }}>{ETAS.map((m) => <Chip key={m} label={`${m} ${tr('dəq')}`} active={eta === m} onPress={() => setEta(m)} />)}</Row>
         <Field label={tr('Qeyd müştəriyə (istəyə bağlı)')} value={reason} onChangeText={setReason} placeholder={kind === 'price' ? tr('Məs: ayran bitib, kola qoyduq') : tr('Məs: acılı hazırlayırıq')} />
       </Screen>
-    </Modal>
-  );
-}
-
-function CourierSheet({ o, place, onClose, onSend }: { o: PartnerOrder; place: Pl; onClose: () => void; onSend: (c: { name: string; phone: string }) => void }) {
-  const { data, reload } = useLoad(async () => {
-    const { data } = await supabase.from('couriers').select('*').eq('place_id', place.id).order('name');
-    return (data as Courier[]) || [];
-  }, [place.id]);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const save = async () => {
-    if (!name.trim() || normalizePhone(phone).length !== 12) return Alert.alert(tr('Ad və düzgün nömrə yazın'));
-    const { error } = await supabase.from('couriers').insert({ place_id: place.id, name: name.trim(), phone: normalizePhone(phone) });
-    if (error) return Alert.alert(error.message);
-    setName(''); setPhone(''); reload();
-  };
-  return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.4)', justifyContent: 'flex-end' }}>
-        <Pressable style={{ flex: 1 }} onPress={onClose} />
-        <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, gap: 10, paddingBottom: 30 }}>
-          <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink }}>🛵 {tr('Kuryer seçin')} · #{o.id}</Text>
-          <Text style={s.muted}>{tr('WhatsApp açılacaq: ünvan, sifariş, məbləğ və «Çatdım» linki hazır yazılıb. Müştəri kuryerin adını və nömrəsini görəcək.')}</Text>
-          {(data || []).map((c) => (
-            <Row key={c.id} style={{ backgroundColor: '#F6F4EE', borderRadius: 14, padding: 10 }}>
-              <View style={{ flex: 1 }}><Text style={s.title}>{c.name}</Text><Text style={s.muted}>{prettyPhone(c.phone)}</Text></View>
-              <Btn title={tr('Göndər')} icon="logo-whatsapp" onPress={() => onSend(c)} />
-              <Pressable onPress={async () => { await supabase.from('couriers').delete().eq('id', c.id); reload(); }} hitSlop={8}><Ionicons name="trash-outline" size={20} color={C.muted} /></Pressable>
-            </Row>
-          ))}
-          <Row style={{ gap: 6 }}>
-            <TextInput value={name} onChangeText={setName} placeholder={tr('Kuryerin adı')} placeholderTextColor="#98A5A4" style={[s.input, { flex: 1 }]} />
-            <TextInput value={phone} onChangeText={setPhone} placeholder="050 123 45 67" keyboardType="phone-pad" placeholderTextColor="#98A5A4" style={[s.input, { flex: 1 }]} />
-          </Row>
-          <Btn title={tr('Kuryeri yadda saxla')} kind="soft" icon="person-add" onPress={save} />
-        </View>
-      </View>
     </Modal>
   );
 }

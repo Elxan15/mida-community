@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -97,7 +97,7 @@ export default function Scan() {
   };
 
   // kameranın ölçüsü: istənilən ekranda (kiçik telefon, böyük telefon, planşet) sığsın
-  const box = Math.round(Math.max(200, Math.min(L.width - 48, L.height * 0.38, 380)));
+  const box = Math.round(Math.max(180, Math.min(L.width - 48, L.height * 0.42, 420)));
 
   if (!perm) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   if (!perm.granted)
@@ -113,7 +113,7 @@ export default function Scan() {
 
   if (loaded && !modes.length)
     return (
-      <SafeAreaView style={{ flex: 1, padding: 24, gap: 16, justifyContent: 'center', backgroundColor: C.bg }} edges={['bottom']}>
+      <SafeAreaView style={{ flex: 1, padding: 24, gap: 16, justifyContent: 'center', backgroundColor: C.bg }}>
         <Stack.Screen options={{ title: tr('QR oxut') }} />
         <Text style={[s.title, { textAlign: 'center' }]}>{tr('QR oxutmaq üçün ya təsdiqlənmiş usta, ya da İcma partnyoru olmalısınız')}</Text>
         <Btn title={tr('Bağla')} kind="ghost" onPress={() => goBack()} />
@@ -121,8 +121,15 @@ export default function Scan() {
     );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['bottom']}>
-      <Stack.Screen options={{ title: result ? 'Nəticə' : 'QR oxut' }} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom', 'left', 'right']}>
+      <Stack.Screen options={{ title: result ? tr('Nəticə') : tr('QR oxut') }} />
+      {/* tam ekran pəncərədir (başlıq yoxdur) — öz başlığımız, status bar / kəsikdən aşağıda */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4, gap: 10, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
+        <Text style={[s.h1, { flex: 1, fontSize: 22 }]} numberOfLines={1}>{result ? tr('Nəticə') : tr('QR oxut')}</Text>
+        <Pressable onPress={() => goBack()} hitSlop={12} accessibilityLabel={tr('Bağla')} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="close" size={24} color={C.ink} />
+        </Pressable>
+      </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, width: '100%', maxWidth: 520, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {result ? (
           <Result result={result} mode={mode!} stars={stars} setStars={setStars} comment={comment} setComment={setComment} rated={rated} onRate={rateCustomer} />
@@ -149,10 +156,11 @@ export default function Scan() {
           </>
         )}
       </ScrollView>
-      <View style={{ padding: 16, gap: 8, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-        {result ? <Btn title={tr('Növbəti kart')} icon="scan" onPress={next} /> : null}
-        <Btn title={tr('Bağla')} kind="ghost" onPress={() => goBack()} />
-      </View>
+      {result ? (
+        <View style={{ padding: 16, gap: 8, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
+          <Btn title={tr('Növbəti kart')} icon="scan" onPress={next} />
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }

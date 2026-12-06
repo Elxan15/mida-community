@@ -382,7 +382,7 @@ export default function ChatScreen() {
             ) : null}
             {waiting ? <Text style={{ color: C.muted, fontSize: 12, paddingHorizontal: 14, paddingTop: 8 }}>📩 {tr('Mesaj istəyi göndərildi — qəbul edənə qədər 3 mesaj yaza bilərsiniz')}</Text> : null}
             {iAmPro && !editing ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6, paddingHorizontal: 8, paddingTop: 8 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingTop: 8 }}>
                 <QuickChip icon="cash-outline" label={tr('Təklif')} onPress={() => setSheet('offer')} strong />
                 <QuickChip icon="time-outline" label={tr('Vaxt')} onPress={() => setSheet('slot')} strong />
                 <QuickChip icon="calendar-outline" label={tr('Boş vaxtlarım')} onPress={() => setText(scheduleText(pro?.weekly))} strong />
@@ -390,7 +390,7 @@ export default function ChatScreen() {
                   <QuickChip key={r} label={r} onPress={() => setText(r)} />
                 ))}
                 <QuickChip icon="settings-outline" label={tr('Düzəlt')} onPress={() => router.push('/services/replies')} />
-              </ScrollView>
+              </View>
             ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 8, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
               {!editing ? (

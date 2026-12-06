@@ -28,12 +28,13 @@ export default function OrderPlace() {
   const [addr, setAddr] = useState('');
   const [callOk, setCallOk] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [pay, setPay] = useState<'cash' | 'card'>('cash');
 
   useEffect(() => { AsyncStorage.getItem(ADDR).then((v) => v && setAddr(v)).catch(() => null); }, []);
 
   const { data, loading } = useLoad(async () => {
     const [p, m, open] = await Promise.all([
-      supabase.from('places').select('id, name, image_url, photos, prep_min, delivery_fee, min_order, free_from, voice_on, owner_id, phone, discount_text').eq('id', Number(place)).maybeSingle(),
+      supabase.from('places').select('id, name, image_url, photos, prep_min, delivery_fee, min_order, free_from, voice_on, owner_id, phone, discount_text, pay_card').eq('id', Number(place)).maybeSingle(),
       supabase.from('menu_items').select('*').eq('place_id', Number(place)).eq('is_active', true).order('sort').order('id'),
       rpc<boolean>('place_orders_open', { p_place: Number(place) }).catch(() => false),
     ]);
@@ -70,6 +71,7 @@ export default function OrderPlace() {
       lines.length ? `${tr('Cəmi')}: ${az(total)}${fee ? ` (${tr('çatdırılma')} ${az(fee)})` : ''}` : '',
       free ? tr('Yazı/səs üçün qiyməti partnyor yazacaq — siz təsdiqləyəndən sonra hazırlanır.') : '',
       `📍 ${addr.trim() || tr('Binanız')}`,
+      `${pay === 'card' ? '💳 ' + tr('Kartla (kuryerdə)') : '💵 ' + tr('Nağd')}`,
     ].filter((x, i, a) => x || a[i - 1]).join('\n');
     Alert.alert(tr('Əminsiniz?'), summary, [
       { text: tr('Ləğv et'), style: 'cancel' },
@@ -82,6 +84,7 @@ export default function OrderPlace() {
             const r = await rpc<{ id: number }>('place_order', {
               p_place: p.id, p_items: lines.map((l) => ({ id: l.id, qty: l.qty })), p_text: text.trim() || null, p_voice: voice, p_note: addr.trim() || null, p_call_ok: callOk,
             });
+            if (r?.id && pay === 'card') await rpc('order_set_pay', { p_id: r.id, p_method: 'card' }).catch(() => null);
             if (r?.id) router.replace(`/order/track/${r.id}`);
           } catch (e) {
             Alert.alert(tr('Sifariş göndərilmədi'), (e as Error).message);
@@ -171,7 +174,16 @@ export default function OrderPlace() {
           <Title>{tr('Çatdırılma')}</Title>
           <Field label={tr('Giriş, mərtəbə, mənzil (istəyə bağlı)')} value={addr} onChangeText={setAddr} placeholder={tr('Məs: 2-ci giriş, 5-ci mərtəbə')} hint={tr('Yazmasanız, kuryer binanın qarşısında «Çatdım» basacaq, sizə bildiriş gələcək.')} />
           <Toggle label={tr('Kuryer mənə zəng edə bilər')} sub={tr('Bağlı olsa nömrəniz kuryerə göstərilmir')} value={callOk} onChange={setCallOk} />
-          <Note icon="lock-closed-outline">{tr('Təhvil zamanı kuryer sizdən 4 rəqəmli kodu soruşacaq — kod yalnız sizdə görünür. Ödəniş nağd, təhvil zamanı.')}</Note>
+          <Title>{tr('Ödəniş')}</Title>
+          <Row>
+            {(['cash', 'card'] as const).filter((k) => k === 'cash' || (p as { pay_card?: boolean }).pay_card).map((k) => (
+              <Pressable key={k} onPress={() => setPay(k)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 16, backgroundColor: '#fff', borderWidth: 2, borderColor: pay === k ? C.teal : C.line }} accessibilityRole="radio" accessibilityState={{ selected: pay === k }}>
+                <Text style={{ fontSize: 20 }}>{k === 'cash' ? '💵' : '💳'}</Text>
+                <Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>{k === 'cash' ? tr('Nağd') : tr('Kartla (kuryerdə)')}</Text>
+              </Pressable>
+            ))}
+          </Row>
+          <Note icon="lock-closed-outline">{tr('Təhvil zamanı kuryer sizdən 4 rəqəmli kodu soruşacaq və ya QR-ı oxudacaq — kod yalnız sizdə görünür. Ödəniş təhvil zamanı.')}</Note>
         </>
       ) : null}
       {profile ? <VoiceRecorder visible={rec} userId={profile.id} onClose={() => setRec(false)} onDone={(u) => { setVoice(u); setRec(false); }} /> : null}

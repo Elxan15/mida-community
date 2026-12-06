@@ -68,7 +68,7 @@ export default function Partners() {
   if (loading && !data) return <Loading />;
   return (
     <Screen onRefresh={reload}>
-      <Stack.Screen options={{ title: tr('İcma partnyorları') }} />
+      <Stack.Screen options={{ title: tr('Endirimlər') }} />
 
       {/* İcmanın gücü: real rəqəmlər */}
       <View style={{ backgroundColor: C.teal, borderRadius: 22, padding: 16, gap: 10 }}>
@@ -89,9 +89,9 @@ export default function Partners() {
       {flashes.length ? (
         <View style={{ gap: 8 }}>
           <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>{tr('🔥 İndi keçərli')}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {flashes.map((p) => (
-              <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={({ pressed }) => ({ width: 240, backgroundColor: '#FFF4E5', borderRadius: 18, padding: 14, gap: 6, borderWidth: 2, borderColor: '#F2994A', opacity: pressed ? 0.85 : 1 })}>
+              <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={({ pressed }) => ({ width: '100%', backgroundColor: '#FFF4E5', borderRadius: 18, padding: 14, gap: 6, borderWidth: 2, borderColor: '#F2994A', opacity: pressed ? 0.85 : 1 })}>
                 <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{p.name}</Text>
                 <Text style={{ color: '#B25A00', fontWeight: '800' }} numberOfLines={3}>{p.flash_text}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -100,7 +100,7 @@ export default function Partners() {
                 </View>
               </Pressable>
             ))}
-          </ScrollView>
+          </View>
         </View>
       ) : null}
 

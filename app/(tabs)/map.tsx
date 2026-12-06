@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ModalSafe } from '@/components/Sheet';
 import { Alert, FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -338,7 +339,7 @@ export default function MapTab() {
       </View>
 
       <Modal visible={catOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setCatOpen(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+        <ModalSafe>
           <Row style={{ padding: 16 }}>
             <Text style={[s.h1, { flex: 1, fontSize: 22 }]}>{tr('Nə axtarırsınız?')}</Text>
             <Pressable onPress={() => setCatOpen(false)} hitSlop={10}>
@@ -371,11 +372,11 @@ export default function MapTab() {
             <Btn title={tr('Hamısı')} kind="ghost" onPress={() => set({ cats: [] })} style={{ flex: 1 }} />
             <Btn title={`Göstər (${visible.length})`} onPress={() => { set({ showPlaces: true, utility: false }); setCatOpen(false); }} style={{ flex: 2 }} />
           </Row>
-        </SafeAreaView>
+        </ModalSafe>
       </Modal>
 
       <Modal visible={list} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setList(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+        <ModalSafe>
           <Row style={{ padding: 16 }}>
             <Text style={[s.h1, { flex: 1, fontSize: 22 }]}>Obyektlər ({visible.length})</Text>
             <Pressable onPress={() => setList(false)} hitSlop={10}>
@@ -411,7 +412,7 @@ export default function MapTab() {
             }}
             ListEmptyComponent={<Text style={[s.muted, { textAlign: 'center', padding: 30 }]}>{tr('Heç nə tapılmadı')}</Text>}
           />
-        </SafeAreaView>
+        </ModalSafe>
       </Modal>
     </SafeAreaView>
   );

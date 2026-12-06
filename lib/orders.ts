@@ -12,6 +12,7 @@ export type Order = {
   pending: { items: OrderItem[]; subtotal: number; fee: number; total: number; eta: number; reason: string | null; kind: 'card' | 'price' } | null;
   courier_name: string | null; courier_phone: string | null; addr_note: string | null; cancel_reason: string | null; cancelled_by: string | null;
   rating: number | null; flagged: boolean; created_at: string; accepted_at: string | null; delivered_at: string | null;
+  pay_method?: 'cash' | 'card'; courier_rating?: number | null; courier_note?: string | null; courier_status?: string | null; arrived_at?: string | null; on_way_at?: string | null;
   place_name?: string; place_phone?: string | null; place_owner?: string | null; place_image?: string | null; active?: boolean;
 };
 export type PartnerOrder = Omit<Order, 'code' | 'place_id' | 'customer_id'> & {
@@ -24,7 +25,8 @@ export type OrderPlace = {
   flash_text: string | null; flash_until: string | null; voice_on: boolean; open: boolean; paused: boolean; menu_n: number; orders: number;
 };
 export type MenuItem = { id: number; place_id: number; name: string; price: number; note: string | null; photo: string | null; category: string | null; is_active: boolean; sort: number };
-export type Courier = { id: number; place_id: number; name: string; phone: string };
+export type Courier = { id: number; place_id?: number; name: string; phone: string; is_main?: boolean; active?: number; score?: { avg: number | null; n: number; delivered: number } };
+export const PAY_LABEL = { cash: 'Nağd', card: 'Kartla (kuryerdə)' } as const;
 
 export const ORDER_STEPS: OrderStatus[] = ['new', 'accepted', 'on_way', 'delivered'];
 export const ORDER_ST: Record<OrderStatus, { label: string; color: string; bg: string; icon: string }> = {
@@ -56,27 +58,31 @@ export function courierMessage(o: PartnerOrder, placeName: string) {
     ...(o.items || []).map((i) => `• ${i.name} ×${i.qty} — ${az(i.price * i.qty)}`),
     o.free_text ? `✍️ ${o.free_text}` : '',
     '',
-    `💵 Cəmi: ${az(o.total)} (nağd)`,
-    '🔐 Təhvil kodu müştəridədir — təhvildə soruşun.',
+    `${o.pay_method === 'card' ? '💳' : '💵'} Alınacaq: ${az(o.total)} (${o.pay_method === 'card' ? 'kartla, terminal götürün' : 'nağd'})`,
+    '🔐 Təhvil kodu müştəridədir — QR-ı oxudun və ya kodu soruşun.',
     '',
-    `Çatanda bu linkdə «Çatdım» basın: ${courierLink(o.courier_token)}`,
+    `👉 Linki açın: ${courierLink(o.courier_token)}`,
+    'Götürəndə «Götürdüm, gəlirəm», binaya çatanda «Çatdım», verəndə «Təhvil verdim» basın.',
   ];
   return lines.filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n');
 }
 
-/** Modul açarları (admin): sifariş, çatdırılma, səs — tətbiq boyu bir dəfə yüklənir */
-type Modules = { orders: boolean; delivery: boolean; voice: boolean };
+/** Modul açarları (admin İdarə mərkəzi) — istifadəçiyə görə həll olunub: true = görünür */
+export type ModKey = 'orders' | 'delivery' | 'voice' | 'services' | 'rides' | 'community' | 'ask' | 'polls' | 'discounts' | 'bonus' | 'assistant' | 'map' | 'phonebook' | 'ann' | 'estate' | 'auto' | 'part' | 'post_listing';
+export type Modules = Partial<Record<ModKey, boolean>> & { order_open?: number };
 let cache: Modules | null = null;
 let inflight: Promise<Modules> | null = null;
+let loadedAt = 0;
 const subs = new Set<(m: Modules) => void>();
 export async function loadModules(force = false): Promise<Modules> {
-  if (cache && !force) return cache;
+  if (cache && !force && Date.now() - loadedAt < 120000) return cache;
   if (!inflight || force)
     inflight = rpc<Modules>('modules')
-      .then((m) => (m || { orders: false, delivery: false, voice: false }))
-      .catch(() => cache || { orders: false, delivery: false, voice: false })
+      .then((m) => m || {})
+      .catch(() => cache || {})
       .then((m) => {
         cache = m;
+        loadedAt = Date.now();
         subs.forEach((f) => f(m));
         inflight = null;
         return m;
@@ -92,6 +98,12 @@ export function useModules() {
   }, []);
   return m;
 }
+/** bölmə görünürmü (yüklənməyibsə — görünür) */
+export const modOn = (m: Modules | null | undefined, k: ModKey) => m?.[k] !== false;
+/** «Sifariş ver» — modul açıq və sifariş qəbul edən partnyor var */
+export const ordersVisible = (m: Modules | null | undefined) => !!m && m.orders !== false && (m.order_open ?? 0) > 0;
+/** alqı-satqı bölməsi görünür (heç olmasa bir növ açıq) */
+export const marketOn = (m: Modules | null | undefined) => modOn(m, 'estate') || modOn(m, 'auto') || modOn(m, 'part');
 
 export const REJECT_REASONS = ['Məhsul bitib', 'Hazırda çox sifariş var', 'Bağlanırıq', 'Bu binaya çatdırmırıq'];
 export const CANCEL_REASONS = ['Fikrimi dəyişdim', 'Səhv sifariş verdim', 'Çox gözlədim'];

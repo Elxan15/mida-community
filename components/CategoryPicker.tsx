@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { ModalSafe } from '@/components/Sheet';
 import { Alert, Modal, Pressable, SectionList, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -69,7 +70,7 @@ export function CategoryPicker({
       ))}
       {trigger ? null : <Btn title={chosen.length ? (max === 1 ? 'Dəyiş' : `Sahə əlavə et (${chosen.length}/${max})`) : label} kind="ghost" icon="list" onPress={() => setOpen(true)} />}
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+        <ModalSafe>
           <View style={{ padding: 16, gap: 10, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={[s.h1, { flex: 1, fontSize: 22 }]}>{label}</Text>
@@ -111,7 +112,7 @@ export function CategoryPicker({
               <Btn title={tr('Hazır')} onPress={() => setOpen(false)} />
             </View>
           ) : null}
-        </SafeAreaView>
+        </ModalSafe>
       </Modal>
     </View>
   );

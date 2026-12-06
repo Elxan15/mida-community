@@ -5,7 +5,7 @@ const path = require('path');
 
 const TARGET = 'MidaWidget';
 const SRC = path.join(__dirname, 'ios-widget');
-const FILES = ['MidaWidget.swift'];
+const FILES = ['MidaWidget.swift', 'MidaLive.swift'];
 const TEAM = 'AHNNNYKC83';
 
 /** Xcode layihəsinə extension hədəfini əlavə edir (test üçün ayrıca ixrac olunur) */

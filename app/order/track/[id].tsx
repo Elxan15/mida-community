@@ -4,12 +4,14 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Btn, Card, Empty, Loading, Note, Row, Screen, StarPicker, Title, s } from '@/components/ui';
 import { VoicePlayer } from '@/components/Voice';
+import QRCode from 'react-native-qrcode-svg';
 import { useLoad } from '@/lib/hooks';
 import { rpc } from '@/lib/api';
 import { openChat } from '@/lib/chat';
 import { call, prettyPhone } from '@/lib/phone';
 import { timeStr } from '@/lib/format';
 import { CANCEL_REASONS, ORDER_ST, ORDER_STEPS, az, isActive, minsLeft, stepIndex, type Order } from '@/lib/orders';
+import { syncLive } from '@/lib/live';
 import { ReasonModal, type ReasonAsk } from '@/components/ReasonModal';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
@@ -21,8 +23,11 @@ export default function TrackOrder() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [ask, setAsk] = useState<ReasonAsk>(null);
   const [stars, setStars] = useState(0);
+  const [cstars, setCstars] = useState(0);
+  const [qr, setQr] = useState(false);
   const { data: o, loading, reload } = useLoad(async () => {
     const list = (await rpc<Order[]>('my_orders')) || [];
+    syncLive(list);
     return list.find((x) => String(x.id) === String(id)) || null;
   }, [id]);
   // aktiv sifariş — hər 12 saniyədən bir yenilənir
@@ -81,6 +86,12 @@ export default function TrackOrder() {
             <Text selectable style={{ color: C.yellow, fontSize: 30, fontWeight: '900', letterSpacing: 6 }}>{o.code}</Text>
           </Row>
         ) : null}
+        {isActive(o.status) && o.status !== 'new' && o.status !== 'confirm' ? (
+          <Pressable onPress={() => setQr(!qr)} style={{ alignItems: 'center', gap: 8 }} accessibilityRole="button">
+            {qr ? <View style={{ backgroundColor: '#fff', padding: 12, borderRadius: 16 }}><QRCode value={`MIDA-${o.id}-${o.code}`} size={170} /></View> : null}
+            <Text style={{ color: C.yellow, fontWeight: '800' }}>{qr ? tr('Gizlət') : `▦ ${tr('Kodu QR kimi göstər — kuryer oxudur')}`}</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {o.status === 'confirm' && o.pending ? (
@@ -105,7 +116,7 @@ export default function TrackOrder() {
           <Row>
             <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.blueSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="bicycle" size={22} color={C.blue} /></View>
             <View style={{ flex: 1 }}>
-              <Text style={s.muted}>{tr('Kuryer')}</Text>
+              <Text style={s.muted}>{tr('Kuryer')}{o.courier_status === 'coming' || o.status === 'on_way' ? ` · 🛵 ${tr('yoldadır')}` : o.status === 'arrived' ? ` · 📍 ${tr('binanın qarşısında')}` : o.status === 'accepted' ? ` · ${tr('sifarişi gözləyir')}` : ''}</Text>
               <Text style={s.title}>{o.courier_name || tr('Kuryer')}{o.courier_phone ? ` · ${prettyPhone(o.courier_phone)}` : ''}</Text>
             </View>
             {o.courier_phone ? <Pressable onPress={() => call(o.courier_phone)} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('Zəng et')}><Ionicons name="call" size={20} color={C.green} /></Pressable> : null}
@@ -124,7 +135,7 @@ export default function TrackOrder() {
         {o.items.length ? (
           <>
             {o.delivery_fee ? <Row><Text style={[s.muted, { flex: 1 }]}>{tr('Çatdırılma')}</Text><Text style={s.muted}>{az(o.delivery_fee)}</Text></Row> : null}
-            <Row><Text style={[s.title, { flex: 1 }]}>{tr('Cəmi')} · {tr('nağd')}</Text><Text style={{ fontWeight: '900', fontSize: 18 }}>{az(o.total)}</Text></Row>
+            <Row><Text style={[s.title, { flex: 1 }]}>{tr('Cəmi')} · {o.pay_method === 'card' ? `💳 ${tr('kartla')}` : `💵 ${tr('nağd')}`}</Text><Text style={{ fontWeight: '900', fontSize: 18 }}>{az(o.total)}</Text></Row>
           </>
         ) : <Text style={s.muted}>{tr('Qiyməti partnyor yazacaq, sizdən təsdiq istənəcək.')}</Text>}
         {o.addr_note ? <Text style={s.muted}>📍 {o.addr_note}</Text> : null}
@@ -154,6 +165,16 @@ export default function TrackOrder() {
           <Card style={{ gap: 10 }}>
             <StarPicker value={stars} onChange={setStars} label={tr('Sifarişi qiymətləndirin')} />
             <Btn title={tr('Göndər')} disabled={!stars} onPress={() => act('rate', null, stars)} />
+          </Card>
+        )
+      ) : null}
+      {o.status === 'delivered' && (o.courier_name || o.courier_phone) ? (
+        o.courier_rating ? (
+          <Card><Text style={s.title}>🛵 {o.courier_name || tr('Kuryer')}: {'★'.repeat(o.courier_rating)}{'☆'.repeat(5 - o.courier_rating)}</Text></Card>
+        ) : (
+          <Card style={{ gap: 10 }}>
+            <StarPicker value={cstars} onChange={setCstars} label={`${tr('Kuryeri qiymətləndirin')}${o.courier_name ? ` · ${o.courier_name}` : ''}`} />
+            <Btn title={tr('Göndər')} kind="soft" disabled={!cstars} onPress={() => rpc('order_rate_courier', { p_id: o.id, p_rating: cstars }).then(() => reload()).catch((e) => Alert.alert((e as Error).message))} />
           </Card>
         )
       ) : null}

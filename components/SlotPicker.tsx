@@ -94,7 +94,7 @@ export function SlotPicker({
           </Text>
         </View>
       ) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 2 }}>
         {days.map((p, i) => {
           const k = ymd(p);
           const info = dayInfo(p);
@@ -111,7 +111,7 @@ export function SlotPicker({
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
       {(() => {
         const p = days.find((d) => ymd(d) === day) || days[0];
         const info = dayInfo(p);

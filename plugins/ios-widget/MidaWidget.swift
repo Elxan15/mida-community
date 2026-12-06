@@ -717,5 +717,6 @@ struct MidaWidgetBundle: WidgetBundle {
         MidaProWidget()
         MidaPartnerWidget()
         MidaEstateWidget()
+        MidaOrderLiveActivity()
     }
 }

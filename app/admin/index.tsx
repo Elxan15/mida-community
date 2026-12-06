@@ -34,6 +34,9 @@ export default function AdminHome() {
     ['Bonus cəmi', st?.points_total, 'bütün sakinlər'],
   ];
   const sections: [string, Item[]][] = [
+    ['İdarə', [
+      ['options', 'İdarə mərkəzi', 'Hər bölməni aç / yalnız admin / bağla: sifariş, əmlak, avto, xidmət, icma, yolüstü…', '/admin/modules'],
+    ]],
     ['Gözləyən işlər', [
       ['checkmark-done', 'Təsdiq gözləyənlər', 'Paylaşım, elan, usta, kitabça uyğunluğu, problem, obyekt, şifrə', '/admin/approvals', (postsN || 0) + (v17?.listings || 0) + (v17?.places || 0) + (c?.pros ?? st?.pros_pending ?? 0) + (c?.incidents ?? st?.incidents_pending ?? 0) + (st?.password_requests || 0) + (c?.partners || 0) + (c?.phones || 0) + (c?.claims || 0)],
       ['ribbon', 'Partnyorluq müraciətləri', 'Yeni, baxılır, məlumat istənib', '/admin/partners', c?.partners],

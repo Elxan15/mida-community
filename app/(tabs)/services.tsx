@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Image, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,8 +18,6 @@ import { CategoryPicker } from '@/components/CategoryPicker';
 import { ProInviteCard } from '@/components/ProInviteCard';
 import type { Offer, Person, Pro, ServiceCategory, ServiceRequest } from '@/lib/types';
 import { tr } from '@/lib/i18n';
-import { rpc } from '@/lib/api';
-import { az, useModules, type OrderPlace } from '@/lib/orders';
 
 type Tab = 'buy' | 'sell';
 
@@ -38,11 +36,7 @@ export default function Services() {
 
   const { data, refresh, refreshing } = useLoad(async () => {
     const uid = profile?.id;
-    const [ops, owned, myo] = await Promise.all([
-      rpc<OrderPlace[]>('order_places').catch(() => [] as OrderPlace[]),
-      uid ? supabase.from('places').select('id', { count: 'exact', head: true }).eq('owner_id', uid) : Promise.resolve({ count: 0 }),
-      uid ? rpc<{ id: number; active: boolean; status: string; place_name: string }[]>('my_orders').catch(() => []) : Promise.resolve([]),
-    ]);
+    const owned = uid ? await supabase.from('places').select('id', { count: 'exact', head: true }).eq('owner_id', uid) : { count: 0 };
     const [cats, mine, pros, pcs, pbs] = await Promise.all([
       supabase.from('service_categories').select('*').eq('is_active', true).order('sort_order'),
       supabase.from('service_requests').select('*').eq('customer_id', uid || '').order('created_at', { ascending: false }).limit(30),
@@ -69,9 +63,7 @@ export default function Services() {
       myOffers = activeOffers.map((o) => ({ ...o, req: ((rr.data as ServiceRequest[]) || []).find((r) => r.id === o.request_id) }));
     }
     return {
-      orderPlaces: ops || [],
       ownsPlace: !!(owned as { count: number | null }).count,
-      myOrders: ((myo || []) as { id: number; active: boolean; status: string; place_name: string }[]),
       cats: (cats.data as ServiceCategory[]) || [],
       mine: (mine.data as ServiceRequest[]) || [],
       pros: proList,
@@ -99,10 +91,6 @@ export default function Services() {
   const openReqs = (data?.mine || []).filter((r) => r.status === 'open' || r.status === 'assigned');
   const [allReqs, setAllReqs] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  const mods = useModules();
-  const ordersOn = mods?.orders !== false;
-  const isProUser = !!pro && pro.status !== 'left';
-  const activeOrders = (data?.myOrders || []).filter((o) => o.active).slice(0, 2);
   const proTop = prosIn(null).filter((p) => isFuture(p.boost_until));
 
   return (
@@ -114,74 +102,42 @@ export default function Services() {
       >
         <Row>
           <View style={{ flex: 1 }}>
-            <Text style={[s.h1, { fontSize: 26 }]} numberOfLines={1}>{tab === 'sell' ? tr('Panelim') : ordersOn ? tr('Sifariş və xidmət') : tr('Xidmətlər')}</Text>
-            <Text style={s.muted} numberOfLines={1}>{tab === 'sell' ? tr('Sorğular, təkliflər, qrafik') : ordersOn ? tr('Binanıza gətirsinlər, ya da usta çağırın') : tr('Qonşularınızdan usta, həkim, müəllim və daha çox')}</Text>
+            <Text style={[s.h1, { fontSize: 26 }]} numberOfLines={1}>{tr('Xidmətlər')}</Text>
+            <Text style={s.muted} numberOfLines={1}>{tab === 'sell' ? tr('Sorğular, təkliflər, qrafik') : tr('Usta, santexnik, təmizlik, müəllim və daha çox')}</Text>
           </View>
           <Pressable onPress={() => router.push('/phonebook')} style={sv.pb} accessibilityLabel={tr('Telefon kitabçası')}>
             <Ionicons name="call" size={18} color={C.blue} />
           </Pressable>
         </Row>
         <ProInviteCard />
-        {/* "Xidmət göstərirəm" yalnız usta/partnyora görünür — adi sakinə lazım deyil */}
-        {isProUser ? (
-          <View style={{ flexDirection: 'row', backgroundColor: '#fff', borderRadius: 99, padding: 3, borderWidth: 1, borderColor: C.line, alignSelf: 'flex-start' }}>
-            {([['buy', tr('Alıram')], ['sell', tr('Panelim')]] as const).map(([k, l]) => (
-              <Pressable key={k} onPress={() => setTab(k)} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 99, backgroundColor: tab === k ? C.teal : 'transparent' }} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
-                <Text style={{ fontWeight: '900', color: tab === k ? '#fff' : C.ink }}>{l}</Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-        {data?.ownsPlace ? (
-          <Pressable onPress={() => router.push('/partner/orders')} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.dark, borderRadius: 18, padding: 12 }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
-            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="storefront" size={20} color={C.dark} /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: '#fff', fontWeight: '900' }}>{tr('Partnyor paneli: sifarişlər')}</Text>
-              <Text style={{ color: 'rgba(255,255,255,.75)', fontSize: 12 }}>{tr('Gələn sifarişlər, kuryer, binalar üzrə statistika')}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color="#fff" />
-          </Pressable>
-        ) : null}
-
+        <View style={{ flexDirection: 'row', backgroundColor: '#fff', borderRadius: 99, padding: 3, borderWidth: 1, borderColor: C.line }}>
+          {([['buy', tr('Xidmət alıram')], ['sell', tr('Xidmət göstərirəm')]] as const).map(([k, l]) => (
+            <Pressable key={k} onPress={() => setTab(k)} style={{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 99, backgroundColor: tab === k ? C.teal : 'transparent' }} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
+              <Text style={{ fontWeight: '900', color: tab === k ? '#fff' : C.ink }} numberOfLines={1}>{l}</Text>
+            </Pressable>
+          ))}
+        </View>
         {tab === 'buy' ? (
           <>
-            {activeOrders.map((o) => (
-              <Pressable key={o.id} onPress={() => router.push(`/order/track/${o.id}`)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.yellowSoft, borderRadius: 16, padding: 12, borderWidth: 1, borderColor: '#F2D58F' }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-                <Ionicons name="bicycle" size={22} color="#7A5B00" />
-                <Text style={{ flex: 1, fontWeight: '800', color: C.ink }} numberOfLines={1}>{o.place_name} · {tr('sifarişiniz')}</Text>
-                <Text style={{ fontWeight: '900', color: C.teal }}>{tr('İzlə')} →</Text>
-              </Pressable>
-            ))}
-            {ordersOn && (data?.orderPlaces || []).length ? (
-              <>
-                <Title right={(data?.myOrders || []).length ? <Text onPress={() => router.push('/orders')} style={{ color: C.teal, fontWeight: '800' }}>{tr('Sifarişlərim')}</Text> : undefined}>🛍 {tr('Sifariş ver')}</Title>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
-                  {(data?.orderPlaces || []).map((p) => (
-                    <Pressable key={p.id} onPress={() => router.push(`/order/${p.id}`)} style={({ pressed }) => [sv.shop, !p.open && { opacity: 0.6 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-                      <View style={{ height: 74, backgroundColor: '#F2C46B', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                        {p.photos?.[0] || p.image_url ? <Image source={{ uri: p.photos?.[0] || p.image_url || '' }} style={{ width: '100%', height: 74 }} /> : <Ionicons name="storefront" size={30} color="#fff" />}
-                      </View>
-                      <View style={{ padding: 9, gap: 2 }}>
-                        <Text style={{ fontWeight: '900', color: C.ink, fontSize: 13.5 }} numberOfLines={1}>{p.name}</Text>
-                        <Text style={[s.muted, { fontSize: 11.5 }]} numberOfLines={1}>⏱ {p.prep_min} {tr('dəq')} · {Number(p.delivery_fee) ? az(p.delivery_fee) : tr('pulsuz')}</Text>
-                        <Text style={{ fontSize: 11.5, fontWeight: '800', color: p.open ? C.green : C.muted }}>{p.open ? `● ${tr('Açıqdır')}` : p.paused ? `⏸ ${tr('Fasilədə')}` : `● ${tr('Bağlıdır')}`}</Text>
-                      </View>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-                <Title>🛠 {tr('Usta çağır')}</Title>
-              </>
-            ) : null}
+            <Pressable onPress={() => router.push('/services/new')} style={({ pressed }) => [sv.hero, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+              <View style={sv.heroBtn}><Ionicons name="create-outline" size={22} color={C.purple} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#fff', fontSize: 16, fontWeight: '900' }}>{tr('Sorğu yarat')}</Text>
+                <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 12.5 }} numberOfLines={1}>{tr('Yazın — uyğun xidmət göstərənlər təklif göndərsin')}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#fff" />
+            </Pressable>
+
             {proTop.length ? (
               <>
                 <Title>⭐ {tr('PRO xidmət göstərənlər')}</Title>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
-                  {proTop.map((p) => {
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                  {proTop.slice(0, L.isTablet ? 8 : 6).map((p) => {
                     const person = data?.people[p.user_id];
                     const c1 = (data?.pc || []).filter((x) => x.user_id === p.user_id).map((x) => catName(x.category_id)).filter(Boolean)[0];
                     const av = AVAIL[availOf(p)];
                     return (
-                      <Pressable key={p.user_id} onPress={() => router.push(`/services/pro/${p.user_id}`)} style={({ pressed }) => [sv.proCard, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+                      <Pressable key={p.user_id} onPress={() => router.push(`/services/pro/${p.user_id}`)} style={({ pressed }) => [sv.proCard, { width: L.tile(L.isTablet ? 150 : 104).w }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
                         <Avatar name={person?.full_name} url={person?.avatar_url} size={52} />
                         <Row style={{ gap: 4, justifyContent: 'center' }}>
                           <Text style={{ fontWeight: '900', color: C.ink, fontSize: 13.5, flexShrink: 1 }} numberOfLines={1}>{person?.full_name?.split(' ')[0] || tr('Usta')}</Text>
@@ -192,18 +148,9 @@ export default function Services() {
                       </Pressable>
                     );
                   })}
-                </ScrollView>
+                </View>
               </>
             ) : null}
-
-            <Pressable onPress={() => router.push('/services/new')} style={({ pressed }) => [sv.hero, pressed && { opacity: 0.9 }]} accessibilityRole="button">
-              <View style={sv.heroBtn}><Ionicons name="create-outline" size={22} color={C.purple} /></View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: '#fff', fontSize: 16, fontWeight: '900' }}>{tr('Sorğu yarat')}</Text>
-                <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 12.5 }} numberOfLines={1}>{tr('Yazın — uyğun xidmət göstərənlər təklif göndərsin')}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color="#fff" />
-            </Pressable>
 
             {openReqs.length ? (
               <>
@@ -321,25 +268,29 @@ export default function Services() {
             {data && !prosIn(cat).length && !(cat && pbIn(cat).length) ? (
               <Empty icon="construct-outline" text={tr('Bu kateqoriyada hələ təsdiqlənmiş xidmət göstərən yoxdur. Sorğu yaradın — qoşulan kimi bildiriş gedəcək.')} />
             ) : null}
-            {!isProUser ? (
-              <Card style={{ backgroundColor: '#F7F5F0' }}>
-                <Text style={s.title}>{tr('Xidmət göstərirsiniz və ya bizneslə məşğulsunuz?')}</Text>
-                <Text style={s.muted}>{tr('Usta kimi qoşulun və ya İcma partnyoru olun — sorğular və sifarişlər birbaşa sizə gəlsin.')}</Text>
-                <Row>
-                  <Btn title={tr('Usta kimi qoşul')} kind="soft" icon="briefcase" onPress={() => router.push('/services/pro-setup')} style={{ flex: 1 }} />
-                  <Btn title={tr('Partnyor ol')} kind="ghost" icon="storefront" onPress={() => router.push('/partner')} style={{ flex: 1 }} />
-                </Row>
-              </Card>
-            ) : null}
           </>
         ) : (
+          <>
+        {data?.ownsPlace ? (
+          <Pressable onPress={() => router.push('/partner/orders')} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.dark, borderRadius: 18, padding: 12 }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="storefront" size={20} color={C.dark} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#fff', fontWeight: '900' }}>{tr('Partnyor paneli: sifarişlər')}</Text>
+              <Text style={{ color: 'rgba(255,255,255,.75)', fontSize: 12 }}>{tr('Gələn sifarişlər, kuryer, binalar üzrə statistika')}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#fff" />
+          </Pressable>
+        ) : null}
+
           <SellTab
             pro={pro}
             incoming={data?.incoming || []}
             myOffers={data?.myOffers || []}
             catName={catName}
             myCats={(data?.pc || []).filter((x) => x.user_id === profile?.id).map((x) => catName(x.category_id))}
+            ownsPlace={!!data?.ownsPlace}
           />
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -347,14 +298,16 @@ export default function Services() {
 }
 
 function SellTab({
-  pro, incoming, myOffers, catName, myCats,
+  pro, incoming, myOffers, catName, myCats, ownsPlace,
 }: {
   pro: Pro | null;
   incoming: ServiceRequest[];
   myOffers: (Offer & { req?: ServiceRequest })[];
   catName: (id: number) => string;
   myCats: string[];
+  ownsPlace?: boolean;
 }) {
+  if ((!pro || pro.status === 'left') && ownsPlace) return null;
   if (!pro || pro.status === 'left')
     return (
       <Card style={{ gap: 12 }}>
@@ -368,7 +321,8 @@ function SellTab({
         {[['list', 'Xidmət növlərinizi seçin'], ['shield-checkmark', 'Admin təsdiqləyir'], ['notifications', 'Sorğular gəlir — təklif verirsiniz']].map(([ic, x]) => (
           <Row key={x}><Ionicons name={ic as 'list'} size={16} color={C.teal} /><Text style={{ flex: 1, color: C.ink2 }}>{tr(x)}</Text></Row>
         ))}
-        <Btn title={pro ? 'Yenidən qoşul' : 'Xidmət göstərən kimi qeydiyyat'} icon="briefcase" onPress={() => router.push('/services/pro-setup')} />
+        <Btn title={pro ? tr('Yenidən qoşul') : tr('Xidmət göstərən kimi qeydiyyat')} icon="briefcase" onPress={() => router.push('/services/pro-setup')} />
+        <Btn title={tr('Mağaza / restoranam — İcma partnyoru ol')} kind="ghost" icon="storefront" onPress={() => router.push('/partner')} />
       </Card>
     );
   const st = PRO_STATUS[pro.status];

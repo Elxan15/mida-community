@@ -25,11 +25,12 @@ export default function PlaceScreen() {
   const g = useGeo();
   const [resv, setResv] = useState(false);
   const { data: pd, loading } = useLoad(async () => {
-    const [{ data }, open] = await Promise.all([
+    const [{ data }, open, menu] = await Promise.all([
       supabase.from('places').select('*').eq('id', Number(id)).maybeSingle(),
       rpc<boolean>('place_orders_open', { p_place: Number(id) }).catch(() => false),
+      supabase.from('menu_items').select('id, name, price, category, is_active').eq('place_id', Number(id)).order('sort').order('id'),
     ]);
-    return { p: data as (Place & { services?: { name: string; price?: string | null; note?: string | null }[]; order_mode?: string; apply_on?: boolean; prep_min?: number }) | null, open: !!open };
+    return { menu: ((menu.data as { id: number; name: string; price: number; category: string | null; is_active: boolean }[]) || []), p: data as (Place & { services?: { name: string; price?: string | null; note?: string | null }[]; order_mode?: string; apply_on?: boolean; prep_min?: number }) | null, open: !!open };
   }, [id]);
   const p = pd?.p;
   // partnyor panelindəki statistika üçün (baxış, yol, zəng)
@@ -81,6 +82,18 @@ export default function PlaceScreen() {
       ) : null}
       {pd?.open && !owner ? (
         <Btn title={`🛍 ${tr('Sifariş ver')} · ~${p.prep_min || 30} ${tr('dəq')}`} onPress={() => router.push(`/order/${p.id}`)} />
+      ) : null}
+      {(p.order_mode === 'sell' || p.order_mode === 'both') && (pd?.menu || []).some((m) => m.is_active || owner) ? (
+        <Card style={{ gap: 6 }}>
+          <Row><Text style={[s.title, { flex: 1 }]}>🍽 {tr('Menyu')}</Text>{owner ? <Text onPress={() => router.push({ pathname: '/partner/shop', params: { place: String(p.id) } })} style={{ color: C.teal, fontWeight: '800' }}>{tr('Düzəlt')}</Text> : null}</Row>
+          {(pd?.menu || []).filter((m) => m.is_active || owner).slice(0, 12).map((m, i) => (
+            <Row key={m.id} style={{ paddingVertical: 3, borderTopWidth: i ? 1 : 0, borderTopColor: C.line, opacity: m.is_active ? 1 : 0.5 }}>
+              <Text style={[s.body, { flex: 1 }]} numberOfLines={1}>{m.name}{m.category ? <Text style={s.muted}> · {m.category}</Text> : null}</Text>
+              <Text style={{ fontWeight: '800', color: C.ink }}>{Number(m.price).toFixed(2).replace(/\.00$/, '')} ₼</Text>
+            </Row>
+          ))}
+          {owner && !pd?.open ? <Text style={s.muted}>{tr('Sakinlər hələ sifariş verə bilmir — «Mağazam»da yoxlama siyahısına baxın.')}</Text> : null}
+        </Card>
       ) : null}
       {(p.order_mode === 'service' || p.order_mode === 'both') && (p.services || []).length ? (
         <Card style={{ gap: 8 }}>

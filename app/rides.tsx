@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ModalSafe } from '@/components/Sheet';
 import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -206,14 +207,14 @@ function RideForm({ visible, initial, onClose, onDone }: { visible: boolean; ini
     onDone();
   };
   const PlaceChips = ({ v, set }: { v: string; set: (x: string) => void }) => (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {PLACES.map((p) => <Chip key={p} label={p} active={v === p} onPress={() => set(p)} />)}
-    </ScrollView>
+    </View>
   );
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+      <ModalSafe>
         <KeyboardView>
           <Row style={{ padding: 16, paddingBottom: 0 }}>
             <Text style={[s.h1, { flex: 1, fontSize: 20 }]}>{tr('Yeni yolüstü')}</Text>
@@ -230,9 +231,9 @@ function RideForm({ visible, initial, onClose, onDone }: { visible: boolean; ini
             <PlaceChips v={to} set={setTo} />
             <Text style={s.label}>{tr('Nə vaxt?')}</Text>
             <Row>{['Bu gün', 'Sabah', 'Birigün'].map((t, i) => <Chip key={t} label={t} active={day === i} onPress={() => setDay(i)} />)}</Row>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {hours.map((x) => <Chip key={x} label={`${String(x).padStart(2, '0')}:`} active={h === x} onPress={() => setH(x)} />)}
-            </ScrollView>
+            </View>
             <Row>{[0, 15, 30, 45].map((x) => <Chip key={x} label={`:${String(x).padStart(2, '0')}`} active={mi === x} onPress={() => setMi(x)} />)}</Row>
             <Text style={{ fontWeight: '900', color: C.teal }}>🕒 {slotStr(bakuIso(day, h, mi))}</Text>
             <Text style={s.label}>{kind === 'offer' ? 'Neçə boş yer var?' : 'Neçə nəfərsiniz?'}</Text>
@@ -241,7 +242,7 @@ function RideForm({ visible, initial, onClose, onDone }: { visible: boolean; ini
             <Btn title={tr('Paylaş')} icon="checkmark" onPress={save} loading={busy} />
           </ScrollView>
         </KeyboardView>
-      </SafeAreaView>
+      </ModalSafe>
     </Modal>
   );
 }

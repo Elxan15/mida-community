@@ -19,6 +19,8 @@ body{margin:0;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;bac
 input{width:100%;height:64px;border-radius:16px;border:2px solid #E4E0D6;font-size:34px;font-weight:900;letter-spacing:14px;text-align:center}
 .err{color:#C8372D;font-weight:800;text-align:center}.ok{color:#1E7A4F;font-weight:900;text-align:center;font-size:20px}
 .hide{display:none}
+video{width:100%;border-radius:16px;background:#000;max-height:60vh;object-fit:cover}
+.stars{font-size:28px;color:#F2B544;letter-spacing:4px;text-align:center}
 </style>
 </head>
 <body>
@@ -30,7 +32,7 @@ input{width:100%;height:64px;border-radius:16px;border:2px solid #E4E0D6;font-si
 var API='https://badlevhydnbrtzjwwjao.supabase.co/rest/v1/rpc/';
 var KEY='sb_publishable_5lf1SoK6PwNuLH1GcGC72g_G3kKxDuL';
 var T=new URLSearchParams(location.search).get('t')||location.hash.replace('#','');
-var ST={new:'Yeni',confirm:'Müştəri təsdiqi gözlənilir',accepted:'Hazırlanır',on_way:'Yoldasınız',arrived:'Binanın qarşısındasınız',delivered:'Təhvil verildi ✓',cancelled:'Ləğv olunub',rejected:'Ləğv olunub'};
+var ST={new:'Yeni',confirm:'Müştəri təsdiqi gözlənilir',accepted:'Hazırlanır — götürməyə gəlin',on_way:'Yoldasınız',arrived:'Binanın qarşısındasınız',delivered:'Təhvil verildi ✓',cancelled:'Ləğv olunub',rejected:'Ləğv olunub'};
 function rpc(n,b){return fetch(API+n,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.message||'Xəta');return j})})}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function az(n){n=Number(n||0);return (n%1?n.toFixed(2):n)+' ₼'}
@@ -44,24 +46,51 @@ function render(o,msg){
   var h='';
   h+='<div class="card hero"><div class="mut">'+esc(o.place)+' · #'+o.id+'</div><div class="big">📍 '+(o.building?('Bina '+esc(o.building)):'MİDA')+'</div>'+(o.addr?'<div>'+esc(o.addr)+'</div>':'')+'<div><span class="st">'+(ST[o.status]||o.status)+'</span></div></div>';
   h+='<div class="card"><div class="row"><div style="flex:1"><div class="mut">Müştəri</div><b style="font-size:18px">'+esc(o.customer)+'</b></div>'+(o.phone?'<a class="btn t" style="width:auto;padding:0 16px" href="'+tel(o.phone)+'">📞 Zəng</a>':'')+'</div>'+(map?'<a class="btn o" href="'+map+'" target="_blank">🗺 Binanı xəritədə aç</a>':'')+'</div>';
-  h+='<div class="card">'+items+(o.free_text?'<div>✍️ '+esc(o.free_text)+'</div>':'')+'<div class="it" style="border-top:1px solid #E4E0D6;padding-top:8px"><b>Cəmi (nağd)</b><b style="font-size:20px">'+az(o.total)+'</b></div></div>';
+  var pay=o.pay==='card'?'💳 Kartla (terminal)':'💵 Nağd';
+  h+='<div class="card">'+items+(o.free_text?'<div>✍️ '+esc(o.free_text)+'</div>':'')+'<div class="it" style="border-top:1px solid #E4E0D6;padding-top:8px"><b>Alınacaq · '+pay+'</b><b style="font-size:20px">'+az(o.total)+'</b></div></div>';
   if(msg)h+='<div class="'+(msg.ok?'ok':'err')+'">'+esc(msg.t)+'</div>';
   if(!done&&!dead){
-    if(o.status==='accepted')h+='<button class="btn t" onclick="go(\'on_way\')">🛵 Yola çıxdım</button>';
+    if(o.status==='accepted')h+='<button class="btn t" onclick="go(\'coming\')">🛵 Götürdüm, gəlirəm</button>';
     if(o.status==='accepted'||o.status==='on_way')h+='<button class="btn y" onclick="go(\'arrived\')">📍 Çatdım — müştəriyə bildir</button>';
     if(['accepted','on_way','arrived'].indexOf(o.status)>=0){
-      h+='<div class="card"><b>🔐 Təhvil kodu</b><div class="mut">Müştəridən 4 rəqəmli kodu soruşun</div><input id="code" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="••••">'+(o.locked?'<div class="err">Kod 5 dəfə səhv yazılıb — partnyora zəng edin</div>':'<button class="btn g" onclick="deliver()">✅ Təhvil verdim</button>')+'</div>';
+      h+='<div class="card"><b>🔐 Təhvil</b><div class="mut">Müştərinin telefonundakı QR-ı oxudun və ya 4 rəqəmli kodu yazın</div>';
+      if(o.locked)h+='<div class="err">Kod 5 dəfə səhv yazılıb — partnyora zəng edin</div>';
+      else{
+        h+='<button class="btn o" onclick="scan()">▦ QR oxut</button><video id="cam" class="hide" playsinline muted></video>';
+        h+='<input id="code" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="••••"><button class="btn g" onclick="deliver()">✅ Təhvil verdim</button>';
+      }
+      h+='</div>';
     }
   }
-  if(done)h+='<div class="ok">🎉 Təhvil verildi. Təşəkkürlər!</div>';
+  if(done){
+    h+='<div class="ok">🎉 Təhvil verildi. Təşəkkürlər!</div>';
+    if(o.rating)h+='<div class="card"><div class="mut" style="text-align:center">Müştəri sizi qiymətləndirdi</div><div class="stars">'+'★★★★★'.slice(0,o.rating)+'<span style="color:#E4E0D6">'+'★★★★★'.slice(o.rating)+'</span></div>'+(o.rating_note?'<div style="text-align:center">'+esc(o.rating_note)+'</div>':'')+'</div>';
+    else h+='<div class="mut" style="text-align:center">Müştəri qiymətləndirəndə burada görünəcək</div>';
+  }
+  if(o.score&&o.score.n)h+='<div class="mut" style="text-align:center">Sizin reytinqiniz: ★ '+o.score.avg+' · '+o.score.n+' qiymət · '+o.score.delivered+' çatdırılma (90 gün)</div>';
   if(o.place_phone)h+='<a class="btn o" href="'+tel(o.place_phone)+'">☎ Partnyora zəng</a>';
   b.className='';b.innerHTML=h;b.style.display='flex';b.style.flexDirection='column';b.style.gap='12px';
 }
 function load(msg){if(!T||T.length<10)return render(null);rpc('courier_view',{p_token:T}).then(function(o){render(o,msg)}).catch(function(){render(null)})}
-function go(a){rpc('courier_action',{p_token:T,p_action:a}).then(function(o){render(o,{ok:1,t:a==='arrived'?'Müştəriyə bildiriş getdi ✓':'Qeyd olundu ✓'})}).catch(function(e){load({t:e.message})})}
-function deliver(){var c=(document.getElementById('code').value||'').replace(/\D/g,'');if(c.length!==4)return alert('4 rəqəm yazın');
+function go(a){rpc('courier_action',{p_token:T,p_action:a}).then(function(o){render(o,{ok:1,t:a==='arrived'?'Müştəriyə bildiriş getdi ✓':a==='coming'?'Müştəriyə «kuryer gəlir» bildirişi getdi ✓':'Qeyd olundu ✓'})}).catch(function(e){load({t:e.message})})}
+var stream=null;
+function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}}
+function scan(){
+  var v=document.getElementById('cam');
+  if(!('BarcodeDetector' in window)){alert('Bu brauzer QR oxumur — kodu əllə yazın');return}
+  var bd=new BarcodeDetector({formats:['qr_code']});
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(s){
+    stream=s;v.srcObject=s;v.className='';v.play();
+    var tick=function(){if(!stream)return;bd.detect(v).then(function(r){
+      var t=r&&r[0]&&r[0].rawValue;var m=t&&t.match(/MIDA-(\d+)-(\d{4})/);
+      if(m){stopCam();send(m[2])}else requestAnimationFrame(tick)}).catch(function(){requestAnimationFrame(tick)})};
+    tick();
+  }).catch(function(){alert('Kameraya icazə verilmədi — kodu əllə yazın')});
+}
+function deliver(){var c=(document.getElementById('code').value||'').replace(/\D/g,'');if(c.length!==4)return alert('4 rəqəm yazın');send(c)}
+function send(c){
   rpc('courier_action',{p_token:T,p_action:'deliver',p_code:c}).then(function(o){render(o,o&&o.error?{t:o.error}:{ok:1,t:'Təhvil verildi ✓'})}).catch(function(e){load({t:e.message})})}
-load();setInterval(function(){if(!document.getElementById('code')||!document.getElementById('code').value)load()},30000);
+load();setInterval(function(){if(stream)return;if(!document.getElementById('code')||!document.getElementById('code').value)load()},30000);
 </script>
 </body>
 </html>

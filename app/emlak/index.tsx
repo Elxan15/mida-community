@@ -7,6 +7,7 @@ import { rpc } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
+import { modOn, useModules } from '@/lib/orders';
 import { DEALS, LISTING_KINDS, WANT_AREAS, listingTitle, priceLine } from '@/lib/labels';
 import { ago, isFuture, money } from '@/lib/format';
 import { useLayout } from '@/lib/layout';
@@ -49,11 +50,12 @@ export default function Emlak() {
   const agent = ecfg?.agents && ecfg?.me?.status === 'active';
   const canEstate = isAdmin || !!ecfg?.resident_post || !!agent;
   const canAuto = isAdmin || !!agent || (kind === 'part' ? !!(ecfg?.part_resident_post ?? ecfg?.auto_resident_post) : !!ecfg?.auto_resident_post);
-  const kindOn = (k: string) => isAdmin || !ecfg || (k === 'estate' ? ecfg.enabled !== false : ecfg.auto_enabled !== false);
+  const mods = useModules();
+  const kindOn = (k: string) => (mods ? modOn(mods, k as 'estate') : isAdmin || !ecfg || (k === 'estate' ? ecfg.enabled !== false : ecfg.auto_enabled !== false));
   useEffect(() => {
     if (ecfg && !kindOn(kind)) { const k = LISTING_KINDS.find((x) => kindOn(x.key)); if (k) setKind(k.key); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ecfg]);
+  }, [ecfg, mods]);
   const pkg = ecfg?.me?.package ? ecfg?.packages?.[ecfg.me.package] : null;
   const all = (data?.list || []).filter((l) => (l.kind || 'estate') === kind);
   const list = all.filter((l) => {
@@ -76,7 +78,7 @@ export default function Emlak() {
       refreshing={refreshing}
       footer={(kind === 'estate' && !canEstate) || (kind !== 'estate' && !canAuto) || !kindOn(kind) ? undefined : <Btn title={tr('Elan yerləşdir')} icon="add" onPress={() => router.push({ pathname: '/emlak/edit', params: { kind } })} />}
     >
-      <Stack.Screen options={{ title: tr('Elanlar: əmlak və avto') }} />
+      <Stack.Screen options={{ title: tr('Alqı-satqı') }} />
       <Row style={{ gap: 8 }}>
         {LISTING_KINDS.filter((k) => kindOn(k.key)).map((k) => (
           <Pressable
