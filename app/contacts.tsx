@@ -1,4 +1,4 @@
-import { Alert, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { Avatar, Btn, Card, Empty, Note, Row, Screen, Title, s } from '@/components/ui';
 import { useLoad } from '@/lib/hooks';
@@ -23,6 +23,16 @@ export default function Contacts() {
       Alert.alert(tr('Alınmadı'), (e as Error).message);
     }
   };
+  const withdraw = (o: Out) =>
+    Alert.alert(tr('İstək geri götürülsün?'), `${o.name} ${tr('artıq istəyinizi görməyəcək.')}`, [
+      { text: tr('Xeyr'), style: 'cancel' },
+      { text: tr('Geri götür'), style: 'destructive', onPress: () => rpc('contact_withdraw', { p_id: o.id }).then(reload).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
+    ]);
+  const remove = (c: Ct) =>
+    Alert.alert(tr('Əlaqə silinsin?'), `${tr('Nömrələriniz bir-birinizdən yenidən gizlənəcək')} (${c.name}).`, [
+      { text: tr('Xeyr'), style: 'cancel' },
+      { text: tr('Sil'), style: 'destructive', onPress: () => rpc('contact_remove', { p_id: c.id }).then(reload).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
+    ]);
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('Əlaqələrim') }} />
@@ -52,6 +62,7 @@ export default function Contacts() {
               <Text style={{ fontWeight: '800', color: C.ink }}>{c.name}</Text>
               <Text style={s.muted}>{[c.building, c.apartment ? `mənzil ${c.apartment}` : null, prettyPhone(c.phone)].filter(Boolean).join(' · ')}</Text>
             </View>
+            <Pressable onPress={() => remove(c)} hitSlop={10} accessibilityLabel={tr('Əlaqəni sil')}><Text style={{ color: C.muted, fontWeight: '800', fontSize: 12.5 }}>{tr('Sil')}</Text></Pressable>
           </Row>
           <Row>
             <Btn title={tr('Zəng')} icon="call" onPress={() => call(c.phone)} style={{ flex: 1 }} />
@@ -64,7 +75,10 @@ export default function Contacts() {
       {(data?.outgoing || []).map((o) => (
         <Row key={o.id} style={{ backgroundColor: '#fff', borderRadius: 12, padding: 12 }}>
           <Text style={{ flex: 1, color: C.ink }}>{o.name}</Text>
-          <Text style={s.muted}>{o.status === 'pending' ? 'Gözləyir' : 'Rədd edildi'}</Text>
+          <Text style={s.muted}>{o.status === 'pending' ? tr('Gözləyir') : tr('Rədd edildi')}</Text>
+          <Pressable onPress={() => withdraw(o)} hitSlop={8} style={{ marginLeft: 10, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#FDECEC' }} accessibilityLabel={tr('Geri götür')}>
+            <Text style={{ color: C.red, fontWeight: '800', fontSize: 12.5 }}>{o.status === 'pending' ? tr('Geri götür') : tr('Sil')}</Text>
+          </Pressable>
         </Row>
       ))}
       <Note icon="shield-checkmark-outline">Nömrəniz heç vaxt icazəsiz göstərilmir. Paylaşdığınız əlaqəni yalnız siz və qarşı tərəf görür.</Note>

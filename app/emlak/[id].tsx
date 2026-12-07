@@ -4,6 +4,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge, Btn, Card, Chip, Empty, Field, Loading, Row, Screen, s, goBack } from '@/components/ui';
 import { ImageViewer } from '@/components/Media';
+import { ListingShare } from '@/components/ListingShare';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -26,6 +27,7 @@ export default function ListingScreen() {
   const [views, setViews] = useState<number | null>(null);
   const [days, setDays] = useState(30);
   const [note, setNote] = useState('');
+  const [shareOpen, setShareOpen] = useState(false);
   const { data: l, loading, reload } = useLoad(async () => {
     const { data } = await supabase.from('listings').select('*').eq('id', Number(id)).maybeSingle();
     return data as Listing | null;
@@ -132,18 +134,37 @@ export default function ListingScreen() {
         {l.description ? <Text style={s.body}>{l.description}</Text> : null}
         {l.lat && l.lng ? <Btn title={tr('Xəritədə bax')} icon="map" kind="soft" onPress={openMap} /> : null}
       </Card>
-      <Card>
-        <Text style={s.title}>{l.contact_name || 'Əlaqə'}</Text>
-        <Text style={s.body}>{prettyPhone(l.contact_phone)}</Text>
+      <Card style={{ borderWidth: 1, borderColor: C.tealSoft }}>
+        <Row style={{ gap: 10 }}>
+          <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="person" size={20} color={C.teal} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.title}>{l.contact_name || tr('Əlaqə')}</Text>
+            <Text style={{ fontSize: 17, fontWeight: '800', color: C.ink }}>{prettyPhone(l.contact_phone)}</Text>
+          </View>
+        </Row>
         <Row>
           <Btn title={tr('Zəng')} icon="call" onPress={() => call(l.contact_phone)} style={{ flex: 1 }} />
           <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(l.contact_phone, `Salam! MİDA Community-dəki elanınızla bağlı yazıram: ${title}`)} style={{ flex: 1 }} />
         </Row>
       </Card>
+      <Pressable onPress={() => setShareOpen(true)} accessibilityLabel={tr('Paylaşım şəkli hazırla')}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: '#10201F' }}>
+        <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: '#FFC83D', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image" size={22} color="#10201F" /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 15.5 }}>📸 {tr('Instagram / WhatsApp üçün şəkil')}</Text>
+          <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12.5 }}>{tr('Foto, qiymət, məlumat və əlaqə nömrəsi bir şəkildə')}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color="#FFC83D" />
+      </Pressable>
       <Row>
-        <Btn title={fav ? 'Seçilib ♥' : 'Seçilmişlərə əlavə et'} kind={fav ? 'soft' : 'ghost'} icon={fav ? 'heart' : 'heart-outline'} onPress={toggleFav} style={{ flex: 1 }} />
-        <Btn title={tr('Paylaş')} kind="soft" icon="share-social" onPress={() => shareItem(`${est ? '🏠' : '🚗'} ${title} — ${priceLine(l)}`, `emlak/${l.id}`, true)} style={{ flex: 1 }} />
+        <Btn title={fav ? tr('Seçilib ♥') : tr('Seçilmişlərə')} kind={fav ? 'soft' : 'ghost'} icon={fav ? 'heart' : 'heart-outline'} onPress={toggleFav} style={{ flex: 1 }} />
+        <Btn title={tr('Linki paylaş')} kind="soft" icon="share-social" onPress={() => shareItem(`${est ? '🏠' : '🚗'} ${title} — ${priceLine(l)}\n📞 ${prettyPhone(l.contact_phone)}`, `emlak/${l.id}`)} style={{ flex: 1 }} />
       </Row>
+      <ListingShare visible={shareOpen} onClose={() => setShareOpen(false)} data={{
+        id: l.id, title, price: priceLine(l), deal: DEALS.find((d) => d.key === l.deal)?.label || '', emoji: est ? '🏠' : '🚗',
+        facts: facts.filter((f) => f[1] != null && f[1] !== '' && !['Elan tarixi', 'Aktivdir', 'Bina', 'Yer'].includes(f[0])).map(([k, v]) => (k === 'Otaq' ? `${v} otaq` : k === 'Mərtəbə' ? `${v} mərtəbə` : String(v))),
+        place: [l.want_area, l.building].filter(Boolean).join(' · ') || null, phone: l.contact_phone, name: l.contact_name, photo: l.photos?.[0] || null,
+        vip: !!(isFuture(l.featured_until) || l.featured) }} />
       {mine && !isAdmin ? (
         <Btn title={tr('Redaktə et')} icon="create" kind="ghost" onPress={() => router.push({ pathname: '/emlak/edit', params: { id: String(l.id) } })} />
       ) : null}

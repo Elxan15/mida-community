@@ -185,7 +185,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const uid = session?.user.id;
     if (!uid) return;
     const ch = supabase
-      .channel('notif-' + uid)
+      .channel(`notif-${uid}-${Date.now()}`)
       // bildiriş gələndə profil də yenilənir: məs. admin ustanı təsdiqləyəndə status dərhal dəyişsin
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` }, () => {
         loadUnread(uid);

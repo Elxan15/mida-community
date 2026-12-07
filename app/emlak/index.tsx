@@ -142,13 +142,21 @@ export default function Emlak() {
             <>
               <Chips>
                 {[1, 2, 3, 4].map((r) => <Chip key={r} label={r === 4 ? '4+ otaq' : `${r} otaq`} active={rooms === r} onPress={() => setRooms(rooms === r ? null : r)} />)}
-              </Chips>
-              <Chips>
                 {WANT_AREAS.filter((a) => a !== 'Fərqi yoxdur').map((a) => <Chip key={a} label={`📍 ${a}`} active={area === a} onPress={() => setArea(area === a ? null : a)} />)}
               </Chips>
             </>
           ) : null}
         </>
+      ) : null}
+      {tab === 'all' && data ? (
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Text style={s.muted}>{list.length} {tr('elan')}</Text>
+          {deal || rooms || area ? (
+            <Pressable onPress={() => { setDeal(null); setRooms(null); setArea(null); }} hitSlop={8}>
+              <Text style={{ color: C.teal, fontWeight: '800' }}>✕ {tr('Filtrləri sıfırla')}</Text>
+            </Pressable>
+          ) : null}
+        </Row>
       ) : null}
       {pendingN && tab === 'all' ? <Badge text={`${pendingN} elan təsdiq gözləyir — sarı çərçivəlilər`} tone="yellow" /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>

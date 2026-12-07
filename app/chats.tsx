@@ -20,7 +20,7 @@ export default function Chats() {
   useEffect(() => {
     if (!profile) return;
     const ch = supabase
-      .channel(`chats-${profile.id}`)
+      .channel(`chats-${profile.id}-${Date.now()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => {
         reload();
         refreshUnread();

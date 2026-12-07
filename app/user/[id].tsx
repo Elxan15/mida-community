@@ -128,7 +128,10 @@ export default function UserProfile() {
               </Row>
             </Card>
           ) : u.pending_out ? (
-            <Note icon="time-outline">Nömrə istəyiniz göndərilib, cavab gözlənilir.</Note>
+            <Card style={{ gap: 8 }}>
+              <Text style={s.muted}>⏳ {tr('Nömrə istəyiniz göndərilib, cavab gözlənilir.')}</Text>
+              <Btn title={tr('İstəyi geri götür')} icon="arrow-undo" kind="ghost" onPress={() => run(() => rpc('contact_withdraw_to', { p_user: u.id }), tr('İstək geri götürüldü'))} />
+            </Card>
           ) : u.declined ? (
             <Note icon="close-circle-outline">İstəyiniz rədd edilib. Nömrə gizli qalır.</Note>
           ) : !u.blocked_by_me ? (
