@@ -14,6 +14,7 @@ import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { VerifiedTick, BLUE } from '@/components/Verified';
 import { ReasonModal, type ReasonAsk } from '@/components/ReasonModal';
+import { PetStrip } from '@/components/PetBits';
 
 type UP = {
   id: string; name: string; avatar: string | null; username: string | null; title: string | null; titles: string[]; joined: string;
@@ -95,6 +96,7 @@ export default function UserProfile() {
           </Row>
         </>
       ) : null}
+      <PetStrip userId={u.id} own={u.me} />
       {u.me ? (
         <Card>
           <Text style={s.title}>{tr('Titul necə qazanılır?')}</Text>

@@ -8,6 +8,7 @@ import { tr } from '@/lib/i18n';
 const VERSION = '1.25';
 const KEY = 'mida.whatsnew';
 const SLIDES: { emoji: string; bg: string; title: string; text: string; cta?: string; to?: string }[] = [
+  { emoji: '🐾', bg: '#E8963F', title: 'Balaca sakinlər', text: 'İtini, pişiyini, quşunu qonşularla tanış et. İtsə — bir düymə ilə şəkli bütün kompleksə gedir, qonşular «Gördüm» basır.', cta: 'Heyvanımı əlavə et', to: '/pets/new' },
   { emoji: '🎉', bg: '#D9466F', title: 'Tədbir və əyləncə', text: 'Voleybol, uşaq əyləncəsi, kino gecəsi, ustad dərsi — qonşuların tədbirləri bir təqvimdə. «Gəlirəm» bas, saat gələndə xatırladaq.', cta: 'Təqvimə bax', to: '/events' },
   { emoji: '💬', bg: '#0D5C63', title: 'İcmada nə yazılırsa, xəbərin olur', text: 'Qonşu fikir yazanda, nəsə paylaşanda, kömək istəyəndə bildiriş gəlir. Hər paylaşımın altında neçə nəfərin baxdığını görürsən.', cta: 'İcmaya keç', to: '/(tabs)/community' },
   { emoji: '🔥', bg: '#E8772E', title: '«Yoxdur» və ya «zəifdir»', text: 'Su, qaz, işıq tam kəsilməyib, sadəcə zəifdirsə — artıq bunu ayrıca seçə bilərsən. Qonşular dəqiq nə baş verdiyini görür.', cta: 'Problem bildir', to: '/problems/new' },

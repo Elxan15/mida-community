@@ -20,6 +20,8 @@ import { ClusterCard } from '@/components/ClusterCard';
 import { PushNudge } from '@/components/PushNudge';
 import { WhatsNew } from '@/components/WhatsNew';
 import { HomeEvents } from '@/components/HomeEvents';
+import { HomePetAlert, PetPrompt } from '@/components/PetBits';
+import { TourCard } from '@/components/TourCard';
 import { ProInviteCard } from '@/components/ProInviteCard';
 import { askRestored, restoreLabel } from '@/lib/restore';
 import type { IncidentCluster, Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
@@ -116,6 +118,7 @@ export default function Home() {
     ...(modOn(mods, 'phonebook') ? [{ icon: 'call-outline', label: tr('Telefon kitabçası'), color: C.blue, to: '/phonebook' } as Tile] : []),
     ...(modOn(mods, 'ann') ? [{ icon: 'megaphone-outline', label: tr('Elanlar'), color: C.purple, to: '/elanlar' } as Tile] : []),
     ...(modOn(mods, 'events') ? [{ icon: 'balloon-outline', label: tr('Tədbir və əyləncə'), color: '#D9466F', to: '/events', dot: mods?.events_today || 0 } as Tile] : []),
+    ...(modOn(mods, 'pets') ? [{ icon: 'paw-outline', label: tr('Balaca sakinlər'), color: '#E8963F', to: '/pets' } as Tile] : []),
     ...(marketOn(mods) && flags?.listings !== false ? [{ icon: 'pricetags-outline', label: tr('Alqı-satqı'), color: C.green, to: '/emlak' } as Tile] : []),
     ...(modOn(mods, 'rides') ? [{ icon: 'car-outline', label: tr('Yolüstü'), color: '#2F6FED', to: '/rides' } as Tile] : []),
     ...(modOn(mods, 'discounts') ? [{ icon: 'storefront-outline', label: tr('Endirimlər'), color: '#B8860B', to: '/partners' } as Tile] : []),
@@ -205,9 +208,12 @@ export default function Home() {
           </Pressable>
         )}
 
+        {modOn(mods, 'pets') ? <HomePetAlert /> : null}
         <WhatsNew />
+        <TourCard />
         <PushNudge />
         {modOn(mods, 'events') ? <HomeEvents /> : null}
+        <PetPrompt enabled={!!profile && modOn(mods, 'pets')} />
         <ProInviteCard />
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>

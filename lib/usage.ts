@@ -22,7 +22,7 @@ const SECTION: Record<string, string> = {
   order: 'orders', partner: 'partner', events: 'events', problems: 'problems', elan: 'ann', elanlar: 'ann',
   phonebook: 'phonebook', emlak: 'estate', rides: 'rides', partners: 'discounts', place: 'discounts', card: 'card',
   scan: 'card', points: 'bonus', admin: 'admin', profile: 'profile', 'notif-settings': 'profile', ask: 'ask', bq: 'ask',
-  polls: 'polls', notifications: 'notifications', assistant: 'assistant', user: 'profile',
+  polls: 'polls', notifications: 'notifications', assistant: 'assistant', user: 'profile', pets: 'pets', tour: 'tour',
 };
 let lastSec = '';
 /** Ekran dəyişəndə bölmə adını qeyd et (15 dəqiqədə bir dəfə — serverdə) */

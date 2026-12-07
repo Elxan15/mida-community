@@ -16,9 +16,12 @@ import { tr } from '@/lib/i18n';
 import { LangSwitch } from '@/components/LangSwitch';
 import { WidgetOffer } from '@/components/WidgetOffer';
 import { widgetsSupported } from '@/lib/widget';
+import { PetStrip } from '@/components/PetBits';
+import { modOn, useModules } from '@/lib/orders';
 
 export default function Profile() {
   const { profile, pro, ownsPlaces, isAdmin, isSuper, unread, unreadChats, signOut, refresh } = useAuth();
+  const mods = useModules();
   const [wForce, setWForce] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const [wY, setWY] = useState(0);
@@ -114,6 +117,8 @@ export default function Profile() {
           <LangSwitch />
         </Card>
 
+        {modOn(mods, 'pets') ? <PetStrip own /> : null}
+
         <Card style={{ gap: 0 }}>
           <ListRow icon="id-card" title={tr('Açıq profilim')} sub={tr('Qonşular sizi necə görür · titullarınız')} onPress={() => router.push(`/user/${profile.id}`)} />
           <ListRow icon="person" title={tr('Məlumatlarım və gizlilik')} sub={tr('Ad, ünvan, nömrəni gizlət, şifrə')} onPress={() => router.push('/profile-edit')} />
@@ -137,6 +142,7 @@ export default function Profile() {
         <Card style={{ gap: 0 }}>
           <ListRow icon="trash-bin" title={tr('Keşi təmizlə')} sub={tr('Telefonda yer boşaldır, məlumatlarınız qalır')} onPress={async () => { const n = await clearLocalCache().catch(() => 0); Alert.alert(tr('Təmizləndi ✅'), n ? `${n} müvəqqəti fayl silindi` : 'Keş artıq təmizdir'); }} />
           <ListRow icon="logo-whatsapp" iconColor="#25D366" iconBg="#E7F8EE" title={tr('Adminlə əlaqə')} onPress={async () => whatsapp((await settings()).admin_phone, 'Salam! MIDA Community tətbiqi haqqında yazıram.')} />
+          <ListRow icon="game-controller" iconColor={C.teal} title={tr('Tətbiqlə tanışlıq')} sub={tr('1 dəqiqəlik interaktiv tur')} onPress={() => router.push('/tour')} />
           <ListRow icon="document-text" title={tr('Məxfilik siyasəti')} onPress={() => Linking.openURL('https://midasakinleri.com/privacy.html')} />
           <ListRow icon="log-out" iconColor={C.red} iconBg={C.redSoft} title={tr('Çıxış')} onPress={() => Alert.alert(tr('Çıxmaq istəyirsiniz?'), '', [{ text: tr('Xeyr') }, { text: tr('Çıxış'), style: 'destructive', onPress: signOut }])} />
         </Card>

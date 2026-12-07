@@ -14,6 +14,7 @@ const KINDS: { key: string; label: string; sub: string }[] = [
   { key: 'message', label: 'Mesajlar', sub: 'Yeni şəxsi mesajlar' },
   { key: 'service', label: 'Xidmətlər', sub: 'Sifariş, təklif, vaxt dəyişikliyi, xatırlatma' },
   { key: 'community', label: 'İcma', sub: 'Fikirlər, köməklər, itmiş-tapılmış' },
+  { key: 'pets', label: 'Balaca sakinlər', sub: 'İtən heyvan, binanızda yeni balaca sakin' },
   { key: 'poll', label: 'Sorğular', sub: 'Yeni sorğu açılanda' },
   { key: 'estate', label: 'Yeni əmlak və avto elanları', sub: 'Yeni mənzil satışda, kirayə, avtomobil' },
   { key: 'partner', label: 'Partnyor aksiyaları', sub: 'Endirim və təklif bildirişləri' },

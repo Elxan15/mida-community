@@ -31,7 +31,7 @@ const SEC_NAME: Record<string, string> = {
   home: 'Ana səhifə', services: 'Xidmət', community: 'İcma', map: 'Xəritə', messages: 'Mesajlar', orders: 'Sifariş', partner: 'Partnyor paneli',
   events: 'Tədbir və əyləncə', problems: 'Problemlər', ann: 'Elanlar', phonebook: 'Telefon kitabçası', estate: 'Alqı-satqı', rides: 'Yolüstü',
   discounts: 'Endirimlər', card: 'Sakin kartı', bonus: 'Bonuslar', admin: 'Admin', profile: 'Profil', ask: 'Binamdan soruş', polls: 'Sorğular',
-  notifications: 'Bildirişlər', assistant: 'Asistent',
+  notifications: 'Bildirişlər', assistant: 'Asistent', pets: 'Balaca sakinlər', tour: 'Tanışlıq turu',
 };
 const WD = ['B', 'Ç.a', 'Ç', 'C.a', 'C', 'Ş', 'B.'];
 

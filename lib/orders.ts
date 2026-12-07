@@ -68,7 +68,7 @@ export function courierMessage(o: PartnerOrder, placeName: string) {
 }
 
 /** Modul açarları (admin İdarə mərkəzi) — istifadəçiyə görə həll olunub: true = görünür */
-export type ModKey = 'orders' | 'delivery' | 'voice' | 'services' | 'rides' | 'community' | 'ask' | 'polls' | 'discounts' | 'bonus' | 'assistant' | 'map' | 'phonebook' | 'ann' | 'events' | 'events_post' | 'estate' | 'auto' | 'part' | 'post_listing';
+export type ModKey = 'orders' | 'delivery' | 'voice' | 'services' | 'rides' | 'community' | 'ask' | 'polls' | 'discounts' | 'bonus' | 'assistant' | 'map' | 'phonebook' | 'ann' | 'events' | 'events_post' | 'pets' | 'estate' | 'auto' | 'part' | 'post_listing';
 export type Modules = Partial<Record<ModKey, boolean>> & { order_open?: number; events_today?: number };
 let cache: Modules | null = null;
 let inflight: Promise<Modules> | null = null;

@@ -33,6 +33,7 @@ const GROUPS: [string, Item[]][] = [
     { k: 'polls', icon: 'stats-chart', t: 'Sorğular', sub: 'Səsvermələr', more: '/admin/polls' },
     { k: 'ann', icon: 'megaphone', t: 'Elanlar', sub: 'Rəhbərlik elanları', more: '/admin/announce' },
     { k: 'rides', icon: 'car', t: 'Yolüstü', sub: 'Birgə yol' },
+    { k: 'pets', icon: 'paw', t: 'Balaca sakinlər', sub: 'Ev heyvanları qalereyası, itən/tapılan heyvan elanları', more: '/pets' },
     { k: 'events', icon: 'balloon', t: 'Tədbir və əyləncə', sub: 'Təqvim, təklif, gəlirəm, xatırlatma', more: '/events' },
   ]],
   ['Digər', [

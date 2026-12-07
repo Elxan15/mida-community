@@ -83,6 +83,14 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
       return router.push(id ? `/events/${id}` : '/events');
     case 'events':
       return router.push('/events');
+    case 'pet':
+      return router.push(id ? `/pets/${id}` : '/pets');
+    case 'pets':
+      return router.push('/pets');
+    case 'pet_alert':
+      return router.push(`/pets/alert/${id}`);
+    case 'tour':
+      return router.push('/tour');
     case 'admin_users':
       return router.push({ pathname: '/admin/users', params: { q: data.q ? String(data.q) : '', id } });
     case 'services':
