@@ -1,5 +1,6 @@
 -- 0042: admin paylaşımı «📣 Vacib» — bildiriş hamıya gedir (İcma bildirişlərini söndürənlərə də)
 alter table posts add column if not exists urgent boolean not null default false;
+alter table profiles add column if not exists is_demo boolean not null default false;
 
 create or replace function public.guard_post() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -19,6 +20,7 @@ begin
       end if;
       new.mod_note := null; new.reviewed_by := null; new.reviewed_at := null; new.urgent := false;
       new.area_id := coalesce(new.area_id, me.area_id); new.building_id := coalesce(new.building_id, me.building_id);
+      if me.is_demo then new.status := 'pending'; end if;
     end if;
   else
     if not public.is_admin() and not public.is_sys() then
