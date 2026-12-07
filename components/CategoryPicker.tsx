@@ -68,7 +68,7 @@ export function CategoryPicker({
           ) : null}
         </View>
       ))}
-      {trigger ? null : <Btn title={chosen.length ? (max === 1 ? 'Dəyiş' : `Sahə əlavə et (${chosen.length}/${max})`) : label} kind="ghost" icon="list" onPress={() => setOpen(true)} />}
+      {trigger ? null : <Btn title={chosen.length ? (max === 1 ? tr("Dəyiş") : `Sahə əlavə et (${chosen.length}/${max})`) : label} kind="ghost" icon="list" onPress={() => setOpen(true)} />}
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         <ModalSafe>
           <View style={{ padding: 16, gap: 10, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
@@ -82,7 +82,7 @@ export function CategoryPicker({
               <Ionicons name="search" size={18} color={C.muted} />
               <TextInput value={q} onChangeText={setQ} placeholder={tr('Axtar: santexnik, repetitor, bərbər...')} placeholderTextColor="#98A5A4" style={{ flex: 1, paddingVertical: 12, color: C.ink }} inputAccessoryViewID={KB_DONE} returnKeyType="search" />
             </View>
-            {max > 1 ? <Text style={s.muted}>Seçilib: {value.length}/{max}</Text> : null}
+            {max > 1 ? <Text style={s.muted}>{tr("Seçilib: ")}{value.length}/{max}</Text> : null}
           </View>
           <SectionList
             sections={sections}

@@ -86,7 +86,7 @@ export default function ProfileEdit() {
         <Toggle label={tr('Telefon nömrəmi gizlət')} sub={tr('Admin və razılaşdığınız şəxs görür')} value={hidePhone} onChange={setHidePhone} />
         <Toggle label={tr('Ünvanımı gizlət')} sub={tr('Admin və sifariş verdiyiniz şəxs görür')} value={hideAddr} onChange={setHideAddr} />
       </Card>
-      <Note>Telefon nömrəsini dəyişmək üçün adminə yazın.</Note>
+      <Note>{tr("Telefon nömrəsini dəyişmək üçün adminə yazın.")}</Note>
       <Title>{tr('Şifrəni dəyiş')}</Title>
       <Field label={tr('Yeni şifrə')} value={pw} onChangeText={setPw} secureTextEntry placeholder={tr('ən azı 6 simvol')} />
       <Btn title={tr('Şifrəni dəyiş')} kind="ghost" onPress={changePw} />

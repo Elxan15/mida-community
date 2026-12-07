@@ -236,9 +236,9 @@ function RideForm({ visible, initial, onClose, onDone }: { visible: boolean; ini
             </View>
             <Row>{[0, 15, 30, 45].map((x) => <Chip key={x} label={`:${String(x).padStart(2, '0')}`} active={mi === x} onPress={() => setMi(x)} />)}</Row>
             <Text style={{ fontWeight: '900', color: C.teal }}>🕒 {slotStr(bakuIso(day, h, mi))}</Text>
-            <Text style={s.label}>{kind === 'offer' ? 'Neçə boş yer var?' : 'Neçə nəfərsiniz?'}</Text>
+            <Text style={s.label}>{kind === 'offer' ? tr("Neçə boş yer var?") : tr("Neçə nəfərsiniz?")}</Text>
             <Row>{[1, 2, 3, 4].map((x) => <Chip key={x} label={String(x)} active={seats === x} onPress={() => setSeats(x)} />)}</Row>
-            <Field label={tr('Qeyd')} value={note} onChangeText={setNote} placeholder={kind === 'offer' ? 'Məs.: Bina 5-in qabağından çıxıram' : 'Məs.: yolpulu bölüşərik'} />
+            <Field label={tr('Qeyd')} value={note} onChangeText={setNote} placeholder={kind === 'offer' ? tr("Məs.: Bina 5-in qabağından çıxıram") : tr("Məs.: yolpulu bölüşərik")} />
             <Btn title={tr('Paylaş')} icon="checkmark" onPress={save} loading={busy} />
           </ScrollView>
         </KeyboardView>

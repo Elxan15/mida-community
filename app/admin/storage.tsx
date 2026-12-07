@@ -45,7 +45,7 @@ export default function Storage() {
         <Text style={s.body}>{data?.files.length ?? 0} fayl · {mb(data?.bytes || 0)}</Text>
         {data?.files.length ? <Btn title={tr('Hamısını sil')} kind="danger" icon="trash" onPress={clean} loading={busy} /> : <Text style={{ color: C.green, fontWeight: '800' }}>{tr('Hər şey təmizdir ✅')}</Text>}
       </Card>
-      <Note icon="information-circle-outline">Son 24 saatda yüklənən fayllara toxunulmur. Yeni şəkillər yüklənərkən avtomatik kiçildilir (maks. 1600 px) və sıxılır.</Note>
+      <Note icon="information-circle-outline">{tr("Son 24 saatda yüklənən fayllara toxunulmur. Yeni şəkillər yüklənərkən avtomatik kiçildilir (maks. 1600 px) və sıxılır.")}</Note>
     </Screen>
   );
 }

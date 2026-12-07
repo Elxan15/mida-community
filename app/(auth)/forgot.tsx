@@ -47,7 +47,7 @@ export default function Forgot() {
       <Field label={tr('Ad və soyad')} value={name} onChangeText={setName} placeholder={tr('Qeydiyyatdakı adınız')} />
       <Field label={tr('Qeyd (istəyə bağlı)')} value={note} onChangeText={setNote} placeholder={tr('Məs.: 10-cu bina, 45-ci mənzil')} multiline />
       {err ? <Text style={{ color: C.redDark, fontWeight: '600' }}>{err}</Text> : null}
-      <Note>Admin sizi tanımaq üçün bina və mənzil nömrənizi soruşa bilər.</Note>
+      <Note>{tr("Admin sizi tanımaq üçün bina və mənzil nömrənizi soruşa bilər.")}</Note>
     </Screen>
   );
 }

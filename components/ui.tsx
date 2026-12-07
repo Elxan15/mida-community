@@ -224,7 +224,7 @@ export function Chips({ children, max = 12 }: { children: React.ReactNode; max?:
         {activeIdx.map((i) => items[i])}
         <Pressable onPress={() => setOpen(true)} style={[s.chip, { borderStyle: 'dashed' }]} accessibilityLabel={tr('Digər seçimlər')}>
           <Ionicons name="swap-horizontal" size={15} color={C.teal} />
-          <Text style={[s.chipText, { color: C.teal }]}>Dəyiş · {raw.length - 1 - activeIdx.length}</Text>
+          <Text style={[s.chipText, { color: C.teal }]}>{tr("Dəyiş · ")}{raw.length - 1 - activeIdx.length}</Text>
         </Pressable>
       </View>
     );
@@ -237,7 +237,7 @@ export function Chips({ children, max = 12 }: { children: React.ReactNode; max?:
       {hidden > 1 ? (
         <Pressable onPress={() => setOpen(!open)} style={[s.chip, { borderStyle: 'dashed' }]}>
           <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={15} color={C.teal} />
-          <Text style={[s.chipText, { color: C.teal }]}>{open ? 'Az göstər' : `Daha ${hidden}`}</Text>
+          <Text style={[s.chipText, { color: C.teal }]}>{open ? tr("Az göstər") : `Daha ${hidden}`}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -356,8 +356,8 @@ export function Segmented<T extends string>({ value, onChange, items }: { value:
 }
 
 export function ListRow({
-  icon, iconColor = C.teal, iconBg = C.tealSoft, title, sub, right, onPress, badge,
-}: { icon?: IonName; iconColor?: string; iconBg?: string; title: string; sub?: string | null; right?: React.ReactNode; onPress?: () => void; badge?: number }) {
+  icon, iconColor = C.teal, iconBg = C.tealSoft, title, sub, right, onPress, badge, badgeColor,
+}: { icon?: IonName; iconColor?: string; iconBg?: string; title: string; sub?: string | null; right?: React.ReactNode; onPress?: () => void; badge?: number; badgeColor?: string }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [s.row, pressed && { opacity: 0.8 }]}>
       {icon ? <IconBox name={icon} color={iconColor} bg={iconBg} size={40} /> : null}
@@ -366,7 +366,7 @@ export function ListRow({
         {sub ? <Text style={s.muted} numberOfLines={2}>{sub}</Text> : null}
       </View>
       {badge ? (
-        <View style={s.dot}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '900' }}>{badge > 99 ? '99+' : badge}</Text></View>
+        <View style={[s.dot, badgeColor ? { backgroundColor: badgeColor } : null]}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '900' }}>{badge > 99 ? '99+' : badge}</Text></View>
       ) : null}
       {right ?? (onPress ? <Ionicons name="chevron-forward" size={18} color="#A9B5B4" /> : null)}
     </Pressable>

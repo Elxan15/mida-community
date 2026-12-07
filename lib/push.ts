@@ -35,7 +35,7 @@ export async function registerPush(userId: string) {
         lightColor: '#0D5C63',
       });
     }
-    // «Ümumi icma» bildirişinin üstündə: «Səssiz et» / «Aç»
+    // «İcma müzakirəsi» bildirişinin üstündə: «Səssiz et» / «Aç»
     await Notifications.setNotificationCategoryAsync('hall', [
       { identifier: 'hall_mute', buttonTitle: tr('🔕 Səssiz et'), options: { opensAppToForeground: false } },
       { identifier: 'hall_open', buttonTitle: tr('Aç'), options: { opensAppToForeground: true } },

@@ -45,7 +45,7 @@ export default function Areas() {
             ))}
           </Row>
           <Toggle label={tr('Aktiv (görünür)')} value={edit.is_active ?? true} onChange={(v) => setEdit({ ...edit, is_active: v })} />
-          <Btn title={edit.center_lat ? `Mərkəz: ${edit.center_lat.toFixed(4)}, ${edit.center_lng?.toFixed(4)}` : 'Xəritədə mərkəzi seç'} kind="ghost" icon="location" onPress={() => setPick(true)} />
+          <Btn title={edit.center_lat ? `Mərkəz: ${edit.center_lat.toFixed(4)}, ${edit.center_lng?.toFixed(4)}` : tr("Xəritədə mərkəzi seç")} kind="ghost" icon="location" onPress={() => setPick(true)} />
           <Row>
             <Btn title={tr('Yadda saxla')} onPress={save} style={{ flex: 1 }} />
             <Btn title={tr('Ləğv')} kind="ghost" onPress={() => setEdit(null)} style={{ flex: 1 }} />
@@ -66,7 +66,7 @@ export default function Areas() {
           <Row>
             <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: a.color }} />
             <Text style={[s.title, { flex: 1 }]}>{a.name}</Text>
-            <Text style={s.muted}>{g.buildings.filter((b) => b.area_id === a.id).length} bina{a.is_active ? '' : ' · gizli'}</Text>
+            <Text style={s.muted}>{g.buildings.filter((b) => b.area_id === a.id).length} bina{a.is_active ? '' : tr(" · gizli")}</Text>
           </Row>
         </Card>
       ))}

@@ -43,7 +43,7 @@ export default function Chats() {
   return (
     <Screen onRefresh={() => { refresh(); hall.reload(); }} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('Mesajlar') }} />
-      {/* Ümumi icma — kompleksin hamısı bir yerdə */}
+      {/* İcma müzakirəsi — kompleksin hamısı bir yerdə */}
       <Pressable onPress={() => router.push('/hall')} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.teal, borderRadius: 18, padding: 12 }, pressed && { opacity: 0.9 }]}>
         <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,.16)', alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontSize: 26 }}>🏘</Text>
@@ -51,7 +51,7 @@ export default function Chats() {
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16, flexShrink: 1 }} numberOfLines={1}>{tr('Ümumi icma')}</Text>
+            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16, flexShrink: 1 }} numberOfLines={1}>{tr('İcma müzakirəsi')}</Text>
             {hb?.online ? <Text style={{ color: '#BFF0D6', fontSize: 11.5, fontWeight: '800' }}>🟢 {hb.online} {tr('onlayn')}</Text> : null}
             <View style={{ flex: 1 }} />
             {hb?.last ? <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12 }}>{ago(hb.last.at)}</Text> : null}
@@ -61,8 +61,8 @@ export default function Chats() {
               {hb?.alert ? `⚠️ ${tr('Qonşular problem bildirir')}` : hb?.topic ? `💬 ${hb.topic}` : hb?.last ? `${hb.last.name || ''}: ${hb.last.kind === 'voice' ? '🎤' : hb.last.kind === 'photo' ? '📷' : hb.last.body}` : tr('Bütün qonşular bir yerdə — yazın, soruşun')}
             </Text>
             {hb?.unread ? (
-              <View style={{ minWidth: 24, height: 24, borderRadius: 12, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
-                <Text style={{ color: C.ink, fontWeight: '900', fontSize: 12 }}>{hb.unread > 99 ? '99+' : hb.unread}</Text>
+              <View style={{ minWidth: 24, height: 24, borderRadius: 12, backgroundColor: '#1FA463', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, borderWidth: 1.5, borderColor: '#fff' }}>
+                <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12 }}>{hb.unread > 99 ? '99+' : hb.unread}</Text>
               </View>
             ) : null}
           </View>
@@ -91,7 +91,7 @@ export default function Chats() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={{ flex: 1, color: c.unread ? C.ink : C.muted, fontWeight: c.unread ? '800' : '400' }} numberOfLines={1}>{c.last_text || ''}</Text>
               {c.unread ? (
-                <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
+                <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
                   <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12 }}>{c.unread > 99 ? '99+' : c.unread}</Text>
                 </View>
               ) : null}

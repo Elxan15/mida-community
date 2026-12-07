@@ -250,7 +250,7 @@ export function PhotoField({
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Thumbs urls={value} size={78} onRemove={(i) => onChange(value.filter((_, n) => n !== i))} />
         {ups.map((u) => (
-          <Pressable key={u.key} onPress={() => u.err && run(u)} style={{ width: 78, height: 78 }} accessibilityLabel={u.err ? 'Yenidən yüklə' : 'Yüklənir'}>
+          <Pressable key={u.key} onPress={() => u.err && run(u)} style={{ width: 78, height: 78 }} accessibilityLabel={u.err ? tr("Yenidən yüklə") : tr("Yüklənir")}>
             <Image source={{ uri: u.local.uri }} style={{ width: 78, height: 78, borderRadius: 12, opacity: 0.45 }} />
             <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
               {u.err ? (
@@ -271,7 +271,7 @@ export function PhotoField({
           </Pressable>
         ) : null}
       </View>
-      {busy ? <Text style={{ color: C.muted, fontSize: 12 }}>Yüklənir: {ups.filter((u) => !u.url && !u.err).length} şəkil · sıxılaraq göndərilir</Text> : null}
+      {busy ? <Text style={{ color: C.muted, fontSize: 12 }}>{tr("Yüklənir: ")}{ups.filter((u) => !u.url && !u.err).length}{tr(" şəkil · sıxılaraq göndərilir")}</Text> : null}
       {ups.some((u) => u.err) ? <Text style={{ color: C.red, fontSize: 12 }}>{tr('Bəzi şəkillər yüklənmədi — üstünə toxunub yenidən cəhd edin.')}</Text> : null}
     </View>
   );

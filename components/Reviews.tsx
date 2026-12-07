@@ -42,9 +42,9 @@ export function PlaceReviews({ placeId, owner, autoOpen }: { placeId: number; ow
   };
   return (
     <View style={{ gap: 10 }}>
-      <Title>Rəylər {data.count ? `· ${Number(data.avg).toFixed(1)} ★ (${data.count})` : ''}</Title>
+      <Title>{tr("Rəylər ")}{data.count ? `· ${Number(data.avg).toFixed(1)} ★ (${data.count})` : ''}</Title>
       {!owner && data.can_review && !open ? (
-        <Btn title={data.mine ? 'Rəyimi dəyiş' : '⭐ Rəy yaz'} kind="ghost" onPress={() => { setOpen(true); setStars(data.mine?.stars || 0); setBody(data.mine?.body || ''); }} />
+        <Btn title={data.mine ? tr("Rəyimi dəyiş") : tr("⭐ Rəy yaz")} kind="ghost" onPress={() => { setOpen(true); setStars(data.mine?.stars || 0); setBody(data.mine?.body || ''); }} />
       ) : null}
       {!owner && !data.can_review ? <Text style={s.muted}>{tr('Rəy yazmaq üçün bu partnyorda sakin kartınızı oxutun.')}</Text> : null}
       {open ? (

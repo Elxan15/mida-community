@@ -51,11 +51,11 @@ export default function PlaceSuggest() {
   return (
     <Screen footer={<Btn title={tr('Təsdiqə göndər')} icon="send" onPress={send} loading={busy} />}>
       <Stack.Screen options={{ title: tr('Xəritəyə obyekt əlavə et') }} />
-      <Note icon="information-circle-outline">Qonşuların bilməli olduğu dükan, aptek, kafe, bərbər və s. əlavə edin. Admin yoxlayandan sonra xəritədə görünəcək.</Note>
+      <Note icon="information-circle-outline">{tr("Qonşuların bilməli olduğu dükan, aptek, kafe, bərbər və s. əlavə edin. Admin yoxlayandan sonra xəritədə görünəcək.")}</Note>
       <Field label={tr('Adı *')} value={name} onChangeText={setName} placeholder={tr('Məs.: Bravo market')} />
       <Text style={s.label}>{tr('Növü')}</Text>
       <Chips>{g.placeCats.map((c) => <Chip key={c.slug} label={c.name} icon={ion(c.icon, 'storefront')} active={cat === c.slug} onPress={() => setCat(c.slug)} />)}</Chips>
-      <Btn title={pt ? '📍 Yer seçildi — dəyiş' : 'Xəritədə yerini seç *'} kind={pt ? 'soft' : 'ghost'} icon="location" onPress={() => setPick(true)} />
+      <Btn title={pt ? tr("📍 Yer seçildi — dəyiş") : tr("Xəritədə yerini seç *")} kind={pt ? 'soft' : 'ghost'} icon="location" onPress={() => setPick(true)} />
       <Field label={tr('Ünvan')} value={address} onChangeText={setAddress} placeholder={tr('Məs.: Bina 12-nin yanı, 1-ci mərtəbə')} />
       <Field label={tr('Telefon')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <Field label={tr('İş saatları')} value={hours} onChangeText={setHours} placeholder={tr('Məs.: 09:00–22:00')} />

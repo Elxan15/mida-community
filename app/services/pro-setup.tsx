@@ -59,8 +59,8 @@ export default function ProSetup() {
   };
 
   return (
-    <Screen footer={<Btn title={pro && pro.status !== 'left' ? 'Yadda saxla' : 'Göndər'} icon="checkmark" onPress={save} loading={busy} />}>
-      <Stack.Screen options={{ title: pro && pro.status !== 'left' ? 'Xidmət profili' : 'Xidmət göstərən ol' }} />
+    <Screen footer={<Btn title={pro && pro.status !== 'left' ? tr("Yadda saxla") : tr("Göndər")} icon="checkmark" onPress={save} loading={busy} />}>
+      <Stack.Screen options={{ title: pro && pro.status !== 'left' ? tr("Xidmət profili") : tr("Xidmət göstərən ol") }} />
       <Text style={s.label}>{tr('Hansı xidmətləri göstərirsiniz? (1–5) *')}</Text>
       <CategoryPicker cats={cats || []} value={sel} onChange={setSel} max={5} label={tr('Xidmətlərinizi seçin')} />
       <Field label={tr('Peşəniz (profildə başlıq kimi)')} value={title} onChangeText={setTitle} placeholder={tr('Məs.: Fotoqraf, Santexnik, Repetitor')} maxLength={60} hint={tr('Boş qalsa, seçdiyiniz xidmətlərin adı göstəriləcək')} />
@@ -69,9 +69,9 @@ export default function ProSetup() {
       <Field label={tr('İş saatları')} value={hours} onChangeText={setHours} placeholder={tr('Məs.: Hər gün 09:00–21:00')} />
       <Field label={tr('Instagram (işlərinizi göstərmək üçün)')} value={insta} onChangeText={setInsta} autoCapitalize="none" placeholder={tr('@sizin_sehifeniz')} />
       {profile ? (
-        <PhotoField userId={profile.id} folder="portfolio" value={portfolio} onChange={setPortfolio} max={isPro ? 20 : 6} label={`Gördüyünüz işlərin şəkilləri${isPro ? ' (PRO: 20-yə qədər)' : ' (6 şəkil · PRO ustalar 20)'}`} onBusy={setUploading} />
+        <PhotoField userId={profile.id} folder="portfolio" value={portfolio} onChange={setPortfolio} max={isPro ? 20 : 6} label={`Gördüyünüz işlərin şəkilləri${isPro ? tr(" (PRO: 20-yə qədər)") : tr(" (6 şəkil · PRO ustalar 20)")}`} onBusy={setUploading} />
       ) : null}
-      <Note>Adınız və reytinqiniz sakinlərə görünəcək. Telefonunuz yalnız razılaşdığınız sakinə açılır (profildə gizlətmisinizsə). İş rejimi, qrafik və xidmətləri ayrıca söndürmək "Xidmət panelim" bölməsindədir.</Note>
+      <Note>{tr("Adınız və reytinqiniz sakinlərə görünəcək. Telefonunuz yalnız razılaşdığınız sakinə açılır (profildə gizlətmisinizsə). İş rejimi, qrafik və xidmətləri ayrıca söndürmək \"Xidmət panelim\" bölməsindədir.")}</Note>
     </Screen>
   );
 }

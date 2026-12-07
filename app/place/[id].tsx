@@ -74,8 +74,8 @@ export default function PlaceScreen() {
         <Card style={{ backgroundColor: C.greenSoft }}>
           <Text style={{ fontWeight: '900', color: C.green, fontSize: 18 }}>🎁 {p.discount_text || 'İcma sakinlərinə xüsusi təklif'}</Text>
           {Number(p.discount_percent) > 0 ? <Text style={s.body}>• Endirim: {Number(p.discount_percent)}%</Text> : null}
-          {Number(p.bonus_per_azn) > 0 ? <Text style={s.body}>• Hər 1 ₼-yə {Number(p.bonus_per_azn)} bonus qazanırsınız</Text> : null}
-          {p.bonus_accept ? <Text style={s.body}>• Bonusla ödəniş qəbul olunur (100 bonus = {(Number(p.bonus_rate ?? 0.01) * 100).toFixed(2).replace(/\.00$/, '')} ₼, hesabın {Number(p.bonus_max_pct ?? 50)}%-nə qədər)</Text> : null}
+          {Number(p.bonus_per_azn) > 0 ? <Text style={s.body}>{tr("• Hər 1 ₼-yə ")}{Number(p.bonus_per_azn)}{tr(" bonus qazanırsınız")}</Text> : null}
+          {p.bonus_accept ? <Text style={s.body}>{tr("• Bonusla ödəniş qəbul olunur (100 bonus = ")}{(Number(p.bonus_rate ?? 0.01) * 100).toFixed(2).replace(/\.00$/, '')}{tr(" ₼, hesabın ")}{Number(p.bonus_max_pct ?? 50)}{tr("%-nə qədər)")}</Text> : null}
           <Text style={s.muted}>{tr('Kassada Sakin Kartınızı göstərin')}</Text>
           <Btn title={tr('Sakin kartımı aç')} icon="qr-code" onPress={() => router.push('/card')} />
         </Card>

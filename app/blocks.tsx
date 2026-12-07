@@ -19,7 +19,7 @@ export default function Blocks() {
             <Avatar name={b.name} url={b.avatar} size={42} />
             <View style={{ flex: 1 }}>
               <Text style={s.title} onPress={() => router.push(`/user/${b.user_id}`)}>{b.name}</Text>
-              <Text style={s.muted}>{ago(b.at)} bloklanıb</Text>
+              <Text style={s.muted}>{ago(b.at)}{tr(" bloklanıb")}</Text>
             </View>
             <Btn title={tr('Blokdan çıxar')} kind="ghost" onPress={() => rpc('block_user', { p_user: b.user_id, p_block: false }).then(reload).catch((e) => Alert.alert((e as Error).message))} />
           </Row>

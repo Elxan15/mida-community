@@ -81,9 +81,9 @@ export default function ListingScreen() {
     <Screen>
       <Stack.Screen
         options={{
-          title: est ? 'Əmlak' : 'Avto',
+          title: est ? tr("Əmlak") : 'Avto',
           headerRight: () => (
-            <Pressable onPress={toggleFav} hitSlop={10} accessibilityLabel={fav ? 'Seçilmişlərdən çıxar' : 'Seçilmişlərə əlavə et'}>
+            <Pressable onPress={toggleFav} hitSlop={10} accessibilityLabel={fav ? tr("Seçilmişlərdən çıxar") : tr("Seçilmişlərə əlavə et")}>
               <Ionicons name={fav ? 'heart' : 'heart-outline'} size={24} color={fav ? C.red : C.ink} />
             </Pressable>
           ),
@@ -92,7 +92,7 @@ export default function ListingScreen() {
       {l.status !== 'active' ? (
         <Card style={{ backgroundColor: l.status === 'pending' ? C.yellowSoft : C.redSoft }}>
           <Text style={{ fontWeight: '800', color: C.ink }}>
-            {l.status === 'pending' ? '⏳ Admin təsdiqini gözləyir' : l.status === 'rejected' ? `❌ Rədd edilib${l.reject_note ? `: ${l.reject_note}` : ''}` : '🔒 Elan bağlıdır'}
+            {l.status === 'pending' ? tr("⏳ Admin təsdiqini gözləyir") : l.status === 'rejected' ? `❌ Rədd edilib${l.reject_note ? `: ${l.reject_note}` : ''}` : tr("🔒 Elan bağlıdır")}
           </Text>
           {l.status === 'rejected' && mine ? <Text style={s.muted}>{tr('Düzəldib yadda saxlasanız, yenidən təsdiqə gedəcək.')}</Text> : null}
         </Card>
@@ -120,8 +120,8 @@ export default function ListingScreen() {
         </Row>
         <Text style={[s.h1, { fontSize: 20 }]}>{title}</Text>
         <Row style={{ gap: 14 }}>
-          <Text style={s.muted}>👁 {views ?? l.views ?? 0} baxış</Text>
-          <Text style={s.muted}>♥ {l.fav_count || 0} seçib</Text>
+          <Text style={s.muted}>👁 {views ?? l.views ?? 0}{tr(" baxış")}</Text>
+          <Text style={s.muted}>♥ {l.fav_count || 0}{tr(" seçib")}</Text>
         </Row>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {facts.filter((f) => f[1] != null && f[1] !== '').map(([k, v]) => (
@@ -177,7 +177,7 @@ export default function ListingScreen() {
               <Row style={{ flexWrap: 'wrap', gap: 8 }}>
                 {[7, 14, 30, 60].map((d) => <Chip key={d} label={`${d} gün`} active={days === d} onPress={() => setDays(d)} />)}
               </Row>
-              <Btn title={l.status === 'pending' ? 'Təsdiqlə və dərc et' : 'Yenidən aktiv et'} icon="checkmark-circle" onPress={() => admin('approve', { p_days: days })} />
+              <Btn title={l.status === 'pending' ? tr("Təsdiqlə və dərc et") : tr("Yenidən aktiv et")} icon="checkmark-circle" onPress={() => admin('approve', { p_days: days })} />
             </>
           ) : (
             <Row>

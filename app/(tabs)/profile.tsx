@@ -22,7 +22,7 @@ import type { Look } from '@/lib/trust';
 import { modOn, useModules } from '@/lib/orders';
 
 export default function Profile() {
-  const { profile, pro, ownsPlaces, isAdmin, isSuper, unread, unreadChats, signOut, refresh } = useAuth();
+  const { profile, pro, ownsPlaces, isAdmin, isSuper, unread, unreadChats, unreadHall, signOut, refresh } = useAuth();
   const mods = useModules();
   const { data: look, reload: reloadLook } = useLoad(() => (profile?.id ? rpc<Look>('user_look', { p_user: profile.id }).catch(() => null) : Promise.resolve(null)), [profile?.id, profile?.points]);
   // profil açılanda yenilə: admin partnyorluq/rol veribsə «Partnyor paneli» dərhal görünsün
@@ -132,6 +132,7 @@ export default function Profile() {
           <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Bonuslarım və titulum')} sub={tr('Kömək et, bonus topla, titulunu qaldır')} onPress={() => router.push('/points')} />
           <ListRow icon="storefront" iconColor="#C2185B" iconBg="#FCE4EC" title={tr('Bonus dükanı')} sub={tr('Çərçivə, Premium, binaya bildiriş…')} onPress={() => router.push('/shop')} />
           <ListRow icon="chatbubbles" title={tr('Mesajlar')} badge={unreadChats} onPress={() => router.push('/chats')} />
+          <ListRow icon="people" title={tr('İcma müzakirəsi')} badge={unreadHall} badgeColor="#1FA463" onPress={() => router.push('/hall')} />
           <ListRow icon="notifications" title={tr('Bildirişlər')} badge={unread} onPress={() => router.push('/notifications')} />
           <ListRow icon="alarm-outline" title={tr('Xatırlatmalarım')} sub={tr('«Su gələndə bildir», izlədiyim problemlər, öz xatırlatmalarım')} onPress={() => router.push('/reminders')} />
           <ListRow icon="options" title={tr('Bildiriş ayarları')} sub={tr('Mövzular, səsli/səssiz, sakit saatlar')} onPress={() => router.push('/notif-settings')} />
@@ -141,13 +142,13 @@ export default function Profile() {
         </Card>
 
         <Card style={{ gap: 0 }}>
-          <ListRow icon="briefcase" title={pro && pro.status !== 'left' ? 'Xidmət panelim' : 'Xidmət göstərirəm'} sub={pro && pro.status !== 'left' ? `${PRO_STATUS[pro.status]?.label} · iş rejimi, qrafik, xidmətlər` : 'Usta, fotoqraf, müəllim, dayə... qeydiyyatdan keç'} onPress={() => router.push(pro && pro.status !== 'left' ? '/services/panel' : '/services/pro-setup')} />
-          <ListRow icon="storefront" iconColor="#7A4F00" iconBg={C.yellowSoft} title={ownsPlaces ? 'Partnyor paneli' : 'İcma partnyoru ol'} sub={ownsPlaces ? 'Statistika, qaydalar, kart oxut' : 'Biznesinizi sakinlərlə birləşdirin'} onPress={() => router.push(ownsPlaces ? '/partner' : '/partner/join')} />
+          <ListRow icon="briefcase" title={pro && pro.status !== 'left' ? tr("Xidmət panelim") : tr("Xidmət göstərirəm")} sub={pro && pro.status !== 'left' ? `${PRO_STATUS[pro.status]?.label} · iş rejimi, qrafik, xidmətlər` : tr("Usta, fotoqraf, müəllim, dayə... qeydiyyatdan keç")} onPress={() => router.push(pro && pro.status !== 'left' ? '/services/panel' : '/services/pro-setup')} />
+          <ListRow icon="storefront" iconColor="#7A4F00" iconBg={C.yellowSoft} title={ownsPlaces ? tr("Partnyor paneli") : tr("İcma partnyoru ol")} sub={ownsPlaces ? tr("Statistika, qaydalar, kart oxut") : tr("Biznesinizi sakinlərlə birləşdirin")} onPress={() => router.push(ownsPlaces ? '/partner' : '/partner/join')} />
           {isAdmin ? <ListRow icon="shield-checkmark" iconColor={C.red} iconBg={C.redSoft} title={tr('Admin paneli')} onPress={() => router.push('/admin')} /> : null}
         </Card>
 
         <Card style={{ gap: 0 }}>
-          <ListRow icon="trash-bin" title={tr('Keşi təmizlə')} sub={tr('Telefonda yer boşaldır, məlumatlarınız qalır')} onPress={async () => { const n = await clearLocalCache().catch(() => 0); Alert.alert(tr('Təmizləndi ✅'), n ? `${n} müvəqqəti fayl silindi` : 'Keş artıq təmizdir'); }} />
+          <ListRow icon="trash-bin" title={tr('Keşi təmizlə')} sub={tr('Telefonda yer boşaldır, məlumatlarınız qalır')} onPress={async () => { const n = await clearLocalCache().catch(() => 0); Alert.alert(tr('Təmizləndi ✅'), n ? `${n} müvəqqəti fayl silindi` : tr("Keş artıq təmizdir")); }} />
           <ListRow icon="logo-whatsapp" iconColor="#25D366" iconBg="#E7F8EE" title={tr('Adminlə əlaqə')} onPress={async () => whatsapp((await settings()).admin_phone, 'Salam! MIDA Community tətbiqi haqqında yazıram.')} />
           <ListRow icon="game-controller" iconColor={C.teal} title={tr('Tətbiqlə tanışlıq')} sub={tr('2 dəqiqəlik interaktiv tur')} onPress={() => router.push('/tour')} />
           <ListRow icon="document-text" title={tr('Məxfilik siyasəti')} onPress={() => Linking.openURL('https://midasakinleri.com/privacy.html')} />
@@ -156,7 +157,7 @@ export default function Profile() {
         <Pressable onPress={deleteAccount} style={{ alignSelf: 'center', padding: 10 }} accessibilityLabel={tr('Hesabı sil')}>
           <Text style={{ color: C.red, fontWeight: '700' }}>{tr('Hesabımı sil')}</Text>
         </Pressable>
-        <Text style={[s.muted, { textAlign: 'center' }]}>MİDA İcma · v1.20.0</Text>
+        <Text style={[s.muted, { textAlign: 'center' }]}>{tr("MİDA İcma · v1.20.0")}</Text>
       </ScrollView>
     </SafeAreaView>
   );

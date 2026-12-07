@@ -66,7 +66,7 @@ export default function Card() {
           <View style={{ backgroundColor: '#fff', padding: 14, borderRadius: 18 }}>
             {blur ? (
               <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ textAlign: 'center', fontWeight: '800', color: C.red }}>Ekran şəkli işləmir 🙂{'\n'}Kartı canlı göstərin</Text>
+                <Text style={{ textAlign: 'center', fontWeight: '800', color: C.red }}>{tr("Ekran şəkli işləmir 🙂")}{'\n'}{tr("Kartı canlı göstərin")}</Text>
               </View>
             ) : (
               <QRCode value={token} size={size} color={C.ink} backgroundColor="#fff" />
@@ -79,7 +79,7 @@ export default function Card() {
         <View style={{ width: '100%', height: 6, backgroundColor: 'rgba(255,255,255,.25)', borderRadius: 3 }}>
           <View style={{ width: `${(left / CARD_STEP) * 100}%`, height: 6, backgroundColor: C.yellow, borderRadius: 3 }} />
         </View>
-        <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 13 }}>Kod hər {CARD_STEP} saniyədən bir yenilənir · {left} san</Text>
+        <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 13 }}>{tr("Kod hər ")}{CARD_STEP}{tr(" saniyədən bir yenilənir · ")}{left} san</Text>
         <Text style={{ color: C.yellow, fontWeight: '900' }}>⭐ {profile.points} bonus</Text>
       </View>
       {profile.points > 0 ? (
@@ -90,7 +90,7 @@ export default function Card() {
             {[0, 100, 300, 500, profile.points].filter((v, i, a) => v <= profile.points && a.indexOf(v) === i).map((v) => (
               <Chip
                 key={v}
-                label={v === 0 ? 'İstifadə etmə' : v === profile.points ? `Hamısı (${v})` : `${v} bonus`}
+                label={v === 0 ? tr("İstifadə etmə") : v === profile.points ? `Hamısı (${v})` : `${v} bonus`}
                 active={redeemOn ? profile.redeem_points === v : v === 0}
                 onPress={async () => {
                   if (busy) return;
@@ -107,12 +107,10 @@ export default function Card() {
               />
             ))}
           </Chips>
-          {redeemOn ? <Text style={{ color: C.green, fontWeight: '800' }}>✅ {profile.redeem_points} bonus istifadəyə hazırdır</Text> : null}
+          {redeemOn ? <Text style={{ color: C.green, fontWeight: '800' }}>✅ {profile.redeem_points}{tr(" bonus istifadəyə hazırdır")}</Text> : null}
         </View>
       ) : null}
-      <Note icon="shield-checkmark-outline">
-        Kartı İcma partnyorunda və ya ustaya göstərin. Kod canlıdır{Platform.OS === 'android' ? ', ekran şəkli bloklanıb' : ''} — köhnə şəkil və ya screenshot işləməyəcək.
-      </Note>
+      <Note icon="shield-checkmark-outline">{tr("Kartı İcma partnyorunda və ya ustaya göstərin. Kod canlıdır")}{Platform.OS === 'android' ? tr(", ekran şəkli bloklanıb") : ''}{tr(" — köhnə şəkil və ya screenshot işləməyəcək.")}</Note>
       {pro?.status === 'approved' || ownsPlaces ? (
         <Btn title={tr('Başqasının kartını oxut')} kind="yellow" icon="scan" onPress={() => router.push({ pathname: '/scan', params: { mode: ownsPlaces ? 'partner' : 'job' } })} />
       ) : null}

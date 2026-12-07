@@ -120,7 +120,7 @@ export default function ProProfile() {
         ))}
         {!active.length ? <Text style={s.muted}>{tr('Hazırda aktiv xidmət yoxdur')}</Text> : null}
         {pro.bio ? <Text style={[s.body, { marginTop: 6 }]}>{pro.bio}</Text> : null}
-        {pro.experience ? <Text style={s.muted}>Təcrübə: {pro.experience}</Text> : null}
+        {pro.experience ? <Text style={s.muted}>{tr("Təcrübə: ")}{pro.experience}</Text> : null}
       </Card>
 
       {pro.portfolio?.length || pro.instagram ? (
@@ -137,7 +137,7 @@ export default function ProProfile() {
         <Card>
           <Row>
             <Text style={[s.title, { flex: 1 }]}>{tr('İş qrafiki')}</Text>
-            {!mine ? <Btn title={showCal ? 'Gizlət' : 'Boş vaxtlar'} kind="soft" icon="calendar-outline" onPress={() => setShowCal(!showCal)} /> : null}
+            {!mine ? <Btn title={showCal ? tr("Gizlət") : tr("Boş vaxtlar")} kind="soft" icon="calendar-outline" onPress={() => setShowCal(!showCal)} /> : null}
           </Row>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {WEEKDAYS.map((d, i) => {
@@ -145,7 +145,7 @@ export default function ProProfile() {
               return (
                 <View key={d} style={{ paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10, backgroundColor: w ? C.tealSoft : '#F0F2F1', minWidth: 64, alignItems: 'center' }}>
                   <Text style={{ fontWeight: '800', color: w ? C.teal : C.muted, fontSize: 12 }}>{d}</Text>
-                  <Text style={{ fontSize: 11, color: w ? C.ink : C.muted }}>{w ? `${w[0]}–${w[1]}` : 'istirahət'}</Text>
+                  <Text style={{ fontSize: 11, color: w ? C.ink : C.muted }}>{w ? `${w[0]}–${w[1]}` : tr("istirahət")}</Text>
                 </View>
               );
             })}
@@ -179,7 +179,7 @@ export default function ProProfile() {
             <Text style={s.muted}>{ago(r.created_at)}</Text>
           </Row>
           {r.comment ? <Text style={s.body}>{r.comment}</Text> : null}
-          <Text style={s.muted}>{(data.authors[r.customer_id] || '').split(' ')[0]} · qiymət: {PRICE_FAIR.find((f) => f.key === r.price_fair)?.label}</Text>
+          <Text style={s.muted}>{(data.authors[r.customer_id] || '').split(' ')[0]}{tr(" · qiymət: ")}{PRICE_FAIR.find((f) => f.key === r.price_fair)?.label}</Text>
           {isAdmin ? <Btn title={tr('Rəyi gizlət')} kind="ghost" onPress={() => confirm(tr('Gizlədilsin?'), '', () => adminAct(() => rpc('admin_set_review', { p_id: r.id, p_status: 'hidden' })))} /> : null}
         </Card>
       ))}

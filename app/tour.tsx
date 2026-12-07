@@ -93,7 +93,7 @@ function Push({ icon, title, body }: { icon: string; title: string; body: string
       opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-80, 0] }) }] }}>
       <View style={{ width: 34, height: 34, borderRadius: 9, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 17 }}>{icon}</Text></View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 10.5, color: C.muted, fontWeight: '700' }}>MİDA İcma · {tr('indi')}</Text>
+        <Text style={{ fontSize: 10.5, color: C.muted, fontWeight: '700' }}>{tr("MİDA İcma · ")}{tr('indi')}</Text>
         <Text style={{ fontWeight: '900', color: C.ink, fontSize: 13 }} numberOfLines={1}>{title}</Text>
         <Text style={{ color: C.ink2, fontSize: 12 }} numberOfLines={1}>{body}</Text>
       </View>
@@ -151,7 +151,7 @@ function SProblem({ done }: SceneP) {
     <View style={{ flex: 1, padding: 14, gap: 12 }}>
       {st === 2 ? <Push icon="💧" title={tr('Binanızda su yoxdur')} body={tr('5 qonşu təsdiqlədi · rəhbərliyə çatdı')} /> : null}
       <View style={{ backgroundColor: col, borderRadius: 20, padding: 14, gap: 4, marginTop: st === 2 ? 70 : 0 }}>
-        <Text style={{ color: 'rgba(255,255,255,.9)', fontWeight: '800', fontSize: 11.5 }}>🏢 MİDA 1 · 5-ci bina</Text>
+        <Text style={{ color: 'rgba(255,255,255,.9)', fontWeight: '800', fontSize: 11.5 }}>{tr("🏢 MİDA 1 · 5-ci bina")}</Text>
         <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{st === 0 ? tr('Binanızda problem yoxdur') : st === 1 ? tr('Siz bildirdiniz: su yoxdur') : tr('Binanızda su yoxdur')}</Text>
         <Text style={{ color: 'rgba(255,255,255,.92)', fontSize: 12.5 }}>{st === 0 ? tr('Su · İşıq · Qaz · İnternet — qaydasındadır') : `${n} ${tr('qonşu «məndə də» dedi')}`}</Text>
       </View>
@@ -319,8 +319,8 @@ function SCard({ done }: SceneP) {
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <Pressable onPress={flip} style={{ width: 250, height: 156 }} accessibilityRole="button">
         <Animated.View style={[card, { backgroundColor: C.teal, transform: [{ perspective: 800 }, { rotateY: front }] }]}>
-          <Text style={{ color: C.yellow, fontWeight: '900', fontSize: 13 }}>MİDA · {tr('SAKİN KARTI')}</Text>
-          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 20, marginTop: 18 }}>Aysel Məmmədova</Text>
+          <Text style={{ color: C.yellow, fontWeight: '900', fontSize: 13 }}>{tr("MİDA · ")}{tr('SAKİN KARTI')}</Text>
+          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 20, marginTop: 18 }}>{tr("Aysel Məmmədova")}</Text>
           <Text style={{ color: 'rgba(255,255,255,.8)' }}>5-ci bina · ⭐ 240 {tr('bonus')}</Text>
         </Animated.View>
         <Animated.View style={[card, { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, transform: [{ perspective: 800 }, { rotateY: back }], flexDirection: 'row', gap: 12, alignItems: 'center' }]}>
@@ -384,8 +384,8 @@ function SRides({ done }: SceneP) {
         <Animated.Text style={{ fontSize: 30, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-40, 300] }) }] }}>🚗</Animated.Text>
       </View>
       <View style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 12, gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Face e="🧔" bg="#E8EFFE" /><Text style={{ fontWeight: '900', color: C.ink, flex: 1 }}>Rauf · 3-cü bina</Text><Text style={{ color: C.blue, fontWeight: '900' }}>18:30</Text></View>
-        <Text style={{ color: C.ink, fontWeight: '700' }}>MİDA → {tr('28 May metrosu')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Face e="🧔" bg="#E8EFFE" /><Text style={{ fontWeight: '900', color: C.ink, flex: 1 }}>{tr("Rauf · 3-cü bina")}</Text><Text style={{ color: C.blue, fontWeight: '900' }}>18:30</Text></View>
+        <Text style={{ color: C.ink, fontWeight: '700' }}>{tr("MİDA → ")}{tr('28 May metrosu')}</Text>
         <Text style={{ color: C.muted, fontSize: 12.5 }}>💺 {seats} {tr('boş yer')} · {tr('yol pulu bölünür')}</Text>
         {!joined ? <View><Btn2 label={tr('Mən də gəlirəm')} onPress={join} color={C.blue} /><Hand style={{ right: 30, top: 22 }} /></View>
           : <Pop><View style={{ backgroundColor: C.greenSoft, borderRadius: 12, padding: 10 }}><Text style={{ color: C.green, fontWeight: '900' }}>✓ {tr('Rauf sizi götürəcək — çıxanda bildiriş gələcək')}</Text></View></Pop>}
@@ -566,6 +566,44 @@ function SNotif({ done }: SceneP) {
   );
 }
 
+function SHall({ done }: SceneP) {
+  const [st, setSt] = useState(0); // 0 dalğa · 1 qoşuldu · 2 gəldi
+  const join = async () => { if (st) return; tap(); setSt(1); await wait(1300); ok(); setSt(2); done(); };
+  const Msg = ({ n, b, t, mine }: { n: string; b: string; t?: 'red' | 'green'; mine?: boolean }) => (
+    <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '84%' }}>
+      {!mine ? <Text style={{ fontSize: 11, fontWeight: '900', color: C.ink2, marginLeft: 6 }}>{n}</Text> : null}
+      <View style={{ backgroundColor: mine ? C.teal : '#fff', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8 }}>
+        <Text style={{ color: mine ? '#fff' : t === 'red' ? C.red : t === 'green' ? C.green : C.ink, fontWeight: t ? '900' : '500' }}>{b}</Text>
+      </View>
+    </View>
+  );
+  return (
+    <View style={{ flex: 1, padding: 12, gap: 7, justifyContent: 'center' }}>
+      <View style={{ flexDirection: 'row', gap: 5 }}>
+        {[['💧', 'ok'], ['⚡', 'ok'], ['🔥', 'ok'], ['🌐', st === 2 ? 'ok' : 'bad']].map(([e, k], n) => (
+          <View key={n} style={{ flex: 1, borderRadius: 10, paddingVertical: 4, alignItems: 'center', backgroundColor: k === 'ok' ? C.greenSoft : C.redSoft, borderWidth: k === 'ok' ? 0 : 1.5, borderColor: C.red }}>
+            <Text style={{ fontSize: 13 }}>{e}</Text>
+          </View>
+        ))}
+      </View>
+      {st < 2 ? (
+        <Slide>
+          <View style={{ backgroundColor: C.red, borderRadius: 14, padding: 10, gap: 6 }}>
+            <Text style={{ color: '#fff', fontWeight: '900' }}>⚠️ {tr('İnternet yoxdur')}? · {st ? 8 : 7} {tr('nəfər bildirir')}</Text>
+            {st === 0 ? (
+              <View><Btn2 label={`🙋 ${tr('Məndə də')}`} onPress={join} color={C.red} light /><Hand style={{ right: -6, top: 26 }} /></View>
+            ) : <Text style={{ color: '#fff', fontWeight: '800' }}>✓ {tr('Qoşuldunuz')}</Text>}
+          </View>
+        </Slide>
+      ) : null}
+      <Msg n="Rauf · 3-cü bina" b={tr('Sizdə də internet yoxdur?')} t="red" />
+      <Msg n="Aysel" b={tr('Bizdə də yoxdur, 6-cı bina')} t="red" />
+      {st === 2 ? <Pop><Msg n="Admin · RƏSMİ" b={tr('İnternet gəldi ✅')} t="green" /></Pop> : null}
+      {st === 2 ? <Pop><Text style={{ color: C.muted, textAlign: 'center', fontSize: 12.5 }}>{tr('@ ilə qonşunu və ya bütöv binanı çağırın, «Kimdə var?» deyə kömək istəyin')}</Text></Pop> : null}
+    </View>
+  );
+}
+
 /* ───────── ssenari ───────── */
 type Step = { key: string; title: string; text: string; color: string; Scene: (p: SceneP) => ReactNode; mod?: string; to?: string; cta?: string };
 const STEPS: Step[] = [
@@ -575,6 +613,7 @@ const STEPS: Step[] = [
   { key: 'community', title: 'Qonşu qonşuya', text: 'Nəsə lazımdır, nəsə itib, nəsə paylaşmaq istəyirsiniz? İcmada yazın — kompleksin hamısı görür.', color: C.blue, Scene: SCommunity, mod: 'community', to: '/(tabs)/community', cta: 'İcmaya keç' },
   { key: 'pets', title: 'Balaca sakinlər', text: 'İtinizi, pişiyinizi tanış edin. İtəndə bir düymə ilə şəkli bütün kompleksə gedir, qonşular «Gördüm» basır. Orada məsləhət, gəzinti yoldaşları və yuva axtaran heyvanlar da var.', color: '#E8963F', Scene: SPets, mod: 'pets', to: '/pets/new', cta: 'Heyvanımı əlavə et' },
   { key: 'buddy', title: 'Heyvanınız — asistanınız', text: 'Heyvanınızı MİDA Asistan edin: yemək, su, gəzinti vaxtı çatanda real heyvanınızın adından xatırladacaq. «Heyvan rejimi»ndə — nəyi sevir, nə zəhərlidir, hazır cavablar.', color: '#E8963F', Scene: SBuddy, mod: 'pets', to: '/ai', cta: 'Asistanı aç' },
+  { key: 'hall', title: 'İcma müzakirəsi', text: 'Bütün qonşular bir söhbətdə: soruşun, xəbər verin, kömək istəyin. Çox adam eyni problemi yazanda tətbiq özü tutur və qırmızı ilə göstərir. Səsli mesaj, @ ilə çağırış, «Kimdə var?» kartı var.', color: C.teal, Scene: SHall, to: '/hall', cta: 'Müzakirəyə qoşul' },
   { key: 'ask', title: 'Binamdan soruş', text: 'Su gəlir? Lift işləyir? Sualınız yalnız öz binanızın sakinlərinə gedir — qonşular bir dəqiqəyə cavab verir.', color: '#2F6FED', Scene: SAsk, mod: 'ask', to: '/bq', cta: 'Binamdan soruş' },
   { key: 'remind', title: 'Su gələndə xəbər verək', text: 'Su, işıq, qaz gələndə və ya kəsiləndə bildiriş alın. Problemi «İzlə» basın — həll olunanda xəbər gəlsin. Öz xatırlatmalarınızı da qurun: dərman, ödəniş, zibil.', color: '#2F80ED', Scene: SRemind, to: '/reminders', cta: 'Xatırlatmalarım' },
   { key: 'rides', title: 'Yolüstü', text: 'Şəhərə gedən qonşu boş yerlərini paylaşır, siz «Mən də gəlirəm» basırsınız. Həm ucuz, həm də tanış adamla.', color: '#1F5FD6', Scene: SRides, mod: 'rides', to: '/rides', cta: 'Yolüstünə bax' },

@@ -116,8 +116,8 @@ export default function EditListing() {
   };
 
   return (
-    <Screen footer={<Btn title={id ? 'Yadda saxla' : isAdmin ? 'Dərc et' : 'Təsdiqə göndər'} onPress={save} loading={busy} />}>
-      <Stack.Screen options={{ title: id ? 'Elanı redaktə et' : 'Yeni elan' }} />
+    <Screen footer={<Btn title={id ? tr("Yadda saxla") : isAdmin ? tr("Dərc et") : tr("Təsdiqə göndər")} onPress={save} loading={busy} />}>
+      <Stack.Screen options={{ title: id ? tr("Elanı redaktə et") : tr("Yeni elan") }} />
       {!id ? (
         <Row style={{ flexWrap: 'wrap', gap: 8 }}>
           {LISTING_KINDS.filter((k) => !ecfg || canKind(k.key)).map((k) => <Chip key={k.key} icon={k.icon} label={k.label} active={f.kind === k.key} onPress={() => setF((x) => ({ ...x, kind: k.key, deal: 'sale', property_type: k.key === 'estate' ? 'mənzil' : k.key === 'auto' ? 'Sedan' : 'Aksesuar' }))} />)}
@@ -148,14 +148,14 @@ export default function EditListing() {
       ) : null}
 
       <Field
-        label={estate || auto ? 'Başlıq' : 'Nə satırsınız? *'}
+        label={estate || auto ? tr("Başlıq") : tr("Nə satırsınız? *")}
         value={f.title}
         onChangeText={(v) => set('title', v)}
-        placeholder={buy ? 'Məs.: 2 otaqlı təmirli mənzil alıram' : estate ? 'Məs.: Təmirli 3 otaqlı mənzil, MİDA 1' : auto ? 'Boş qalsa marka/model/il yazılacaq' : 'Məs.: 4 ədəd qış təkəri R16'}
+        placeholder={buy ? tr("Məs.: 2 otaqlı təmirli mənzil alıram") : estate ? tr("Məs.: Təmirli 3 otaqlı mənzil, MİDA 1") : auto ? tr("Boş qalsa marka/model/il yazılacaq") : tr("Məs.: 4 ədəd qış təkəri R16")}
       />
       <Row>
         <View style={{ flex: 2 }}>
-          <Field label={buy ? 'Büdcə (istəyə görə)' : 'Qiymət *'} value={f.price} onChangeText={(v) => set('price', v)} keyboardType="decimal-pad" />
+          <Field label={buy ? tr("Büdcə (istəyə görə)") : tr("Qiymət *")} value={f.price} onChangeText={(v) => set('price', v)} keyboardType="decimal-pad" />
         </View>
         <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 4 }}>
           <Row style={{ gap: 6 }}>
@@ -182,7 +182,7 @@ export default function EditListing() {
           ) : (
             <Field label={tr('Torpaq sahəsi (sot)')} value={f.area} onChangeText={(v) => set('area', v)} keyboardType="decimal-pad" />
           )}
-          <Text style={s.label}>{buy ? 'Harada axtarırsınız?' : 'Harada yerləşir?'}</Text>
+          <Text style={s.label}>{buy ? tr("Harada axtarırsınız?") : tr("Harada yerləşir?")}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             {WANT_AREAS.map((a) => <Chip key={a} label={a} active={!customArea && f.want_area === a} onPress={() => { setCustomArea(false); set('want_area', f.want_area === a ? '' : a); }} />)}
             <Chip label={tr('Başqa yer…')} active={customArea} onPress={() => { setCustomArea(true); set('want_area', ''); }} />
@@ -196,9 +196,9 @@ export default function EditListing() {
 
       {!buy ? (
         <>
-          <Text style={s.label}>Xəritədə yeri {pt ? '✅' : '(istəyə görə)'}</Text>
+          <Text style={s.label}>{tr("Xəritədə yeri ")}{pt ? '✅' : tr("(istəyə görə)")}</Text>
           <Row>
-            <Btn title={pt ? 'Yeri dəyiş' : 'Xəritədə göstər'} icon="location" kind="ghost" onPress={() => setPick(true)} style={{ flex: 1 }} />
+            <Btn title={pt ? tr("Yeri dəyiş") : tr("Xəritədə göstər")} icon="location" kind="ghost" onPress={() => setPick(true)} style={{ flex: 1 }} />
             {pt ? <Btn title={tr('Sil')} kind="ghost" onPress={() => setPt(null)} /> : null}
           </Row>
           <MapPicker visible={pick} initial={pt} onClose={() => setPick(false)} onPick={(lat, lng) => { setPt({ lat, lng }); setPick(false); }} />
@@ -225,11 +225,11 @@ export default function EditListing() {
               <Chip key={k} label={t} active={f.status === k} onPress={() => set('status', k)} />
             ))}
           </Row>
-          <Text style={s.label}>Neçə gün qalsın?{expires ? ` İndi: ${dateStr(expires)}-dək` : ''}</Text>
+          <Text style={s.label}>{tr("Neçə gün qalsın?")}{expires ? ` İndi: ${dateStr(expires)}-dək` : ''}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             {[7, 14, 30, 60, 90].map((d) => <Chip key={d} label={`${d} gün`} active={days === d} onPress={() => setDays(days === d ? null : d)} />)}
           </Row>
-          <Text style={s.label}>VIP (yuxarıda göstər){isFuture(vipUntil) ? ' — hazırda aktivdir' : ''}</Text>
+          <Text style={s.label}>{tr("VIP (yuxarıda göstər)")}{isFuture(vipUntil) ? tr(" — hazırda aktivdir") : ''}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             {[7, 30].map((d) => <Chip key={d} label={`${d} gün`} active={vipDays === d} onPress={() => setVipDays(d)} />)}
             <Chip label={tr('VIP yox')} active={vipDays === 0} onPress={() => setVipDays(0)} />

@@ -13,9 +13,10 @@ import { POST_KINDS } from '@/lib/labels';
 import { C, MAX_W } from '@/lib/theme';
 import type { Poll, Post } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { MsgBadges } from '@/components/MsgBadge';
 
 export default function Community() {
-  const { isAdmin, profile } = useAuth();
+  const { isAdmin, profile, unreadChats, unreadHall } = useAuth();
   const [kind, setKind] = useState<string | null>(null);
   const { data, refresh, refreshing } = useLoad(async () => {
     let q = supabase.from('posts').select('*').neq('status', 'hidden').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(80);
@@ -51,14 +52,15 @@ export default function Community() {
           ) : null}
           <Pressable onPress={() => router.push('/chats')} style={cs.round} accessibilityLabel={tr('Mesajlar')}>
             <Ionicons name="chatbubble-ellipses-outline" size={20} color={C.ink} />
+            <MsgBadges personal={unreadChats} hall={unreadHall} />
           </Pressable>
         </Row>
 
-        {/* Ümumi icma söhbəti */}
+        {/* İcma müzakirəsi */}
         <Pressable onPress={() => router.push('/hall')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.teal, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12 }} accessibilityRole="button">
           <Text style={{ fontSize: 24 }}>🏘</Text>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 15.5 }}>{tr('Ümumi icma söhbəti')}</Text>
+            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 15.5 }}>{tr('İcma müzakirəsi')}</Text>
             <Text style={{ color: 'rgba(255,255,255,.8)', fontSize: 12.5 }}>{tr('Bütün qonşular bir yerdə — canlı yazışma')}</Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color="#fff" />

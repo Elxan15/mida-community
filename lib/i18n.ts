@@ -12,7 +12,14 @@ const KEY = 'mida.lang';
 export const getLang = () => lang;
 export function tr(s: string): string {
   if (lang === 'az' || !s) return s;
-  return RU[s] ?? RU[s.trim()] ?? s;
+  const hit = RU[s];
+  if (hit != null) return hit;
+  // « nəfər» kimi kənarında boşluq olan parçalar — boşluqları saxla
+  const t = s.trim();
+  const h2 = t ? RU[t] : undefined;
+  if (h2 == null) return s;
+  const i = s.indexOf(t);
+  return s.slice(0, i) + h2 + s.slice(i + t.length);
 }
 
 // labels.ts-dəki modul səviyyəli siyahılar (problem növləri, statuslar...) — yerində tərcümə, az nüsxə saxlanılır

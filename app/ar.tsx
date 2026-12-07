@@ -97,7 +97,7 @@ export default function ArFinder() {
               </View>
               <View style={{ backgroundColor: 'rgba(0,0,0,.55)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999 }}>
                 <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>
-                  {heading == null ? 'Kompas hazırlanır — telefonu 8 rəqəmi kimi hərəkət etdirin' : facing ? 'Düz irəli gedin ⬆️' : turn}
+                  {heading == null ? tr("Kompas hazırlanır — telefonu 8 rəqəmi kimi hərəkət etdirin") : facing ? tr("Düz irəli gedin ⬆️") : turn}
                 </Text>
               </View>
             </>
@@ -106,11 +106,9 @@ export default function ArFinder() {
 
         <View style={{ padding: 16, gap: 10 }}>
           {!cam?.granted ? (
-            <Text style={{ color: '#cfe', textAlign: 'center' }} onPress={() => (cam?.canAskAgain ? askCam() : Linking.openSettings())}>
-              Kamera icazəsi verilməyib — ox yenə də işləyir. Kameranı açmaq üçün toxunun.
-            </Text>
+            <Text style={{ color: '#cfe', textAlign: 'center' }} onPress={() => (cam?.canAskAgain ? askCam() : Linking.openSettings())}>{tr("Kamera icazəsi verilməyib — ox yenə də işləyir. Kameranı açmaq üçün toxunun.")}</Text>
           ) : null}
-          {me && me.acc > 30 ? <Text style={{ color: '#F2B544', textAlign: 'center' }}>GPS dəqiqliyi zəifdir (±{Math.round(me.acc)} m) — açıq yerə çıxın</Text> : null}
+          {me && me.acc > 30 ? <Text style={{ color: '#F2B544', textAlign: 'center' }}>{tr("GPS dəqiqliyi zəifdir (±")}{Math.round(me.acc)}{tr(" m) — açıq yerə çıxın")}</Text> : null}
           <Btn title={tr('Xəritə tətbiqində aç')} kind="ghost" icon="map-outline" onPress={() => openNavigation(to, 'foot', q.name)} />
         </View>
       </SafeAreaView>

@@ -70,7 +70,7 @@ export default function AlertPage() {
       <Screen footer={a.status === 'active' && !a.mine ? (
         <Row style={{ gap: 8 }}>
           <Btn title={adopt ? `🏡 ${tr('Götürmək istəyirəm')}` : lost ? `👀 ${tr('Gördüm')}` : `🙋 ${tr('Bu mənimdir / tanıyıram')}`} kind={lost ? 'danger' : 'primary'} onPress={() => setSawOpen(true)} style={{ flex: 2 }} />
-          <Btn title={tr('Paylaş')} icon="share-social" kind="ghost" onPress={() => shareItem(`${adopt ? '🏡 Yuva axtarır' : lost ? '🚨 İtib' : '🐾 Tapılıb'}: ${a.name || sp.label} — ${a.place_name}`, `pets/alert/${a.id}`, true)} style={{ flex: 1 }} />
+          <Btn title={tr('Paylaş')} icon="share-social" kind="ghost" onPress={() => shareItem(`${adopt ? tr("🏡 Yuva axtarır") : lost ? tr("🚨 İtib") : tr("🐾 Tapılıb")}: ${a.name || sp.label} — ${a.place_name}`, `pets/alert/${a.id}`, true)} style={{ flex: 1 }} />
         </Row>
       ) : a.status === 'active' && a.mine ? (
         <Btn title={`🎉 ${adopt ? tr('Yuva tapdı!') : lost ? tr('Tapıldı!') : tr('Sahibi tapıldı!')}`} kind="primary" onPress={() => (finders.length ? setFoundOpen(true) : confirm(tr('Elan bağlansın?'), adopt ? tr('Qonşulara «yuva tapdı» xəbəri gedəcək.') : tr('Hamıya «tapıldı» xəbəri gedəcək.'), () => resolve(null), tr('Bəli'), false))} />

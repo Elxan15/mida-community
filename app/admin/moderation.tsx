@@ -99,11 +99,11 @@ function ReportCard({ r, who, msg, onDone }: { r: Report; who: Record<string, Wh
     <Card>
       <Row>
         <Text style={[s.title, { flex: 1 }]}>{r.reason}</Text>
-        <Badge text={r.status === 'open' ? 'Açıq' : r.status === 'resolved' ? 'Həll edildi' : 'Rədd edildi'} tone={r.status === 'open' ? 'red' : 'gray'} />
+        <Badge text={r.status === 'open' ? tr("Açıq") : r.status === 'resolved' ? tr("Həll edildi") : tr("Rədd edildi")} tone={r.status === 'open' ? 'red' : 'gray'} />
       </Row>
-      <Text style={s.body}>Kimdən: {who[r.reporter_id || '']?.full_name || '—'}</Text>
-      <Text style={s.body}>Kim haqqında: <Text style={{ fontWeight: '800' }}>{target?.full_name || '—'}</Text> · {prettyPhone(target?.phone)}</Text>
-      {msg ? <Text style={[s.body, { backgroundColor: C.bg, padding: 8, borderRadius: 10 }]}>“{msg.deleted_at ? 'mesaj geri çəkilib' : msg.body || (msg.kind === 'photo' ? `📷 ${msg.photos.length} şəkil` : msg.kind)}”</Text> : null}
+      <Text style={s.body}>{tr("Kimdən: ")}{who[r.reporter_id || '']?.full_name || '—'}</Text>
+      <Text style={s.body}>{tr("Kim haqqında: ")}<Text style={{ fontWeight: '800' }}>{target?.full_name || '—'}</Text> · {prettyPhone(target?.phone)}</Text>
+      {msg ? <Text style={[s.body, { backgroundColor: C.bg, padding: 8, borderRadius: 10 }]}>“{msg.deleted_at ? tr("mesaj geri çəkilib") : msg.body || (msg.kind === 'photo' ? `📷 ${msg.photos.length} şəkil` : msg.kind)}”</Text> : null}
       <Text style={s.muted}>{ago(r.created_at)}{r.admin_note ? ` · Qeyd: ${r.admin_note}` : ''}</Text>
       {r.status === 'open' ? (
         <>

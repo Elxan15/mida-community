@@ -139,7 +139,7 @@ export function Composer({ kind, id, replyTo, setReplyTo, onSent, placeholder = 
         </Row>
       ) : null}
       <Row>
-        <TextInput value={text} onChangeText={setText} placeholder={replyTo ? 'Cavabınızı yazın...' : placeholder} placeholderTextColor="#98A5A4" style={[s.input, { flex: 1 }]} multiline autoFocus={autoFocus} />
+        <TextInput value={text} onChangeText={setText} placeholder={replyTo ? tr("Cavabınızı yazın...") : placeholder} placeholderTextColor="#98A5A4" style={[s.input, { flex: 1 }]} multiline autoFocus={autoFocus} />
         <Pressable onPress={send} style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: busy ? C.muted : C.teal, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('Göndər')}>
           <Ionicons name="send" size={20} color="#fff" />
         </Pressable>

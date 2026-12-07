@@ -141,7 +141,7 @@ export default function Emlak() {
           {kind === 'estate' ? (
             <>
               <Chips>
-                {[1, 2, 3, 4].map((r) => <Chip key={r} label={r === 4 ? '4+ otaq' : `${r} otaq`} active={rooms === r} onPress={() => setRooms(rooms === r ? null : r)} />)}
+                {[1, 2, 3, 4].map((r) => <Chip key={r} label={r === 4 ? tr("4+ otaq") : `${r} otaq`} active={rooms === r} onPress={() => setRooms(rooms === r ? null : r)} />)}
                 {WANT_AREAS.filter((a) => a !== 'Fərqi yoxdur').map((a) => <Chip key={a} label={`📍 ${a}`} active={area === a} onPress={() => setArea(area === a ? null : a)} />)}
               </Chips>
             </>
@@ -214,7 +214,7 @@ export default function Emlak() {
       {data && !list.length ? (
         <Empty
           icon={kind === 'auto' ? 'car-sport-outline' : 'business-outline'}
-          text={tab === 'fav' ? 'Seçilmiş elan yoxdur — ♥ basıb yadda saxlayın, qiymət düşəndə xəbər verəcəyik' : tab === 'mine' ? 'Hələ elanınız yoxdur' : 'Uyğun elan yoxdur'}
+          text={tab === 'fav' ? tr("Seçilmiş elan yoxdur — ♥ basıb yadda saxlayın, qiymət düşəndə xəbər verəcəyik") : tab === 'mine' ? tr("Hələ elanınız yoxdur") : tr("Uyğun elan yoxdur")}
         />
       ) : null}
     </Screen>

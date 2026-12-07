@@ -79,7 +79,7 @@ export default function Categories() {
         <Card>
           <Field label={tr('Ad')} value={edit.name} onChangeText={(t) => setEdit({ ...edit, name: t })} />
           <Field label={tr('İkon (Ionicons adı)')} value={edit.icon} onChangeText={(t) => setEdit({ ...edit, icon: t })} autoCapitalize="none" hint={tr('Məs.: water, flash, construct, school, cart, medkit, paw, car')} />
-          {kind !== 'phone' ? <Field label={tr('Rəng')} value={edit.color || ''} onChangeText={(t) => setEdit({ ...edit, color: t })} autoCapitalize="none" placeholder="#0D5C63" /> : null}
+          {kind !== 'phone' ? <Field label={tr('Rəng')} value={edit.color || ''} onChangeText={(t) => setEdit({ ...edit, color: t })} autoCapitalize="none" placeholder={tr("#0D5C63")} /> : null}
           <Field label={tr('Sıra')} value={String(edit.sort_order)} onChangeText={(t) => setEdit({ ...edit, sort_order: Number(t) || 0 })} keyboardType="number-pad" />
           {kind === 'service' ? <Toggle label={tr('Aktiv')} value={edit.is_active ?? true} onChange={(v) => setEdit({ ...edit, is_active: v })} /> : null}
           <Row>

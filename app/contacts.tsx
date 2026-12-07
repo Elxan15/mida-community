@@ -81,7 +81,7 @@ export default function Contacts() {
           </Pressable>
         </Row>
       ))}
-      <Note icon="shield-checkmark-outline">Nömrəniz heç vaxt icazəsiz göstərilmir. Paylaşdığınız əlaqəni yalnız siz və qarşı tərəf görür.</Note>
+      <Note icon="shield-checkmark-outline">{tr("Nömrəniz heç vaxt icazəsiz göstərilmir. Paylaşdığınız əlaqəni yalnız siz və qarşı tərəf görür.")}</Note>
     </Screen>
   );
 }

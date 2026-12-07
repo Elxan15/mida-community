@@ -87,7 +87,7 @@ export default function NewRequest() {
   const av = data?.pro ? AVAIL[availOf(data.pro)] : null;
   const proTitle = data?.pro?.title || data?.cats.map((c) => c.name).join(', ');
   return (
-    <Screen footer={<Btn title={target ? 'Müraciəti göndər' : 'Hamıya göndər'} icon="send" onPress={submit} loading={busy} disabled={uploading} />}>
+    <Screen footer={<Btn title={target ? tr("Müraciəti göndər") : tr("Hamıya göndər")} icon="send" onPress={submit} loading={busy} disabled={uploading} />}>
       <Stack.Screen options={{ title: tr('Xidmət üçün müraciət') }} />
 
       {target ? (
@@ -105,7 +105,7 @@ export default function NewRequest() {
           </Pressable>
         </Card>
       ) : (
-        <Note icon="people-outline">Ümumi sorğu: seçdiyiniz xidmət növündə bütün aktiv xidmət göstərənlərə bildiriş gedəcək, təkliflərini müqayisə edib seçəcəksiniz.</Note>
+        <Note icon="people-outline">{tr("Ümumi sorğu: seçdiyiniz xidmət növündə bütün aktiv xidmət göstərənlərə bildiriş gedəcək, təkliflərini müqayisə edib seçəcəksiniz.")}</Note>
       )}
 
       <Text style={s.label}>{tr('Hansı xidmət lazımdır? *')}</Text>
@@ -124,8 +124,8 @@ export default function NewRequest() {
         <Field label={tr('Ünvan')} value={address} onChangeText={setAddress} placeholder={tr('Məs.: MİDA 2 · Bina 6, 2-ci giriş, 5-ci mərtəbə')} />
         <Row style={{ flexWrap: 'wrap' }}>
           <Ionicons name={pt ? 'location' : 'location-outline'} size={18} color={pt ? C.green : C.muted} />
-          <Text style={[s.muted, { flex: 1 }]}>{pt ? 'Xəritədə yer seçilib' : 'Xəritədə yer seçilməyib'}</Text>
-          <Btn title={pt ? 'Dəyiş' : 'Xəritədə seç'} kind="soft" icon="map" onPress={() => setMapOpen(true)} />
+          <Text style={[s.muted, { flex: 1 }]}>{pt ? tr("Xəritədə yer seçilib") : tr("Xəritədə yer seçilməyib")}</Text>
+          <Btn title={pt ? tr("Dəyiş") : tr("Xəritədə seç")} kind="soft" icon="map" onPress={() => setMapOpen(true)} />
         </Row>
       </Card>
 
@@ -134,8 +134,8 @@ export default function NewRequest() {
 
       <Note icon="lock-closed-outline">
         {target
-          ? 'Xidmət göstərən qəbul edə, rədd edə və ya başqa vaxt/qiymət təklif edə bilər. Rədd etsə, başqasını seçə və ya hamıya göndərə bilərsiniz.'
-          : 'Nömrəniz və dəqiq ünvanınız yalnız razılaşdığınız xidmət göstərənə açılır.'}
+          ? tr("Xidmət göstərən qəbul edə, rədd edə və ya başqa vaxt/qiymət təklif edə bilər. Rədd etsə, başqasını seçə və ya hamıya göndərə bilərsiniz.")
+          : tr("Nömrəniz və dəqiq ünvanınız yalnız razılaşdığınız xidmət göstərənə açılır.")}
       </Note>
       <MapPicker visible={mapOpen} initial={pt} onClose={() => setMapOpen(false)} onPick={(lat, lng) => setPt({ lat, lng })} />
     </Screen>

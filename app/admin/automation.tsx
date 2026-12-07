@@ -105,7 +105,7 @@ export default function Automation() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing} footer={dirty ? <Btn title={tr('Yadda saxla')} icon="checkmark" loading={busy} onPress={save} /> : undefined}>
       <Stack.Screen options={{ title: tr('Avtomatlaşdırma') }} />
-      <Note icon="flash-outline">Tətbiq bu qaydalarla özü qərar verir. İstənilən qaydanı söndürə bilərsiniz — onda həmin iş yenə admin təsdiqinə düşür. Edilən hər avtomatik addım aşağıdakı jurnalda görünür.</Note>
+      <Note icon="flash-outline">{tr("Tətbiq bu qaydalarla özü qərar verir. İstənilən qaydanı söndürə bilərsiniz — onda həmin iş yenə admin təsdiqinə düşür. Edilən hər avtomatik addım aşağıdakı jurnalda görünür.")}</Note>
       {!cfg ? <Text style={s.muted}>{tr('Yüklənir…')}</Text> : GROUPS.map((g) => (
         <View key={g.title} style={{ gap: 8 }}>
           <Title>{g.icon} {g.title}</Title>

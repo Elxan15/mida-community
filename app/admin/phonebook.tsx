@@ -89,7 +89,7 @@ export default function AdminPhonebook() {
               <Row>
                 <View style={{ flex: 1 }}>
                   <Text style={s.title} numberOfLines={1}>{i.name}</Text>
-                  <Text style={s.muted}>{prettyPhone(i.phone)} · {data?.cats.find((c) => c.id === i.category_id)?.name || 'kateqoriyasız'}{i.is_active ? '' : ' · gizli'}</Text>
+                  <Text style={s.muted}>{prettyPhone(i.phone)} · {data?.cats.find((c) => c.id === i.category_id)?.name || 'kateqoriyasız'}{i.is_active ? '' : tr(" · gizli")}</Text>
                 </View>
                 {i.owner_id ? <Badge text={tr('Sahibli')} tone="green" /> : null}
                 {i.service_category_id ? <Badge text={tr('Xidmətə bağlı')} tone="teal" /> : null}
@@ -132,17 +132,17 @@ function SubCard({ x, cats, items, person, onDone }: { x: Sub; cats: PhoneCatego
       <Text style={s.body}>{prettyPhone(x.phone)}{x.whatsapp ? ` · WA ${prettyPhone(x.whatsapp)}` : ''}</Text>
       {x.description ? <Text style={s.body}>{x.description}</Text> : null}
       {x.work_hours ? <Text style={s.muted}>🕒 {x.work_hours}</Text> : null}
-      <Text style={s.muted}>Göndərən: {person?.full_name || '—'} · {prettyPhone(person?.phone)} · {ago(x.created_at)}</Text>
-      {dup ? <Text style={{ color: C.red, fontWeight: '800' }}>⚠️ Bu nömrə artıq var: {dup.name}</Text> : null}
+      <Text style={s.muted}>{tr("Göndərən: ")}{person?.full_name || '—'} · {prettyPhone(person?.phone)} · {ago(x.created_at)}</Text>
+      {dup ? <Text style={{ color: C.red, fontWeight: '800' }}>{tr("⚠️ Bu nömrə artıq var: ")}{dup.name}</Text> : null}
 
       <Field label={tr('Kitabçada görünəcək ad')} value={name} onChangeText={setName} />
       <Text style={s.label}>{tr('Kateqoriya')}</Text>
       <Pressable onPress={() => setSheet(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.bg, borderRadius: 12, padding: 12 }}>
-        <Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>{cat ? cats.find((c) => c.id === cat)?.name : catName ? `Yeni: ${catName}` : 'Seçin'}</Text>
+        <Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>{cat ? cats.find((c) => c.id === cat)?.name : catName ? `Yeni: ${catName}` : tr("Seçin")}</Text>
         <Ionicons name="chevron-down" size={16} color={C.muted} />
       </Pressable>
       {!cat ? <Field label={tr('Yeni kateqoriyanın adı (düzəldə bilərsiniz)')} value={catName} onChangeText={setCatName} /> : (
-        <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => setCat(null)}>Mövcud kateqoriya əvəzinə yenisini yarat</Text>
+        <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => setCat(null)}>{tr("Mövcud kateqoriya əvəzinə yenisini yarat")}</Text>
       )}
       <Field label={tr('Qeyd / rədd səbəbi')} value={note} onChangeText={setNote} placeholder={tr('Rədd edəndə mütləqdir')} />
       <Row>
@@ -171,9 +171,9 @@ function ClaimCard({ c, entry, person, onDone }: { c: Claim; entry?: PhoneEntry;
   return (
     <Card>
       <Text style={s.title}>{entry?.name || `#${c.entry_id}`}</Text>
-      <Text style={s.body}>Kitabçadakı nömrə: {prettyPhone(entry?.phone)}</Text>
-      <Text style={s.body}>Müraciət edən: <Text style={{ fontWeight: '800' }}>{person?.full_name}</Text> · {prettyPhone(person?.phone)}</Text>
-      <Badge text={c.phone_match ? 'Nömrə uyğundur ✅' : 'Nömrə uyğun deyil — zəng edib yoxlayın'} tone={c.phone_match ? 'green' : 'red'} />
+      <Text style={s.body}>{tr("Kitabçadakı nömrə: ")}{prettyPhone(entry?.phone)}</Text>
+      <Text style={s.body}>{tr("Müraciət edən: ")}<Text style={{ fontWeight: '800' }}>{person?.full_name}</Text> · {prettyPhone(person?.phone)}</Text>
+      <Badge text={c.phone_match ? tr("Nömrə uyğundur ✅") : tr("Nömrə uyğun deyil — zəng edib yoxlayın")} tone={c.phone_match ? 'green' : 'red'} />
       {c.note ? <Text style={s.body}>“{c.note}”</Text> : null}
       <Field label={tr('Qeyd')} value={note} onChangeText={setNote} placeholder={tr('Rədd edəndə səbəb')} />
       <Row>

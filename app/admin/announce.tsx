@@ -45,7 +45,7 @@ export default function Announce() {
       <Toggle label={tr('Yuxarıda sancaqla')} value={pinned} onChange={setPinned} />
       <Toggle label={tr('Push bildiriş göndər')} value={push} onChange={setPush} />
       <Photo uri={photo} />
-      <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="image" onPress={() => profile && askPhoto(profile.id, 'elan', setPhoto)} />
+      <Btn title={photo ? tr("Şəkli dəyiş") : tr("Şəkil əlavə et")} kind="ghost" icon="image" onPress={() => profile && askPhoto(profile.id, 'elan', setPhoto)} />
     </Screen>
   );
 }

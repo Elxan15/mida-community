@@ -90,8 +90,8 @@ export default function NewPet() {
               </Pressable>
             ))}
           </View>
-          <Field label={tr('Adı')} value={name} onChangeText={setName} placeholder="Bəbir, Toplan, Maqa…" maxLength={30} />
-          <Field label={tr('Cinsi (bilirsinizsə)')} value={breed} onChangeText={setBreed} placeholder={species === 'cat' ? 'Britaniya, Tekir…' : species === 'dog' ? 'Haski, Labrador, qarışıq…' : ''} maxLength={40} />
+          <Field label={tr('Adı')} value={name} onChangeText={setName} placeholder={tr("Bəbir, Toplan, Maqa…")} maxLength={30} />
+          <Field label={tr('Cinsi (bilirsinizsə)')} value={breed} onChangeText={setBreed} placeholder={species === 'cat' ? tr("Britaniya, Tekir…") : species === 'dog' ? tr("Haski, Labrador, qarışıq…") : ''} maxLength={40} />
           <Segmented value={sex} onChange={setSex} items={[{ key: '', label: tr('Bilinmir') }, { key: 'm', label: tr('Erkək') }, { key: 'f', label: tr('Dişi') }]} />
           <Field label={tr('Rəngi')} value={color} onChangeText={setColor} placeholder={tr('sarı-ağ, qara…')} maxLength={30} />
         </Card>

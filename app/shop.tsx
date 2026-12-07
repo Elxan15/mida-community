@@ -123,7 +123,7 @@ export default function Shop() {
         <View style={{ backgroundColor: C.dark, borderRadius: 24, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <FramedAvatar name={profile?.full_name} url={profile?.avatar_url} size={56} look={{ frame: s.frame, premium: !!premium, level: s.level }} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12, fontWeight: '800' }}>{lv.emoji} {tr(lv.name)}{premium ? ' · 💎 Premium' : ''}</Text>
+            <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12, fontWeight: '800' }}>{lv.emoji} {tr(lv.name)}{premium ? tr(" · 💎 Premium") : ''}</Text>
             <Text style={{ color: '#fff', fontSize: 30, fontWeight: '900' }}>⭐ {s.points}</Text>
             <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12 }}>{tr('bonusunuz var')}</Text>
           </View>

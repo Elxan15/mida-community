@@ -83,7 +83,7 @@ export default function Users() {
               <Row style={{ gap: 4 }}><Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1}>{u.full_name}</Text>{u.verified ? <Ionicons name="checkmark-circle" size={16} color={BLUE} /> : null}</Row>
               <Text style={s.muted}>{prettyPhone(u.phone)} · {g.address(u.building_id, u.apartment) || 'ünvansız'}</Text>
             </View>
-            {u.role !== 'resident' ? <Badge text={u.role === 'superadmin' ? 'Baş admin' : 'Admin'} tone="red" /> : null}
+            {u.role !== 'resident' ? <Badge text={u.role === 'superadmin' ? tr("Baş admin") : tr("Admin")} tone="red" /> : null}
             {strikes?.[u.id] ? <Badge text={`⚠️ ${strikes[u.id]}`} tone="yellow" /> : null}
             {u.status === 'blocked' ? <Badge text={u.block_kind === 'complaints' ? tr('Şikayətə görə blok') : tr('Blok')} tone={u.block_kind === 'complaints' ? 'red' : 'gray'} /> : null}
           </Row>
@@ -103,7 +103,7 @@ export default function Users() {
               <Ionicons name="close-circle" size={30} color={C.muted} onPress={() => setSel(null)} />
             </Row>
             <Text style={s.body}>📍 {g.address(sel.building_id, sel.apartment) || 'ünvan yoxdur'}</Text>
-            <Text style={s.body}>⭐ {sel.points} bonus · {sel.hide_phone ? 'nömrə gizli' : 'nömrə açıq'} · {sel.hide_address ? 'ünvan gizli' : 'ünvan açıq'}</Text>
+            <Text style={s.body}>⭐ {sel.points} bonus · {sel.hide_phone ? tr("nömrə gizli") : tr("nömrə açıq")} · {sel.hide_address ? tr("ünvan gizli") : tr("ünvan açıq")}</Text>
             <Row>
               <Btn title={tr('Zəng')} icon="call" kind="ghost" onPress={() => call(sel.phone)} style={{ flex: 1 }} />
               <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(sel.phone)} style={{ flex: 1 }} />
@@ -185,7 +185,7 @@ export default function Users() {
                 <Text style={s.title}>{tr('Rol (yalnız baş admin)')}</Text>
                 <Row style={{ flexWrap: 'wrap', gap: 8 }}>
                   {(['resident', 'admin', 'superadmin'] as const).map((r) => (
-                    <Chip key={r} label={r === 'resident' ? 'Sakin' : r === 'admin' ? 'Admin' : 'Baş admin'} active={sel.role === r} onPress={() => confirm(tr('Rol dəyişsin?'), '', () => upd(sel, { role: r }), 'Bəli', false)} />
+                    <Chip key={r} label={r === 'resident' ? tr("Sakin") : r === 'admin' ? tr("Admin") : tr("Baş admin")} active={sel.role === r} onPress={() => confirm(tr('Rol dəyişsin?'), '', () => upd(sel, { role: r }), 'Bəli', false)} />
                   ))}
                 </Row>
               </Card>

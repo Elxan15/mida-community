@@ -94,7 +94,7 @@ export default function AdminAi() {
               <Text style={s.body}>{k.answer}</Text>
               {k.keywords.length ? <Text style={s.muted}>🔑 {k.keywords.join(', ')}</Text> : null}
               <Row>
-                <Btn title={k.enabled ? 'Söndür' : 'Aç'} kind="ghost" onPress={() => supabase.from('ai_kb').update({ enabled: !k.enabled }).eq('id', k.id).then(reload)} style={{ flex: 1 }} />
+                <Btn title={k.enabled ? tr("Söndür") : tr("Aç")} kind="ghost" onPress={() => supabase.from('ai_kb').update({ enabled: !k.enabled }).eq('id', k.id).then(reload)} style={{ flex: 1 }} />
                 <Btn title={tr('Sil')} kind="danger" onPress={() => supabase.from('ai_kb').delete().eq('id', k.id).then(reload)} style={{ flex: 1 }} />
               </Row>
             </Card>
@@ -113,7 +113,7 @@ export default function AdminAi() {
                   <Text style={{ fontSize: 22 }}>{i.emoji}</Text>
                   <View style={{ flex: 1 }}>
                     <Text style={s.title}>{i.title}</Text>
-                    <Text style={s.muted}>{i.hits} dəfə işlənib</Text>
+                    <Text style={s.muted}>{i.hits}{tr(" dəfə işlənib")}</Text>
                   </View>
                   <Switch value={i.enabled} onValueChange={(v) => supabase.from('ai_intents').update({ enabled: v }).eq('id', i.id).then(reload)} trackColor={{ true: C.teal }} />
                 </Row>

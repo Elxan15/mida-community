@@ -119,7 +119,7 @@ export default function Register() {
         footer={
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {step > 0 ? <Btn title={tr('Geri')} kind="ghost" onPress={() => setStep(step - 1)} style={{ flex: 1 }} /> : null}
-            <Btn title={last3 ? 'Qeydiyyatı bitir' : 'Davam et'} onPress={last3 ? submit : next} loading={busy || checking} style={{ flex: 2 }} />
+            <Btn title={last3 ? tr("Qeydiyyatı bitir") : tr("Davam et")} onPress={last3 ? submit : next} loading={busy || checking} style={{ flex: 2 }} />
           </View>
         }
       >
@@ -152,8 +152,8 @@ export default function Register() {
             <RoleCard icon="home" title={tr('MİDA sakiniyəm')} sub={tr('Problem bildirmək, xidmət axtarmaq, endirimlər')} on={resident} onPress={() => setResident(!resident)} />
             <RoleCard icon="construct" title={tr('Xidmət göstərirəm')} sub={tr('Usta, müəllim, dayə, təmizlik... Sifarişlər sizə gəlsin')} on={pro} onPress={() => setPro(!pro)} />
             <RoleCard icon="storefront" title={tr('Obyekt sahibiyəm')} sub={tr('Dükan, kafe, aptek — endirim təklif edin, müştəri qazanın')} on={owner} onPress={() => setOwner(!owner)} />
-            {pro ? <Note icon="information-circle-outline">Qeydiyyatdan sonra hansı işləri gördüyünüzü seçəcəksiniz. Admin təsdiqindən sonra sifarişlər sizə gələcək.</Note> : null}
-            {owner ? <Note icon="information-circle-outline">Obyektiniz admin tərəfindən hesabınıza bağlanacaq. Qeydiyyatdan sonra adminə yazın.</Note> : null}
+            {pro ? <Note icon="information-circle-outline">{tr("Qeydiyyatdan sonra hansı işləri gördüyünüzü seçəcəksiniz. Admin təsdiqindən sonra sifarişlər sizə gələcək.")}</Note> : null}
+            {owner ? <Note icon="information-circle-outline">{tr("Obyektiniz admin tərəfindən hesabınıza bağlanacaq. Qeydiyyatdan sonra adminə yazın.")}</Note> : null}
           </>
         ) : null}
 
@@ -175,7 +175,7 @@ export default function Register() {
               <Toggle label={tr('Telefon nömrəmi gizlət')} sub={tr('Digər istifadəçilər görməyəcək. Admin və razılaşdığınız usta/müştəri görəcək.')} value={hidePhone} onChange={setHidePhone} />
               <Toggle label={tr('Ünvanımı gizlət')} sub={tr('Bina və mənzil yalnız adminə və sifariş verdiyiniz şəxsə görünəcək.')} value={hideAddr} onChange={setHideAddr} />
             </Card>
-            <Note>Ad və soyad hamıya görünür. Bu ayarları sonra Profil bölməsindən dəyişə bilərsiniz.</Note>
+            <Note>{tr("Ad və soyad hamıya görünür. Bu ayarları sonra Profil bölməsindən dəyişə bilərsiniz.")}</Note>
           </>
         ) : null}
 

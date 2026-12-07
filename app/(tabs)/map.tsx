@@ -171,7 +171,7 @@ export default function MapTab() {
               { k: 'p', icon: 'storefront-outline' as const, label: tr('Obyektlər'), on: st.showPlaces, press: () => set({ showPlaces: !st.showPlaces }) },
               { k: 'pt', icon: 'ribbon-outline' as const, label: tr('Partnyorlar'), on: partnersOnly, press: () => { setPartnersOnly(!partnersOnly); if (!partnersOnly) set({ showPlaces: true }); } },
               { k: 'u', icon: 'water-outline' as const, label: tr('Kommunal'), on: st.utility, press: () => set({ utility: !st.utility }) },
-              { k: 'c', icon: 'apps-outline' as const, label: st.cats.length ? `Növ (${st.cats.length})` : 'Növlər', on: st.cats.length > 0, press: () => setCatOpen(true) },
+              { k: 'c', icon: 'apps-outline' as const, label: st.cats.length ? `Növ (${st.cats.length})` : tr("Növlər"), on: st.cats.length > 0, press: () => setCatOpen(true) },
             ].map((x) => (
               <Pressable key={x.k} onPress={x.press} style={[ms.layerBtn, x.on && (x.k === 'u' ? { backgroundColor: C.redSoft, borderColor: C.red } : ms.on)]}>
                 <Ionicons name={x.icon} size={18} color={x.on ? (x.k === 'u' ? C.red : C.yellow) : C.muted} />
@@ -203,7 +203,7 @@ export default function MapTab() {
         {!st.utility && incidents.length ? (
           <Pressable onPress={() => set({ utility: true })} style={[ms.legend, shadow, { flexDirection: 'row', alignItems: 'center', backgroundColor: C.redSoft }]}>
             <Ionicons name="warning" size={16} color={C.red} />
-            <Text style={{ fontWeight: '800', color: C.redDark }}>{hotCount ? `${hotCount} binada problem` : 'Ümumi problem var'}</Text>
+            <Text style={{ fontWeight: '800', color: C.redDark }}>{hotCount ? `${hotCount} binada problem` : tr("Ümumi problem var")}</Text>
           </Pressable>
         ) : null}
         {st.utility ? (
@@ -278,14 +278,14 @@ export default function MapTab() {
               <>
                 <Text style={s.title}>{g.fullName(building.id)}</Text>
                 <Text style={s.muted}>
-                  {[building.floors ? `${building.floors} mərtəbə` : '', building.entrances ? `giriş: ${building.entrances}` : '', building.id === profile?.building_id ? 'Sizin binanız' : ''].filter(Boolean).join(' · ') || g.areaName(building.area_id)}
+                  {[building.floors ? `${building.floors} mərtəbə` : '', building.entrances ? `giriş: ${building.entrances}` : '', building.id === profile?.building_id ? tr("Sizin binanız") : ''].filter(Boolean).join(' · ') || g.areaName(building.area_id)}
                 </Text>
                 {bIncidents.length ? (
                   bIncidents.map((i) => (
                     <Row key={i.id}>
                       <Pressable onPress={() => router.push(`/problems/${i.id}`)} style={{ flex: 1 }}>
                         <Text style={{ color: C.redDark, fontWeight: '700' }}>⚠️ {incTitle(i)}{i.eta ? ` · ${i.eta}` : ''}</Text>
-                        <Text style={s.muted}>{i.confirm_count} nəfər bildirib{i.status === 'pending' ? ' · yoxlanılır' : ''}</Text>
+                        <Text style={s.muted}>{i.confirm_count}{tr(" nəfər bildirib")}{i.status === 'pending' ? tr(" · yoxlanılır") : ''}</Text>
                       </Pressable>
                       <Pressable onPress={() => metoo(i.id)} style={ms.metoo}><Text style={{ color: C.red, fontWeight: '800', fontSize: 12 }}>{tr('Məndə də')}</Text></Pressable>
                     </Row>
@@ -319,7 +319,7 @@ export default function MapTab() {
                   onPress={() => startRoute(nav.to, nav.label, m)}
                   style={[ms.tab, nav.mode === m && { backgroundColor: C.dark, borderColor: C.dark }]}
                 >
-                  <Text style={{ fontWeight: '800', color: nav.mode === m ? '#fff' : C.ink }}>{m === 'foot' ? '🚶 Piyada' : '🚗 Maşınla'}</Text>
+                  <Text style={{ fontWeight: '800', color: nav.mode === m ? '#fff' : C.ink }}>{m === 'foot' ? tr("🚶 Piyada") : tr("🚗 Maşınla")}</Text>
                 </Pressable>
               ))}
             </Row>
@@ -381,7 +381,7 @@ export default function MapTab() {
       <Modal visible={list} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setList(false)}>
         <ModalSafe>
           <Row style={{ padding: 16 }}>
-            <Text style={[s.h1, { flex: 1, fontSize: 22 }]}>Obyektlər ({visible.length})</Text>
+            <Text style={[s.h1, { flex: 1, fontSize: 22 }]}>{tr("Obyektlər (")}{visible.length})</Text>
             <Pressable onPress={() => setList(false)} hitSlop={10}>
               <Ionicons name="close-circle" size={28} color={C.muted} />
             </Pressable>

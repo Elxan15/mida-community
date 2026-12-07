@@ -27,13 +27,14 @@ import { ProInviteCard } from '@/components/ProInviteCard';
 import { askRestored, restoreLabel } from '@/lib/restore';
 import type { IncidentCluster, Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { MsgBadges } from '@/components/MsgBadge';
 import { syncLive } from '@/lib/live';
 import { ORDER_ST, marketOn, minsLeft, modOn, ordersVisible, stepIndex, useModules, type Order } from '@/lib/orders';
 
 type Tile = { icon: IonName; label: string; color: string; to: string; dot?: number };
 
 export default function Home() {
-  const { profile, isAdmin, pro, ownsPlaces, unread, unreadChats } = useAuth();
+  const { profile, isAdmin, pro, ownsPlaces, unread, unreadChats, unreadHall } = useAuth();
   const mods = useModules();
   const g = useGeo();
   const L = useLayout();
@@ -149,7 +150,7 @@ export default function Home() {
           </View>
           <Pressable onPress={() => router.push('/chats')} style={hs.round} accessibilityLabel={tr('Mesajlar')}>
             <Ionicons name="chatbubble-ellipses-outline" size={21} color={C.ink} />
-            {unreadChats ? <View style={hs.badge}><Text style={hs.badgeT}>{unreadChats > 9 ? '9+' : unreadChats}</Text></View> : null}
+            <MsgBadges personal={unreadChats} hall={unreadHall} />
           </Pressable>
           <Pressable onPress={() => router.push('/notifications')} style={hs.round} accessibilityLabel={tr('Bildirişlər')}>
             <Ionicons name="notifications-outline" size={21} color={C.ink} />
@@ -257,8 +258,7 @@ export default function Home() {
               <Ionicons name="chevron-forward" size={18} color="#fff" />
             </Row>
             <Text style={{ color: 'rgba(255,255,255,.8)' }}>
-              {data.stats.incidents_pending} problem · {data.stats.pros_pending} xidmət göstərən təsdiq gözləyir · {data.stats.password_requests} şifrə sorğusu
-            </Text>
+              {data.stats.incidents_pending} problem · {data.stats.pros_pending}{tr(" xidmət göstərən təsdiq gözləyir · ")}{data.stats.password_requests}{tr(" şifrə sorğusu")}</Text>
           </Card>
         ) : null}
 
@@ -381,7 +381,7 @@ export default function Home() {
 
         {data?.deals.length && modOn(mods, 'discounts') ? (
           <>
-            <Title right={<Text onPress={() => router.push('/partners')} style={hs.link}>Hamısı ({data.deals.length})</Text>}>Sakinlərə endirimlər</Title>
+            <Title right={<Text onPress={() => router.push('/partners')} style={hs.link}>{tr("Hamısı (")}{data.deals.length})</Text>}>{tr("Sakinlərə endirimlər")}</Title>
             {data.deals.filter((p) => p.id !== data.star?.id).slice(0, 3).map((p) => (
               <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={[hs.deal, isFuture(p.featured_until) && { borderColor: C.yellow, borderWidth: 2 }]}>
                 <View style={{ flex: 1 }}>
@@ -398,7 +398,7 @@ export default function Home() {
 
         {data?.ann.length && modOn(mods, 'ann') ? (
           <>
-            <Title right={<Text onPress={() => router.push('/elanlar')} style={hs.link}>Hamısı</Text>}>Elanlar</Title>
+            <Title right={<Text onPress={() => router.push('/elanlar')} style={hs.link}>{tr("Hamısı")}</Text>}>Elanlar</Title>
             {data.ann.map((a) => (
               <Card key={a.id} onPress={() => router.push(`/elan/${a.id}`)}>
                 <Text style={s.title}>{a.pinned ? '📌 ' : ''}{a.title}</Text>

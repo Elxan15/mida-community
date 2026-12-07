@@ -45,7 +45,7 @@ export default function Elanlar() {
             </Row>
             {isAdmin ? (
               <Row>
-                <Btn title={a.pinned ? 'Sancağı götür' : 'Sancaqla'} kind="ghost" onPress={async () => { await supabase.from('announcements').update({ pinned: !a.pinned }).eq('id', a.id); reload(); }} style={{ flex: 1 }} />
+                <Btn title={a.pinned ? tr("Sancağı götür") : tr("Sancaqla")} kind="ghost" onPress={async () => { await supabase.from('announcements').update({ pinned: !a.pinned }).eq('id', a.id); reload(); }} style={{ flex: 1 }} />
                 <Btn title={tr('Sil')} kind="danger" onPress={() => confirm(tr('Elan silinsin?'), '', async () => { const { error } = await supabase.from('announcements').delete().eq('id', a.id); if (error) Alert.alert(error.message); reload(); })} style={{ flex: 1 }} />
               </Row>
             ) : null}

@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
 
+import { tr } from '@/lib/i18n';
 /** AZ / RU dəyişdirici — seçim telefonda və profildə saxlanılır */
 export function LangSwitch({ dark, save = true }: { dark?: boolean; save?: boolean }) {
   const lang = useLang();
@@ -20,7 +21,7 @@ export function LangSwitch({ dark, save = true }: { dark?: boolean; save?: boole
       {(['az', 'ru'] as Lang[]).map((l) => (
         <Pressable key={l} onPress={() => pick(l)} accessibilityRole="button" accessibilityState={{ selected: lang === l }}
           style={{ paddingHorizontal: 16, paddingVertical: 7, borderRadius: 999, backgroundColor: lang === l ? (dark ? '#fff' : C.teal) : 'transparent' }}>
-          <Text style={{ fontWeight: '900', color: lang === l ? (dark ? C.teal : '#fff') : dark ? '#fff' : C.teal }}>{l === 'az' ? '🇦🇿 AZ' : '🇷🇺 RU'}</Text>
+          <Text style={{ fontWeight: '900', color: lang === l ? (dark ? C.teal : '#fff') : dark ? '#fff' : C.teal }}>{l === 'az' ? tr("🇦🇿 AZ") : tr("🇷🇺 RU")}</Text>
         </Pressable>
       ))}
     </View>

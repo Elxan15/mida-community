@@ -84,7 +84,7 @@ export function PartnerJoin() {
       <View style={{ flexDirection: L.isTablet ? 'row' : 'column', gap: 12 }}>
         {(pkgs || []).map((p) => <PackageCard key={p.id} p={p} onPick={() => router.push({ pathname: '/partner/apply', params: { package: String(p.id) } })} />)}
       </View>
-      <Note icon="information-circle-outline">MIDA Community sakinlərin icma platformasıdır, rəsmi dövlət proqramı deyil. Paket istənilən vaxt dəyişdirilə bilər.</Note>
+      <Note icon="information-circle-outline">{tr("MIDA Community sakinlərin icma platformasıdır, rəsmi dövlət proqramı deyil. Paket istənilən vaxt dəyişdirilə bilər.")}</Note>
     </>
   );
 }
@@ -97,7 +97,7 @@ export function PackageCard({ p, onPick, active, cta = 'Bu paketi seç' }: { p: 
         {active ? <Ionicons name="checkmark-circle" size={22} color={p.color} /> : null}
       </View>
       <Text style={{ fontSize: 14, fontWeight: '800', color: Number(p.price) > 0 ? C.muted : C.green }}>
-        {Number(p.price) > 0 ? 'Şərtlər üçün adminlə əlaqə' : 'Pulsuz başlanğıc'}
+        {Number(p.price) > 0 ? tr("Şərtlər üçün adminlə əlaqə") : tr("Pulsuz başlanğıc")}
       </Text>
       {p.tagline ? <Text style={s.muted}>{p.tagline}</Text> : null}
       {p.features.map((f) => (

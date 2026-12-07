@@ -94,9 +94,9 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
           {place.is_partner ? <Badge text={tr('İcma partnyoru')} tone="yellow" /> : <Badge text={tr('Partnyor deyil')} tone="gray" />}
         </Row>
         <Text style={{ color: 'rgba(255,255,255,.9)' }}>
-          {pkg ? `${pkg.name} paketi` : 'Paket yoxdur'}
+          {pkg ? `${pkg.name} paketi` : tr("Paket yoxdur")}
           {place.package_until ? ` · ${expired ? 'bitib' : `${dateStr(place.package_until)}-dək`}` : ''}
-          {isFuture(place.featured_until) ? ' · ⭐ Seçilmiş' : ''}
+          {isFuture(place.featured_until) ? tr(" · ⭐ Seçilmiş") : ''}
         </Text>
         <Row style={{ flexWrap: 'wrap' }}>
           <Quick icon="scan" label={tr('QR oxut')} onPress={() => router.push({ pathname: '/scan', params: { mode: 'partner', place: String(place.id) } })} />
@@ -107,8 +107,8 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
         </Row>
       </View>
       <ShopCard placeId={place.id} />
-      {expired ? <Note icon="alert-circle-outline">Paketinizin müddəti bitib. "Paket" bölməsindən yeniləyin.</Note> : null}
-      {!place.is_partner ? <Note icon="time-outline">Obyekt hesabınıza bağlıdır, amma partnyorluq aktiv deyil. "Paket" bölməsindən müraciət edin.</Note> : null}
+      {expired ? <Note icon="alert-circle-outline">{tr("Paketinizin müddəti bitib. \"Paket\" bölməsindən yeniləyin.")}</Note> : null}
+      {!place.is_partner ? <Note icon="time-outline">{tr("Obyekt hesabınıza bağlıdır, amma partnyorluq aktiv deyil. \"Paket\" bölməsindən müraciət edin.")}</Note> : null}
 
       <Segmented
         value={tab}
@@ -168,7 +168,7 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
                   </Row>
                 )) : <Text style={s.muted}>{tr('Hələ alış yoxdur. Sakin kartını oxutmağa başlayın!')}</Text>}
               </Card>
-              <Text style={[s.muted, { textAlign: 'center' }]}>Bütün dövr ərzində: {st.all_time_scans} kart oxutma</Text>
+              <Text style={[s.muted, { textAlign: 'center' }]}>{tr("Bütün dövr ərzində: ")}{st.all_time_scans} kart oxutma</Text>
             </>
           )}
         </>
@@ -183,11 +183,11 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
               key={k.id}
               p={k}
               active={k.id === place.package_id}
-              cta={k.id === place.package_id ? (expired ? 'Yenilə' : 'Hazırkı paket') : 'Bu paketə keç'}
+              cta={k.id === place.package_id ? (expired ? tr("Yenilə") : tr("Hazırkı paket")) : tr("Bu paketə keç")}
               onPick={() => router.push({ pathname: '/partner/apply', params: { place: String(place.id), package: String(k.id) } })}
             />
           ))}
-          <Note icon="information-circle-outline">Paket dəyişikliyi müraciət kimi adminə gedir. Ödəniş və aktivləşdirmə admin tərəfindən təsdiqlənir.</Note>
+          <Note icon="information-circle-outline">{tr("Paket dəyişikliyi müraciət kimi adminə gedir. Ödəniş və aktivləşdirmə admin tərəfindən təsdiqlənir.")}</Note>
         </>
       )}
       <PushModal visible={push} place={place} pkg={pkg} left={st?.push_left ?? 0} onClose={() => setPush(false)} onSent={() => rpc<Stats>('partner_stats', { p_place: place.id, p_days: Number(days) }).then(setSt)} />
@@ -257,13 +257,13 @@ function Rules({ place, onSaved }: { place: Place; onSaved: () => void }) {
     <>
       <Card>
         <Text style={s.title}>{tr('Sakinə endirim')}</Text>
-        <Chips>{['0', '5', '10', '15', '20'].map((v) => <Chip key={v} label={v === '0' ? 'Yoxdur' : `${v}%`} active={disc === v} onPress={() => setDisc(v)} />)}</Chips>
+        <Chips>{['0', '5', '10', '15', '20'].map((v) => <Chip key={v} label={v === '0' ? tr("Yoxdur") : `${v}%`} active={disc === v} onPress={() => setDisc(v)} />)}</Chips>
         <Field label={tr('Və ya öz faiziniz')} value={disc} onChangeText={setDisc} keyboardType="decimal-pad" />
       </Card>
       <Card>
         <Text style={s.title}>{tr('Bonus qazanma')}</Text>
         <Text style={s.muted}>{tr('Sakin hər 1 ₼ ödəyəndə neçə bonus qazansın?')}</Text>
-        <Chips>{['0', '1', '2', '5'].map((v) => <Chip key={v} label={v === '0' ? 'Bonus vermirəm' : `1 ₼ = ${v} bonus`} active={earn === v} onPress={() => setEarn(v)} />)}</Chips>
+        <Chips>{['0', '1', '2', '5'].map((v) => <Chip key={v} label={v === '0' ? tr("Bonus vermirəm") : `1 ₼ = ${v} bonus`} active={earn === v} onPress={() => setEarn(v)} />)}</Chips>
       </Card>
       <Card>
         <Toggle label={tr('Bonusla ödəniş qəbul edirəm')} sub={tr('Sakin topladığı bonusla hesabın bir hissəsini ödəyə bilər')} value={accept} onChange={setAccept} />
@@ -280,7 +280,7 @@ function Rules({ place, onSaved }: { place: Place; onSaved: () => void }) {
       <View style={{ backgroundColor: C.yellowSoft, borderRadius: 16, padding: 14, gap: 4 }}>
         <Text style={{ fontWeight: '900', color: C.ink }}>{tr('Nümunə: 20 ₼ alış, sakinin 300 bonusu var')}</Text>
         <Text style={s.body}>Endirim: {money((bill * d) / 100)} · Bonusla: {money(useAzn)} ({Math.floor(useAzn / rate)} bonus)</Text>
-        <Text style={s.body}>Sakin ödəyir: <Text style={{ fontWeight: '900' }}>{money(pay)}</Text> · qazanır: {Math.floor(pay * e)} bonus</Text>
+        <Text style={s.body}>{tr("Sakin ödəyir: ")}<Text style={{ fontWeight: '900' }}>{money(pay)}</Text>{tr(" · qazanır: ")}{Math.floor(pay * e)} bonus</Text>
       </View>
       <Btn title={tr('Qaydaları yadda saxla')} onPress={save} loading={busy} />
     </>
@@ -329,11 +329,11 @@ function Info({ place, pkg, onSaved }: { place: Place; pkg?: Package; onSaved: (
       {place.is_partner ? (
         <View style={{ backgroundColor: '#FFF4E5', borderRadius: 18, padding: 14, gap: 8, borderWidth: 2, borderColor: '#F2994A' }}>
           <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>{tr('🔥 Flash təklif')}</Text>
-          <Text style={s.muted}>Qısa müddətli xüsusi təklif — partnyorlar səhifəsində ən yuxarıda, geri sayımla görünür.{flashActive ? ` İndi aktivdir: ${timeStr(place.flash_until!)} tarixinə qədər.` : ''}</Text>
+          <Text style={s.muted}>{tr("Qısa müddətli xüsusi təklif — partnyorlar səhifəsində ən yuxarıda, geri sayımla görünür.")}{flashActive ? ` İndi aktivdir: ${timeStr(place.flash_until!)} tarixinə qədər.` : ''}</Text>
           <Field label={tr('Təklif')} value={flash} onChangeText={setFlash} placeholder={tr('Məs.: Bu gün 18:00-a qədər bütün tortlara 20%')} maxLength={120} />
           <Chips>{[2, 6, 12, 24].map((h) => <Chip key={h} label={`${h} saat`} active={flashH === h} onPress={() => setFlashH(h)} />)}</Chips>
           <Row>
-            <Btn title={flashActive ? 'Yenilə' : 'Yayımla'} icon="flame" loading={busy} onPress={() => saveFlash(false)} style={{ flex: 1 }} />
+            <Btn title={flashActive ? tr("Yenilə") : tr("Yayımla")} icon="flame" loading={busy} onPress={() => saveFlash(false)} style={{ flex: 1 }} />
             {flashActive ? <Btn title={tr('Dayandır')} kind="ghost" loading={busy} onPress={() => saveFlash(true)} style={{ flex: 1 }} /> : null}
           </Row>
         </View>
@@ -345,7 +345,7 @@ function Info({ place, pkg, onSaved }: { place: Place; pkg?: Package; onSaved: (
       <Field label={tr('WhatsApp')} value={wa} onChangeText={setWa} keyboardType="phone-pad" />
       <Field label={tr('Instagram')} value={ig} onChangeText={setIg} placeholder={tr('@ad')} autoCapitalize="none" />
       {profile ? <PhotoField userId={profile.id} folder="place" value={photos} onChange={setPhotos} max={limit} label={tr('Şəkillər')} /> : null}
-      {photos.length >= limit ? <Note icon="images-outline">Şəkil limiti dolub. Daha çox şəkil üçün paketi yüksəldin.</Note> : null}
+      {photos.length >= limit ? <Note icon="images-outline">{tr("Şəkil limiti dolub. Daha çox şəkil üçün paketi yüksəldin.")}</Note> : null}
       <Btn title={tr('Yadda saxla')} onPress={save} loading={busy} />
     </>
   );
@@ -378,7 +378,7 @@ function PushModal({ visible, place, pkg, left, onClose, onSent }: { visible: bo
         <Screen footer={<Row><Btn title={tr('Bağla')} kind="ghost" onPress={onClose} style={{ flex: 1 }} /><Btn title={tr('Göndər')} icon="send" disabled={!pkg?.push_quota || !left} onPress={send} loading={busy} style={{ flex: 1 }} /></Row>}>
           <Text style={s.h1}>{tr('Sakinlərə bildiriş')}</Text>
           {!pkg?.push_quota ? (
-            <Note icon="lock-closed-outline">Push bildiriş Plus və Premium paketlərinə daxildir. "Paket" bölməsindən keçid edin.</Note>
+            <Note icon="lock-closed-outline">{tr("Push bildiriş Plus və Premium paketlərinə daxildir. \"Paket\" bölməsindən keçid edin.")}</Note>
           ) : (
             <Text style={s.muted}>Bu ay qalan: {left} / {pkg.push_quota}</Text>
           )}
@@ -393,7 +393,7 @@ function PushModal({ visible, place, pkg, left, onClose, onSent }: { visible: bo
               </Chips>
             </>
           ) : null}
-          <Note icon="information-circle-outline">Bildirişi söndürmüş sakinlərə göndərilmir. Spam etməyin — sakinlər bildirişləri bağlaya bilər.</Note>
+          <Note icon="information-circle-outline">{tr("Bildirişi söndürmüş sakinlərə göndərilmir. Spam etməyin — sakinlər bildirişləri bağlaya bilər.")}</Note>
         </Screen>
       </SafeAreaView>
     </Modal>

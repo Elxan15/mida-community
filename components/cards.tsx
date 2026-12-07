@@ -178,7 +178,7 @@ export function PostCard({ p, author, verified, top }: { p: Post; author?: strin
           <Text style={s.title} numberOfLines={2}>{p.title}</Text>
         </View>
         {p.status === 'pending' ? <Badge text={tr('Təsdiq gözləyir')} tone="yellow" /> : null}
-        {p.status === 'closed' ? <Badge text={p.kind === 'komek' ? 'Kömək olundu' : 'Bağlı'} tone="green" /> : null}
+        {p.status === 'closed' ? <Badge text={p.kind === 'komek' ? tr("Kömək olundu") : tr("Bağlı")} tone="green" /> : null}
       </Row>
       {p.body ? <Text style={{ color: C.ink2 }} numberOfLines={3}>{p.body}</Text> : null}
       {top ? (
@@ -256,7 +256,7 @@ export function PollCard({ poll, full }: { poll: Poll; full?: boolean }) {
           </Pressable>
         );
       })}
-      <Text style={s.muted}>{res?.total || 0} səs{voted && !closed ? ' · fikrinizi dəyişə bilərsiniz' : ''}</Text>
+      <Text style={s.muted}>{res?.total || 0}{tr(" səs")}{voted && !closed ? tr(" · fikrinizi dəyişə bilərsiniz") : ''}</Text>
       <PollSocial pollId={poll.id} full={full} />
     </Card>
   );

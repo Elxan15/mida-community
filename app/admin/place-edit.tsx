@@ -100,9 +100,9 @@ export default function PlaceEdit() {
 
   return (
     <Screen footer={<Btn title={tr('Yadda saxla')} onPress={save} loading={busy} />}>
-      <Stack.Screen options={{ title: id ? 'Obyekti redaktə et' : asPartner ? 'Yeni partnyor' : 'Yeni obyekt' }} />
-      {asPartner ? <Note icon="information-circle-outline">Biznesi (aptek, market, bərbər…) əl ilə partnyor kimi əlavə edirsiniz. Ad, biznes növü və xəritədə yeri mütləqdir. Sahibin nömrəsini yazsanız, o öz partnyor panelini görəcək.</Note> : null}
-      <Field label={asPartner || p.is_partner ? 'Biznesin adı *' : 'Ad *'} value={p.name || ''} onChangeText={(t) => set({ name: t })} placeholder={tr('Məs.: Aptek Sağlam')} />
+      <Stack.Screen options={{ title: id ? tr("Obyekti redaktə et") : asPartner ? tr("Yeni partnyor") : tr("Yeni obyekt") }} />
+      {asPartner ? <Note icon="information-circle-outline">{tr("Biznesi (aptek, market, bərbər…) əl ilə partnyor kimi əlavə edirsiniz. Ad, biznes növü və xəritədə yeri mütləqdir. Sahibin nömrəsini yazsanız, o öz partnyor panelini görəcək.")}</Note> : null}
+      <Field label={asPartner || p.is_partner ? tr("Biznesin adı *") : tr("Ad *")} value={p.name || ''} onChangeText={(t) => set({ name: t })} placeholder={tr('Məs.: Aptek Sağlam')} />
       <Text style={s.label}>{tr('Biznes növü (xəritədə hansı ikonla görünsün)')}</Text>
       <Chips>{g.placeCats.map((c) => <Chip key={c.slug} label={c.name} icon={ion(c.icon, 'storefront')} active={p.category === c.slug} onPress={() => set({ category: c.slug })} />)}</Chips>
       <Text style={s.label}>{tr('Hansı ərazidədir')}</Text>
@@ -113,7 +113,7 @@ export default function PlaceEdit() {
           {g.buildings.filter((b) => b.area_id === p.area_id).map((b) => <Chip key={b.id} label={b.number || b.name} active={p.building_id === b.id} onPress={() => set({ building_id: b.id })} />)}
         </Chips>
       ) : null}
-      <Btn title={p.lat ? `Yer: ${p.lat.toFixed(5)}, ${p.lng?.toFixed(5)} — dəyiş` : 'Xəritədə yerini seç *'} kind="ghost" icon="location" onPress={() => setPick(true)} />
+      <Btn title={p.lat ? `Yer: ${p.lat.toFixed(5)}, ${p.lng?.toFixed(5)} — dəyiş` : tr("Xəritədə yerini seç *")} kind="ghost" icon="location" onPress={() => setPick(true)} />
       <Field label={tr('Təsvir')} value={p.description || ''} onChangeText={(t) => set({ description: t })} multiline />
       <Field label={tr('Telefon')} value={p.phone || ''} onChangeText={(t) => set({ phone: t })} keyboardType="phone-pad" />
       <Field label={tr('WhatsApp')} value={p.whatsapp || ''} onChangeText={(t) => set({ whatsapp: t })} keyboardType="phone-pad" />
@@ -130,26 +130,26 @@ export default function PlaceEdit() {
             <Chip key={k} label={t} active={pst === k} onPress={() => { setPst(k); if (k === 'active') set({ is_partner: true, package_id: p.package_id ?? pkgs[0]?.id ?? null }); else set({ is_partner: false }); }} />
           ))}
         </Chips>
-        {pst !== 'active' && pst !== 'none' ? <Note icon="pause-circle-outline">{pst === 'suspended' ? 'Dayandırılıb: endirim, bonus və flash təklif sakinlərə görünmür. İstədiyiniz vaxt "Aktiv" edə bilərsiniz.' : 'Ləğv edilib: partnyorluq bitib, endirimlər silinir. Obyekt xəritədə adi obyekt kimi qalır (istəsəniz "Aktiv" söndürün).'}</Note> : null}
+        {pst !== 'active' && pst !== 'none' ? <Note icon="pause-circle-outline">{pst === 'suspended' ? tr("Dayandırılıb: endirim, bonus və flash təklif sakinlərə görünmür. İstədiyiniz vaxt \"Aktiv\" edə bilərsiniz.") : tr("Ləğv edilib: partnyorluq bitib, endirimlər silinir. Obyekt xəritədə adi obyekt kimi qalır (istəsəniz \"Aktiv\" söndürün).")}</Note> : null}
         {pst === 'active' ? (
           <>
             <Text style={s.label}>{tr('Paket')}</Text>
-            <Chips>{pkgs.map((k) => <Chip key={k.id} label={`${k.name}${k.price ? ` · ${k.price} ₼` : ' · pulsuz'}`} active={p.package_id === k.id} onPress={() => set({ package_id: k.id })} />)}</Chips>
+            <Chips>{pkgs.map((k) => <Chip key={k.id} label={`${k.name}${k.price ? ` · ${k.price} ₼` : tr(" · pulsuz")}`} active={p.package_id === k.id} onPress={() => set({ package_id: k.id })} />)}</Chips>
             {(pkgs.find((k) => k.id === p.package_id)?.price || 0) > 0 ? (
               <>
-                <Text style={s.label}>Müddət{p.package_until ? ` (indi: ${dateStr(p.package_until)})` : ''}</Text>
+                <Text style={s.label}>{tr("Müddət")}{p.package_until ? ` (indi: ${dateStr(p.package_until)})` : ''}</Text>
                 <Chips>{[1, 3, 6, 12].map((m) => <Chip key={m} label={`${m} ay`} active={months === m} onPress={() => setMonths(m)} />)}</Chips>
               </>
             ) : null}
             <Field label={tr('Endirim % (0 = endirim yoxdur)')} value={String(p.discount_percent ?? '')} onChangeText={(t) => set({ discount_percent: Math.abs(Number(t.replace(',', '.').replace('-', ''))) || 0 })} keyboardType="decimal-pad" />
-            <Chips>{[0, 5, 10, 15, 20].map((d) => <Chip key={d} label={d ? `${d}%` : 'Endirim yoxdur'} active={Number(p.discount_percent || 0) === d} onPress={() => set({ discount_percent: d, discount_text: d ? p.discount_text : null })} />)}</Chips>
+            <Chips>{[0, 5, 10, 15, 20].map((d) => <Chip key={d} label={d ? `${d}%` : tr("Endirim yoxdur")} active={Number(p.discount_percent || 0) === d} onPress={() => set({ discount_percent: d, discount_text: d ? p.discount_text : null })} />)}</Chips>
             <Field label={tr('⚡ Flash təklif (boş = yoxdur)')} value={flashText} onChangeText={setFlashText} placeholder={tr('Məs.: Bu gün bütün çörəklərə 20% endirim')} maxLength={120} hint={isFuture(p.flash_until) ? `İndi aktivdir: ${dateStr(p.flash_until)}-dək` : undefined} />
             {flashText.trim() ? <Chips>{[2, 6, 12, 24, 48].map((h) => <Chip key={h} label={`${h} saat`} active={flashH === h} onPress={() => setFlashH(h)} />)}</Chips> : null}
           </>
         ) : null}
         <Field label={tr('Endirim mətni')} value={p.discount_text || ''} onChangeText={(t) => set({ discount_text: t })} placeholder={tr('Məs.: Sakinlərə 10% endirim')} />
-        <Field label={tr('Sahibin telefonu (hesabına bağla)')} value={ownerPhone} onChangeText={setOwnerPhone} keyboardType="phone-pad" placeholder="050 123 45 67" hint={ownerName ? `Hazırkı sahib: ${ownerName}` : 'Sahib kartları oxuda, paneli görə və məlumatı redaktə edə biləcək'} />
-        <Text style={s.label}>Seçilmiş obyekt (xəritədə böyük pin, siyahıda yuxarıda) — admin pulsuz da verə bilər{isFuture(p.featured_until) ? ` — ${dateStr(p.featured_until)} tarixinə qədər` : ''}</Text>
+        <Field label={tr('Sahibin telefonu (hesabına bağla)')} value={ownerPhone} onChangeText={setOwnerPhone} keyboardType="phone-pad" placeholder="050 123 45 67" hint={ownerName ? `Hazırkı sahib: ${ownerName}` : tr("Sahib kartları oxuda, paneli görə və məlumatı redaktə edə biləcək")} />
+        <Text style={s.label}>{tr("Seçilmiş obyekt (xəritədə böyük pin, siyahıda yuxarıda) — admin pulsuz da verə bilər")}{isFuture(p.featured_until) ? ` — ${dateStr(p.featured_until)} tarixinə qədər` : ''}</Text>
         <Row style={{ flexWrap: 'wrap', gap: 8 }}>
           {[7, 30, 90, 365].map((d) => <Chip key={d} label={`${d} gün`} active={featDays === d} onPress={() => setFeatDays(d)} />)}
           <Chip label={tr('Ləğv et')} active={featDays === 0} onPress={() => setFeatDays(0)} />

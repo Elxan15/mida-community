@@ -102,11 +102,11 @@ export default function PostScreen() {
             </>
           )}
           <Photo uri={p.photo_url} h={240} />
-          {p.status === 'closed' ? <Badge text={p.kind === 'komek' ? '🤝 Kömək olundu' : 'Bağlıdır'} tone="green" /> : null}
+          {p.status === 'closed' ? <Badge text={p.kind === 'komek' ? tr("🤝 Kömək olundu") : tr("Bağlıdır")} tone="green" /> : null}
           <Row style={{ gap: 10 }}>
             <Pressable onPress={() => react(1)} disabled={mine} style={pst.act} accessibilityLabel={tr('Razıyam')}>
               <Ionicons name={myRx === 1 ? 'thumbs-up' : 'thumbs-up-outline'} size={18} color={C.teal} />
-              <Text style={{ fontWeight: '800', color: C.teal }}>{up} Razıyam</Text>
+              <Text style={{ fontWeight: '800', color: C.teal }}>{up}{tr(" Razıyam")}</Text>
             </Pressable>
             <Pressable onPress={() => react(-1)} disabled={mine} style={[pst.act, { backgroundColor: '#EEF1F0' }]} accessibilityLabel={tr('Razı deyiləm')}>
               <Ionicons name={myRx === -1 ? 'thumbs-down' : 'thumbs-down-outline'} size={18} color={C.muted} />
@@ -139,7 +139,7 @@ export default function PostScreen() {
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             <Btn title={tr('Redaktə')} kind="soft" icon="create" onPress={() => { setEt(p.title); setEb(p.body || ''); setEditing(true); }} />
             {p.status === 'active' ? <Btn title={tr('Bağla')} kind="ghost" icon="lock-closed" onPress={() => update({ status: 'closed' })} /> : <Btn title={tr('Yenidən aç')} kind="ghost" onPress={() => update({ status: 'active' })} />}
-            {isAdmin ? <Btn title={p.pinned ? 'Sancağı götür' : 'Sancaqla'} kind="ghost" icon="pin" onPress={() => update({ pinned: !p.pinned })} /> : null}
+            {isAdmin ? <Btn title={p.pinned ? tr("Sancağı götür") : tr("Sancaqla")} kind="ghost" icon="pin" onPress={() => update({ pinned: !p.pinned })} /> : null}
             <Btn
               title={tr('Sil')}
               kind="danger"
@@ -153,7 +153,7 @@ export default function PostScreen() {
           </Row>
         ) : null}
 
-        <Title>Şərhlər ({th.data?.length ?? 0})</Title>
+        <Title>{tr("Şərhlər (")}{th.data?.length ?? 0})</Title>
         <ThreadView items={th.data || []} kind="post" onReply={setReplyTo} onChanged={th.reload} />
         {th.data && !th.data.length ? <Text style={s.muted}>{tr('İlk şərhi siz yazın')}</Text> : null}
       </Screen>

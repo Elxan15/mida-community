@@ -248,7 +248,7 @@ export default function ProblemScreen() {
           </Card>
         ) : null}
 
-        <Title>Şərhlər ({th.data?.length ?? 0})</Title>
+        <Title>{tr("Şərhlər (")}{th.data?.length ?? 0})</Title>
         <ThreadView items={th.data || []} kind="incident" onReply={setReplyTo} onChanged={th.reload} />
         {th.data && !th.data.length ? <Text style={s.muted}>{tr('Hələ şərh yoxdur')}</Text> : null}
       </Screen>

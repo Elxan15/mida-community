@@ -183,13 +183,13 @@ function Result({
               <Text style={{ fontSize: 40, fontWeight: '900', color: C.ink, textAlign: 'center' }}>{money(n('to_pay'))}</Text>
             </>
           ) : (
-            <Text style={{ fontSize: 18, fontWeight: '800', color: C.green, textAlign: 'center' }}>✅ İcma sakini təsdiqləndi{result.offer ? `\n🎁 ${result.offer}` : ''}</Text>
+            <Text style={{ fontSize: 18, fontWeight: '800', color: C.green, textAlign: 'center' }}>{tr("✅ İcma sakini təsdiqləndi")}{result.offer ? `\n🎁 ${result.offer}` : ''}</Text>
           )}
-          <Text style={[s.muted, { textAlign: 'center' }]}>{n('earned') > 0 ? `Sakinə +${n('earned')} bonus yazıldı` : 'Bu dəfə bonus yazılmadı'}</Text>
+          <Text style={[s.muted, { textAlign: 'center' }]}>{n('earned') > 0 ? `Sakinə +${n('earned')} bonus yazıldı` : tr("Bu dəfə bonus yazılmadı")}</Text>
         </View>
       ) : mode === 'job' ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10 }}>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: C.green, textAlign: 'center' }}>İş təsdiqləndi ✅{'\n'}{String(result.request || '')}</Text>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: C.green, textAlign: 'center' }}>{tr("İş təsdiqləndi ✅")}{'\n'}{String(result.request || '')}</Text>
           {rated ? (
             <Text style={{ textAlign: 'center', fontWeight: '800', color: C.teal }}>{tr('Təşəkkürlər! Müştəri qiymətləndirildi ⭐')}</Text>
           ) : (

@@ -88,8 +88,7 @@ export function SlotPicker({
       {av && cal && cal.avail !== 'active' ? (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: C.yellowSoft, padding: 10, borderRadius: 12 }}>
           <Ionicons name={av.icon} size={18} color={av.color} />
-          <Text style={{ flex: 1, color: C.ink }}>
-            Hazırda: <Text style={{ fontWeight: '800' }}>{av.label}</Text>
+          <Text style={{ flex: 1, color: C.ink }}>{tr("Hazırda: ")}<Text style={{ fontWeight: '800' }}>{av.label}</Text>
             {cal.avail === 'paused' && cal.pause_until ? ` · ${slotStr(cal.pause_until)}-dək` : ''}
           </Text>
         </View>
@@ -106,7 +105,7 @@ export function SlotPicker({
               style={{ width: 58, paddingVertical: 8, borderRadius: 14, alignItems: 'center', backgroundColor: act ? C.teal : '#fff', borderWidth: 1, borderColor: act ? C.teal : C.line, opacity: info.closed ? 0.5 : 1 }}
               accessibilityLabel={`${WEEKDAYS[p.dow - 1]} ${p.d}`}
             >
-              <Text style={{ fontSize: 12, fontWeight: '700', color: act ? '#fff' : C.muted }}>{i === 0 ? 'Bu gün' : i === 1 ? 'Sabah' : WEEKDAYS[p.dow - 1]}</Text>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: act ? '#fff' : C.muted }}>{i === 0 ? tr("Bu gün") : i === 1 ? tr("Sabah") : WEEKDAYS[p.dow - 1]}</Text>
               <Text style={{ fontSize: 18, fontWeight: '900', color: act ? '#fff' : C.ink }}>{p.d}</Text>
             </Pressable>
           );
@@ -115,7 +114,7 @@ export function SlotPicker({
       {(() => {
         const p = days.find((d) => ymd(d) === day) || days[0];
         const info = dayInfo(p);
-        if (info.closed) return <Text style={{ color: C.muted }}>{info.closed} — başqa gün seçin.</Text>;
+        if (info.closed) return <Text style={{ color: C.muted }}>{info.closed}{tr(" — başqa gün seçin.")}</Text>;
         if (!slots.length) return <Text style={{ color: C.muted }}>{tr('Bu gün üçün boş vaxt qalmayıb.')}</Text>;
         return (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -138,14 +137,14 @@ export function SlotPicker({
         );
       })()}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        {value ? <Text style={{ color: C.teal, fontWeight: '900' }}>Seçildi: {slotStr(value)}</Text> : null}
+        {value ? <Text style={{ color: C.teal, fontWeight: '900' }}>{tr("Seçildi: ")}{slotStr(value)}</Text> : null}
         {allowAny ? (
           <Pressable onPress={() => onChange(null)} hitSlop={8}>
-            <Text style={{ color: value ? C.muted : C.teal, fontWeight: '800' }}>{value ? 'Vaxtı sil' : 'Vaxt seçilməyib — razılaşma ilə'}</Text>
+            <Text style={{ color: value ? C.muted : C.teal, fontWeight: '800' }}>{value ? tr("Vaxtı sil") : tr("Vaxt seçilməyib — razılaşma ilə")}</Text>
           </Pressable>
         ) : null}
       </View>
-      {pro && cal ? <Text style={{ color: C.muted, fontSize: 12 }}>Xidmət müddəti ~{dur} dəq · yol üçün {cal.travel_min} dəq ehtiyat. Dolu saatlarda başqa müştərilərin məlumatı göstərilmir.</Text> : null}
+      {pro && cal ? <Text style={{ color: C.muted, fontSize: 12 }}>{tr("Xidmət müddəti ~")}{dur}{tr(" dəq · yol üçün ")}{cal.travel_min}{tr(" dəq ehtiyat. Dolu saatlarda başqa müştərilərin məlumatı göstərilmir.")}</Text> : null}
     </View>
   );
 }

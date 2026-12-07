@@ -42,7 +42,7 @@ export function CourierEditor({ placeId, placeName, onPick }: { placeId: number;
               <Text style={s.muted} numberOfLines={1}>{prettyPhone(c.phone)}{c.score?.n ? ` · ★ ${c.score.avg} (${c.score.n})` : ''}{c.active ? ` · ${c.active} ${tr('aktiv')}` : ''}</Text>
             </View>
             {onPick ? <Ionicons name="logo-whatsapp" size={24} color={C.green} /> : (
-              <Pressable onPress={() => whatsapp(c.phone, `Salam, ${c.name}! ${placeName || 'MİDA İcma'} sifarişləri üçün kuryer kimi qeyd olundunuz. Sifariş gələndə bu nömrəyə link göndəriləcək.`)} hitSlop={8} accessibilityLabel="WhatsApp">
+              <Pressable onPress={() => whatsapp(c.phone, `Salam, ${c.name}! ${placeName || 'MİDA İcma'} sifarişləri üçün kuryer kimi qeyd olundunuz. Sifariş gələndə bu nömrəyə link göndəriləcək.`)} hitSlop={8} accessibilityLabel={tr("WhatsApp")}>
                 <Ionicons name="logo-whatsapp" size={22} color={C.green} />
               </Pressable>
             )}

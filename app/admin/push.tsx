@@ -65,10 +65,10 @@ export default function Push() {
       <Field label={tr('Link (istəyə görə)')} value={url} onChangeText={setUrl} autoCapitalize="none" keyboardType="url" placeholder="https://..." />
       {image ? <Photo uri={image} h={160} /> : null}
       <Row>
-        <Btn title={image ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="image-outline" onPress={() => profile && askPhoto(profile.id, 'push', setImage)} style={{ flex: 1 }} />
+        <Btn title={image ? tr("Şəkli dəyiş") : tr("Şəkil əlavə et")} kind="ghost" icon="image-outline" onPress={() => profile && askPhoto(profile.id, 'push', setImage)} style={{ flex: 1 }} />
         {image ? <Btn title={tr('Şəkli sil')} kind="ghost" onPress={() => setImage(null)} style={{ flex: 1 }} /> : null}
       </Row>
-      <Note>Bildiriş telefonlara push kimi gedir. Şəkil və link tətbiqdəki Bildirişlər bölməsində görünür.</Note>
+      <Note>{tr("Bildiriş telefonlara push kimi gedir. Şəkil və link tətbiqdəki Bildirişlər bölməsində görünür.")}</Note>
     </Screen>
   );
 }

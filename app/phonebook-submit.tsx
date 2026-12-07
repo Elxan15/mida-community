@@ -88,12 +88,12 @@ export default function PhoneSubmit() {
         <Field label={tr('Yeni kateqoriya adı')} value={newCat} onChangeText={setNewCat} placeholder={tr('Məs.: Kondisioner təmiri')} maxLength={50} hint={tr('Admin yoxlayıb əlavə edəcək. Oxşar kateqoriya varsa, oraya yerləşdiriləcək.')} />
       )}
       <Pressable onPress={() => { setSuggest(!suggest); setCat(null); }} hitSlop={8}>
-        <Text style={{ color: C.teal, fontWeight: '800' }}>{suggest ? '← Mövcud kateqoriyalardan seç' : 'Uyğun kateqoriya yoxdur — yenisini təklif et'}</Text>
+        <Text style={{ color: C.teal, fontWeight: '800' }}>{suggest ? tr("← Mövcud kateqoriyalardan seç") : tr("Uyğun kateqoriya yoxdur — yenisini təklif et")}</Text>
       </Pressable>
 
       <Field label={tr('Təsvir')} value={desc} onChangeText={setDesc} multiline placeholder={tr('Nə iş görür, harada yerləşir')} />
       <Field label={tr('İş saatları')} value={hours} onChangeText={setHours} placeholder={tr('Məs.: 09:00–20:00')} />
-      <Note icon="shield-checkmark-outline">Hər təklif admin tərəfindən yoxlanılır. Eyni nömrə ikinci dəfə əlavə edilmir.</Note>
+      <Note icon="shield-checkmark-outline">{tr("Hər təklif admin tərəfindən yoxlanılır. Eyni nömrə ikinci dəfə əlavə edilmir.")}</Note>
 
       {data?.mine.length ? (
         <>
@@ -107,7 +107,7 @@ export default function PhoneSubmit() {
                 </View>
                 <Badge text={ST[m.status].label} tone={ST[m.status].tone} />
               </Row>
-              {m.admin_note ? <Text style={s.body}>Admin: {m.admin_note}</Text> : null}
+              {m.admin_note ? <Text style={s.body}>{tr("Admin: ")}{m.admin_note}</Text> : null}
             </Card>
           ))}
         </>

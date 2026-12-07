@@ -70,7 +70,7 @@ export default function Reports() {
           {byPlace.map(([pid, v]) => (
             <Card key={pid}>
               <Text style={s.title}>{data!.places[pid] || 'Obyekt'}</Text>
-              <Text style={s.muted}>{v.n} oxutma · {v.users.size} fərqli sakin · {money(v.sum)}</Text>
+              <Text style={s.muted}>{v.n} oxutma · {v.users.size}{tr(" fərqli sakin · ")}{money(v.sum)}</Text>
             </Card>
           ))}
           {!byPlace.length ? <Empty icon="storefront-outline" text={tr('Partnyor istifadəsi yoxdur')} /> : null}

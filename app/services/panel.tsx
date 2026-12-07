@@ -77,19 +77,19 @@ export default function ProPanel() {
     <Screen onRefresh={() => { reload(); cal.reload(); }}>
       <Stack.Screen options={{ title: tr('Xidmət panelim') }} />
       {pro.status !== 'approved' ? (
-        <Note icon="time-outline">Status: {PRO_STATUS[pro.status]?.label}. {pro.status === 'pending' ? 'Admin təsdiqləyəndən sonra sifariş gələcək.' : pro.admin_note || ''}</Note>
+        <Note icon="time-outline">Status: {PRO_STATUS[pro.status]?.label}. {pro.status === 'pending' ? tr("Admin təsdiqləyəndən sonra sifariş gələcək.") : pro.admin_note || ''}</Note>
       ) : null}
 
       <AvailCard pro={pro} cur={cur} busy={busy} act={act} />
 
-      <Title right={<Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => router.push(`/services/pro/${pro.user_id}`)}>Profilimə bax ›</Text>}>Yaxın sifarişlər</Title>
+      <Title right={<Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => router.push(`/services/pro/${pro.user_id}`)}>{tr("Profilimə bax ›")}</Text>}>{tr("Yaxın sifarişlər")}</Title>
       <Card style={{ gap: 8 }}>
         {upcoming.slice(0, 12).map((b, i) => (
           <Pressable key={i} onPress={() => b.id && router.push(`/services/request/${b.id}`)} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <View style={{ width: 6, alignSelf: 'stretch', borderRadius: 3, backgroundColor: b.kind === 'pending' ? C.yellow : b.kind === 'progress' ? C.blue : C.green }} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '800', color: C.ink }}>{slotStr(b.start)} – {slotStr(b.end, false)}</Text>
-              <Text style={s.muted} numberOfLines={1}>{b.title || 'Sifariş'}{b.kind === 'pending' ? ' · təklif (təsdiq gözlənilir)' : b.kind === 'progress' ? ' · icra olunur' : ''}</Text>
+              <Text style={s.muted} numberOfLines={1}>{b.title || 'Sifariş'}{b.kind === 'pending' ? tr(" · təklif (təsdiq gözlənilir)") : b.kind === 'progress' ? tr(" · icra olunur") : ''}</Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color="#A9B5B4" />
           </Pressable>
@@ -99,7 +99,7 @@ export default function ProPanel() {
         <Btn title={tr('Mesaj asistanı: hazır cavablar, avto-cavab')} kind="soft" icon="chatbubbles-outline" onPress={() => router.push('/services/replies')} />
       </Card>
 
-      <Title right={<Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => router.push('/services/pro-setup')}>Xidmət əlavə et ›</Text>}>Xidmətlərim</Title>
+      <Title right={<Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => router.push('/services/pro-setup')}>{tr("Xidmət əlavə et ›")}</Text>}>{tr("Xidmətlərim")}</Title>
       <Card style={{ gap: 4 }}>
         {(data?.cats || []).map((x) => <ServiceRow key={x.category_id} x={x} onChange={reload} />)}
         <Text style={s.hint}>{tr('Söndürdüyünüz xidmət üzrə sizə sorğu gəlməyəcək, profildə görünməyəcək. Silmək üçün "Xidmət əlavə et" bölməsindən seçimi çıxarın.')}</Text>
@@ -145,7 +145,7 @@ function AvailCard({ pro, cur, busy, act }: { pro: Pro; cur: string; busy: boole
         <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: a.color }} />
         <View style={{ flex: 1 }}>
           <Text style={[s.title, { fontSize: 18 }]}>{a.label}</Text>
-          <Text style={s.muted}>{cur === 'paused' && pro.pause_until ? `${slotStr(pro.pause_until)}-dək · sonra ${pro.auto_resume !== false ? 'avtomatik Aktiv' : 'İşləmir'}` : a.sub}</Text>
+          <Text style={s.muted}>{cur === 'paused' && pro.pause_until ? `${slotStr(pro.pause_until)}-dək · sonra ${pro.auto_resume !== false ? tr("avtomatik Aktiv") : tr("İşləmir")}` : a.sub}</Text>
         </View>
       </Row>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -199,7 +199,7 @@ function ServiceRow({ x, onChange }: { x: PC; onChange: () => void }) {
     <View style={{ gap: 6, paddingVertical: 6, borderBottomWidth: 1, borderColor: C.line }}>
       <Row>
         <Text style={[s.body, { flex: 1, fontWeight: '800', color: on ? C.ink : C.muted }]}>{x.service_categories!.name}</Text>
-        <Badge text={on ? 'Aktiv' : 'Dayandırılıb'} tone={on ? 'green' : 'gray'} />
+        <Badge text={on ? tr("Aktiv") : tr("Dayandırılıb")} tone={on ? 'green' : 'gray'} />
         <Switch value={on} onValueChange={(v) => { setOn(v); save(v); }} trackColor={{ true: C.teal }} accessibilityLabel={`${x.service_categories!.name} aktiv`} />
       </Row>
       <Row>
@@ -306,7 +306,7 @@ function DaysOff({ off, busy, act }: { off: { day: string; note: string | null }
           const picked = sel.includes(k);
           return (
             <Pressable key={k} onPress={() => toggle(k)} style={{ width: 46, paddingVertical: 6, borderRadius: 10, alignItems: 'center', borderWidth: picked ? 2 : 1, borderColor: picked ? C.teal : C.line, backgroundColor: isOff ? C.redSoft : '#fff' }}
-              accessibilityLabel={`${p.d} ${isOff ? 'istirahət' : 'iş günü'}`}>
+              accessibilityLabel={`${p.d} ${isOff ? tr("istirahət") : tr("iş günü")}`}>
               <Text style={{ fontSize: 10, color: C.muted, fontWeight: '700' }}>{WEEKDAYS[p.dow - 1]}</Text>
               <Text style={{ fontWeight: '900', color: isOff ? C.red : C.ink }}>{p.d}</Text>
             </Pressable>
@@ -320,7 +320,7 @@ function DaysOff({ off, busy, act }: { off: { day: string; note: string | null }
           <Btn title={tr('Seçimi sil')} kind="ghost" onPress={() => setSel([])} style={{ flex: 1 }} />
         </Row>
       ) : null}
-      {off.length ? <Text style={s.muted}>Qarşıdakı istirahət günləri: {off.length}</Text> : null}
+      {off.length ? <Text style={s.muted}>{tr("Qarşıdakı istirahət günləri: ")}{off.length}</Text> : null}
     </Card>
   );
 }

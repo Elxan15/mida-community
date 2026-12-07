@@ -64,13 +64,12 @@ export default function Buildings() {
           </Row>
           {edit.entrances && edit.floors && edit.apt_per_floor ? (
             <Text style={s.hint}>
-              {edit.entrances.split(/[,\s]+/).filter(Boolean).length} giriş × {edit.floors} mərtəbə × {edit.apt_per_floor} mənzil = {edit.entrances.split(/[,\s]+/).filter(Boolean).length * edit.floors * edit.apt_per_floor} mənzil
-            </Text>
+              {edit.entrances.split(/[,\s]+/).filter(Boolean).length}{tr(" giriş × ")}{edit.floors}{tr(" mərtəbə × ")}{edit.apt_per_floor}{tr(" mənzil = ")}{edit.entrances.split(/[,\s]+/).filter(Boolean).length * edit.floors * edit.apt_per_floor}{tr(" mənzil")}</Text>
           ) : null}
           <Toggle label={tr('Aktiv')} value={edit.is_active ?? true} onChange={(v) => setEdit({ ...edit, is_active: v })} />
-          <Btn title={edit.center_lat ? 'Yeri dəyiş' : 'Xəritədə yerini seç'} kind="ghost" icon="location" onPress={() => setPick(true)} />
-          <Btn title={edit.polygon?.length ? `Forma: ${edit.polygon.length} künc — yenidən çək` : 'Binanın formasını çək (istəyə görə)'} kind="ghost" icon="shapes-outline" onPress={() => setDraw(true)} />
-          {edit.polygon?.length ? <Text style={{ color: C.red, fontWeight: '700' }} onPress={() => setEdit({ ...edit, polygon: null })}>Formanı sil (xəritədə nişan kimi görünəcək)</Text> : <Text style={s.muted}>{tr('Forma çəkilməsə, bina xəritədə nömrəli nişan kimi görünəcək.')}</Text>}
+          <Btn title={edit.center_lat ? tr("Yeri dəyiş") : tr("Xəritədə yerini seç")} kind="ghost" icon="location" onPress={() => setPick(true)} />
+          <Btn title={edit.polygon?.length ? `Forma: ${edit.polygon.length} künc — yenidən çək` : tr("Binanın formasını çək (istəyə görə)")} kind="ghost" icon="shapes-outline" onPress={() => setDraw(true)} />
+          {edit.polygon?.length ? <Text style={{ color: C.red, fontWeight: '700' }} onPress={() => setEdit({ ...edit, polygon: null })}>{tr("Formanı sil (xəritədə nişan kimi görünəcək)")}</Text> : <Text style={s.muted}>{tr('Forma çəkilməsə, bina xəritədə nömrəli nişan kimi görünəcək.')}</Text>}
           <Row>
             <Btn title={tr('Yadda saxla')} onPress={save} style={{ flex: 1 }} />
             <Btn title={tr('Ləğv')} kind="ghost" onPress={() => setEdit(null)} style={{ flex: 1 }} />
@@ -89,7 +88,7 @@ export default function Buildings() {
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {list.map((b) => (
-          <Chip key={b.id} label={`${b.name}${b.is_active ? '' : ' (gizli)'}`} onPress={() => setEdit(b)} />
+          <Chip key={b.id} label={`${b.name}${b.is_active ? '' : tr(" (gizli)")}`} onPress={() => setEdit(b)} />
         ))}
       </View>
     </Screen>

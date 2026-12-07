@@ -70,22 +70,22 @@ export function RichText({ body, red, green, color, mine }: { body: string; red:
   );
 }
 
-// ── kommunal panel ──
+// ── kommunal panel (yığcam: bir sətir) ──
 export function UtilBar({ utils, onPress }: { utils: Util[]; onPress: (u: Util) => void }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingVertical: 8 }}>
+    <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 6 }}>
       {utils.map((u) => {
         const k = UTIL[u.kind];
-        const col = u.state === 'down' ? C.red : u.state === 'reported' ? '#D9822B' : C.green;
-        const bg = u.state === 'down' ? C.redSoft : u.state === 'reported' ? '#FFF1E2' : C.greenSoft;
+        const col = u.state === 'down' ? C.red : u.state === 'reported' ? '#C46A12' : C.green;
+        const bg = u.state === 'down' ? C.redSoft : u.state === 'reported' ? '#FFF1E2' : '#fff';
         return (
-          <Pressable key={u.kind} onPress={() => onPress(u)} style={{ flex: 1, backgroundColor: bg, borderRadius: 12, paddingVertical: 6, alignItems: 'center', borderWidth: u.state === 'ok' ? 0 : 1.5, borderColor: col }}
+          <Pressable key={u.kind} onPress={() => onPress(u)} style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, height: 32, borderRadius: 10,
+            backgroundColor: bg, borderWidth: 1, borderColor: u.state === 'ok' ? C.line : col, opacity: pressed ? 0.7 : 1 })}
             accessibilityLabel={`${tr(k.t)}: ${u.state === 'ok' ? tr('qaydasındadır') : u.state === 'down' ? tr('yoxdur') : tr('bildirilir')}`}>
-            <Text style={{ fontSize: 15 }}>{k.e}</Text>
-            <Text style={{ fontSize: 11, fontWeight: '900', color: col }} numberOfLines={1}>
-              {u.state === 'ok' ? `${tr(k.t)} ✓` : u.state === 'down' ? tr('yoxdur') : `${u.count || ''} ${tr('nəfər')}`}
-            </Text>
-            {u.state !== 'ok' && u.since ? <Text style={{ fontSize: 9.5, color: col, fontWeight: '700' }}>{since(u.since)}</Text> : null}
+            <Text style={{ fontSize: 13 }}>{k.e}</Text>
+            {u.state === 'ok'
+              ? <Ionicons name="checkmark" size={13} color={C.green} />
+              : <Text style={{ fontSize: 11, fontWeight: '900', color: col }} numberOfLines={1}>{u.state === 'down' ? tr('yox') : `${u.count || ''}`}{u.since ? ` · ${since(u.since)}` : ''}</Text>}
           </Pressable>
         );
       })}
@@ -93,34 +93,33 @@ export function UtilBar({ utils, onPress }: { utils: Util[]; onPress: (u: Util) 
   );
 }
 
-// ── problem dalğası ──
+// ── problem dalğası (bir sətir) ──
 export function WaveBanner({ u, onJoin }: { u: Util; onJoin: () => void }) {
   const k = UTIL[u.kind];
   return (
-    <View style={{ marginHorizontal: 10, marginBottom: 6, backgroundColor: C.red, borderRadius: 14, padding: 10, gap: 8 }}>
-      <Text style={{ color: '#fff', fontWeight: '900', fontSize: 14.5 }}>⚠️ {tr(k.down)}? · {u.count} {tr('nəfər bildirir')}{u.since ? ` · ${since(u.since)}` : ''}</Text>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {!u.joined ? (
-          <Pressable onPress={onJoin} style={{ flex: 1, backgroundColor: '#fff', borderRadius: 10, paddingVertical: 8, alignItems: 'center' }}>
-            <Text style={{ color: C.red, fontWeight: '900' }}>🙋 {tr('Məndə də')}</Text>
-          </Pressable>
-        ) : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '800' }}>✓ {tr('Qoşuldunuz')}</Text></View>}
-        <Pressable onPress={() => router.push(u.incident ? `/problems/${u.incident}` : { pathname: '/problems/new', params: { kind: u.kind } })}
-          style={{ flex: 1, backgroundColor: 'rgba(255,255,255,.18)', borderRadius: 10, paddingVertical: 8, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,.5)' }}>
-          <Text style={{ color: '#fff', fontWeight: '900' }}>{u.incident ? tr('Problemə bax') : tr('Problem kimi bildir')}</Text>
+    <View style={{ marginHorizontal: 10, marginBottom: 6, backgroundColor: C.red, borderRadius: 12, paddingLeft: 12, paddingRight: 6, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Text style={{ flex: 1, color: '#fff', fontWeight: '900', fontSize: 13.5 }} numberOfLines={2}>⚠️ {tr(k.down)}? <Text style={{ fontWeight: '700' }}>· {u.count} {tr('nəfər')}{u.since ? ` · ${since(u.since)}` : ''}</Text></Text>
+      {!u.joined ? (
+        <Pressable onPress={onJoin} hitSlop={6} style={{ backgroundColor: '#fff', borderRadius: 9, paddingHorizontal: 10, paddingVertical: 7 }}>
+          <Text style={{ color: C.red, fontWeight: '900', fontSize: 12.5 }}>🙋 {tr('Məndə də')}</Text>
         </Pressable>
-      </View>
+      ) : <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>✓</Text>}
+      <Pressable onPress={() => router.push(u.incident ? `/problems/${u.incident}` : { pathname: '/problems/new', params: { kind: u.kind } })} hitSlop={6}
+        style={{ borderRadius: 9, paddingHorizontal: 9, paddingVertical: 7, borderWidth: 1, borderColor: 'rgba(255,255,255,.6)' }} accessibilityLabel={u.incident ? tr('Problemə bax') : tr('Problem kimi bildir')}>
+        <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12.5 }}>{u.incident ? tr('Bax') : tr('Bildir')} ›</Text>
+      </Pressable>
     </View>
   );
 }
 
 // ── admin mövzusu ──
 export type Topic = { id: number; title: string; note: string | null; opened_at: string; closes_at: string | null; people: number; msgs: number; top: { id: number; body: string; name: string; likes: number }[] };
-export function TopicCard({ t, admin, onNudge, onClose }: { t: Topic; admin: boolean; onNudge: () => void; onClose: () => void }) {
-  const [open, setOpen] = useState(true);
+export function TopicCard({ t, admin, onNudge, onClose, compact }: { t: Topic; admin: boolean; onNudge: () => void; onClose: () => void; compact?: boolean }) {
+  const [openS, setOpen] = useState(true);
+  const open = openS && !compact;
   const left = t.closes_at ? Math.max(0, Math.round((new Date(t.closes_at).getTime() - Date.now()) / 60000)) : null;
   return (
-    <View style={{ marginHorizontal: 10, marginBottom: 6, backgroundColor: C.purple, borderRadius: 16, padding: 12, gap: 6 }}>
+    <View style={{ marginHorizontal: 10, marginBottom: 6, backgroundColor: C.purple, borderRadius: 14, paddingHorizontal: 12, paddingVertical: open ? 10 : 7, gap: 6 }}>
       <Pressable onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text style={{ fontSize: 18 }}>💬</Text>
         <View style={{ flex: 1 }}>

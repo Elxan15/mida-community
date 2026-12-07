@@ -58,7 +58,7 @@ export function MapPicker({
       <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom', 'left', 'right']}>
         <View style={{ padding: 12, gap: 4 }}>
-          <Text style={s.title}>{poly ? 'Binanın formasını çəkin' : 'Xəritədə yeri seçin'}</Text>
+          <Text style={s.title}>{poly ? tr("Binanın formasını çəkin") : tr("Xəritədə yeri seçin")}</Text>
           <Text style={s.muted}>
             {poly
               ? pts.length < 3
@@ -66,7 +66,7 @@ export function MapPicker({
                 : `${pts.length} künc · hazırdırsa "Saxla" basın`
               : pt
                 ? `${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}`
-                : 'Xəritəyə toxunun'}
+                : tr("Xəritəyə toxunun")}
           </Text>
         </View>
         <View style={{ flex: 1 }}>
@@ -91,7 +91,7 @@ export function MapPicker({
           <Btn title={tr('Ləğv')} kind="ghost" onPress={onClose} style={{ flex: 1 }} />
           {!poly ? <Btn title={tr('Mənim yerim')} kind="ghost" icon="navigate" loading={locating} onPress={myLoc} style={{ flex: 1 }} /> : null}
           {poly ? <Btn title={tr('Geri al')} kind="ghost" icon="arrow-undo" disabled={!pts.length} onPress={() => map.current?.undoDraw()} style={{ flex: 1 }} /> : null}
-          <Btn title={poly ? 'Saxla' : 'Seç'} disabled={poly ? pts.length < 3 : !pt} onPress={done} style={{ flex: 1 }} />
+          <Btn title={poly ? tr("Saxla") : tr("Seç")} disabled={poly ? pts.length < 3 : !pt} onPress={done} style={{ flex: 1 }} />
         </Row>
       </SafeAreaView>
       </SafeAreaProvider>

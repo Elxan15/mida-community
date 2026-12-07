@@ -46,7 +46,7 @@ export function BuildingPicker({
           <Chip key={a.id} label={a.name} active={a.id === area} onPress={() => onChange(a.id, null)} />
         ))}
       </Chips>
-      <Text style={s.label}>Bina{allowAreaOnly ? ' (istəyə görə)' : ''}</Text>
+      <Text style={s.label}>{tr("Bina")}{allowAreaOnly ? tr(" (istəyə görə)") : ''}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {list.map((b) => {
           const on = b.id === buildingId;

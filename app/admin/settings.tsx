@@ -33,7 +33,7 @@ export default function Settings() {
       {KEYS.map(([k, label, ph]) => (
         <Field key={k} label={label} value={v[k] || ''} onChangeText={(t) => setV({ ...v, [k]: t })} placeholder={ph} multiline={k.endsWith('text')} autoCapitalize="none" />
       ))}
-      <Note>App Store-a çıxandan sonra “Paylaşma linki”nə App Store linkini yazın — paylaşılan hər şeydə o görünəcək.</Note>
+      <Note>{tr("App Store-a çıxandan sonra “Paylaşma linki”nə App Store linkini yazın — paylaşılan hər şeydə o görünəcək.")}</Note>
     </Screen>
   );
 }

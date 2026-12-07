@@ -1,4 +1,4 @@
--- 0047: «Ümumi icma» — kompleksin hamısının bir yerdə yazışdığı söhbət.
+-- 0047: «İcma müzakirəsi» — kompleksin hamısının bir yerdə yazışdığı söhbət.
 --  * mətn, səs, şəkil, «Kimdə var?» kartı, admin sorğusu, rəsmi (admin) mesajlar, sancaq, geri almaq
 --  * link qadağası (admin aça bilər), yavaş rejim / söz növbəsi, susdurma, şikayət (3 → gizlənir)
 --  * açar sözlərlə problem aşkarlama (az/latın/rus): «internet yoxdur» dalğası, kommunal panel
@@ -296,8 +296,8 @@ begin
      and (r.seen_at is null or r.seen_at < now() - interval '3 minutes')
      and (r.notified_at is null or r.notified_at < now() - make_interval(mins => greatest(s.notify_min, 1)) or m.official);
   if v_users is not null then
-    perform public.hall_push(v_users, case when m.official then '🏷 İcma — rəsmi' else '🏘 Ümumi icma' end,
-                             case when m.official then '🏷 Чат соседей — официально' else '🏘 Общий чат соседей' end, m, v_name, 'hall');
+    perform public.hall_push(v_users, case when m.official then '🏷 İcma — rəsmi' else '🏘 İcma müzakirəsi' end,
+                             case when m.official then '🏷 Чат соседей — официально' else '🏘 Обсуждение сообщества' end, m, v_name, 'hall');
     insert into hall_reads(complex_id, user_id, notified_at) select m.complex_id, u, now() from unnest(v_users) u
       on conflict (complex_id, user_id) do update set notified_at = now();
   end if;
@@ -807,19 +807,16 @@ language sql security definer set search_path = public as $$
   update profiles set notif_prefs = coalesce(notif_prefs, '{}'::jsonb) || jsonb_build_object('hall', p_on) where id = auth.uid();
 $$;
 
--- Mesajlar nişanındakı say: şəxsi söhbətlər + icma (oxunmamış varsa +1)
-create or replace function public.unread_chats() returns int
+-- Mesajlar ikonunda iki ayrı say: şəxsi (qırmızı) və icma müzakirəsi (yaşıl)
+create or replace function public.hall_unread() returns int
 language sql stable security definer set search_path = public as $$
-  select (select count(*)::int from conversations c
-   where auth.uid() in (c.a, c.b)
-     and exists (select 1 from messages m where m.conv_id = c.id and m.sender_id is distinct from auth.uid() and m.sender_id is not null
-                   and m.created_at > coalesce(case when auth.uid() = c.a then c.a_read_at else c.b_read_at end, 'epoch'::timestamptz)))
-   + (select case when exists (
-        select 1 from hall_messages m join profiles me on me.id = auth.uid() and me.complex_id = m.complex_id
-         where m.deleted_at is null and m.hidden_at is null and m.sender_id is distinct from auth.uid()
-           and m.id > coalesce((select last_read_id from hall_reads r where r.complex_id = me.complex_id and r.user_id = me.id), 0)
-           and m.created_at > now() - interval '30 days') then 1 else 0 end);
+  select least(count(*), 999)::int from hall_messages m join profiles me on me.id = auth.uid() and me.complex_id = m.complex_id
+   where m.deleted_at is null and m.hidden_at is null and m.sender_id is distinct from auth.uid()
+     and m.kind not in ('notice')
+     and m.created_at > now() - interval '30 days'
+     and m.id > coalesce((select last_read_id from hall_reads r where r.complex_id = me.complex_id and r.user_id = me.id), 0);
 $$;
+grant execute on function public.hall_unread() to authenticated;
 
 grant execute on function public.hall_send(text, text, text[], jsonb, bigint, uuid[], int[], int) to authenticated;
 grant execute on function public.hall_feed(bigint, int, int) to authenticated;

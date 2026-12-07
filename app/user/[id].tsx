@@ -45,7 +45,7 @@ export default function UserProfile() {
 
   return (
     <Screen onRefresh={reload}>
-      <Stack.Screen options={{ title: u.me ? 'Açıq profilim' : 'Profil' }} />
+      <Stack.Screen options={{ title: u.me ? tr("Açıq profilim") : 'Profil' }} />
       <Card style={{ alignItems: 'center', gap: 6 }}>
         <FramedAvatar name={u.name} url={u.avatar} size={92} look={look} />
         {t ? (
@@ -59,7 +59,7 @@ export default function UserProfile() {
         </Row>
         {u.verified ? <Text style={{ color: BLUE, fontWeight: '800', fontSize: 12.5 }}>{tr('Etibarlı şəxs — admin təsdiqləyib')}</Text> : null}
         {u.username ? <Text style={{ color: C.teal, fontWeight: '700' }}>@{u.username}</Text> : null}
-        <Text style={s.muted}>{[u.area, u.building].filter(Boolean).join(' · ') || 'Ünvan gizlidir'} · {dateStr(u.joined)}-dən</Text>
+        <Text style={s.muted}>{[u.area, u.building].filter(Boolean).join(' · ') || 'Ünvan gizlidir'} · {dateStr(u.joined)}{tr("-dən")}</Text>
       </Card>
 
       <ReasonModal ask={ask} onClose={() => setAsk(null)} />
@@ -121,7 +121,7 @@ export default function UserProfile() {
             </Card>
           ) : u.pending_in ? (
             <Card style={{ backgroundColor: C.yellowSoft }}>
-              <Text style={s.title}>{u.name} nömrənizi istəyir</Text>
+              <Text style={s.title}>{u.name}{tr(" nömrənizi istəyir")}</Text>
               <Row>
                 <Btn title={tr('Paylaş')} icon="checkmark" onPress={() => run(() => rpc('answer_contact', { p_id: u.pending_in, p_accept: true }), 'Nömrəniz paylaşıldı')} style={{ flex: 1 }} />
                 <Btn title={tr('Rədd et')} kind="ghost" onPress={() => run(() => rpc('answer_contact', { p_id: u.pending_in, p_accept: false }))} style={{ flex: 1 }} />
@@ -133,20 +133,20 @@ export default function UserProfile() {
               <Btn title={tr('İstəyi geri götür')} icon="arrow-undo" kind="ghost" onPress={() => run(() => rpc('contact_withdraw_to', { p_user: u.id }), tr('İstək geri götürüldü'))} />
             </Card>
           ) : u.declined ? (
-            <Note icon="close-circle-outline">İstəyiniz rədd edilib. Nömrə gizli qalır.</Note>
+            <Note icon="close-circle-outline">{tr("İstəyiniz rədd edilib. Nömrə gizli qalır.")}</Note>
           ) : !u.blocked_by_me ? (
             <Btn title={tr('📇 Nömrə istə')} kind="ghost" onPress={() => run(() => rpc('ask_contact', { p_to: u.id, p_context: 'Profildən' }), 'İstək göndərildi. Qəbul etsə, nömrəni görəcəksiniz.')} />
           ) : null}
           {!u.blocked_by_me ? <Btn title={tr('Mesaj yaz')} icon="chatbubble" onPress={() => openChat(u.id)} /> : null}
           <Btn
-            title={u.blocked_by_me ? 'Blokdan çıxar' : 'Blokla'}
+            title={u.blocked_by_me ? tr("Blokdan çıxar") : tr("Blokla")}
             icon="ban"
             kind={u.blocked_by_me ? 'ghost' : 'danger'}
             onPress={() => u.blocked_by_me
               ? run(() => rpc('block_user', { p_user: u.id, p_block: false }), 'Blokdan çıxarıldı')
               : confirm(tr('Bloklansın?'), tr('Bu istifadəçi sizə yaza, nömrə istəyə bilməyəcək, şərhləri sizə görünməyəcək.'), () => run(() => rpc('block_user', { p_user: u.id, p_block: true }), 'Bloklandı'))}
           />
-          <Text onPress={() => router.push('/blocks')} style={[s.muted, { textAlign: 'center' }]}>Bloklananlar siyahısı</Text>
+          <Text onPress={() => router.push('/blocks')} style={[s.muted, { textAlign: 'center' }]}>{tr("Bloklananlar siyahısı")}</Text>
         </>
       )}
     </Screen>

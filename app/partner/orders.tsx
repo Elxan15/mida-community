@@ -153,7 +153,7 @@ function OrderCard({ o, place, onAccept, onReject, onCard, onHeard, onCourier, o
     <Card style={{ gap: 10, borderWidth: 2, borderColor: isNew ? C.yellow : o.flagged ? C.red : C.line }}>
       <Row>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink }}>📍 {o.building ? `${tr('Bina')} ${o.building}` : 'MİDA'}</Text>
+          <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink }}>📍 {o.building ? `${tr('Bina')} ${o.building}` : tr("MİDA")}</Text>
           <Text style={s.muted}>#{o.id} · {ago(o.created_at)}{o.addr_note ? ` · ${o.addr_note}` : ''}</Text>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 4 }}>

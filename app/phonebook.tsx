@@ -99,7 +99,7 @@ export default function Phonebook() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <Pressable onPress={() => setSheet(true)} style={[pb.filter, cat != null && cat !== FAV && { backgroundColor: C.teal, borderColor: C.teal }]} accessibilityLabel={tr('Kateqoriya seç')}>
             <Ionicons name="options" size={16} color={cat != null && cat !== FAV ? '#fff' : C.teal} />
-            <Text style={{ fontWeight: '800', color: cat != null && cat !== FAV ? '#fff' : C.teal, maxWidth: 140 }} numberOfLines={1}>{cat != null && cat !== FAV ? catName : 'Kateqoriyalar'}</Text>
+            <Text style={{ fontWeight: '800', color: cat != null && cat !== FAV ? '#fff' : C.teal, maxWidth: 140 }} numberOfLines={1}>{cat != null && cat !== FAV ? catName : tr("Kateqoriyalar")}</Text>
             <Ionicons name="chevron-down" size={14} color={cat != null && cat !== FAV ? '#fff' : C.teal} />
           </Pressable>
           {/* yalnız 2 qısa seçim — qalan kateqoriyalar «Kateqoriyalar» düyməsində (ekran yığcam qalsın) */}
@@ -130,7 +130,7 @@ export default function Phonebook() {
                   <Text style={{ color: C.ink2 }}>{prettyPhone(i.phone)}{i.phone2 ? ` · ${prettyPhone(i.phone2)}` : ''}</Text>
                   {i.description ? <Text style={s.muted} numberOfLines={1}>{i.description}</Text> : null}
                 </View>
-                <Pressable onPress={() => toggleFav(i.id)} hitSlop={8} style={[pb.btn, { backgroundColor: fav ? C.yellowSoft : '#F5F3EE' }]} accessibilityLabel={fav ? 'Seçilmişlərdən çıxar' : 'Seçilmişlərə əlavə et'}>
+                <Pressable onPress={() => toggleFav(i.id)} hitSlop={8} style={[pb.btn, { backgroundColor: fav ? C.yellowSoft : '#F5F3EE' }]} accessibilityLabel={fav ? tr("Seçilmişlərdən çıxar") : tr("Seçilmişlərə əlavə et")}>
                   <Ionicons name={fav ? 'star' : 'star-outline'} size={18} color={fav ? '#D4A017' : C.muted} />
                 </Pressable>
                 <Pressable onPress={() => call(i.phone)} style={pb.btn} accessibilityLabel={`${i.name} zəng`}>
@@ -145,7 +145,7 @@ export default function Phonebook() {
         }}
         ListEmptyComponent={
           <View style={{ gap: 12, marginTop: 20 }}>
-            <Empty icon="call-outline" text={cat === FAV ? 'Seçilmiş nömrə yoxdur — ulduza toxunun' : 'Heç nə tapılmadı'} />
+            <Empty icon="call-outline" text={cat === FAV ? tr("Seçilmiş nömrə yoxdur — ulduza toxunun") : tr("Heç nə tapılmadı")} />
             <Pressable onPress={() => router.push('/phonebook-submit')} style={{ alignSelf: 'center' }}>
               <Text style={{ color: C.teal, fontWeight: '900' }}>{tr('+ Nömrə təklif et')}</Text>
             </Pressable>

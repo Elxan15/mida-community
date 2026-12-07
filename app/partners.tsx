@@ -96,7 +96,7 @@ export default function Partners() {
                 <Text style={{ color: '#B25A00', fontWeight: '800' }} numberOfLines={3}>{p.flash_text}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Ionicons name="time-outline" size={14} color="#B25A00" />
-                  <Text style={{ color: '#B25A00', fontSize: 13 }}>{left(p.flash_until)} qalıb</Text>
+                  <Text style={{ color: '#B25A00', fontSize: 13 }}>{left(p.flash_until)}{tr(" qalıb")}</Text>
                 </View>
               </Pressable>
             ))}
@@ -132,7 +132,7 @@ export default function Partners() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }} numberOfLines={1}>{p.name}</Text>
-                  <Text style={s.muted} numberOfLines={1}>{[c?.name, g.areaName(p.area_id), near(p) ? 'yaxınınızda' : null].filter(Boolean).join(' · ')}</Text>
+                  <Text style={s.muted} numberOfLines={1}>{[c?.name, g.areaName(p.area_id), near(p) ? tr("yaxınınızda") : null].filter(Boolean).join(' · ')}</Text>
                 </View>
                 {Number(p.discount_percent) > 0 ? (
                   <View style={{ backgroundColor: C.red, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 }}>

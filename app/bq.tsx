@@ -136,13 +136,13 @@ export default function BuildingQuestions() {
                 </Pressable>
               ) : null}
             </Row>
-            <Text style={s.muted}>{q.entrance ? `${q.entrance}-cü giriş · ` : q.building_ids?.length ? `${q.building_ids.map((b) => g.buildingName(b)).join(', ')} · ` : `${g.buildingName(q.building_id)} · `}{ago(q.created_at)}{closed ? ' · bağlanıb' : ''}</Text>
+            <Text style={s.muted}>{q.entrance ? `${q.entrance}-cü giriş · ` : q.building_ids?.length ? `${q.building_ids.map((b) => g.buildingName(b)).join(', ')} · ` : `${g.buildingName(q.building_id)} · `}{ago(q.created_at)}{closed ? tr(" · bağlanıb") : ''}</Text>
             <Row>
               <Pressable disabled={closed} onPress={() => answer(q.id, true)} style={[st.ans, mine === true && { backgroundColor: C.green, borderColor: C.green }]}>
-                <Text style={[st.ansT, mine === true && { color: '#fff' }]}>👍 Hə · {q.yes_count}</Text>
+                <Text style={[st.ansT, mine === true && { color: '#fff' }]}>{tr("👍 Hə · ")}{q.yes_count}</Text>
               </Pressable>
               <Pressable disabled={closed} onPress={() => answer(q.id, false)} style={[st.ans, mine === false && { backgroundColor: C.red, borderColor: C.red }]}>
-                <Text style={[st.ansT, mine === false && { color: '#fff' }]}>👎 Yox · {q.no_count}</Text>
+                <Text style={[st.ansT, mine === false && { color: '#fff' }]}>{tr("👎 Yox · ")}{q.no_count}</Text>
               </Pressable>
             </Row>
             {total ? (
@@ -150,13 +150,13 @@ export default function BuildingQuestions() {
                 <View style={{ width: `${(q.yes_count / total) * 100}%`, height: 8, backgroundColor: C.green }} />
               </View>
             ) : null}
-            {total ? <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => setOpen(open === q.id ? null : q.id)}>{open === q.id ? 'Gizlət' : 'Kim cavab verdi?'}</Text> : null}
+            {total ? <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => setOpen(open === q.id ? null : q.id)}>{open === q.id ? tr("Gizlət") : tr("Kim cavab verdi?")}</Text> : null}
             {open === q.id ? <Answers id={q.id} /> : null}
           </Card>
         );
       })}
       {data && !data.qs.length ? <Empty icon="chatbubbles-outline" text={tr('Hələ sual yoxdur. İlk sualı siz verin!')} /> : null}
-      <Note icon="lock-closed-outline">Telefon nömrələri görünmür. Kiminləsə danışmaq istəsəniz "Əlaqə istə" basın — razılaşsa, nömrələr qarşılıqlı açılır.</Note>
+      <Note icon="lock-closed-outline">{tr("Telefon nömrələri görünmür. Kiminləsə danışmaq istəsəniz \"Əlaqə istə\" basın — razılaşsa, nömrələr qarşılıqlı açılır.")}</Note>
     </Screen>
   );
 }
@@ -181,7 +181,7 @@ function Answers({ id }: { id: number }) {
             <Text style={{ fontWeight: '700', color: C.ink }}>{a.name} {a.answer ? '👍' : '👎'}</Text>
             {a.comment ? <Text style={s.muted}>{a.comment}</Text> : null}
           </View>
-          {a.user_id !== profile?.id ? <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => askContact(a)}>Əlaqə istə</Text> : null}
+          {a.user_id !== profile?.id ? <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => askContact(a)}>{tr("Əlaqə istə")}</Text> : null}
         </Row>
       ))}
     </View>

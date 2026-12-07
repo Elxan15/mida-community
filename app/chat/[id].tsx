@@ -370,7 +370,7 @@ export default function ChatScreen() {
         {pending.map((p) => (
           <View key={p.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#fff', borderTopWidth: 1, borderColor: C.line }}>
             <Thumb uri={p.photos[0].uri} size={40} />
-            <Text style={{ flex: 1, color: p.err ? C.red : C.ink2 }}>{p.err ? 'Şəkillər göndərilmədi' : `Yüklənir ${p.done}/${p.photos.length}...`}</Text>
+            <Text style={{ flex: 1, color: p.err ? C.red : C.ink2 }}>{p.err ? tr("Şəkillər göndərilmədi") : `Yüklənir ${p.done}/${p.photos.length}...`}</Text>
             {p.err ? (
               <>
                 <Pressable onPress={() => uploadBatch(p)} hitSlop={8}><Text style={{ color: C.teal, fontWeight: '900' }}>{tr('Təkrar')}</Text></Pressable>
@@ -412,7 +412,7 @@ export default function ChatScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 8 }}>
                 <View style={{ width: 3, alignSelf: 'stretch', backgroundColor: C.teal, borderRadius: 2 }} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontWeight: '800', color: C.teal, fontSize: 12 }}>{editing ? 'Redaktə' : reply?.sender_id === me ? 'Özünüzə cavab' : `${other?.full_name?.split(' ')[0] || ''} — cavab`}</Text>
+                  <Text style={{ fontWeight: '800', color: C.teal, fontSize: 12 }}>{editing ? tr("Redaktə") : reply?.sender_id === me ? tr("Özünüzə cavab") : `${other?.full_name?.split(' ')[0] || ''} — cavab`}</Text>
                   <Text style={s.muted} numberOfLines={1}>{preview(editing || reply!)}</Text>
                 </View>
                 <Pressable onPress={() => { setReply(null); if (editing) { setEditing(null); setText(''); } }} hitSlop={10} accessibilityLabel={tr('Ləğv et')}>

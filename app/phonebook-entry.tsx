@@ -108,7 +108,7 @@ export default function PhoneEntryScreen() {
         </Card>
       ) : data.svc ? (
         <Card>
-          <Text style={s.title}>Xidmət: {data.svc.name}</Text>
+          <Text style={s.title}>{tr("Xidmət: ")}{data.svc.name}</Text>
           <Btn title={tr('Bu xidmət üçün sorğu göndər')} icon="send" kind="soft" onPress={() => router.push({ pathname: '/services/new', params: { cat: String(data.svc!.id) } })} />
         </Card>
       ) : null}
@@ -129,7 +129,7 @@ export default function PhoneEntryScreen() {
         </Card>
       ) : !entry.owner_id ? (
         data.claim?.status === 'pending' ? (
-          <Note icon="hourglass-outline">Sahiblik müraciətiniz yoxlanılır{data.claim.phone_match ? ' (nömrəniz uyğundur)' : ''}.</Note>
+          <Note icon="hourglass-outline">{tr("Sahiblik müraciətiniz yoxlanılır")}{data.claim.phone_match ? tr(" (nömrəniz uyğundur)") : ''}.</Note>
         ) : claiming ? (
           <Card>
             <Text style={s.title}>{tr('Bu mənim nömrəmdir')}</Text>
@@ -142,7 +142,7 @@ export default function PhoneEntryScreen() {
           </Card>
         ) : (
           <>
-            {data.claim?.status === 'rejected' ? <Note icon="close-circle-outline">Əvvəlki müraciət qəbul edilmədi{data.claim.admin_note ? `: ${data.claim.admin_note}` : ''}.</Note> : null}
+            {data.claim?.status === 'rejected' ? <Note icon="close-circle-outline">{tr("Əvvəlki müraciət qəbul edilmədi")}{data.claim.admin_note ? `: ${data.claim.admin_note}` : ''}.</Note> : null}
             <Btn title={tr('Bu mənim nömrəmdir')} kind="ghost" icon="person-circle-outline" onPress={() => setClaiming(true)} />
           </>
         )

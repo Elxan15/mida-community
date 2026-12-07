@@ -56,10 +56,10 @@ export default function NewPost() {
         })}
       </View>
       <Note icon="information-circle-outline">{k.hint}</Note>
-      <Field label={tr('Başlıq *')} value={title} onChangeText={setTitle} maxLength={120} placeholder={kind === 'komek' ? 'Məs.: Akkumulyator kabeli lazımdır' : kind === 'paylas' ? 'Məs.: Uşaq velosipedi hədiyyə' : kind === 'itdi' ? 'Məs.: Açar dəsti itib' : 'Məs.: Həyətə skamya qoyulsun'} />
+      <Field label={tr('Başlıq *')} value={title} onChangeText={setTitle} maxLength={120} placeholder={kind === 'komek' ? tr("Məs.: Akkumulyator kabeli lazımdır") : kind === 'paylas' ? tr("Məs.: Uşaq velosipedi hədiyyə") : kind === 'itdi' ? tr("Məs.: Açar dəsti itib") : tr("Məs.: Həyətə skamya qoyulsun")} />
       <Field label={tr('Ətraflı')} value={body} onChangeText={setBody} multiline placeholder={tr('Harada, nə vaxt, necə əlaqə saxlamaq olar...')} />
       <Photo uri={photo} />
-      <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'post', setPhoto)} />
+      <Btn title={photo ? tr("Şəkli dəyiş") : tr("Şəkil əlavə et")} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'post', setPhoto)} />
       {isAdmin ? (
         <View style={{ backgroundColor: urgent ? C.redSoft : '#F7F5F0', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 4 }}>
           <Toggle label={`📣 ${tr('Vacib — hamıya bildiriş')}`} sub={tr('Bildiriş bütün sakinlərə gedir, İcma bildirişlərini söndürənlərə də. Yalnız həqiqətən vacib hallarda.')} value={urgent} onChange={setUrgent} />

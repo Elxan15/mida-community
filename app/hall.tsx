@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, FlatList, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, FlatList, Keyboard, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar, KeyboardView, Loading } from '@/components/ui';
+import { getLang } from '@/lib/i18n';
 import { ImageViewer } from '@/components/Media';
 import { VoiceRecorder } from '@/components/Voice';
 import { Chips, HallRow, Input, REACTS, Sheet, SheetBtn, TopicCard, UTIL, UtilBar, WaveBanner, since, type HallMsg, type Topic, type Util } from '@/components/Hall';
@@ -25,6 +26,22 @@ const PAGE = 40;
 const ord = (m: HallMsg) => (m.id < 0 ? 1e15 - m.id : m.id);
 const byNewest = (a: HallMsg, b: HallMsg) => ord(b) - ord(a);
 const dayKey = (iso: string) => new Date(iso).toDateString();
+const MON_AZ = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avqust', 'sentyabr', 'oktyabr', 'noyabr', 'dekabr'];
+const MON_RU = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+function dayLabel(iso: string) {
+  const d = new Date(iso); const t = new Date(); const y = new Date(); y.setDate(t.getDate() - 1);
+  if (d.toDateString() === t.toDateString()) return tr('Bu gün');
+  if (d.toDateString() === y.toDateString()) return tr('Dünən');
+  return `${d.getDate()} ${(getLang() === 'ru' ? MON_RU : MON_AZ)[d.getMonth()]}${d.getFullYear() !== t.getFullYear() ? ` ${d.getFullYear()}` : ''}`;
+}
+/** Server xətalarını oxunaqlı və seçilmiş dildə göstər */
+function errText(m: string) {
+  const a = m.match(/Söz növbəsi: (\d+) saniyədən sonra yaza bilərsiniz/);
+  if (a) return getLang() === 'ru' ? `Очередь слова: можно писать через ${a[1]} сек.` : m;
+  const b = m.match(/Admin sizi (.+) -dək susdurub/);
+  if (b) return getLang() === 'ru' ? `Админ ограничил вам сообщения до ${b[1]}` : `Admin sizi ${b[1]}-dək susdurub`;
+  return tr(m);
+}
 const QUICK = ['Sizdə də su yoxdur?', 'Su gəldi ✅', 'İşıq yoxdur?', 'İşıq gəldi ✅', 'Qaz yoxdur?', 'Qaz gəldi ✅', 'İnternet işləyir?', 'İnternet gəldi ✅', 'Lift işləyir?', 'Təşəkkürlər 🙏'];
 const MUTES = [{ m: 10, t: '10 dəqiqə' }, { m: 60, t: '1 saat' }, { m: 1440, t: '1 gün' }, { m: 10080, t: '1 həftə' }];
 
@@ -49,6 +66,15 @@ export default function Hall() {
   const [pinIdx, setPinIdx] = useState(0);
   const [uploading, setUploading] = useState(false);
   const tmp = useRef(-1);
+  const [kbOpen, setKbOpen] = useState(false);
+  const [away, setAway] = useState(0); // aşağıdan nə qədər yuxarı sürüşdürülüb
+  const [fresh, setFresh] = useState(0); // yuxarıdayken gələn yeni mesajlar
+  const awayRef = useRef(0);
+  useEffect(() => {
+    const a = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKbOpen(true));
+    const b = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKbOpen(false));
+    return () => { a.remove(); b.remove(); };
+  }, []);
   const loadingOlder = useRef(false);
   const lastRead = useRef(0);
   const cx = info?.complex;
@@ -61,6 +87,7 @@ export default function Hall() {
     setMsgs((x) => {
       const i = x.findIndex((y) => y.id === m.id);
       if (i >= 0) { const c = x.slice(); c[i] = m; return c; }
+      if (awayRef.current > 300 && m.id > 0) setFresh((n) => n + 1);
       return [m, ...x].sort(byNewest);
     });
   }, []);
@@ -170,7 +197,7 @@ export default function Hall() {
     } catch (e) {
       setMsgs((x) => x.filter((m) => m.id !== tid));
       setText(body);
-      Alert.alert(tr('Göndərilmədi'), tr((e as Error).message));
+      Alert.alert(tr('Göndərilmədi'), errText((e as Error).message));
     }
   };
   const sendPhoto = async (camera: boolean) => {
@@ -183,13 +210,13 @@ export default function Hall() {
       for (const x of p) urls.push(await uploadImage(me, 'hall', x));
       await send('photo', text.trim() || null, { photos: urls });
       setText('');
-    } catch (e) { Alert.alert(tr('Göndərilmədi'), tr((e as Error).message)); } finally { setUploading(false); }
+    } catch (e) { Alert.alert(tr('Göndərilmədi'), errText((e as Error).message)); } finally { setUploading(false); }
   };
 
   // ── uzun basanda ──
   const doAct = async (fn: () => Promise<unknown>) => {
     setAction(null);
-    try { await fn(); } catch (e) { Alert.alert(tr('Alınmadı'), tr((e as Error).message)); }
+    try { await fn(); } catch (e) { Alert.alert(tr('Alınmadı'), errText((e as Error).message)); }
   };
   const react = (m: HallMsg, e: string) => {
     const nextMine = m.mine_react === e ? null : e;
@@ -202,7 +229,7 @@ export default function Hall() {
 
   const header = info ? (
     <Pressable onPress={() => { setSheet('members'); rpc<Person[]>('hall_online').then(setOnline).catch(() => null); }} style={{ alignItems: 'center' }}>
-      <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>🏘 {tr('Ümumi icma')}</Text>
+      <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>🏘 {tr('İcma müzakirəsi')}</Text>
       <Text style={{ fontSize: 11.5, color: C.green, fontWeight: '800' }}>🟢 {info.online} {tr('onlayn')} · {info.members} {tr('üzv')}</Text>
     </Pressable>
   ) : null;
@@ -232,7 +259,7 @@ export default function Hall() {
     return (
       <View style={{ marginTop: showHead ? 8 : 2 }}>
         {newDay ? <Text style={{ alignSelf: 'center', color: C.muted, fontSize: 12, fontWeight: '800', backgroundColor: '#ECE8DF', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, marginVertical: 8 }}>
-          {new Date(item.created_at).toLocaleDateString()}
+          {dayLabel(item.created_at)}
         </Text> : null}
         <HallRow m={item} mine={item.sender_id === me} admin={isAdmin} showHead={showHead} red={red} green={green} topicId={info?.topic?.id ?? null}
           onLong={setAction} onPhoto={(urls, i) => setViewer({ urls, i })} onReact={react}
@@ -244,7 +271,7 @@ export default function Hall() {
   }, [msgs, me, isAdmin, red, green, info?.topic?.id]);
   const listRef = useRef<FlatList<HallMsg>>(null);
 
-  if (loading) return <><Stack.Screen options={{ title: tr('Ümumi icma') }} /><Loading /></>;
+  if (loading) return <><Stack.Screen options={{ title: tr('İcma müzakirəsi') }} /><Loading /></>;
 
   return (
     <View style={{ flex: 1, backgroundColor: '#EFEBE3' }}>
@@ -257,16 +284,16 @@ export default function Hall() {
           </View>
         ),
       }} />
-      {info ? <UtilBar utils={info.utils} onPress={(u) => {
+      {info && !kbOpen ? <UtilBar utils={info.utils} onPress={(u) => {
         if (u.wave || u.incident) return;
         Alert.alert(`${UTIL[u.kind].e} ${tr(UTIL[u.kind].t)}`, u.up_at ? `✅ ${tr(UTIL[u.kind].up)} — ${since(u.up_at)} ${tr('əvvəl')}` : tr('Problem bildirilməyib.'), [
           { text: tr('Bağla'), style: 'cancel' },
           { text: `⚠️ ${tr(UTIL[u.kind].down)}`, onPress: () => setText(`${tr(UTIL[u.kind].down)}? `) },
         ]);
       }} /> : null}
-      {waves.map((u) => <WaveBanner key={u.kind} u={u} onJoin={() => rpc('hall_wave_join', { p_wave: u.wave }).then(loadInfo).catch((e) => Alert.alert(tr('Alınmadı'), tr((e as Error).message)))} />)}
-      {info?.topic ? <TopicCard t={info.topic} admin={isAdmin} onNudge={() => rpc('hall_nudge').catch((e) => Alert.alert(tr('Alınmadı'), tr((e as Error).message)))} onClose={() => setSheet('close')} /> : null}
-      {pin ? (
+      {waves.map((u) => <WaveBanner key={u.kind} u={u} onJoin={() => rpc('hall_wave_join', { p_wave: u.wave }).then(loadInfo).catch((e) => Alert.alert(tr('Alınmadı'), errText((e as Error).message)))} />)}
+      {info?.topic ? <TopicCard compact={kbOpen} t={info.topic} admin={isAdmin} onNudge={() => rpc('hall_nudge').catch((e) => Alert.alert(tr('Alınmadı'), errText((e as Error).message)))} onClose={() => setSheet('close')} /> : null}
+      {pin && !kbOpen ? (
         <Pressable onPress={() => { const i = msgs.findIndex((x) => x.id === pin.id); if (i >= 0) listRef.current?.scrollToIndex({ index: i, animated: true, viewPosition: 0.5 }); setPinIdx((n) => n + 1); }}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 10, marginBottom: 6, backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, borderLeftWidth: 4, borderLeftColor: C.yellow }}>
           <Text>📌</Text>
@@ -289,6 +316,10 @@ export default function Hall() {
           windowSize={9}
           removeClippedSubviews
           onScrollToIndexFailed={() => null}
+          onScroll={(e) => { const y = e.nativeEvent.contentOffset.y; awayRef.current = y; if ((y > 300) !== (away > 300)) setAway(y); if (y < 80 && fresh) setFresh(0); }}
+          scrollEventThrottle={120}
+          keyboardDismissMode="interactive"
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: 10, gap: 0, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}
           ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }], alignItems: 'center', padding: 30, gap: 8 }}>
             <Text style={{ fontSize: 40 }}>🏘</Text>
@@ -296,6 +327,15 @@ export default function Hall() {
             <Text style={{ color: C.muted, textAlign: 'center' }}>{tr('Sual verin, xəbər paylaşın, kömək istəyin. İlk mesajı siz yazın!')}</Text>
           </View>}
         />
+
+        {away > 300 ? (
+          <Pressable onPress={() => { listRef.current?.scrollToOffset({ offset: 0, animated: true }); setFresh(0); setAway(0); }}
+            style={{ position: 'absolute', right: 14, bottom: 96, minWidth: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4, paddingHorizontal: 12, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 }}
+            accessibilityLabel={tr('Ən yeni mesajlara keç')}>
+            {fresh ? <Text style={{ color: C.teal, fontWeight: '900' }}>{fresh}</Text> : null}
+            <Ionicons name="arrow-down" size={20} color={C.teal} />
+          </Pressable>
+        ) : null}
 
         {/* @ təklifləri */}
         {suggest && (buildingHits.length || suggest.people.length) ? (
@@ -375,7 +415,7 @@ export default function Hall() {
 
       <ImageViewer urls={viewer?.urls || []} index={viewer?.i ?? 0} visible={!!viewer} onClose={() => setViewer(null)} />
       {me ? <VoiceRecorder visible={voiceOpen} userId={me} title={tr('Səsli mesaj — hamıya')} onClose={() => setVoiceOpen(false)}
-        onDone={(url) => { setVoiceOpen(false); send('voice', null, { meta: { url } }).catch((e) => Alert.alert(tr('Göndərilmədi'), tr((e as Error).message))); }} /> : null}
+        onDone={(url) => { setVoiceOpen(false); send('voice', null, { meta: { url } }).catch((e) => Alert.alert(tr('Göndərilmədi'), errText((e as Error).message))); }} /> : null}
 
       {/* uzun basanda: reaksiya + əməliyyatlar */}
       <Sheet visible={!!action} onClose={() => setAction(null)}>
@@ -398,7 +438,7 @@ export default function Hall() {
               const m = action; setAction(null);
               Alert.alert(tr('Şikayət edilsin?'), tr('3 qonşu şikayət etsə, mesaj avtomatik gizlədilir və admin yoxlayır.'), [
                 { text: tr('Xeyr'), style: 'cancel' },
-                { text: tr('Şikayət et'), style: 'destructive', onPress: () => rpc('hall_report', { p_id: m.id }).then(() => { fetchOne(m.id); Alert.alert('✅ ' + tr('Şikayət göndərildi')); }).catch((e) => Alert.alert(tr('Alınmadı'), tr((e as Error).message))) },
+                { text: tr('Şikayət et'), style: 'destructive', onPress: () => rpc('hall_report', { p_id: m.id }).then(() => { fetchOne(m.id); Alert.alert('✅ ' + tr('Şikayət göndərildi')); }).catch((e) => Alert.alert(tr('Alınmadı'), errText((e as Error).message))) },
               ]);
             }} /> : null}
             {isAdmin ? (
@@ -417,7 +457,7 @@ export default function Hall() {
 
       {/* susdurmaq */}
       <Sheet visible={!!muteFor} onClose={() => setMuteFor(null)} title={`🔇 ${muteFor?.name || ''} — ${tr('nə qədər?')}`}>
-        {MUTES.map((x) => <SheetBtn key={x.m} icon="⏱" label={tr(x.t)} onPress={() => { const u = muteFor!; setMuteFor(null); rpc('hall_mute', { p_user: u.id, p_minutes: x.m }).then(() => Alert.alert('🔇 ' + tr('Susduruldu'))).catch((e) => Alert.alert(tr('Alınmadı'), tr((e as Error).message))); }} />)}
+        {MUTES.map((x) => <SheetBtn key={x.m} icon="⏱" label={tr(x.t)} onPress={() => { const u = muteFor!; setMuteFor(null); rpc('hall_mute', { p_user: u.id, p_minutes: x.m }).then(() => Alert.alert('🔇 ' + tr('Susduruldu'))).catch((e) => Alert.alert(tr('Alınmadı'), errText((e as Error).message))); }} />)}
         <SheetBtn icon="🔊" label={tr('Susdurmanı götür')} onPress={() => { const u = muteFor!; setMuteFor(null); rpc('hall_mute', { p_user: u.id, p_minutes: 0 }).catch(() => null); }} />
       </Sheet>
 
@@ -463,7 +503,7 @@ export default function Hall() {
           </Pressable>
         ))}
         {!online.length ? <Text style={{ color: C.muted }}>{tr('Yüklənir…')}</Text> : null}
-        <Pressable onPress={() => Share.share({ message: tr('MİDA sakinləri «Ümumi icma» söhbətində. Tətbiqi yükləyin: https://midasakinleri.com') })} style={{ paddingVertical: 10 }}>
+        <Pressable onPress={() => Share.share({ message: tr('MİDA sakinləri «İcma müzakirəsi» bölməsində. Tətbiqi yükləyin: https://midasakinleri.com') })} style={{ paddingVertical: 10 }}>
           <Text style={{ color: C.teal, fontWeight: '900', textAlign: 'center' }}>📨 {tr('Qonşunu dəvət et')}</Text>
         </Pressable>
       </Sheet>
@@ -477,7 +517,7 @@ function NeedSheet({ visible, onClose, onSend }: { visible: boolean; onClose: ()
   const go = async () => {
     if (!v.trim()) return;
     setBusy(true);
-    try { await onSend(v.trim()); setV(''); onClose(); } catch (e) { Alert.alert(tr('Alınmadı'), tr((e as Error).message)); } finally { setBusy(false); }
+    try { await onSend(v.trim()); setV(''); onClose(); } catch (e) { Alert.alert(tr('Alınmadı'), errText((e as Error).message)); } finally { setBusy(false); }
   };
   return (
     <Sheet visible={visible} onClose={onClose} title={`🙋 ${tr('Kimdə var?')}`}>
@@ -502,7 +542,7 @@ function PollSheet({ visible, onClose, onSend }: { visible: boolean; onClose: ()
   const ok = q.trim() && opts.filter((o) => o.trim()).length >= 2;
   const go = async () => {
     setBusy(true);
-    try { await onSend(q.trim(), opts.map((o) => o.trim()).filter(Boolean)); setQ(''); setOpts(['', '']); onClose(); } catch (e) { Alert.alert(tr('Alınmadı'), tr((e as Error).message)); } finally { setBusy(false); }
+    try { await onSend(q.trim(), opts.map((o) => o.trim()).filter(Boolean)); setQ(''); setOpts(['', '']); onClose(); } catch (e) { Alert.alert(tr('Alınmadı'), errText((e as Error).message)); } finally { setBusy(false); }
   };
   return (
     <Sheet visible={visible} onClose={onClose} title={`🗳 ${tr('Sorğu')}`}>
@@ -528,7 +568,7 @@ function TopicSheet({ visible, onClose, onDone, buildings }: { visible: boolean;
     try {
       await rpc('hall_topic_open', { p_title: title.trim(), p_note: note.trim() || null, p_minutes: mins || null, p_invite: invite !== 'none', p_buildings: invite === 'some' ? bs : null });
       setTitle(''); setNote(''); onClose(); onDone();
-    } catch (e) { Alert.alert(tr('Alınmadı'), tr((e as Error).message)); } finally { setBusy(false); }
+    } catch (e) { Alert.alert(tr('Alınmadı'), errText((e as Error).message)); } finally { setBusy(false); }
   };
   return (
     <Sheet visible={visible} onClose={onClose} title={`💬 ${tr('Müzakirə mövzusu')}`}>
@@ -559,7 +599,7 @@ function CloseSheet({ visible, onClose, onDone, title }: { visible: boolean; onC
   const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
-    try { await rpc('hall_topic_close', { p_decision: d.trim() || null }); setD(''); onClose(); onDone(); } catch (e) { Alert.alert(tr('Alınmadı'), tr((e as Error).message)); } finally { setBusy(false); }
+    try { await rpc('hall_topic_close', { p_decision: d.trim() || null }); setD(''); onClose(); onDone(); } catch (e) { Alert.alert(tr('Alınmadı'), errText((e as Error).message)); } finally { setBusy(false); }
   };
   return (
     <Sheet visible={visible} onClose={onClose} title={`🔒 ${tr('Mövzunu bağla')}`}>

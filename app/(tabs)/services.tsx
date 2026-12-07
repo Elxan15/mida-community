@@ -141,7 +141,7 @@ export default function Services() {
                     </Row>
                     {r.status === 'open' ? (
                       <Text style={{ color: r.offers_count ? C.green : C.muted, fontWeight: '800' }}>
-                        {r.offers_count ? `💬 ${r.offers_count} təklif gəlib — baxın` : r.target_pro ? 'Xidmət göstərənin cavabı gözlənilir...' : 'Bildiriş getdi, təklif gözlənilir...'}
+                        {r.offers_count ? `💬 ${r.offers_count} təklif gəlib — baxın` : r.target_pro ? tr("Xidmət göstərənin cavabı gözlənilir...") : tr("Bildiriş getdi, təklif gözlənilir...")}
                       </Text>
                     ) : r.status === 'assigned' && r.phase === 'finished' ? (
                       <Text style={{ color: '#B26A00', fontWeight: '800' }}>{tr('İş bitib — təsdiqinizi gözləyir')}</Text>
@@ -187,7 +187,7 @@ export default function Services() {
                     <Pressable onPress={open} style={[sv.cat, { width: t.w, borderStyle: 'dashed', borderColor: C.teal }]}>
                       <View style={[sv.catIcon, { backgroundColor: C.tealSoft }]}><Ionicons name="grid" size={20} color={C.teal} /></View>
                       <Text style={{ fontWeight: '800', color: C.teal, textAlign: 'center', fontSize: 13 }} numberOfLines={2}>{tr('Bütün xidmətlər')}</Text>
-                      <Text style={s.muted}>{data?.cats.length || 0} növ · axtar</Text>
+                      <Text style={s.muted}>{data?.cats.length || 0}{tr(" növ · axtar")}</Text>
                     </Pressable>
                   )} />
               </View>
@@ -213,7 +213,7 @@ export default function Services() {
                       <Text style={{ color: av.color, fontWeight: '800', fontSize: 12 }}>● {av.label}</Text>
                       <Row style={{ gap: 6 }}>
                         <Stars value={p.rating_avg} />
-                        <Text style={s.muted}>{p.rating_count ? `${Number(p.rating_avg).toFixed(1)} (${p.rating_count})` : 'yeni'} · {p.jobs_done} iş</Text>
+                        <Text style={s.muted}>{p.rating_count ? `${Number(p.rating_avg).toFixed(1)} (${p.rating_count})` : 'yeni'} · {p.jobs_done}{tr(" iş")}</Text>
                       </Row>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color="#A9B5B4" />
@@ -311,7 +311,7 @@ function SellTab({
       <View style={{ backgroundColor: C.dark, borderRadius: 22, padding: 16, gap: 12 }}>
         <Row>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12, fontWeight: '800' }}>{pro.status === 'approved' ? tr('TƏSDİQLƏNMİŞ XİDMƏT GÖSTƏRƏN') : st.label.toUpperCase()}{isFuture(pro.boost_until) ? ' · ⭐ PRO' : ''}</Text>
+            <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12, fontWeight: '800' }}>{pro.status === 'approved' ? tr('TƏSDİQLƏNMİŞ XİDMƏT GÖSTƏRƏN') : st.label.toUpperCase()}{isFuture(pro.boost_until) ? tr(" · ⭐ PRO") : ''}</Text>
             <Text style={{ color: '#fff', fontWeight: '900', fontSize: 17 }} numberOfLines={2}>{pro.title || myCats.join(' · ') || tr('Xidmətim')}</Text>
           </View>
         </Row>
@@ -362,11 +362,11 @@ function SellTab({
         <>
           {active.length ? (
             <>
-              <Title>Aktiv sifarişlər ({active.length})</Title>
+              <Title>{tr("Aktiv sifarişlər (")}{active.length})</Title>
               {active.map((o) => (
                 <Card key={o.id} onPress={() => router.push(`/services/request/${o.request_id}`)} style={{ borderLeftWidth: 4, borderLeftColor: C.green }}>
                   <Text style={s.title} numberOfLines={1}>{o.req?.title}</Text>
-                  <Text style={s.muted}>{o.req?.slot_at ? slotStr(o.req.slot_at) : 'vaxt razılaşma ilə'} · {o.req ? requestLabel(o.req).label : ''}</Text>
+                  <Text style={s.muted}>{o.req?.slot_at ? slotStr(o.req.slot_at) : tr("vaxt razılaşma ilə")} · {o.req ? requestLabel(o.req).label : ''}</Text>
                 </Card>
               ))}
             </>
@@ -374,12 +374,12 @@ function SellTab({
 
           {personal.length ? (
             <>
-              <Title>Sizə fərdi sorğular ({personal.length})</Title>
+              <Title>{tr("Sizə fərdi sorğular (")}{personal.length})</Title>
               {personal.map((r) => <ReqCard key={r.id} r={r} catName={catName} personal />)}
             </>
           ) : null}
 
-          <Title>Yeni sorğular ({general.length})</Title>
+          <Title>{tr("Yeni sorğular (")}{general.length})</Title>
           {general.map((r) => <ReqCard key={r.id} r={r} catName={catName} />)}
           {!general.length ? <Empty icon="notifications-outline" text={tr('Hələlik yeni sorğu yoxdur. Gələn kimi bildiriş alacaqsınız.')} /> : null}
 
@@ -391,9 +391,9 @@ function SellTab({
                   <Row>
                     <View style={{ flex: 1 }}>
                       <Text style={s.title} numberOfLines={1}>{o.req?.title || 'Sorğu'}</Text>
-                      <Text style={s.muted}>{o.price != null ? money(o.price) : 'qiymət razılaşma ilə'}{o.slot_at ? ` · ${slotStr(o.slot_at)}` : ''}</Text>
+                      <Text style={s.muted}>{o.price != null ? money(o.price) : tr("qiymət razılaşma ilə")}{o.slot_at ? ` · ${slotStr(o.slot_at)}` : ''}</Text>
                     </View>
-                    <Badge text={o.proposed_by === 'customer' ? 'Qarşı təklif — cavab verin' : 'Gözləyir'} tone={o.proposed_by === 'customer' ? 'yellow' : 'teal'} />
+                    <Badge text={o.proposed_by === 'customer' ? tr("Qarşı təklif — cavab verin") : tr("Gözləyir")} tone={o.proposed_by === 'customer' ? 'yellow' : 'teal'} />
                   </Row>
                 </Card>
               ))}
@@ -417,7 +417,7 @@ function ReqCard({ r, catName, personal }: { r: ServiceRequest; catName: (id: nu
         {r.budget ? <Badge text={r.budget} tone="green" /> : null}
       </Row>
       {r.details ? <Text style={{ color: C.ink2 }} numberOfLines={2}>{r.details}</Text> : null}
-      <Text style={{ color: C.teal, fontWeight: '800' }}>{personal ? 'Cavab verin →' : 'Təklif ver →'}</Text>
+      <Text style={{ color: C.teal, fontWeight: '800' }}>{personal ? tr("Cavab verin →") : tr("Təklif ver →")}</Text>
     </Card>
   );
 }

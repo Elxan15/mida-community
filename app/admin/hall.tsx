@@ -18,7 +18,7 @@ type A = {
 const SLOW = [{ k: 0, t: 'Sərbəst' }, { k: 30, t: '30 san' }, { k: 60, t: '1 dəq' }, { k: 120, t: '2 dəq' }, { k: 300, t: '5 dəq' }];
 const dt = (iso: string) => new Date(iso).toLocaleString();
 
-/** Admin: «Ümumi icma» söhbətinin tam idarəsi */
+/** Admin: «İcma müzakirəsi» söhbətinin tam idarəsi */
 export default function AdminHall() {
   const [cx, setCx] = useState<number | null>(null);
   const { data, reload } = useLoad(() => rpc<A>('hall_admin', { p_complex: cx }), [cx]);
@@ -31,7 +31,7 @@ export default function AdminHall() {
     setGreen(data.settings.green_words.join(', '));
     setNums({ wave_n: String(data.settings.wave_n), wave_min: String(data.settings.wave_min), notify_min: String(data.settings.notify_min) });
   }, [data]);
-  if (!data) return <Screen><Stack.Screen options={{ title: tr('Ümumi icma — idarə') }} /><Loading /></Screen>;
+  if (!data) return <Screen><Stack.Screen options={{ title: tr('İcma müzakirəsi — idarə') }} /><Loading /></Screen>;
   const st = data.settings;
   const set = (p: Record<string, unknown>, msg?: string) =>
     rpc('hall_admin_set', { p, p_complex: data.complex }).then(() => { reload(); if (msg) Alert.alert(msg); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
@@ -39,7 +39,7 @@ export default function AdminHall() {
 
   return (
     <Screen onRefresh={reload}>
-      <Stack.Screen options={{ title: tr('Ümumi icma — idarə') }} />
+      <Stack.Screen options={{ title: tr('İcma müzakirəsi — idarə') }} />
       {data.complexes.length > 1 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {data.complexes.map((c) => (
@@ -81,8 +81,8 @@ export default function AdminHall() {
       <Card style={{ gap: 10 }}>
         <Text style={s.title}>🔴 {tr('Açar sözlər')}</Text>
         <Text style={s.muted}>{tr('Bu sözlər mesajlarda rəngli görünür. Azərbaycan hərfləri ilə, latınla və rusca yazın — vergüllə ayırın. Əsas sözlər (yoxdur, kəsilib, gəldi, нет, пришла…) onsuz da var.')}</Text>
-        <Field label={tr('Qırmızı (problem) sözləri')} value={red} onChangeText={setRed} placeholder="təcili, qəza, авария, срочно" multiline />
-        <Field label={tr('Yaşıl (həll) sözləri')} value={green} onChangeText={setGreen} placeholder="düzəldi, işləyir, починили" multiline />
+        <Field label={tr('Qırmızı (problem) sözləri')} value={red} onChangeText={setRed} placeholder={tr("təcili, qəza, авария, срочно")} multiline />
+        <Field label={tr('Yaşıl (həll) sözləri')} value={green} onChangeText={setGreen} placeholder={tr("düzəldi, işləyir, починили")} multiline />
         <Btn title={tr('Sözləri yadda saxla')} icon="save" onPress={() => set({ red_words: words(red), green_words: words(green) }, tr('Yadda saxlanıldı ✅'))} />
       </Card>
 

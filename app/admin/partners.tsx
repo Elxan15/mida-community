@@ -106,7 +106,7 @@ export default function AdminPartners() {
                 <Badge text={APP_ST[a.status]?.label || a.status} tone={APP_ST[a.status]?.tone || 'gray'} />
               </Row>
               <Text style={s.muted}>{data!.people[a.user_id]?.full_name} · {prettyPhone(data!.people[a.user_id]?.phone)} · {dateStr(a.decided_at || a.created_at)}</Text>
-              {a.admin_note ? <Text style={s.body}>Qeyd: {a.admin_note}</Text> : null}
+              {a.admin_note ? <Text style={s.body}>{tr("Qeyd: ")}{a.admin_note}</Text> : null}
               <History appId={a.id} />
             </Card>
           ))}
@@ -153,7 +153,7 @@ function History({ appId, placeId }: { appId?: number; placeId?: number }) {
   };
   return (
     <View style={{ gap: 4 }}>
-      <Text style={{ color: C.teal, fontWeight: '800' }} onPress={load}>{open ? 'Tarixçəni gizlət' : 'Tarixçə ›'}</Text>
+      <Text style={{ color: C.teal, fontWeight: '800' }} onPress={load}>{open ? tr("Tarixçəni gizlət") : tr("Tarixçə ›")}</Text>
       {open ? (rows || []).map((h) => (
         <Text key={h.id} style={s.muted}>• {dateStr(h.created_at)} — {H_LABEL[h.action] || h.action}{h.note ? `: ${h.note}` : ''}</Text>
       )) : null}
@@ -194,7 +194,7 @@ function AppCard({ a, pkg, person, place, catName, onDone }: { a: App; pkg?: Pac
         <Text style={[s.title, { flex: 1 }]}>{place?.name || a.name || 'Adsız obyekt'}</Text>
         <Badge text={st.label} tone={st.tone} />
       </Row>
-      <Badge text={a.place_id ? 'Xəritədə olan obyekt üçün' : 'Yeni obyekt'} tone={a.place_id ? 'teal' : 'gray'} />
+      <Badge text={a.place_id ? tr("Xəritədə olan obyekt üçün") : tr("Yeni obyekt")} tone={a.place_id ? 'teal' : 'gray'} />
 
       <View style={{ backgroundColor: C.bg, borderRadius: 12, padding: 10, gap: 4 }}>
         <Text style={s.label}>{tr('Kim müraciət edir')}</Text>
@@ -208,19 +208,19 @@ function AppCard({ a, pkg, person, place, catName, onDone }: { a: App; pkg?: Pac
       </View>
       <View style={{ backgroundColor: C.bg, borderRadius: 12, padding: 10, gap: 4 }}>
         <Text style={s.label}>{tr('Nə üçün müraciət edir')}</Text>
-        {catName ? <Text style={s.body}>Növ: {catName}</Text> : null}
+        {catName ? <Text style={s.body}>{tr("Növ: ")}{catName}</Text> : null}
         {a.phone ? <Text style={s.body}>Obyekt telefonu: {prettyPhone(a.phone)}</Text> : null}
-        {a.address ? <Text style={s.body}>Ünvan: {a.address}</Text> : null}
+        {a.address ? <Text style={s.body}>{tr("Ünvan: ")}{a.address}</Text> : null}
         {a.description ? <Text style={s.body}>{a.description}</Text> : null}
-        <Text style={s.body}>Paket: <Text style={{ fontWeight: '800' }}>{pkg?.name || '—'}</Text>{pkg && Number(pkg.price) ? ` · ${pkg.price} ₼/ay` : ' · pulsuz'}</Text>
-        {a.offer || a.discount_percent ? <Text style={{ color: C.green, fontWeight: '700' }}>🎁 Sakinlərə: {a.offer || `${a.discount_percent}% endirim`}</Text> : null}
+        <Text style={s.body}>Paket: <Text style={{ fontWeight: '800' }}>{pkg?.name || '—'}</Text>{pkg && Number(pkg.price) ? ` · ${pkg.price} ₼/ay` : tr(" · pulsuz")}</Text>
+        {a.offer || a.discount_percent ? <Text style={{ color: C.green, fontWeight: '700' }}>{tr("🎁 Sakinlərə: ")}{a.offer || `${a.discount_percent}% endirim`}</Text> : null}
         {a.lat != null && a.lng != null ? (
-          <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => openNavigation({ lat: a.lat!, lng: a.lng! }, 'car', a.name || '')}>📍 Xəritədə yerə bax →</Text>
+          <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => openNavigation({ lat: a.lat!, lng: a.lng! }, 'car', a.name || '')}>{tr("📍 Xəritədə yerə bax →")}</Text>
         ) : <Text style={{ color: '#B26A00' }}>{tr('📍 Xəritədə yer göstərilməyib — təsdiqdə kompleksin mərkəzi qoyulacaq, sonra düzəldin.')}</Text>}
         {a.photo ? <Photo uri={a.photo} h={160} /> : null}
       </View>
       {place?.owner_id && place.owner_id !== a.user_id ? <Text style={{ color: C.red, fontWeight: '700' }}>{tr('⚠️ Bu obyekt artıq başqa hesaba bağlıdır')}</Text> : null}
-      {a.info_request ? <Note icon="help-circle-outline">İstənilən: {a.info_request}</Note> : null}
+      {a.info_request ? <Note icon="help-circle-outline">{tr("İstənilən: ")}{a.info_request}</Note> : null}
       {a.reply ? <Note icon="chatbubble-ellipses-outline">Cavab ({dateStr(a.replied_at)}): {a.reply}</Note> : null}
 
       {pkg && Number(pkg.price) > 0 ? (
@@ -238,7 +238,7 @@ function AppCard({ a, pkg, person, place, catName, onDone }: { a: App; pkg?: Pac
         <Btn title={tr('Məlumat istə')} kind="ghost" icon="help-circle" loading={busy} onPress={() => (note.trim() ? run(() => rpc('admin_partner_app', { p_id: a.id, p_status: 'info_requested', p_note: note }), 'Sorğu göndərildi') : Alert.alert(tr('Nə lazım olduğunu "Qeyd" sahəsinə yazın')))} style={{ flexGrow: 1, minWidth: 130 }} />
         <Btn title={tr('Rədd et')} kind="ghost" icon="close" loading={busy} onPress={() => (note.trim() ? confirm(tr('Rədd edilsin?'), note, () => run(() => rpc('admin_decide_partner', { p_id: a.id, p_approve: false, p_note: note, p_months: 1 }))) : Alert.alert(tr('Rədd səbəbini "Qeyd" sahəsinə yazın')))} style={{ flexGrow: 1, minWidth: 110 }} />
       </Row>
-      <Text style={s.muted}>Göndərilib: {dateStr(a.created_at)}</Text>
+      <Text style={s.muted}>{tr("Göndərilib: ")}{dateStr(a.created_at)}</Text>
       <History appId={a.id} />
     </Card>
   );
@@ -276,13 +276,13 @@ function PartnerCard({ p, pkg, onDone }: { p: PPlace; pkg?: Package; onDone: () 
         <Badge text={st.label} tone={st.tone} />
       </Row>
       <Text style={s.muted}>
-        {pkg ? `${pkg.name} · ` : 'Paketsiz · '}
+        {pkg ? `${pkg.name} · ` : tr("Paketsiz · ")}
         {Number(p.discount_percent) ? `${Number(p.discount_percent)}% endirim · ` : ''}
-        {until ? `${isFuture(until) ? 'bitir' : 'bitib'}: ${dateStr(until)}` : 'müddətsiz'}
-        {p.owner_id ? '' : ' · sahibi bağlanmayıb'}
+        {until ? `${isFuture(until) ? 'bitir' : 'bitib'}: ${dateStr(until)}` : tr("müddətsiz")}
+        {p.owner_id ? '' : tr(" · sahibi bağlanmayıb")}
       </Text>
-      {p.partner_note ? <Text style={s.body}>Qeyd: {p.partner_note}</Text> : null}
-      <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => setOpen(!open)}>{open ? 'İdarəni gizlət' : 'İdarə et ›'}</Text>
+      {p.partner_note ? <Text style={s.body}>{tr("Qeyd: ")}{p.partner_note}</Text> : null}
+      <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => setOpen(!open)}>{open ? tr("İdarəni gizlət") : tr("İdarə et ›")}</Text>
       {open ? (
         <View style={{ gap: 8 }}>
           <Field label={tr('Qeyd / səbəb')} value={note} onChangeText={setNote} placeholder={tr('Dayandırma və ləğvdə mütləqdir')} />
@@ -333,7 +333,7 @@ function PkgEditor({ k, onSaved }: { k: Package; onSaved: () => void }) {
       </Row>
       <Field label={tr('Qısa şüar')} value={tagline} onChangeText={setTagline} />
       <Field label={tr('Üstünlüklər (hər sətir bir bənd)')} value={features} onChangeText={setFeatures} multiline />
-      <Text style={s.muted}>{k.featured ? '⭐ Seçilmiş pin · ' : ''}{k.home_banner ? 'Ana səhifə banneri · ' : ''}{k.targeted_push ? 'Hədəfli push' : ''}</Text>
+      <Text style={s.muted}>{k.featured ? tr("⭐ Seçilmiş pin · ") : ''}{k.home_banner ? tr("Ana səhifə banneri · ") : ''}{k.targeted_push ? tr("Hədəfli push") : ''}</Text>
       <Btn title={tr('Yadda saxla')} onPress={save} loading={busy} />
     </Card>
   );

@@ -92,7 +92,7 @@ export default function Apply() {
               </View>
               <Text style={s.muted}>{dateStr(a.created_at)}{a.admin_note && a.status !== 'info_requested' ? ` · Admin: ${a.admin_note}` : ''}</Text>
               {a.status === 'info_requested' ? <InfoReply app={a} onDone={() => setApps((x) => x.map((y) => (y.id === a.id ? { ...y, status: 'reviewing' } : y)))} /> : null}
-              {a.reply && a.status !== 'info_requested' ? <Text style={s.muted}>Cavabınız: {a.reply}</Text> : null}
+              {a.reply && a.status !== 'info_requested' ? <Text style={s.muted}>{tr("Cavabınız: ")}{a.reply}</Text> : null}
             </View>
           ))}
         </Card>
@@ -113,31 +113,31 @@ export default function Apply() {
               {p.owner_id === profile?.id ? <Badge text={tr('Sizin')} tone="green" /> : null}
             </Pressable>
           ))}
-          {chosen ? <Note icon="checkmark-circle-outline">Seçildi: {chosen.name}. Admin obyektin sizə aid olduğunu yoxlayacaq.</Note> : null}
-          <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => setKind('new')}>Siyahıda yoxdur? Yeni obyekt əlavə edin →</Text>
+          {chosen ? <Note icon="checkmark-circle-outline">{tr("Seçildi: ")}{chosen.name}{tr(". Admin obyektin sizə aid olduğunu yoxlayacaq.")}</Note> : null}
+          <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => setKind('new')}>{tr("Siyahıda yoxdur? Yeni obyekt əlavə edin →")}</Text>
         </>
       ) : (
         <>
           <Field label={tr('Obyektin adı *')} value={name} onChangeText={setName} placeholder={tr('Məs.: Kamran Market')} />
           <Text style={s.label}>{tr('Növü')}</Text>
           <Chips>{g.placeCats.map((c) => <Chip key={c.slug} label={c.name} active={cat === c.slug} onPress={() => setCat(c.slug)} />)}</Chips>
-          <Btn title={pt ? `Yer seçildi: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}` : 'Xəritədə yerini seçin *'} kind="ghost" icon="location" onPress={() => setPick(true)} />
+          <Btn title={pt ? `Yer seçildi: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}` : tr("Xəritədə yerini seçin *")} kind="ghost" icon="location" onPress={() => setPick(true)} />
           <Field label={tr('Ünvan')} value={address} onChangeText={setAddress} placeholder={tr('Məs.: Bina 17, 1-ci mərtəbə')} />
           <Field label={tr('Qısa təsvir')} value={desc} onChangeText={setDesc} multiline placeholder={tr('Nə satırsınız / hansı xidmət göstərirsiniz?')} />
           {photo ? <Photo uri={photo} h={160} /> : null}
-          <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'partner', setPhoto)} />
+          <Btn title={photo ? tr("Şəkli dəyiş") : tr("Şəkil əlavə et")} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'partner', setPhoto)} />
         </>
       )}
       <Field label={tr('Əlaqə telefonu')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" />
 
       <Title>{tr('2. Sakinlərə təklifiniz')}</Title>
       <Text style={s.label}>{tr('Endirim')}</Text>
-      <Chips>{[0, 5, 10, 15, 20, 25].map((d) => <Chip key={d} label={d ? `${d}%` : 'Endirimsiz'} active={disc === d} onPress={() => setDisc(d)} />)}</Chips>
+      <Chips>{[0, 5, 10, 15, 20, 25].map((d) => <Chip key={d} label={d ? `${d}%` : tr("Endirimsiz")} active={disc === d} onPress={() => setDisc(d)} />)}</Chips>
       <Field label={tr('Təklif mətni (istəyə görə)')} value={offer} onChangeText={setOffer} placeholder={tr('Məs.: Hər 5-ci qəhvə hədiyyə')} />
       <Text style={s.hint}>{tr('Bonus qaydalarını (hər 1 ₼-yə neçə bonus, bonusla ödəniş) təsdiqdən sonra panelinizdən özünüz tənzimləyəcəksiniz.')}</Text>
 
       <Title>{tr('3. Paket')}</Title>
-      {pkgs.map((p) => <PackageCard key={p.id} p={p} active={pkg === p.id} onPick={() => setPkg(p.id)} cta={pkg === p.id ? 'Seçildi' : 'Seç'} />)}
+      {pkgs.map((p) => <PackageCard key={p.id} p={p} active={pkg === p.id} onPick={() => setPkg(p.id)} cta={pkg === p.id ? tr("Seçildi") : tr("Seç")} />)}
       <MapPicker visible={pick} initial={pt} onClose={() => setPick(false)} onPick={(lat, lng) => setPt({ lat, lng })} />
     </Screen>
   );
@@ -148,7 +148,7 @@ function InfoReply({ app, onDone }: { app: App; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   return (
     <View style={{ gap: 8, backgroundColor: C.yellowSoft, padding: 10, borderRadius: 12 }}>
-      <Text style={{ fontWeight: '800', color: C.ink }}>Admin soruşur: {app.info_request}</Text>
+      <Text style={{ fontWeight: '800', color: C.ink }}>{tr("Admin soruşur: ")}{app.info_request}</Text>
       <Field label={tr('Cavabınız')} value={t} onChangeText={setT} multiline placeholder={tr('Tələb olunan məlumatı yazın')} />
       <Btn title={tr('Cavabı göndər')} icon="send" loading={busy} onPress={async () => {
         setBusy(true);

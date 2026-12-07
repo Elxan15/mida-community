@@ -30,7 +30,7 @@ export default function Complexes() {
           <Field label={tr('Ad')} value={edit.name || ''} onChangeText={(t) => setEdit({ ...edit, name: t })} placeholder={tr('Məs.: MİDA Hövsan')} />
           <Field label={tr('Şəhər')} value={edit.city || ''} onChangeText={(t) => setEdit({ ...edit, city: t })} />
           <Field label={tr('Təsvir')} value={edit.description || ''} onChangeText={(t) => setEdit({ ...edit, description: t })} multiline />
-          <Btn title={edit.center_lat ? `Mərkəz: ${edit.center_lat.toFixed(4)}, ${edit.center_lng?.toFixed(4)}` : 'Xəritədə mərkəzini seç'} kind="ghost" icon="location" onPress={() => setPick(true)} />
+          <Btn title={edit.center_lat ? `Mərkəz: ${edit.center_lat.toFixed(4)}, ${edit.center_lng?.toFixed(4)}` : tr("Xəritədə mərkəzini seç")} kind="ghost" icon="location" onPress={() => setPick(true)} />
           <Toggle label={tr('Aktiv')} sub={tr('Sakinlər xəritədə və qeydiyyatda görür')} value={edit.is_active ?? true} onChange={(v) => setEdit({ ...edit, is_active: v })} />
           <Row>
             <Btn title={tr('Yadda saxla')} onPress={save} style={{ flex: 1 }} />
@@ -42,10 +42,10 @@ export default function Complexes() {
       {g.complexes.map((c) => (
         <Card key={c.id} onPress={() => setEdit(c)}>
           <Text style={s.title}>{c.name}{c.is_active ? '' : ' (gizli)'}</Text>
-          <Text style={s.muted}>{c.city} · {g.areas.filter((a) => (a.complex_id ?? 1) === c.id).length} ərazi · {g.buildings.filter((b) => g.areas.find((a) => a.id === b.area_id && (a.complex_id ?? 1) === c.id)).length} bina</Text>
+          <Text style={s.muted}>{c.city} · {g.areas.filter((a) => (a.complex_id ?? 1) === c.id).length}{tr(" ərazi · ")}{g.buildings.filter((b) => g.areas.find((a) => a.id === b.area_id && (a.complex_id ?? 1) === c.id)).length} bina</Text>
         </Card>
       ))}
-      <Note icon="information-circle-outline">Yeni kompleks əlavə etdikdən sonra "Ərazilər" bölməsində ona ərazi (tab) yaradın, sonra binaları əlavə edin. Birdən çox aktiv kompleks olanda xəritədə kompleks seçimi görünür.</Note>
+      <Note icon="information-circle-outline">{tr("Yeni kompleks əlavə etdikdən sonra \"Ərazilər\" bölməsində ona ərazi (tab) yaradın, sonra binaları əlavə edin. Birdən çox aktiv kompleks olanda xəritədə kompleks seçimi görünür.")}</Note>
     </Screen>
   );
 }

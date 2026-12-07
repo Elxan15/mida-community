@@ -5,9 +5,11 @@ import { router } from 'expo-router';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
-const VERSION = '1.25';
+const VERSION = '1.26';
 const KEY = 'mida.whatsnew';
 const SLIDES: { emoji: string; bg: string; title: string; text: string; cta?: string; to?: string }[] = [
+  { emoji: '🏘', bg: '#0D5C63', title: 'İcma müzakirəsi', text: 'Bütün qonşular bir söhbətdə. «Su yoxdur», «internet getdi» yazanlar çoxalanda tətbiq özü tutur və hamıya göstərir. @ ilə qonşunu və ya bütöv binanı çağır, «Kimdə var?» deyə kömək istə, səsli yaz.', cta: 'Müzakirəyə qoşul', to: '/hall' },
+  { emoji: '🇷🇺', bg: '#2F6FED', title: 'Tətbiq tam rusca da', text: 'Profil → dil seçimindən rus dilini seçin — bütün bölmələr və düymələr rusca görünəcək.', cta: 'Davam', to: '' },
   { emoji: '🐾', bg: '#E8963F', title: 'Balaca sakinlər', text: 'İtini, pişiyini, quşunu qonşularla tanış et. İtsə, bir düymə ilə şəkli bütün kompleksə gedir. Məsləhət, gəzinti yoldaşları və «Yuva axtarır» bölməsi də var.', cta: 'Heyvanımı əlavə et', to: '/pets/new' },
   { emoji: '🛍', bg: '#AD1457', title: 'Bonus dükanı', text: 'Bonuslarını xərclə: çərçivə, 💎 Premium, binaya bildiriş, öz sorğun, yazını yuxarıda saxla. Kömək etdikcə titulun da qalxır.', cta: 'Dükana bax', to: '/shop' },
   { emoji: '🐶', bg: '#E8963F', title: 'Heyvanın — asistanın', text: 'Heyvanını asistan et: real həyatda yemək, su, gəzinti vaxtını özü xatırladacaq. «Heyvan rejimi»ndə — nəyi sevir, nə zəhərlidir, nə qədər yeməli — hazır cavablar.', cta: 'Asistanı aç', to: '/ai' },
