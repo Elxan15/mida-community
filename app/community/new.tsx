@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Btn, Field, Note, Photo, Screen, s } from '@/components/ui';
+import { Btn, Field, Note, Photo, Screen, Toggle, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { askPhoto } from '@/lib/api';
@@ -12,7 +12,8 @@ import type { Post } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
 export default function NewPost() {
-  const { profile } = useAuth();
+  const { profile, isAdmin } = useAuth();
+  const [urgent, setUrgent] = useState(false);
   const params = useLocalSearchParams<{ kind?: string }>();
   const [kind, setKind] = useState<Post['kind']>((params.kind as Post['kind']) || 'fikir');
   const [title, setTitle] = useState('');
@@ -26,7 +27,7 @@ export default function NewPost() {
     setBusy(true);
     const { data, error } = await supabase
       .from('posts')
-      .insert({ kind, title: title.trim(), body: body.trim() || null, photo_url: photo, author_id: profile!.id })
+      .insert({ kind, title: title.trim(), body: body.trim() || null, photo_url: photo, author_id: profile!.id, ...(isAdmin && urgent ? { urgent: true } : {}) })
       .select('id, status')
       .single();
     setBusy(false);
@@ -59,6 +60,11 @@ export default function NewPost() {
       <Field label={tr('Ətraflı')} value={body} onChangeText={setBody} multiline placeholder={tr('Harada, nə vaxt, necə əlaqə saxlamaq olar...')} />
       <Photo uri={photo} />
       <Btn title={photo ? 'Şəkli dəyiş' : 'Şəkil əlavə et'} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'post', setPhoto)} />
+      {isAdmin ? (
+        <View style={{ backgroundColor: urgent ? C.redSoft : '#F7F5F0', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 4 }}>
+          <Toggle label={`📣 ${tr('Vacib — hamıya bildiriş')}`} sub={tr('Bildiriş bütün sakinlərə gedir, İcma bildirişlərini söndürənlərə də. Yalnız həqiqətən vacib hallarda.')} value={urgent} onChange={setUrgent} />
+        </View>
+      ) : null}
       <Text style={s.muted}>{tr('Hörmətli olun. Admin qaydalara uyğun olmayan yazıları silə bilər.')}</Text>
     </Screen>
   );
