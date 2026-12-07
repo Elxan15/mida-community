@@ -43,7 +43,7 @@ export type Profile = {
   block_note?: string | null;
   cust_rating_avg?: number;
   cust_rating_count?: number;
-  notif_prefs?: Record<string, boolean>;
+  notif_prefs?: Record<string, unknown>;
   entrance?: string | null;
   floor?: number | null;
 };

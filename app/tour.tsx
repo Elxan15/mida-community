@@ -484,6 +484,88 @@ function SFinal({ done, w }: SceneP) {
   );
 }
 
+
+function SRemind({ done }: SceneP) {
+  const [st, setSt] = useState(0); // 0 seç · 1 açıldı · 2 su gəldi
+  const on = async () => { if (st) return; tap(); setSt(1); await wait(1400); ok(); setSt(2); done(); };
+  return (
+    <View style={{ flex: 1, padding: 14, gap: 10, justifyContent: 'center' }}>
+      {st === 2 ? <Push icon="💧" title={tr('💧 Su gəldi')} body={tr('Bildirməyimi istəmişdiniz — Bina 7. Bəli, artıq var 🙌')} /> : null}
+      <Text style={{ fontWeight: '900', color: C.ink, textAlign: 'center', marginTop: st === 2 ? 50 : 0 }}>⏰ {tr('Binamda — xəbər ver')}</Text>
+      <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
+        {[['💧', 'Su'], ['⚡', 'İşıq'], ['🔥', 'Qaz']].map(([e, t], n) => (
+          <Pressable key={t} onPress={n === 0 ? on : undefined} style={{ width: 86, borderRadius: 16, paddingVertical: 12, alignItems: 'center', gap: 2, borderWidth: 2, borderColor: n === 0 && st ? '#2F80ED' : C.line, backgroundColor: '#fff' }}>
+            <Text style={{ fontSize: 24 }}>{e}</Text>
+            <Text style={{ fontWeight: '900', color: C.ink }}>{tr(t)}</Text>
+            <Text style={{ fontSize: 10.5, fontWeight: '800', color: n === 0 && st ? '#2F80ED' : C.muted }}>{n === 0 && st ? tr('gələndə') : tr('söndürülüb')}</Text>
+            {n === 0 && !st ? <Hand style={{ right: -6, bottom: -26 }} /> : null}
+          </Pressable>
+        ))}
+      </View>
+      <Slide delay={200}>
+        <View style={{ backgroundColor: '#fff', borderRadius: 14, padding: 10, flexDirection: 'row', gap: 10, alignItems: 'center', borderWidth: 1, borderColor: C.line }}>
+          <Text style={{ fontSize: 22 }}>💊</Text>
+          <View style={{ flex: 1 }}><Text style={{ fontWeight: '900', color: C.ink }}>{tr('Dərmanı iç')}</Text><Text style={{ color: C.muted, fontSize: 12 }}>21:00 · {tr('Hər gün')}</Text></View>
+          <View style={{ width: 38, height: 22, borderRadius: 11, backgroundColor: C.teal, alignItems: 'flex-end', padding: 2 }}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: '#fff' }} /></View>
+        </View>
+      </Slide>
+      {st === 2 ? <Pop><Text style={{ color: C.green, fontWeight: '900', textAlign: 'center' }}>{tr('Problemi «İzlə» — həll olunanda da xəbər gəlir 🔔')}</Text></Pop> : null}
+    </View>
+  );
+}
+
+function SBuddy({ done }: SceneP) {
+  const [st, setSt] = useState(0); // 0 pəncərə · 1 yedizdirdi
+  const fed = () => { if (st) return; ok(); setSt(1); done(); };
+  return (
+    <View style={{ flex: 1, padding: 14, justifyContent: 'flex-end' }}>
+      {st === 0 ? (
+        <Slide from={120}>
+          <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 16, alignItems: 'center', gap: 8, borderWidth: 1, borderColor: '#F3DFC4' }}>
+            <View style={{ width: 70, height: 70, borderRadius: 35, backgroundColor: '#FFE3C2', borderWidth: 3, borderColor: '#E8963F', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 38 }}>🐶</Text></View>
+            <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>🍽 Toplan {tr('acdır')}</Text>
+            <Text style={{ color: '#8A4B0F', fontStyle: 'italic', textAlign: 'center' }}>«{tr('Hav! Kasama bax, boşdur 🥺')}»</Text>
+            <Text style={{ color: C.ink2, fontSize: 12.5, textAlign: 'center' }}>🏠 {tr('Bu, real Toplan üçündür: kasasına yeməyini tök')}</Text>
+            <View><Btn2 label={`✓ ${tr('Yedizdirdim')}`} onPress={fed} color="#E8963F" /><Hand style={{ right: -18, top: 24 }} /></View>
+          </View>
+        </Slide>
+      ) : (
+        <View style={{ gap: 8 }}>
+          <Slide><View style={{ alignSelf: 'flex-end', backgroundColor: C.dark, borderRadius: 16, padding: 10 }}><Text style={{ color: '#fff' }}>🍖 {tr('Yedizdirdim')}</Text></View></Slide>
+          <Slide delay={300}><View style={{ alignSelf: 'flex-start', backgroundColor: '#FFF6EC', borderRadius: 16, padding: 10, maxWidth: '88%', borderWidth: 1, borderColor: '#F3DFC4' }}><Text style={{ color: C.ink }}>{tr('Hav-hav! Sən ən yaxşı sahibsən 🐶❤️')}{'\n\n'}💡 {tr('Şokolad, üzüm və soğan itlər üçün zəhərlidir.')}</Text></View></Slide>
+          <Slide delay={600}><Text style={{ color: C.muted, textAlign: 'center', fontSize: 12.5 }}>{tr('Yemək, gəzinti vaxtlarını özünüz dəyişə bilərsiniz')}</Text></Slide>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function SNotif({ done }: SceneP) {
+  const [quiet, setQuiet] = useState<string[]>([]);
+  const toggle = (k: string) => { tap(); setQuiet((q) => (q.includes(k) ? q.filter((x) => x !== k) : [...q, k])); done(); };
+  return (
+    <View style={{ flex: 1, padding: 14, justifyContent: 'center', gap: 8 }}>
+      {[['⚠️', 'Problemlər'], ['⏰', 'Xatırlatmalarım'], ['🎁', 'Partnyor aksiyaları']].map(([e, t], n) => {
+        const q = quiet.includes(t);
+        return (
+          <View key={t} style={{ backgroundColor: '#fff', borderRadius: 14, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: C.line }}>
+            <Text style={{ fontSize: 20 }}>{e}</Text>
+            <Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>{tr(t)}</Text>
+            <Pressable onPress={() => toggle(t)} style={{ width: 40, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: q ? '#F1EFE8' : C.tealSoft }}>
+              <Text style={{ fontSize: 16 }}>{q ? '🔕' : '🔊'}</Text>
+              {n === 2 && !quiet.length ? <Hand style={{ right: -10, top: 22 }} /> : null}
+            </Pressable>
+          </View>
+        );
+      })}
+      <View style={{ backgroundColor: C.tealSoft, borderRadius: 14, padding: 10 }}>
+        <Text style={{ color: C.teal, fontWeight: '800', textAlign: 'center' }}>🌙 {tr('Gecə 23:00–08:00 — səssiz')}</Text>
+      </View>
+      {quiet.length ? <Pop><Text style={{ color: C.green, fontWeight: '900', textAlign: 'center' }}>{tr('Səssiz bildiriş yenə gəlir — sadəcə səs çıxarmır 🤫')}</Text></Pop> : null}
+    </View>
+  );
+}
+
 /* ───────── ssenari ───────── */
 type Step = { key: string; title: string; text: string; color: string; Scene: (p: SceneP) => ReactNode; mod?: string; to?: string; cta?: string };
 const STEPS: Step[] = [
@@ -492,12 +574,15 @@ const STEPS: Step[] = [
   { key: 'services', title: 'Usta 15 dəqiqəyə', text: 'Santexnik, elektrik, təmizlik… Sifariş verin, kompleksin yoxlanmış ustaları təklif göndərsin — ən yaxşısını seçin.', color: C.teal, Scene: SService, mod: 'services', to: '/(tabs)/services', cta: 'Xidmətlərə bax' },
   { key: 'community', title: 'Qonşu qonşuya', text: 'Nəsə lazımdır, nəsə itib, nəsə paylaşmaq istəyirsiniz? İcmada yazın — kompleksin hamısı görür.', color: C.blue, Scene: SCommunity, mod: 'community', to: '/(tabs)/community', cta: 'İcmaya keç' },
   { key: 'pets', title: 'Balaca sakinlər', text: 'İtinizi, pişiyinizi tanış edin. İtəndə bir düymə ilə şəkli bütün kompleksə gedir, qonşular «Gördüm» basır. Orada məsləhət, gəzinti yoldaşları və yuva axtaran heyvanlar da var.', color: '#E8963F', Scene: SPets, mod: 'pets', to: '/pets/new', cta: 'Heyvanımı əlavə et' },
+  { key: 'buddy', title: 'Heyvanınız — asistanınız', text: 'Heyvanınızı MİDA Asistan edin: yemək, su, gəzinti vaxtı çatanda real heyvanınızın adından xatırladacaq. «Heyvan rejimi»ndə — nəyi sevir, nə zəhərlidir, hazır cavablar.', color: '#E8963F', Scene: SBuddy, mod: 'pets', to: '/ai', cta: 'Asistanı aç' },
   { key: 'ask', title: 'Binamdan soruş', text: 'Su gəlir? Lift işləyir? Sualınız yalnız öz binanızın sakinlərinə gedir — qonşular bir dəqiqəyə cavab verir.', color: '#2F6FED', Scene: SAsk, mod: 'ask', to: '/bq', cta: 'Binamdan soruş' },
+  { key: 'remind', title: 'Su gələndə xəbər verək', text: 'Su, işıq, qaz gələndə və ya kəsiləndə bildiriş alın. Problemi «İzlə» basın — həll olunanda xəbər gəlsin. Öz xatırlatmalarınızı da qurun: dərman, ödəniş, zibil.', color: '#2F80ED', Scene: SRemind, to: '/reminders', cta: 'Xatırlatmalarım' },
   { key: 'rides', title: 'Yolüstü', text: 'Şəhərə gedən qonşu boş yerlərini paylaşır, siz «Mən də gəlirəm» basırsınız. Həm ucuz, həm də tanış adamla.', color: '#1F5FD6', Scene: SRides, mod: 'rides', to: '/rides', cta: 'Yolüstünə bax' },
   { key: 'events', title: 'Tədbir və əyləncə', text: 'Futbol, uşaq bayramı, kino gecəsi… «Gəlirəm» basın, vaxtı yaxınlaşanda xatırladaq.', color: '#D9466F', Scene: SEvents, mod: 'events', to: '/events', cta: 'Tədbirlərə bax' },
   { key: 'card', title: 'Sakin kartı = endirim', text: 'Kompleksin partnyor kafe, aptek və mağazalarında QR-ı göstərin — endirim alın, bonus toplayın.', color: '#B8860B', Scene: SCard, mod: 'discounts', to: '/card', cta: 'Kartıma bax' },
   { key: 'level', title: 'Bonus = etibar', text: 'Kömək etdikcə bonus qazanırsınız və titulunuz qalxır: Yeni qonşu → Etibarlı qonşu → Fəal qonşu → MİDA əfsanəsi. Bonusu dükanda xərcləyin.', color: C.teal, Scene: SLevel, mod: 'bonus', to: '/shop', cta: 'Bonus dükanına bax' },
   { key: 'poll', title: 'Qərarı birlikdə verin', text: 'Kamera, skamya, təmir… Sorğuda səs verin, şərh yazın, nəticəni canlı görün. Bonusla öz sorğunuzu da aça bilərsiniz.', color: C.purple, Scene: SPoll, mod: 'polls', to: '/poll/new', cta: 'Sorğu aç' },
+  { key: 'notif', title: 'Bildirişlər — sizin qaydanızla', text: 'Hansı mövzu gəlsin, hansı səssiz olsun — özünüz seçin. Gecə sakit saatları qurun. «Test bildirişi» ilə telefonda işlədiyini yoxlayın.', color: C.teal, Scene: SNotif, to: '/notif-settings', cta: 'Bildiriş ayarları' },
   { key: 'end', title: 'Hazırsınız! 🎉', text: 'Bildirişləri açıq saxlayın ki, su kəsiləndə, qonşunuz kömək istəyəndə və ya tədbir başlayanda ilk siz biləsiniz.', color: C.green, Scene: SFinal },
 ];
 

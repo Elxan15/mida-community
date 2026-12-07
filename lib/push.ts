@@ -24,6 +24,15 @@ export async function registerPush(userId: string) {
         importance: Notifications.AndroidImportance.HIGH,
         lightColor: '#0D5C63',
       });
+      // səssiz kateqoriyalar və şəxsi sakit saatlar üçün — bildiriş gəlir, amma səs çıxarmır
+      await Notifications.setNotificationChannelAsync('silent', {
+        name: 'Səssiz bildirişlər',
+        importance: Notifications.AndroidImportance.DEFAULT,
+        sound: null,
+        vibrationPattern: [0],
+        enableVibrate: false,
+        lightColor: '#0D5C63',
+      });
     }
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
@@ -109,6 +118,10 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
       return router.push('/admin/estate');
     case 'ai':
       return router.push('/ai');
+    case 'reminders':
+      return router.push('/reminders');
+    case 'notif-settings':
+      return router.push('/notif-settings');
     case 'admin_ai':
       return router.push('/admin/ai');
     case 'admin_buildings':

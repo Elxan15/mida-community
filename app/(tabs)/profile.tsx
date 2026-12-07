@@ -133,7 +133,8 @@ export default function Profile() {
           <ListRow icon="storefront" iconColor="#C2185B" iconBg="#FCE4EC" title={tr('Bonus dükanı')} sub={tr('Çərçivə, Premium, binaya bildiriş…')} onPress={() => router.push('/shop')} />
           <ListRow icon="chatbubbles" title={tr('Mesajlar')} badge={unreadChats} onPress={() => router.push('/chats')} />
           <ListRow icon="notifications" title={tr('Bildirişlər')} badge={unread} onPress={() => router.push('/notifications')} />
-          <ListRow icon="options" title={tr('Bildiriş ayarları')} sub={tr('Hansı bildirişlər gəlsin')} onPress={() => router.push('/notif-settings')} />
+          <ListRow icon="alarm-outline" title={tr('Xatırlatmalarım')} sub={tr('«Su gələndə bildir», izlədiyim problemlər, öz xatırlatmalarım')} onPress={() => router.push('/reminders')} />
+          <ListRow icon="options" title={tr('Bildiriş ayarları')} sub={tr('Mövzular, səsli/səssiz, sakit saatlar')} onPress={() => router.push('/notif-settings')} />
           <ListRow icon="people" title={tr('Əlaqələrim')} sub={tr('Nömrə istəkləri və paylaşılan nömrələr')} onPress={() => router.push('/contacts')} />
           <ListRow icon="ban" iconColor={C.red} iconBg={C.redSoft} title={tr('Bloklananlar')} sub={tr('Bloklanan istifadəçilər · blokdan çıxar')} onPress={() => router.push('/blocks')} />
           <ListRow icon="warning" iconColor="#E67E22" iconBg={C.yellowSoft} title={tr('Problemlərim')} onPress={() => router.push('/problems')} />

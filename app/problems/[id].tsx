@@ -51,6 +51,14 @@ export default function ProblemScreen() {
   const th = useThread('incident', Number(id));
   const { data: mb, reload: reloadMb } = useLoad(() => rpc<{ same_building: number; building: string | null; total: number }>('incident_my_building', { p_id: Number(id) }).catch(() => null), [id]);
 
+  const { data: fol, setData: setFol } = useLoad(() => rpc<boolean>('inc_following', { p_id: Number(id) }).catch(() => false), [id]);
+  const follow = () => {
+    const on = !fol;
+    setFol(on);
+    rpc('inc_follow', { p_id: Number(id), p_on: on })
+      .then(() => on && Alert.alert('🔔 ' + tr('İzləyirsiniz'), tr('Problem təsdiqlənəndə, yenilənəndə və həll olunanda bildiriş gələcək.')))
+      .catch((e) => { setFol(!on); Alert.alert(tr('Alınmadı'), (e as Error).message); });
+  };
   const inc0 = data?.i;
   const canRestore = !!inc0 && (inc0.status === 'active' || inc0.status === 'pending') && inc0.kind !== 'diger' &&
     (!!data?.mine.length || inc0.scope === 'global' || (inc0.scope === 'area' && inc0.area_id === profile?.area_id) || (inc0.scope === 'building' && inc0.building_id === profile?.building_id));
@@ -105,9 +113,17 @@ export default function ProblemScreen() {
             <View style={{ backgroundColor: 'rgba(255,255,255,.18)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99 }}>
               <Text style={{ color: '#fff', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>{(i.level === 'mass' ? tr('Kütləvi') : st.label).toUpperCase()}</Text>
             </View>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+            {i.status === 'active' || i.status === 'pending' ? (
+              <Pressable onPress={follow} accessibilityLabel={fol ? tr('İzləməni dayandır') : tr('İzlə')} style={{ height: 40, paddingHorizontal: 12, borderRadius: 14, backgroundColor: fol ? '#fff' : 'rgba(255,255,255,.16)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Ionicons name={fol ? 'notifications' : 'notifications-outline'} size={18} color={fol ? hero : '#fff'} />
+                <Text style={{ color: fol ? hero : '#fff', fontWeight: '900', fontSize: 13 }}>{fol ? tr('İzləyirəm') : tr('İzlə')}</Text>
+              </Pressable>
+            ) : null}
             <Pressable onPress={() => shareItem(`⚠️ ${incTitle(i)} — ${where}${i.eta ? `\n⏱ ${i.eta}` : ''}`, `problems/${i.id}`, true)} accessibilityLabel={tr('Paylaş')} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,.16)', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="share-outline" size={20} color="#fff" />
             </Pressable>
+            </View>
           </Row>
           <Row>
             <View style={{ width: 52, height: 52, borderRadius: 17, backgroundColor: 'rgba(255,255,255,.16)', alignItems: 'center', justifyContent: 'center' }}>
