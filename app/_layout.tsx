@@ -6,6 +6,7 @@ import { Text, View } from 'react-native';
 import { AuthProvider, nav, useAuth } from '@/lib/auth';
 import { listenNotificationTaps, registerPush } from '@/lib/push';
 import { trackOpens, logSection } from '@/lib/usage';
+import { cleanStorage } from '@/lib/storageClean';
 import { installErrorHandler, setErrorScreen } from '@/lib/errors';
 
 installErrorHandler();
@@ -45,6 +46,7 @@ function Gate() {
     if (session?.user.id) {
       registerPush(session.user.id);
       const stop = trackOpens();
+      setTimeout(() => cleanStorage(), 15000);
       const un = listenNotificationTaps();
       return () => { stop(); un?.(); };
     }

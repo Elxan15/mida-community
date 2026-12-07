@@ -7,6 +7,7 @@ import { ImageViewer } from '@/components/Media';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
+import { cleanStorage } from '@/lib/storageClean';
 import { confirm, rpc, shareItem } from '@/lib/api';
 import { call, prettyPhone, whatsapp } from '@/lib/phone';
 import { DEALS, listingTitle, priceLine } from '@/lib/labels';
@@ -184,6 +185,7 @@ export default function ListingScreen() {
               onPress={() => confirm(tr('Elan silinsin?'), '', async () => {
                 const { error } = await supabase.from('listings').delete().eq('id', l.id);
                 if (error) return Alert.alert(error.message);
+                cleanStorage(true);
                 goBack();
               })}
               style={{ flex: 1 }}

@@ -19,10 +19,10 @@ export async function pickAndUpload(userId: string, folder = 'img', camera = fal
   }
   if (res.canceled || !res.assets?.[0]?.uri) return null;
   const a = res.assets[0];
-  const MAX = 1600;
+  const MAX = 1280;
   const big = Math.max(a.width || 0, a.height || 0);
   const resize = big > MAX ? [{ resize: (a.width || 0) >= (a.height || 0) ? { width: MAX } : { height: MAX } }] : [];
-  const out = await ImageManipulator.manipulateAsync(a.uri, resize, { compress: 0.72, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+  const out = await ImageManipulator.manipulateAsync(a.uri, resize, { compress: 0.68, format: ImageManipulator.SaveFormat.JPEG, base64: true });
   if (!out.base64) return null;
   const path = `${userId}/${folder}/${Date.now()}.jpg`;
   const { error } = await supabase.storage.from('uploads').upload(path, decode(out.base64), { contentType: 'image/jpeg', upsert: false });
@@ -32,12 +32,12 @@ export async function pickAndUpload(userId: string, folder = 'img', camera = fal
 
 export type Picked = { uri: string; width?: number; height?: number };
 
-/** Bir şəkli sıxıb (1600px, JPEG 72%) və 400px kiçik nüsxə (thumbnail) ilə yükləyir. 2 dəfə təkrar cəhd edir. */
+/** Bir şəkli sıxıb (1280px, JPEG 68%) və 400px kiçik nüsxə (thumbnail) ilə yükləyir. 2 dəfə təkrar cəhd edir. */
 export async function uploadImage(userId: string, folder: string, a: Picked): Promise<string> {
   const big = Math.max(a.width || 0, a.height || 0);
   const fit = (max: number) => (big > max || !big ? [{ resize: (a.width || 1) >= (a.height || 0) ? { width: max } : { height: max } }] : []);
-  const main = await ImageManipulator.manipulateAsync(a.uri, fit(1600), { compress: 0.72, format: ImageManipulator.SaveFormat.JPEG, base64: true });
-  const small = await ImageManipulator.manipulateAsync(a.uri, fit(400), { compress: 0.6, format: ImageManipulator.SaveFormat.JPEG, base64: true }).catch(() => null);
+  const main = await ImageManipulator.manipulateAsync(a.uri, fit(1280), { compress: 0.68, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+  const small = await ImageManipulator.manipulateAsync(a.uri, fit(360), { compress: 0.58, format: ImageManipulator.SaveFormat.JPEG, base64: true }).catch(() => null);
   if (!main.base64) throw new Error('Şəkil oxunmadı');
   const base = `${userId}/${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const put = async (path: string, b64: string) => {
