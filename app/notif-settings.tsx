@@ -62,9 +62,12 @@ export default function NotifSettings() {
     setTesting(true);
     try {
       if (profile) await registerPush(profile.id);
-      const n = await rpc<number>('notif_test');
-      Alert.alert(n ? '🔔 ' + tr('Göndərildi') : tr('Telefon qeydiyyatda deyil'),
-        n ? tr('Bir neçə saniyəyə bildiriş gəlməlidir. Gəlmirsə, telefonun ayarlarında MİDA üçün bildirişlərə icazə verin.')
+      const r = await rpc<{ devices: number; again: boolean } | number>('notif_test');
+      const n = typeof r === 'number' ? r : r.devices;
+      const again = typeof r === 'object' && r.again;
+      Alert.alert(
+        again ? '🔔 ' + tr('Bayaq göndərildi') : n ? '🔔 ' + tr('Göndərildi') : tr('Telefon qeydiyyatda deyil'),
+        n ? `${again ? tr('Test bildirişi bir neçə saniyə əvvəl göndərilib.') : tr('Bir neçə saniyəyə bildiriş gəlməlidir.')} ${tr('Qeydiyyatlı cihaz')}: ${n}.\n\n${tr('Gəlmirsə: telefonun Ayarlar → MİDA → Bildirişlər bölməsində icazəni və «Nişan (rəqəm)» seçimini açın, «Diqqət / Fokus» rejimini yoxlayın.')}`
           : tr('Bildirişlərə icazə verin və tətbiqi yenidən açın.'));
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setTesting(false); }
   };

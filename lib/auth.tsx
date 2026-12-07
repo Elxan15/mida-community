@@ -192,6 +192,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loadProfile(uid).catch(() => null);
       })
       .subscribe();
+    // tətbiq açıq ikən push gələndə də sayğac dərhal yenilənsin
+    const rec = Notifications.addNotificationReceivedListener(() => { loadUnread(uid).catch(() => null); });
     // tətbiq arxa fondan qayıdanda da təzələ
     const sub = AppState.addEventListener('change', (st) => {
       if (st === 'active') {
@@ -202,6 +204,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       supabase.removeChannel(ch);
       sub.remove();
+      rec.remove();
     };
   }, [session?.user.id, loadUnread, loadProfile]);
 

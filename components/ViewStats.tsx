@@ -16,9 +16,11 @@ export function ViewStats({ target, id }: { target: 'post' | 'ann'; id: number }
   const { profile, isAdmin } = useAuth();
   const [st, setSt] = useState<St | null>(null);
   const [open, setOpen] = useState(false);
+  const [reach, setReach] = useState<{ notified: number; phones: number; opened: number } | null>(null);
   useEffect(() => {
     if (!id) return;
     rpc<St>('content_view', { p_target: target, p_id: id }).then(setSt).catch(() => null);
+    rpc<{ notified: number; phones: number; opened: number } | null>('content_reach', { p_target: target, p_id: id }).then(setReach).catch(() => null);
   }, [target, id, profile?.id]);
   if (!st) return null;
   const canSee = isAdmin || !!st.viewers;
@@ -39,6 +41,9 @@ export function ViewStats({ target, id }: { target: 'post' | 'ann'; id: number }
         {st.reach ? <Text style={{ color: C.muted, fontSize: 12 }}>· {Math.min(100, Math.round((st.views / st.reach) * 100))}% {tr('sakinə çatıb')}</Text> : null}
         {canSee ? <Ionicons name="chevron-forward" size={14} color={C.muted} /> : null}
       </Pressable>
+      {reach && reach.notified ? (
+        <Text style={{ color: C.muted, fontSize: 12 }}>🔔 {reach.notified} {tr('nəfərə bildiriş getdi')} · 📱 {reach.phones} {tr('telefona')} · {reach.opened} {tr('açıb')}</Text>
+      ) : null}
       {canSee ? (
         <Sheet visible={open} onClose={() => setOpen(false)} title={tr('Kim baxıb')} sub={`${st.views} ${tr('nəfər')}`}>
           {(st.viewers || []).map((v) => (

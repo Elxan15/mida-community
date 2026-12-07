@@ -83,7 +83,7 @@ function MidaTabBar({ state, navigation }: BottomTabBarProps) {
       >
         <View>
           <Ionicons name={(on ? icon : `${icon}-outline`) as IonName} size={23} color={color} />
-          {it.name === 'index' && unread ? <View style={{ position: 'absolute', top: -2, right: -4, width: 9, height: 9, borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.dark }} /> : null}
+          {it.name === 'index' && unread ? <View style={{ position: 'absolute', top: -6, right: -11, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: C.dark }}><Text style={{ color: '#fff', fontSize: 9.5, fontWeight: '900' }}>{unread > 99 ? '99+' : unread}</Text></View> : null}
           {badge ? <View style={{ position: 'absolute', top: -5, right: -10, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: C.dark }}><Text style={{ color: '#fff', fontSize: 9.5, fontWeight: '900' }}>{badge > 9 ? '9+' : badge}</Text></View> : null}
         </View>
         <Text style={{ color, fontSize: 11, fontWeight: '800' }} numberOfLines={1}>{tr(label)}</Text>
