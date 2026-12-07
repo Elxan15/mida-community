@@ -54,7 +54,7 @@ export default function AdminTrust() {
         <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>{tr('Səviyyə hədləri (qazanılan ümumi bonus)')}</Text>
         {num('l1', `🤝 ${tr('Etibarlı qonşu')}`)}
         {num('l2', `⭐ ${tr('Fəal qonşu')}`)}
-        {num('l3', `👑 ${tr('MİDA ağsaqqalı')}`)}
+        {num('l3', `👑 ${tr('MİDA əfsanəsi')}`)}
       </Card>
       <Card>
         <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>{tr('İmtiyazlar — hansı səviyyədən?')}</Text>

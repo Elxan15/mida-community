@@ -91,7 +91,7 @@ begin
   n := case when new.points_earned >= (c ->> 'l3')::int then 3 when new.points_earned >= (c ->> 'l2')::int then 2 when new.points_earned >= (c ->> 'l1')::int then 1 else 0 end;
   if n > o then
     perform public.notify_users(array[new.id],
-      case n when 1 then '🤝 Təbriklər! Siz artıq Etibarlı qonşusunuz' when 2 then '⭐ Təbriklər! Siz artıq Fəal qonşusunuz' else '👑 Təbriklər! Siz artıq MİDA ağsaqqalısınız' end,
+      case n when 1 then '🤝 Təbriklər! Siz artıq Etibarlı qonşusunuz' when 2 then '⭐ Təbriklər! Siz artıq Fəal qonşusunuz' else '👑 Təbriklər! Siz artıq MİDA əfsanəsisiniz' end,
       'Yeni imkanlar açıldı — baxın', jsonb_build_object('screen', 'points', 'cat', 'bonus'));
   end if;
   return null;
