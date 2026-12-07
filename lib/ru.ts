@@ -2620,4 +2620,10 @@ export const RU: Record<string, string> = {
  "1 dəqiqəlik interaktiv tur": "Интерактивный тур на 1 минуту",
  "Balaca sakinlər (itən heyvan)": "Маленькие жители",
  "İtən heyvan, binanızda yeni balaca sakin": "Пропавшие животные, новый питомец в доме",
+ "Son siqnal": "Последний сигнал",
+ "SON SİQNAL": "ПОСЛЕДНИЙ СИГНАЛ",
+ "ŞİKAYƏT OLAN BİNALAR": "ДОМА С ЖАЛОБАМИ",
+ "təsdiqlənib": "подтверждено",
+ "Hazırda heç bir siqnal yoxdur": "Сейчас сигналов нет",
+ "Bütün problemlər": "Все проблемы",
 };
