@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { Btn, Card, Chip, Field, Note, Screen, Segmented } from '@/components/ui';
+import { Btn, Card, Chip, Field, Note, Row, Screen, Segmented } from '@/components/ui';
 import { PhotoField } from '@/components/Media';
 import { rpc } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -32,18 +32,20 @@ export default function NewPet() {
   const [marks, setMarks] = useState('');
   const [chip, setChip] = useState('');
   const [vac, setVac] = useState<string | null>(null);
+  const [vacY, setVacY] = useState('');
+  const [vacM, setVacM] = useState<number | null>(null);
+  const [yearTxt, setYearTxt] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!id) return;
     rpc<Pet>('pet_get', { p_id: Number(id) }).then((p) => {
       setPhotos(p.photos); setSpecies(p.species); setName(p.name); setBreed(p.breed || ''); setSex(p.sex || '');
-      if (p.born) { const b = new Date(p.born); setYear(b.getFullYear()); setMonth(b.getMonth()); }
-      setColor(p.color || ''); setTraits(p.traits || []); setStory(p.story || ''); setMarks(p.marks || ''); setChip(p.chip || ''); setVac(p.vaccine_at || null);
+      if (p.born) { const b = new Date(p.born); setYear(b.getFullYear()); setYearTxt(String(b.getFullYear())); setMonth(b.getMonth()); }
+      setColor(p.color || ''); setTraits(p.traits || []); setStory(p.story || ''); setMarks(p.marks || ''); setChip(p.chip || ''); setVac(p.vaccine_at || null); if (p.vaccine_at) { const v = new Date(p.vaccine_at); setVacY(String(v.getFullYear())); setVacM(v.getMonth()); }
     }).catch((e) => { Alert.alert(tr('Alınmadı'), (e as Error).message); router.back(); });
   }, [id]);
 
-  const vacOpts = Array.from({ length: 13 }, (_, i) => new Date(NOW.getFullYear(), NOW.getMonth() - i, 1));
   const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
 
   const save = async () => {
@@ -89,10 +91,22 @@ export default function NewPet() {
         </Card>
 
         <Card>
-          <Text style={{ fontWeight: '800', color: C.ink2 }}>🎂 {tr('Doğum ili')}</Text>
+          <Text style={{ fontWeight: '800', color: C.ink2 }}>🎂 {tr('Yaşı')}</Text>
+          <Row>
+            <View style={{ flex: 1 }}>
+              <Field label={tr('Doğum ili')} value={yearTxt} keyboardType="number-pad" maxLength={4} placeholder={String(NOW.getFullYear() - 2)}
+                onChangeText={(v) => { const t = v.replace(/\D/g, ''); setYearTxt(t); const y = Number(t); setYear(t.length === 4 && y >= 1900 && y <= NOW.getFullYear() ? y : null); }} />
+            </View>
+            <Text style={{ color: C.muted, marginTop: 18 }}>{tr('və ya')}</Text>
+            <View style={{ flex: 1 }}>
+              <Field label={tr('Neçə yaşı var?')} value={year ? String(NOW.getFullYear() - year) : ''} keyboardType="number-pad" maxLength={3} placeholder="2"
+                onChangeText={(v) => { const a = Number(v.replace(/\D/g, '')); if (!v.trim()) { setYear(null); setYearTxt(''); return; } if (a >= 0 && a <= 120) { const y = NOW.getFullYear() - a; setYear(y); setYearTxt(String(y)); } }} />
+            </View>
+          </Row>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {YEARS.slice(0, 15).map((y) => <Chip key={y} label={String(y)} active={year === y} onPress={() => setYear(year === y ? null : y)} />)}
+            {YEARS.slice(0, 8).map((y) => <Chip key={y} label={String(y)} active={year === y} onPress={() => { const on = year !== y; setYear(on ? y : null); setYearTxt(on ? String(y) : ''); }} />)}
           </View>
+          {yearTxt.length === 4 && !year ? <Text style={{ color: C.red, fontSize: 12 }}>{tr('İli düzgün yazın')}</Text> : null}
           {year ? (
             <>
               <Text style={{ fontWeight: '800', color: C.ink2 }}>{tr('Ayı (könüllü)')}</Text>
@@ -116,9 +130,21 @@ export default function NewPet() {
           <Field label={tr('Fərqli nişanı')} value={marks} onChangeText={setMarks} maxLength={200} placeholder={tr('Qırmızı boyunbağı, sol qulağı kəsik…')} />
           <Field label={`🔒 ${tr('Çip nömrəsi — yalnız siz görürsünüz')}`} value={chip} onChangeText={setChip} maxLength={40} />
           <Text style={{ fontWeight: '800', color: C.ink2 }}>💉 {tr('Son peyvənd — yalnız siz görürsünüz')}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {vacOpts.map((d) => <Chip key={ymd(d)} label={`${MONTHS_CAP[d.getMonth()].slice(0, 3)} ${String(d.getFullYear()).slice(2)}`} active={vac?.slice(0, 7) === ymd(d).slice(0, 7)} onPress={() => setVac(vac?.slice(0, 7) === ymd(d).slice(0, 7) ? null : ymd(d))} />)}
-          </View>
+          <Row>
+            <View style={{ width: 110 }}>
+              <Field label={tr('İl')} value={vacY} keyboardType="number-pad" maxLength={4} placeholder={String(NOW.getFullYear())}
+                onChangeText={(v) => { const t = v.replace(/\D/g, ''); setVacY(t); const y = Number(t); if (t.length === 4 && y >= 1950 && y <= NOW.getFullYear() + 1) setVac(`${y}-${String((vacM ?? NOW.getMonth()) + 1).padStart(2, '0')}-01`); else if (!t) setVac(null); }} />
+            </View>
+            <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 16 }}>
+              <Chip label={tr('Bu ay')} active={vac?.slice(0, 7) === ymd(NOW).slice(0, 7)} onPress={() => { setVacY(String(NOW.getFullYear())); setVacM(NOW.getMonth()); setVac(ymd(new Date(NOW.getFullYear(), NOW.getMonth(), 1))); }} />
+              {vac ? <Chip label={tr('Sil')} onPress={() => { setVac(null); setVacY(''); setVacM(null); }} /> : null}
+            </View>
+          </Row>
+          {vacY.length === 4 ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {MONTHS_CAP.map((m, i) => <Chip key={m} label={m.slice(0, 3)} active={vacM === i && !!vac} onPress={() => { setVacM(i); setVac(`${vacY}-${String(i + 1).padStart(2, '0')}-01`); }} />)}
+            </View>
+          ) : null}
         </Card>
         <Note icon="heart-outline">{tr('Heyvanınız «Balaca sakinlər» qalereyasında görünəcək. Telefon nömrəniz göstərilmir — qonşular tətbiqdən yazır.')}</Note>
       </Screen>

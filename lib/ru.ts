@@ -2797,4 +2797,7 @@ export const RU: Record<string, string> = {
  "Ən yüksək səviyyədəsiniz 🎉": "У вас максимальный уровень 🎉",
  "Ən çox bonus qazananlar": "Больше всех заработали",
  "Qonşu sorğusu": "Опрос соседа",
+ "və ya": "или",
+ "Neçə yaşı var?": "Сколько лет?",
+ "İli düzgün yazın": "Укажите год правильно",
 };
