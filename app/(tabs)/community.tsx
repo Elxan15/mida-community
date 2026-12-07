@@ -54,6 +54,16 @@ export default function Community() {
           </Pressable>
         </Row>
 
+        {/* Ümumi icma söhbəti */}
+        <Pressable onPress={() => router.push('/hall')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.teal, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12 }} accessibilityRole="button">
+          <Text style={{ fontSize: 24 }}>🏘</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 15.5 }}>{tr('Ümumi icma söhbəti')}</Text>
+            <Text style={{ color: 'rgba(255,255,255,.8)', fontSize: 12.5 }}>{tr('Bütün qonşular bir yerdə — canlı yazışma')}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color="#fff" />
+        </Pressable>
+
         {/* yazmaq — bir toxunuşla növ seçilir */}
         <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 12, gap: 10, borderWidth: 1.5, borderColor: C.line }}>
           <Pressable onPress={() => router.push({ pathname: '/community/new', params: kind ? { kind } : {} })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityRole="button" accessibilityLabel={tr('Yeni paylaşım')}>

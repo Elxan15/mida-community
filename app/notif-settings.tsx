@@ -19,7 +19,8 @@ const GROUPS: { title: string; items: Kind[] }[] = [
     { key: 'problem', e: '⚠️', label: 'Problemlər', sub: 'Su, işıq, qaz kəsintiləri və şikayətlər' },
     { key: 'building', e: '🏢', label: 'Binamdakı suallar', sub: '«Su gəlir?» kimi qonşu sualları' },
     { key: 'reminder', e: '⏰', label: 'Xatırlatmalarım', sub: 'Öz xatırlatmalarınız, «su gələndə», izlədiyiniz problemlər' },
-    { key: 'message', e: '💬', label: 'Mesajlar', sub: 'Yeni şəxsi mesajlar' },
+    { key: 'message', e: '💬', label: 'Mesajlar', sub: 'Yeni şəxsi mesajlar və sizi @ ilə çağıranda' },
+    { key: 'hall', e: '🏘', label: 'Ümumi icma söhbəti', sub: 'Yeni mesajlar — 15 dəqiqədə ən çox bir dəfə' },
     { key: 'pets', e: '🐾', label: 'Balaca sakinlər', sub: 'Heyvanınızın xatırlatmaları, itən heyvan' },
   ] },
   { title: 'İCMA', items: [

@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { supabase } from './supabase';
+import { tr } from './i18n';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -34,6 +35,11 @@ export async function registerPush(userId: string) {
         lightColor: '#0D5C63',
       });
     }
+    // «Ümumi icma» bildirişinin üstündə: «Səssiz et» / «Aç»
+    await Notifications.setNotificationCategoryAsync('hall', [
+      { identifier: 'hall_mute', buttonTitle: tr('🔕 Səssiz et'), options: { opensAppToForeground: false } },
+      { identifier: 'hall_open', buttonTitle: tr('Aç'), options: { opensAppToForeground: true } },
+    ]).catch(() => null);
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
     if (status !== 'granted') return;
@@ -140,6 +146,10 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
       return router.push(`/chat/${id}`);
     case 'chats':
       return router.push('/chats');
+    case 'hall':
+      return router.push('/hall');
+    case 'admin-hall':
+      return router.push('/admin/hall');
     case 'phonebook':
       return router.push('/phonebook');
     case 'admin_phonebook':
@@ -157,12 +167,18 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
   }
 }
 
+function onResponse(r: { actionIdentifier: string; notification: { request: { content: { data: unknown } } } }) {
+  if (r.actionIdentifier === 'hall_mute') {
+    supabase.rpc('hall_notify_set', { p_on: false }).then(() => null, () => null);
+    return;
+  }
+  openFromNotification(r.notification.request.content.data as Record<string, unknown>);
+}
+
 export function listenNotificationTaps() {
   Notifications.getLastNotificationResponseAsync().then((r) => {
-    if (r) openFromNotification(r.notification.request.content.data as Record<string, unknown>);
+    if (r) onResponse(r);
   });
-  const sub = Notifications.addNotificationResponseReceivedListener((r) =>
-    openFromNotification(r.notification.request.content.data as Record<string, unknown>),
-  );
+  const sub = Notifications.addNotificationResponseReceivedListener(onResponse);
   return () => sub.remove();
 }

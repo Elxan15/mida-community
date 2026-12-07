@@ -12,9 +12,13 @@ import { C } from '@/lib/theme';
 import type { ChatItem } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
+type HallBrief = { unread: number; online: number; topic: string | null; alert: number; last: { name: string | null; kind: string; body: string; at: string } | null };
+
 export default function Chats() {
   const { profile, refreshUnread } = useAuth();
   const { data, refresh, refreshing, reload } = useLoad(() => rpc<ChatItem[]>('my_chats'));
+  const hall = useLoad(() => rpc<HallBrief>('hall_brief').catch(() => null));
+  const hb = hall.data;
 
   // yeni mesaj gələndə siyahı yenilənsin
   useEffect(() => {
@@ -26,7 +30,7 @@ export default function Chats() {
         refreshUnread();
       })
       .subscribe();
-    const t = setInterval(() => reload(), 30000);
+    const t = setInterval(() => { reload(); hall.reload(); }, 30000);
     return () => {
       clearInterval(t);
       supabase.removeChannel(ch);
@@ -37,8 +41,33 @@ export default function Chats() {
   const reqs = (data || []).filter((c) => c.request && !c.blocked);
   const list = (data || []).filter((c) => !c.request || c.blocked);
   return (
-    <Screen onRefresh={refresh} refreshing={refreshing}>
+    <Screen onRefresh={() => { refresh(); hall.reload(); }} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('Mesajlar') }} />
+      {/* Ümumi icma — kompleksin hamısı bir yerdə */}
+      <Pressable onPress={() => router.push('/hall')} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.teal, borderRadius: 18, padding: 12 }, pressed && { opacity: 0.9 }]}>
+        <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,.16)', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: 26 }}>🏘</Text>
+          {hb?.online ? <View style={{ position: 'absolute', right: 1, bottom: 1, width: 13, height: 13, borderRadius: 7, backgroundColor: '#2BB673', borderWidth: 2, borderColor: C.teal }} /> : null}
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16, flexShrink: 1 }} numberOfLines={1}>{tr('Ümumi icma')}</Text>
+            {hb?.online ? <Text style={{ color: '#BFF0D6', fontSize: 11.5, fontWeight: '800' }}>🟢 {hb.online} {tr('onlayn')}</Text> : null}
+            <View style={{ flex: 1 }} />
+            {hb?.last ? <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12 }}>{ago(hb.last.at)}</Text> : null}
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={{ flex: 1, color: hb?.alert ? '#FFD3CF' : 'rgba(255,255,255,.85)', fontWeight: hb?.unread || hb?.alert ? '800' : '500' }} numberOfLines={1}>
+              {hb?.alert ? `⚠️ ${tr('Qonşular problem bildirir')}` : hb?.topic ? `💬 ${hb.topic}` : hb?.last ? `${hb.last.name || ''}: ${hb.last.kind === 'voice' ? '🎤' : hb.last.kind === 'photo' ? '📷' : hb.last.body}` : tr('Bütün qonşular bir yerdə — yazın, soruşun')}
+            </Text>
+            {hb?.unread ? (
+              <View style={{ minWidth: 24, height: 24, borderRadius: 12, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
+                <Text style={{ color: C.ink, fontWeight: '900', fontSize: 12 }}>{hb.unread > 99 ? '99+' : hb.unread}</Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </Pressable>
       {reqs.length ? (
         <Pressable onPress={() => setShowReq(!showReq)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF6DC', borderRadius: 16, padding: 12 }}>
           <Ionicons name="mail-unread-outline" size={22} color="#9A6B00" />
