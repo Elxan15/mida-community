@@ -19,6 +19,7 @@ import { IncidentCard, PollCard } from '@/components/cards';
 import { ClusterCard } from '@/components/ClusterCard';
 import { PushNudge } from '@/components/PushNudge';
 import { WhatsNew } from '@/components/WhatsNew';
+import { HomeEvents } from '@/components/HomeEvents';
 import { ProInviteCard } from '@/components/ProInviteCard';
 import { askRestored, restoreLabel } from '@/lib/restore';
 import type { IncidentCluster, Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
@@ -206,6 +207,7 @@ export default function Home() {
 
         <WhatsNew />
         <PushNudge />
+        {modOn(mods, 'events') ? <HomeEvents /> : null}
         <ProInviteCard />
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
