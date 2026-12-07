@@ -405,8 +405,8 @@ grant execute on function public.notif_test() to authenticated;
 -- ═════════ 9. Cron: hər 5 dəqiqə ═════════
 do $$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    perform cron.unschedule(jobid) from cron.job where jobname in ('mida_buddy_tick', 'mida_reminders');
+    perform cron.unschedule(jobid) from cron.job where jobname in ('mida_buddy_tick', 'mida_my_reminders');
     perform cron.schedule('mida_buddy_tick', '*/5 * * * *', 'select public.buddy_tick()');
-    perform cron.schedule('mida_reminders', '1-59/5 * * * *', 'select public.reminders_tick()');
+    perform cron.schedule('mida_my_reminders', '1-59/5 * * * *', 'select public.reminders_tick()');
   end if;
 end $$;
