@@ -115,7 +115,7 @@ export default function PetProfile() {
 
           {p.mine ? (
             p.alert ? (
-              <Btn title={tr('İtən elanına bax')} icon="alert-circle" kind="danger" onPress={() => router.push(`/pets/alert/${p.alert}`)} />
+              <Btn title={tr('İtki elanına bax')} icon="alert-circle" kind="danger" onPress={() => router.push(`/pets/alert/${p.alert}`)} />
             ) : (
               <Btn title={`🚨 ${p.name} ${tr('itib — hamıya xəbər ver')}`} kind="danger" onPress={() => router.push(`/pets/alert/new?pet=${p.id}`)} />
             )

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Chip, Chips, Empty, Row, Screen } from '@/components/ui';
 import { PetCard } from '@/components/PetBits';
+import { AdoptTab, AskTab, WalkTab } from '@/components/PetTabs';
 import { useLoad } from '@/lib/hooks';
 import { rpc, thumbOf } from '@/lib/api';
 import { useLayout } from '@/lib/layout';
@@ -15,7 +16,17 @@ import { PET_ORANGE, SPECIES, seenText, speciesOf, type Pet, type PetAlert, type
 type List = { pets: Pet[]; counts: Record<string, number>; alerts: PetAlert[]; star: Pet | null };
 
 /** Balaca sakinlər — kompleksin ev heyvanları qalereyası */
+type Tab = 'gallery' | 'ask' | 'walks' | 'adopt';
+const TABS: { key: Tab; label: string; emoji: string }[] = [
+  { key: 'gallery', label: 'Qalereya', emoji: '🐾' },
+  { key: 'ask', label: 'Məsləhət', emoji: '🙋' },
+  { key: 'walks', label: 'Gəzinti', emoji: '🦮' },
+  { key: 'adopt', label: 'Yuva axtarır', emoji: '🏡' },
+];
+
 export default function Pets() {
+  const q = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>((TABS.find((x) => x.key === q.tab)?.key) || 'gallery');
   const L = useLayout();
   const [sp, setSp] = useState<Species | null>(null);
   const [mine, setMine] = useState(false);
@@ -59,8 +70,19 @@ export default function Pets() {
           </Pressable>
         ))}
 
+        <View style={{ flexDirection: 'row', backgroundColor: '#EFEBE2', borderRadius: 16, padding: 4, gap: 4 }}>
+          {TABS.map((t) => (
+            <Pressable key={t.key} onPress={() => setTab(t.key)} style={{ flex: 1, paddingVertical: 8, borderRadius: 12, alignItems: 'center', backgroundColor: tab === t.key ? '#fff' : 'transparent' }} accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }}>
+              <Text style={{ fontSize: 17 }}>{t.emoji}</Text>
+              <Text style={{ fontSize: 11, fontWeight: '900', color: tab === t.key ? C.ink : C.muted }} numberOfLines={1}>{tr(t.label)}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {tab === 'ask' ? <AskTab /> : tab === 'walks' ? <WalkTab /> : tab === 'adopt' ? <AdoptTab /> : null}
+
         {/* ayın balaca sakini */}
-        {star && !sp ? (
+        {tab === 'gallery' && star && !sp ? (
           <Pressable onPress={() => router.push(`/pets/${star.id}`)} style={({ pressed }) => [{ flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: C.yellowSoft, borderRadius: 18, padding: 10 }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
             <Image source={{ uri: thumbOf(star.photos[0]) }} style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: C.yellow }} />
             <View style={{ flex: 1 }}>
@@ -71,15 +93,15 @@ export default function Pets() {
           </Pressable>
         ) : null}
 
-        <Chips>
+        {tab === 'gallery' ? <Chips>
           <Chip label={tr('Hamısı')} active={!sp && !mine} onPress={() => { setSp(null); setMine(false); }} />
           <Chip label={tr('Mənimkilər')} icon="person" active={mine} onPress={() => setMine(!mine)} />
           {SPECIES.filter((s) => data?.counts?.[s.key] || sp === s.key).map((s) => (
             <Chip key={s.key} label={`${s.emoji} ${tr(s.label)}`} active={sp === s.key} onPress={() => setSp(sp === s.key ? null : s.key)} />
           ))}
-        </Chips>
+        </Chips> : null}
 
-        {list.length ? (
+        {tab !== 'gallery' ? null : list.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {list.map((p) => <PetCard key={p.id} p={p} w={t.w} />)}
           </View>

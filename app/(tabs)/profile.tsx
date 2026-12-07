@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar, Badge, Btn, Card, ListRow, Row, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -22,6 +22,8 @@ import { modOn, useModules } from '@/lib/orders';
 export default function Profile() {
   const { profile, pro, ownsPlaces, isAdmin, isSuper, unread, unreadChats, signOut, refresh } = useAuth();
   const mods = useModules();
+  // profil açılanda yenilə: admin partnyorluq/rol veribsə «Partnyor paneli» dərhal görünsün
+  useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
   const [wForce, setWForce] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const [wY, setWY] = useState(0);
@@ -124,7 +126,8 @@ export default function Profile() {
           <ListRow icon="person" title={tr('Məlumatlarım və gizlilik')} sub={tr('Ad, ünvan, nömrəni gizlət, şifrə')} onPress={() => router.push('/profile-edit')} />
           {widgetsSupported ? <ListRow icon="apps" iconColor={C.purple} iconBg={C.purpleSoft} title={tr('Ana ekran widgetləri')} sub={tr('Bina, sifarişlər, elanlar — tətbiqi açmadan')} onPress={() => { setWForce(true); scrollRef.current?.scrollTo({ y: Math.max(0, wY - 12), animated: true }); }} /> : null}
           <ListRow icon="qr-code" title={tr('Sakin kartı')} sub={tr('Canlı QR — endirim və təsdiq üçün')} onPress={() => router.push('/card')} />
-          <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Bonuslarım')} onPress={() => router.push('/points')} />
+          <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Bonuslarım və səviyyəm')} sub={tr('Etibarlı qonşu ol — yeni imkanlar aç')} onPress={() => router.push('/points')} />
+          {modOn(mods, 'polls') ? <ListRow icon="stats-chart" iconColor={C.purple} iconBg={C.purpleSoft} title={tr('Sorğu aç')} sub={tr('Binanızdan fikir soruşun')} onPress={() => router.push('/poll/new')} /> : null}
           <ListRow icon="chatbubbles" title={tr('Mesajlar')} badge={unreadChats} onPress={() => router.push('/chats')} />
           <ListRow icon="notifications" title={tr('Bildirişlər')} badge={unread} onPress={() => router.push('/notifications')} />
           <ListRow icon="options" title={tr('Bildiriş ayarları')} sub={tr('Hansı bildirişlər gəlsin')} onPress={() => router.push('/notif-settings')} />

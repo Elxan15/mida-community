@@ -147,7 +147,7 @@ export default function Approvals() {
   (data?.pets || []).forEach((a) => {
     const sp = speciesOf(a.species);
     items.push({
-      key: `pa${a.id}`, sec: 'pets', tag: a.kind === 'lost' ? `🚨 ${tr('İTƏN HEYVAN')}` : `🐾 ${tr('TAPILAN HEYVAN')}`, color: a.kind === 'lost' ? C.red : '#E8963F', at: a.created_at,
+      key: `pa${a.id}`, sec: 'pets', tag: a.kind === 'lost' ? `🚨 ${tr('İTƏN HEYVAN')}` : a.kind === 'adopt' ? `🏡 ${tr('YUVA AXTARIR')}` : `🐾 ${tr('TAPILAN HEYVAN')}`, color: a.kind === 'lost' ? C.red : a.kind === 'adopt' ? C.green : '#E8963F', at: a.created_at,
       title: `${sp.emoji} ${alertTitle(a)}`,
       who: `${a.owner?.name || tr('Sakin')}${a.owner?.building ? ' · ' + a.owner.building : ''}`,
       body: [`📍 ${a.place_name || ''} · ${seenText(a.seen_at)}`, [a.breed, a.color, a.marks].filter(Boolean).join(' · '), a.reward ? `🎁 ${Number(a.reward)} ₼` : '', a.body || ''].filter(Boolean).join('\n'),

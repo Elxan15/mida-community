@@ -109,7 +109,7 @@ export function PetPrompt({ enabled }: { enabled: boolean }) {
         <Text style={{ fontSize: 54 }}>🐶🐱🦜</Text>
         <Text style={{ fontSize: 21, fontWeight: '900', color: C.ink, textAlign: 'center' }}>{tr('Evinizdə balaca sakin var?')}</Text>
         <Text style={{ color: C.muted, textAlign: 'center', fontSize: 14, lineHeight: 20 }}>
-          {tr('İtinizi, pişiyinizi və ya quşunuzu qonşularla tanış edin. Bir gün itsə — şəkli bir toxunuşla bütün kompleksə çatar və hamı onu tanıyar.')}
+          {tr('İtinizi, pişiyinizi və ya quşunuzu qonşularla tanış edin. Əgər bir gün itsə, şəkli bir toxunuşla bütün kompleksə çatacaq və hamı onu tanıyacaq.')}
         </Text>
         <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>{tr('Sonra Profil → Balaca sakinlərim bölməsindən də əlavə edə bilərsiniz.')}</Text>
       </View>
@@ -142,7 +142,7 @@ export function PetStrip({ userId, own }: { userId?: string; own?: boolean }) {
           </Pressable>
         ) : null}
       </View>
-      {own && !list.length ? <Text style={{ color: C.muted, fontSize: 12.5 }}>{tr('İtiniz, pişiyiniz, quşunuz var? Qonşularla tanış edin — itsə hamı tanıyar.')}</Text> : null}
+      {own && !list.length ? <Text style={{ color: C.muted, fontSize: 12.5 }}>{tr('İtiniz, pişiyiniz, quşunuz var? Qonşularla tanış edin — itsə, hamı onu tanıyacaq.')}</Text> : null}
     </View>
   );
 }

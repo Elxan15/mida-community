@@ -86,7 +86,9 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
     case 'pet':
       return router.push(id ? `/pets/${id}` : '/pets');
     case 'pets':
-      return router.push('/pets');
+      return router.push(data?.tab ? `/pets?tab=${String(data.tab)}` : '/pets');
+    case 'pet_q':
+      return router.push(`/pets/ask/${id}`);
     case 'pet_alert':
       return router.push(`/pets/alert/${id}`);
     case 'tour':

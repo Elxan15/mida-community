@@ -15,6 +15,7 @@ import { supabase } from '@/lib/supabase';
 import { VerifiedTick, BLUE } from '@/components/Verified';
 import { ReasonModal, type ReasonAsk } from '@/components/ReasonModal';
 import { PetStrip } from '@/components/PetBits';
+import { TrustRow } from '@/components/TrustBadge';
 
 type UP = {
   id: string; name: string; avatar: string | null; username: string | null; title: string | null; titles: string[]; joined: string;
@@ -77,6 +78,8 @@ export default function UserProfile() {
           </Row>
         </Card>
       ) : null}
+
+      <TrustRow userId={u.id} admin={isAdmin && !u.me} />
 
       <Row style={{ gap: 8 }}>
         {[['📣', u.stats.reports, 'bildiriş'], ['👥', u.stats.confirms, 'təsdiq'], ['🤝', u.stats.helps, 'kömək'], ['💬', u.stats.comments, 'şərh']].map(([e, n, l]) => (

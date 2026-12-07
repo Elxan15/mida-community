@@ -208,6 +208,12 @@ export function PostCard({ p, author, verified, top }: { p: Post; author?: strin
 }
 
 export function PollCard({ poll }: { poll: Poll }) {
+  const { profile, isAdmin } = useAuth();
+  const [who, setWho] = useState<string | null>(null);
+  useEffect(() => {
+    if (!poll.by_resident || !poll.created_by) return;
+    rpc<{ name: string } | null>('pet_owner_json', { p_user: poll.created_by }).then((u) => setWho(u?.name || null)).catch(() => null);
+  }, [poll.by_resident, poll.created_by]);
   const [res, setRes] = useState<{ counts: number[]; total: number; mine: number | null } | null>(null);
   const load = () => rpc<{ counts: number[]; total: number; mine: number | null }>('poll_results', { p_poll: poll.id }).then(setRes).catch(() => null);
   useEffect(() => {
@@ -229,7 +235,10 @@ export function PollCard({ poll }: { poll: Poll }) {
     <Card>
       <Row>
         <Ionicons name="stats-chart" size={18} color={C.purple} />
-        <Text style={{ fontSize: 12, fontWeight: '800', color: C.purple }}>SORĞU{closed ? ' · BAĞLI' : ''}</Text>
+        <Text style={{ fontSize: 12, fontWeight: '800', color: C.purple, flex: 1 }} numberOfLines={1}>{poll.by_resident ? tr('QONŞU SORĞUSU') : tr('SORĞU')}{closed ? ' · ' + tr('BAĞLI') : ''}{who ? ` · ${who}` : ''}</Text>
+        {!closed && poll.created_by && (poll.created_by === profile?.id || isAdmin) && poll.by_resident ? (
+          <Text onPress={() => Alert.alert(tr('Sorğu bağlansın?'), tr('Səsvermə dayanacaq, nəticə qalacaq.'), [{ text: tr('Xeyr') }, { text: tr('Bağla'), style: 'destructive', onPress: () => rpc('poll_close', { p_id: poll.id }).then(() => Alert.alert(tr('Bağlandı'))).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) }])} style={{ color: C.muted, fontWeight: '800', fontSize: 12 }}>{tr('Bağla')}</Text>
+        ) : null}
       </Row>
       <Text style={s.title}>{poll.question}</Text>
       {poll.options.map((o, i) => {

@@ -32,7 +32,8 @@ export type Sighting = { id: number; body: string | null; photo: string | null; 
 
 export type PetAlert = {
   id: number;
-  kind: 'lost' | 'found';
+  kind: 'lost' | 'found' | 'adopt';
+  age_text?: string | null;
   pet_id: number | null;
   name: string | null;
   species: Species;
@@ -105,7 +106,9 @@ export function seenText(iso?: string | null) {
 }
 
 export const alertTitle = (a: Pick<PetAlert, 'kind' | 'name' | 'species'>) =>
-  a.kind === 'lost' ? `${tr('İtib')}: ${a.name || tr(speciesOf(a.species).label)}` : `${tr('Tapılıb')}: ${tr(speciesOf(a.species).label).toLowerCase()}`;
+  a.kind === 'lost' ? `${tr('İtib')}: ${a.name || tr(speciesOf(a.species).label)}`
+    : a.kind === 'adopt' ? `${tr('Yuva axtarır')}: ${a.name || tr(speciesOf(a.species).label)}`
+      : `${tr('Tapılıb')}: ${tr(speciesOf(a.species).label).toLowerCase()}`;
 
 // bir dəfəlik «evinizdə balaca sakin var?» təklifi
 const ASK_KEY = 'mida.pets.asked';
@@ -121,3 +124,19 @@ export async function hideAlert(id: number) {
   const list = (await hiddenAlerts()).filter((x) => x !== id).slice(-30);
   await AsyncStorage.setItem(HIDE_KEY, JSON.stringify([...list, id])).catch(() => null);
 }
+
+export const TOPICS: { key: string; label: string; emoji: string }[] = [
+  { key: 'health', label: 'Sağlamlıq', emoji: '🩺' },
+  { key: 'food', label: 'Qidalanma', emoji: '🍖' },
+  { key: 'care', label: 'Baxım', emoji: '✂️' },
+  { key: 'training', label: 'Tərbiyə', emoji: '🎓' },
+  { key: 'vet', label: 'Baytar', emoji: '🏥' },
+  { key: 'shop', label: 'Alış-veriş', emoji: '🛒' },
+  { key: 'other', label: 'Digər', emoji: '💬' },
+];
+export const topicOf = (k?: string | null) => TOPICS.find((x) => x.key === k) || TOPICS[TOPICS.length - 1];
+
+export type PetQ = { id: number; topic: string; species: Species | null; body: string; photo: string | null; created_at: string; user: PetOwner; mine: boolean; solved: boolean; answers: number;
+  answers_list?: { id: number; body: string; created_at: string; user: PetOwner; mine: boolean; best: boolean; likes: number; liked: boolean }[] };
+export type PetWalk = { id: number; species: Species; at: string; place_name: string; note: string | null; cancelled: boolean; user: PetOwner; mine: boolean;
+  pets: { id: number; name: string; photo: string | null }[]; joined: boolean; people: PetOwner[] };

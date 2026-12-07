@@ -59,7 +59,7 @@ export type Post = {
   likes_count: number; comments_count: number; pinned: boolean; created_at: string;
 };
 export type Comment = { id: number; user_id: string; body: string; created_at: string };
-export type Poll = { id: number; question: string; options: string[]; area_id: number | null; building_id: number | null; closes_at: string | null; is_active: boolean; created_at: string };
+export type Poll = { id: number; question: string; options: string[]; area_id: number | null; building_id: number | null; closes_at: string | null; is_active: boolean; created_at: string; created_by?: string | null; by_resident?: boolean };
 
 export type Announcement = { id: number; kind: string; title: string; body: string | null; pinned: boolean; area_id: number | null; photo_url: string | null; expires_at: string | null; created_at: string };
 

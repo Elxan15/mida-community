@@ -106,6 +106,7 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
           <Quick icon="storefront-outline" label={tr('Mağazam')} onPress={() => router.push({ pathname: '/partner/shop', params: { place: String(place.id) } })} />
         </Row>
       </View>
+      <ShopCard placeId={place.id} />
       {expired ? <Note icon="alert-circle-outline">Paketinizin müddəti bitib. "Paket" bölməsindən yeniləyin.</Note> : null}
       {!place.is_partner ? <Note icon="time-outline">Obyekt hesabınıza bağlıdır, amma partnyorluq aktiv deyil. "Paket" bölməsindən müraciət edin.</Note> : null}
 
@@ -396,5 +397,46 @@ function PushModal({ visible, place, pkg, left, onClose, onSent }: { visible: bo
         </Screen>
       </SafeAreaView>
     </Modal>
+  );
+}
+
+/** Böyük kart: onlayn mağaza — sifariş qəbulunu aç/bağla, mağazanı qur, sifarişlər, kuryerlər */
+function ShopCard({ placeId }: { placeId: number }) {
+  const { data, reload } = useLoad(async () => {
+    const [p, m, o] = await Promise.all([
+      supabase.from('places').select('order_mode, orders_on, orders_admin_off, is_partner').eq('id', placeId).maybeSingle(),
+      supabase.from('menu_items').select('id', { count: 'exact', head: true }).eq('place_id', placeId).eq('is_active', true),
+      supabase.from('orders').select('id', { count: 'exact', head: true }).eq('place_id', placeId).in('status', ['new', 'confirm', 'accepted', 'on_way']),
+    ]);
+    return { p: p.data as { order_mode: string; orders_on: boolean; orders_admin_off: boolean; is_partner: boolean } | null, menu: m.count || 0, active: o.count || 0 };
+  }, [placeId]);
+  const p = data?.p;
+  if (!p) return null;
+  const sells = p.order_mode === 'sell' || p.order_mode === 'both';
+  const ready = sells && p.orders_on && (data?.menu || 0) > 0 && !p.orders_admin_off && p.is_partner;
+  const toggle = async (v: boolean) => {
+    if (v && (!sells || !data?.menu)) return router.push({ pathname: '/partner/shop', params: { place: String(placeId) } });
+    const { error } = await supabase.from('places').update({ orders_on: v }).eq('id', placeId);
+    if (error) Alert.alert(tr('Alınmadı'), error.message); else reload();
+  };
+  const go = (pathname: '/partner/shop' | '/partner/orders') => router.push({ pathname, params: { place: String(placeId) } });
+  return (
+    <View style={{ backgroundColor: '#fff', borderRadius: 22, borderWidth: 2, borderColor: ready ? C.green : C.yellow, padding: 14, gap: 10 }}>
+      <Row>
+        <Text style={{ fontSize: 28 }}>🛍</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>{tr('Onlayn mağazam')}</Text>
+          <Text style={{ color: ready ? C.green : '#8A5A00', fontWeight: '800', fontSize: 12.5 }}>
+            {ready ? `● ${tr('Açıqdır — sakinlər sifariş verə bilir')}` : !sells || !data?.menu ? tr('Hələ qurulmayıb — 2 dəqiqəyə qurun') : p.orders_admin_off ? tr('Admin dayandırıb') : tr('Bağlıdır — sifariş qəbul edilmir')}
+          </Text>
+        </View>
+      </Row>
+      {sells && data?.menu ? <Toggle label={tr('Sifariş qəbul edirəm')} sub={tr('Bağlasanız sakinlər sizi «Sifariş ver»də görmür')} value={p.orders_on} onChange={toggle} /> : null}
+      <Row style={{ gap: 8 }}>
+        <Btn title={sells && data?.menu ? tr('Menyu və ayarlar') : tr('Mağazanı qur')} icon="storefront" kind={sells && data?.menu ? 'soft' : 'primary'} onPress={() => go('/partner/shop')} style={{ flex: 1 }} />
+        <Btn title={`${tr('Sifarişlər')}${data?.active ? ` (${data.active})` : ''}`} icon="bag-handle" kind={data?.active ? 'yellow' : 'ghost'} onPress={() => go('/partner/orders')} style={{ flex: 1 }} />
+      </Row>
+      <Text style={{ color: C.muted, fontSize: 12 }}>{tr('Mağazada: məhsul və qiymətlər, şəkillər, çatdırılma haqqı, minimum sifariş, kuryerləriniz.')} {data?.menu ? `${tr('Menyuda')} ${data.menu} ${tr('məhsul var')}.` : ''}</Text>
+    </View>
   );
 }
