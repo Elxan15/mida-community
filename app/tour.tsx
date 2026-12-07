@@ -429,9 +429,8 @@ function SLevel({ done, w }: SceneP) {
       {st === 2 ? (
         <Slide>
           <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 12, gap: 6, borderWidth: 1, borderColor: C.line }}>
-            <Text style={{ fontWeight: '900', color: C.teal }}>🔓 {tr('Yeni imkanlar açıldı')}</Text>
-            <Text style={{ color: C.ink }}>✓ {tr('İcmada yazdıqlarınız dərhal çıxır')}</Text>
-            <Text style={{ color: C.ink }}>✓ {tr('Öz sorğunuzu aça bilərsiniz')}</Text>
+            <Text style={{ fontWeight: '900', color: C.teal }}>🏅 {tr('Yeni titul: Etibarlı qonşu')}</Text>
+            <Text style={{ color: C.ink }}>🛍 {tr('Bonusla dükandan çərçivə, Premium, binaya bildiriş ala bilərsiniz')}</Text>
           </View>
         </Slide>
       ) : null}
@@ -467,7 +466,7 @@ function SPoll({ done }: SceneP) {
         })}
         {mine == null ? <Hand style={{ right: 40, top: 92 }} /> : <Text style={{ color: C.muted, fontSize: 12 }}>{total} {tr('səs · nəticə canlı yenilənir')}</Text>}
       </View>
-      <Text style={{ color: C.muted, textAlign: 'center', fontSize: 12.5 }}>{tr('Etibarlı qonşu olanda öz sorğunuzu da aça bilərsiniz')}</Text>
+      <Text style={{ color: C.muted, textAlign: 'center', fontSize: 12.5 }}>{tr('Bonus dükanından öz sorğunuzu da aça bilərsiniz')}</Text>
     </View>
   );
 }
@@ -497,8 +496,8 @@ const STEPS: Step[] = [
   { key: 'rides', title: 'Yolüstü', text: 'Şəhərə gedən qonşu boş yerlərini paylaşır, siz «Mən də gəlirəm» basırsınız. Həm ucuz, həm də tanış adamla.', color: '#1F5FD6', Scene: SRides, mod: 'rides', to: '/rides', cta: 'Yolüstünə bax' },
   { key: 'events', title: 'Tədbir və əyləncə', text: 'Futbol, uşaq bayramı, kino gecəsi… «Gəlirəm» basın, vaxtı yaxınlaşanda xatırladaq.', color: '#D9466F', Scene: SEvents, mod: 'events', to: '/events', cta: 'Tədbirlərə bax' },
   { key: 'card', title: 'Sakin kartı = endirim', text: 'Kompleksin partnyor kafe, aptek və mağazalarında QR-ı göstərin — endirim alın, bonus toplayın.', color: '#B8860B', Scene: SCard, mod: 'discounts', to: '/card', cta: 'Kartıma bax' },
-  { key: 'level', title: 'Bonus = etibar', text: 'Kömək etdikcə bonus qazanırsınız: Yeni qonşu → Etibarlı qonşu → Fəal qonşu → MİDA əfsanəsi. Hər səviyyə yeni imkanlar açır.', color: C.teal, Scene: SLevel, mod: 'bonus', to: '/points', cta: 'Səviyyəmə bax' },
-  { key: 'poll', title: 'Qərarı birlikdə verin', text: 'Kamera, skamya, təmir… Sorğuda səs verin, nəticəni canlı görün. Etibarlı qonşular öz sorğusunu da aça bilir.', color: C.purple, Scene: SPoll, mod: 'polls', to: '/poll/new', cta: 'Sorğu aç' },
+  { key: 'level', title: 'Bonus = etibar', text: 'Kömək etdikcə bonus qazanırsınız və titulunuz qalxır: Yeni qonşu → Etibarlı qonşu → Fəal qonşu → MİDA əfsanəsi. Bonusu dükanda xərcləyin.', color: C.teal, Scene: SLevel, mod: 'bonus', to: '/shop', cta: 'Bonus dükanına bax' },
+  { key: 'poll', title: 'Qərarı birlikdə verin', text: 'Kamera, skamya, təmir… Sorğuda səs verin, şərh yazın, nəticəni canlı görün. Bonusla öz sorğunuzu da aça bilərsiniz.', color: C.purple, Scene: SPoll, mod: 'polls', to: '/poll/new', cta: 'Sorğu aç' },
   { key: 'end', title: 'Hazırsınız! 🎉', text: 'Bildirişləri açıq saxlayın ki, su kəsiləndə, qonşunuz kömək istəyəndə və ya tədbir başlayanda ilk siz biləsiniz.', color: C.green, Scene: SFinal },
 ];
 

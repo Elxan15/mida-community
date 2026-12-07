@@ -51,7 +51,8 @@ export default function AdminHome() {
     ]],
     ['İstifadəçilər və əlaqə', [
       ['people', 'İstifadəçilər', 'Mavi tik, şifrə sıfırla, blokla, rol ver', '/admin/users'],
-      ['ribbon', 'Etibarlı qonşu', 'Bonusa görə səviyyələr, imtiyazlar, sorğunun qiyməti', '/admin/trust'],
+      ['ribbon', 'Titullar və bonus', 'Titul hədləri, ən çox bonus qazananlar', '/admin/trust'],
+      ['storefront', 'Bonus dükanı', 'Qiymətlər, aç/bağla, son alışlar', '/admin/shop'],
       ['warning', 'Xidmət göstərənə şikayətlər', 'Sakin şikayətləri, avtomatik bloklananlar, hədd', '/admin/complaints', (c?.complaints || 0) + (c?.auto_blocked || 0)],
       ['paper-plane', 'Bildiriş göndər', 'Hamıya, əraziyə, binaya, xidmət göstərənlərə', '/admin/push'],
       ['megaphone', 'Elan yaz', 'Push ilə birlikdə', '/admin/announce'],

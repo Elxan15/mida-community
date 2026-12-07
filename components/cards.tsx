@@ -1,3 +1,4 @@
+import { PollSocial } from './PollSocial';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -207,7 +208,7 @@ export function PostCard({ p, author, verified, top }: { p: Post; author?: strin
   );
 }
 
-export function PollCard({ poll }: { poll: Poll }) {
+export function PollCard({ poll, full }: { poll: Poll; full?: boolean }) {
   const { profile, isAdmin } = useAuth();
   const [who, setWho] = useState<string | null>(null);
   useEffect(() => {
@@ -256,6 +257,7 @@ export function PollCard({ poll }: { poll: Poll }) {
         );
       })}
       <Text style={s.muted}>{res?.total || 0} səs{voted && !closed ? ' · fikrinizi dəyişə bilərsiniz' : ''}</Text>
+      <PollSocial pollId={poll.id} full={full} />
     </Card>
   );
 }

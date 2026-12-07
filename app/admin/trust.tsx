@@ -16,7 +16,7 @@ export default function AdminTrust() {
   const [f, setF] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (data) setF(Object.fromEntries(Object.entries(data.cfg).map(([k, v]) => [k, String(v)]))); }, [data]);
-  if (!data) return <Screen><Stack.Screen options={{ title: tr('Etibarlı qonşu') }} /><Loading /></Screen>;
+  if (!data) return <Screen><Stack.Screen options={{ title: tr('Titullar və bonus') }} /><Loading /></Screen>;
   const num = (k: string, label: string, hint?: string) => (
     <Field key={k} label={label} hint={hint} value={f[k] ?? ''} onChangeText={(v) => setF({ ...f, [k]: v.replace(/[^0-9]/g, '') })} keyboardType="number-pad" maxLength={6} />
   );
@@ -40,7 +40,7 @@ export default function AdminTrust() {
   };
   return (
     <Screen footer={<Btn title={tr('Yadda saxla')} icon="checkmark" loading={busy} onPress={save} />}>
-      <Stack.Screen options={{ title: tr('Etibarlı qonşu') }} />
+      <Stack.Screen options={{ title: tr('Titullar və bonus') }} />
       <Row style={{ gap: 6 }}>
         {LEVELS.map((l) => (
           <View key={l.n} style={{ flex: 1, backgroundColor: l.soft, borderRadius: 14, padding: 8, alignItems: 'center' }}>
@@ -51,18 +51,12 @@ export default function AdminTrust() {
         ))}
       </Row>
       <Card>
-        <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>{tr('Səviyyə hədləri (qazanılan ümumi bonus)')}</Text>
+        <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>{tr('Titul hədləri (qazanılan ümumi bonus)')}</Text>
         {num('l1', `🤝 ${tr('Etibarlı qonşu')}`)}
         {num('l2', `⭐ ${tr('Fəal qonşu')}`)}
         {num('l3', `👑 ${tr('MİDA əfsanəsi')}`)}
       </Card>
-      <Card>
-        <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>{tr('İmtiyazlar — hansı səviyyədən?')}</Text>
-        {lvPick('post_min', tr('İcmada yazı təsdiqsiz çıxır'))}
-        {lvPick('event_min', tr('Tədbir təsdiqsiz yayımlanır'))}
-        {lvPick('poll_min', tr('Sorğu aça bilər'))}
-        {num('poll_cost', tr('Sorğunun qiyməti (bonus)'), tr('0 — pulsuz'))}
-      </Card>
+      <Btn title={tr('Bonus dükanı: qiymətlər və alışlar')} icon="storefront" kind="soft" onPress={() => router.push('/admin/shop')} />
       {data.top?.length ? (
         <Card>
           <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>{tr('Ən çox bonus qazananlar')}</Text>
@@ -73,7 +67,7 @@ export default function AdminTrust() {
           ))}
         </Card>
       ) : null}
-      <Note icon="information-circle-outline">{tr('Hər istifadəçinin səviyyəsini onun profilində əl ilə də dəyişmək olar. Bonusu xərcləmək səviyyəni azaltmır.')}</Note>
+      <Note icon="information-circle-outline">{tr('Titullar yalnız addır, heç bir imtiyaz vermir. İstənilən adamın titulunu onun profilində əl ilə dəyişmək olar.')}</Note>
     </Screen>
   );
 }

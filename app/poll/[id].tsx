@@ -16,7 +16,7 @@ export default function PollScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: tr('Sorğu') }} />
-      {data ? <PollCard poll={data} /> : <Empty text={tr('Sorğu tapılmadı')} />}
+      {data ? <PollCard poll={data} full /> : <Empty text={tr('Sorğu tapılmadı')} />}
     </Screen>
   );
 }

@@ -24,6 +24,8 @@ export type Pet = {
   likes: number;
   liked: boolean;
   alert: number | null;
+  star?: boolean;
+  buddy?: boolean;
   chip?: string | null;
   vaccine_at?: string | null;
 };

@@ -26,12 +26,6 @@ export default function Points() {
   const lv = levelOf(t?.level);
   const nextLv = t && t.level < 3 ? LEVELS[t.level + 1] : null;
   const pct = t && t.next ? Math.min(1, (t.earned - t.prev) / Math.max(1, t.next - t.prev)) : 1;
-  const perks: { lv: number; text: string }[] = t ? [
-    { lv: t.cfg.post_min, text: tr('İcmada yazdıqlarınız təsdiq gözləmədən dərhal çıxır') },
-    { lv: t.cfg.poll_min, text: `${tr('Öz sorğunuzu açırsınız')} (${t.cfg.poll_cost} ${tr('bonus')})` },
-    { lv: t.cfg.event_min, text: tr('Təklif etdiyiniz tədbir təsdiq gözləmədən yayımlanır') },
-    { lv: 1, text: tr('Profilinizdə səviyyə nişanı görünür') },
-  ].sort((a, b) => a.lv - b.lv) : [];
 
   return (
     <Screen>
@@ -40,7 +34,7 @@ export default function Points() {
         <Row>
           <Text style={{ fontSize: 34 }}>{lv.emoji}</Text>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: 'rgba(255,255,255,.85)', fontWeight: '800', fontSize: 12 }}>{tr('SƏVİYYƏNİZ')}</Text>
+            <Text style={{ color: 'rgba(255,255,255,.85)', fontWeight: '800', fontSize: 12 }}>{tr('TİTULUNUZ')}</Text>
             <Text style={{ color: '#fff', fontWeight: '900', fontSize: 21 }}>{tr(lv.name)}</Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
@@ -58,31 +52,32 @@ export default function Points() {
         ) : <Text style={{ color: 'rgba(255,255,255,.92)', fontSize: 12.5 }}>{tr('Ən yüksək səviyyədəsiniz 🎉')}</Text>}
       </View>
 
+      <Pressable onPress={() => router.push('/shop')} style={({ pressed }) => [{ backgroundColor: '#FCE4EC', borderRadius: 20, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+        <Text style={{ fontSize: 34 }}>🛍</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontWeight: '900', color: '#AD1457', fontSize: 17 }}>{tr('Bonus dükanı')}</Text>
+          <Text style={{ color: C.ink2, fontSize: 12.5 }}>{tr('Çərçivə, 💎 Premium, binaya bildiriş, sorğu, yazını yuxarı qaldır…')}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color="#AD1457" />
+      </Pressable>
+
       {t ? (
         <Card>
-          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>🔓 {tr('Səviyyə imkanları')}</Text>
-          {perks.map((p) => {
-            const on = t.level >= p.lv;
+          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>🏅 {tr('Titullar')}</Text>
+          {LEVELS.map((l) => {
+            const need = l.n === 0 ? 0 : l.n === 1 ? t.cfg.l1 : l.n === 2 ? t.cfg.l2 : t.cfg.l3;
+            const on = t.level >= l.n;
             return (
-              <Row key={p.text}>
-                <Ionicons name={on ? 'checkmark-circle' : 'lock-closed'} size={18} color={on ? C.green : C.muted} />
-                <Text style={{ flex: 1, color: on ? C.ink : C.muted }}>{p.text}</Text>
-                {!on ? <Text style={{ fontSize: 11.5, fontWeight: '800', color: levelOf(p.lv).color }}>{levelOf(p.lv).emoji} {tr(levelOf(p.lv).name)}</Text> : null}
+              <Row key={l.n} style={{ opacity: on ? 1 : 0.55 }}>
+                <Text style={{ fontSize: 20 }}>{l.emoji}</Text>
+                <Text style={{ flex: 1, fontWeight: t.level === l.n ? '900' : '700', color: t.level === l.n ? l.color : C.ink }}>{tr(l.name)}{t.level === l.n ? ` · ${tr('siz')}` : ''}</Text>
+                <Text style={{ color: C.muted, fontSize: 12.5 }}>{need ? `${need}+` : tr('başlanğıc')}</Text>
               </Row>
             );
           })}
-          <Text style={{ color: C.muted, fontSize: 12 }}>{tr('Səviyyə qazandığınız ümumi bonusla hesablanır — bonusu xərcləmək səviyyəni azaltmır.')}</Text>
+          <Text style={{ color: C.muted, fontSize: 12 }}>{tr('Titul qazandığınız ümumi bonusla qalxır və profilinizdə görünür. Bonusu xərcləmək titulu azaltmır, hədiyyə alınan bonus isə tituluna sayılmır.')}</Text>
         </Card>
       ) : null}
-
-      <Pressable onPress={() => router.push('/poll/new')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-        <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: C.purpleSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="stats-chart" size={22} color={C.purple} /></View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }}>{tr('Sorğu aç')}</Text>
-          <Text style={{ color: C.muted, fontSize: 12.5 }}>{tr('Binanızdan və ya bütün kompleksdən fikir soruşun')}{t ? ` · ${t.cfg.poll_cost} ${tr('bonus')}` : ''}</Text>
-        </View>
-        {t && !t.can_poll ? <Ionicons name="lock-closed" size={18} color={C.muted} /> : <Ionicons name="chevron-forward" size={18} color={C.muted} />}
-      </Pressable>
 
       <Note icon="gift-outline">
         {tr('Bonus necə qazanılır: təsdiqlənən problem bildirmək, qonşuya kömək etmək, xidmət alıb rəy yazmaq, itən heyvanı tapmağa kömək etmək, məsləhətinizin «kömək etdi» seçilməsi, partnyorlarda alış-veriş. Sakin kartı ilə bonus qəbul edən partnyorlarda da xərcləmək olar.')}

@@ -9,7 +9,7 @@ import { rpc } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
-import { levelOf, type Trust } from '@/lib/trust';
+import type { MyShop } from '@/lib/trust';
 
 const DAYS = [1, 3, 7, 14];
 const IDEAS = ['Girişə kamera quraşdıraq?', 'Həyətə yeni skamya qoyulsun?', 'Uşaq meydançasına nə əlavə edək?', 'Lift təmiri üçün pul yığaq?'];
@@ -17,14 +17,14 @@ const IDEAS = ['Girişə kamera quraşdıraq?', 'Həyətə yeni skamya qoyulsun?
 /** Sakin sorğusu: Etibarlı qonşu bonus xərcləyib bina və ya kompleks üçün sorğu açır */
 export default function NewPoll() {
   const { isAdmin, refresh } = useAuth();
-  const { data: t } = useLoad(() => rpc<Trust>('my_trust'));
+  const { data: t } = useLoad(() => rpc<MyShop>('my_shop'));
   const [q, setQ] = useState('');
   const [opts, setOpts] = useState<string[]>(['Bəli', 'Xeyr']);
   const [scope, setScope] = useState<'building' | 'all'>('building');
   const [days, setDays] = useState(3);
   const [busy, setBusy] = useState(false);
-  const cost = t?.cfg.poll_cost ?? 0;
-  const locked = !!t && !t.can_poll && !isAdmin;
+  const cost = t?.items?.find((i) => i.key === 'poll')?.price ?? 2000;
+  const locked = !!t && !t.items?.some((i) => i.key === 'poll') && !isAdmin;
   const poor = !!t && !isAdmin && t.points < cost;
 
   const send = async () => {
@@ -44,13 +44,13 @@ export default function NewPoll() {
       <Stack.Screen options={{ title: tr('Sorğu aç') }} />
       <Screen footer={<Btn title={isAdmin ? tr('Sorğunu aç') : `${tr('Sorğunu aç')} · ${cost} ${tr('bonus')}`} icon="stats-chart" loading={busy} disabled={locked || poor} onPress={send} />}>
         {locked ? (
-          <Card style={{ backgroundColor: C.yellowSoft }}>
-            <Text style={{ fontWeight: '900', color: '#8A5A00' }}>🔒 {tr('Sorğu açmaq üçün')} {levelOf(t!.cfg.poll_min).emoji} {tr(levelOf(t!.cfg.poll_min).name)} {tr('olmalısınız')}</Text>
-            <Text style={{ color: C.ink2 }}>{tr('Sizə')} {Math.max(0, (t!.next ?? 0) - t!.earned)} {tr('bonus qalıb. Problem bildirin, qonşulara kömək edin, məsləhət verin — bonus yığılacaq.')}</Text>
-            <Btn title={tr('Bonuslarım')} kind="ghost" onPress={() => router.push('/points')} />
-          </Card>
+          <Note icon="lock-closed-outline">{tr('Sorğu açmaq hazırda bağlıdır.')}</Note>
         ) : poor ? (
-          <Note icon="wallet-outline">{tr('Bonus çatmır')}: {cost} {tr('lazımdır, sizdə')} {t?.points}.</Note>
+          <Card style={{ backgroundColor: C.yellowSoft }}>
+            <Text style={{ fontWeight: '900', color: '#8A5A00' }}>⭐ {tr('Sorğu açmaq')} {cost} {tr('bonusdur, sizdə')} {t?.points}</Text>
+            <Text style={{ color: C.ink2 }}>{tr('Problem bildirin, qonşulara kömək edin, məsləhət verin — bonus yığılacaq.')}</Text>
+            <Btn title={tr('Bonus dükanı')} kind="ghost" onPress={() => router.push('/shop')} />
+          </Card>
         ) : null}
 
         <Card>

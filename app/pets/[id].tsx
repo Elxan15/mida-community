@@ -114,6 +114,10 @@ export default function PetProfile() {
           </Card>
 
           {p.mine ? (
+            <Btn title={p.buddy ? `✓ ${p.name} ${tr('asistanınızdır — söhbətə keç')}` : `🐾 ${p.name} ${tr('asistanım olsun')}`} kind={p.buddy ? 'ghost' : 'soft'}
+              onPress={() => (p.buddy ? router.push('/ai') : rpc('buddy_set', { p_pet: p.id }).then(() => router.push('/ai')).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)))} />
+          ) : null}
+          {p.mine ? (
             p.alert ? (
               <Btn title={tr('İtki elanına bax')} icon="alert-circle" kind="danger" onPress={() => router.push(`/pets/alert/${p.alert}`)} />
             ) : (

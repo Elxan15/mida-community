@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Chip, Chips, Empty, Row, Screen } from '@/components/ui';
+import { Empty, Row, Screen } from '@/components/ui';
 import { PetCard } from '@/components/PetBits';
 import { AdoptTab, AskTab, WalkTab } from '@/components/PetTabs';
 import { useLoad } from '@/lib/hooks';
@@ -38,23 +38,35 @@ export default function Pets() {
 
   return (
     <>
-      <Stack.Screen options={{ title: tr('Balaca sakinlər'), headerRight: () => <Text onPress={() => router.push('/pets/alert/new')} style={{ color: C.red, fontWeight: '900' }}>🚨 {tr('İtib')}</Text> }} />
+      <Stack.Screen options={{ title: tr('Balaca sakinlər'), }} />
       <Screen refreshing={refreshing} onRefresh={refresh}>
-        {/* say */}
-        <View style={{ backgroundColor: PET_ORANGE, borderRadius: 22, padding: 16, gap: 6 }}>
-          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 20 }}>🐾 {total} {tr('balaca sakin')}</Text>
-          <Text style={{ color: 'rgba(255,255,255,.95)', fontSize: 13 }} numberOfLines={2}>
-            {SPECIES.filter((s) => data?.counts?.[s.key]).map((s) => `${s.emoji} ${data!.counts[s.key]} ${tr(s.many)}`).join(' · ') || tr('İlk balaca sakini siz tanış edin!')}
-          </Text>
-          <Row style={{ gap: 8, marginTop: 4 }}>
-            <Pressable onPress={() => router.push('/pets/new')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 12, height: 36, flexDirection: 'row', alignItems: 'center', gap: 5 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-              <Ionicons name="add" size={17} color={PET_ORANGE} />
-              <Text style={{ color: PET_ORANGE, fontWeight: '900' }}>{tr('Heyvanımı əlavə et')}</Text>
-            </Pressable>
-            <Pressable onPress={() => router.push('/pets/alert/new?kind=found')} style={({ pressed }) => [{ borderColor: 'rgba(255,255,255,.7)', borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, height: 36, justifyContent: 'center' }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-              <Text style={{ color: '#fff', fontWeight: '800' }}>{tr('Sahibsiz heyvan tapdım')}</Text>
-            </Pressable>
+        {/* başlıq: son heyvanlar, say, 4 əsas əməliyyat */}
+        <View style={{ backgroundColor: '#FFF4E6', borderRadius: 24, padding: 16, gap: 14, borderWidth: 1, borderColor: '#F6DEC2' }}>
+          <Row>
+            <View style={{ flexDirection: 'row' }}>
+              {(data?.pets || []).slice(0, 4).map((p, i) => (
+                <Image key={p.id} source={{ uri: thumbOf(p.photos[0]) }} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: '#fff', marginLeft: i ? -12 : 0, backgroundColor: '#EFE7DA' }} />
+              ))}
+              {!data?.pets?.length ? <Text style={{ fontSize: 32 }}>🐶🐱</Text> : null}
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: C.ink, fontWeight: '900', fontSize: 19 }}>{total} {tr('balaca sakin')}</Text>
+              <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>{total ? tr('kompleksimizdə yaşayır') : tr('İlk balaca sakini siz tanış edin!')}</Text>
+            </View>
           </Row>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {[
+              { e: '➕', t: 'Əlavə et', c: PET_ORANGE, on: () => router.push('/pets/new') },
+              { e: '🚨', t: 'İtib', c: C.red, on: () => router.push('/pets/alert/new') },
+              { e: '🔍', t: 'Tapdım', c: '#7A4FD1', on: () => router.push('/pets/alert/new?kind=found') },
+              { e: '🤖', t: 'Asistan', c: C.teal, on: () => router.push('/ai') },
+            ].map((x) => (
+              <Pressable key={x.t} onPress={x.on} style={({ pressed }) => [{ flex: 1, backgroundColor: '#fff', borderRadius: 16, paddingVertical: 10, alignItems: 'center', gap: 3 }, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="button" accessibilityLabel={tr(x.t)}>
+                <Text style={{ fontSize: 22 }}>{x.e}</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '900', color: x.c }}>{tr(x.t)}</Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
 
         {/* aktiv itən / tapılan */}
@@ -93,13 +105,22 @@ export default function Pets() {
           </Pressable>
         ) : null}
 
-        {tab === 'gallery' ? <Chips>
-          <Chip label={tr('Hamısı')} active={!sp && !mine} onPress={() => { setSp(null); setMine(false); }} />
-          <Chip label={tr('Mənimkilər')} icon="person" active={mine} onPress={() => setMine(!mine)} />
-          {SPECIES.filter((s) => data?.counts?.[s.key] || sp === s.key).map((s) => (
-            <Chip key={s.key} label={`${s.emoji} ${tr(s.label)}`} active={sp === s.key} onPress={() => setSp(sp === s.key ? null : s.key)} />
-          ))}
-        </Chips> : null}
+        {tab === 'gallery' ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 2 }}>
+            {[{ key: null as Species | null, emoji: '🐾', label: 'Hamısı', n: total }, { key: 'mine' as const, emoji: '🏠', label: 'Mənimkilər', n: (data?.pets || []).filter((p) => p.mine).length },
+              ...SPECIES.filter((x) => data?.counts?.[x.key]).map((x) => ({ key: x.key as Species | null, emoji: x.emoji, label: x.label, n: data?.counts?.[x.key] || 0 }))].map((b) => {
+              const on = b.key === 'mine' ? mine : !mine && sp === b.key;
+              return (
+                <Pressable key={String(b.key)} onPress={() => { if (b.key === 'mine') { setMine(!mine); setSp(null); } else { setMine(false); setSp(b.key as Species | null); } }} style={{ alignItems: 'center', gap: 4, width: 66 }} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                  <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: on ? PET_ORANGE : '#fff', borderWidth: 1, borderColor: on ? PET_ORANGE : C.line, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 26 }}>{b.emoji}</Text>
+                  </View>
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: on ? PET_ORANGE : C.ink2 }} numberOfLines={1}>{tr(b.label)}{b.n ? ` ${b.n}` : ''}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
 
         {tab !== 'gallery' ? null : list.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

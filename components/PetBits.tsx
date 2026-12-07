@@ -27,6 +27,7 @@ export function PetCard({ p, w }: { p: Pet; w: number }) {
   return (
     <Pressable onPress={() => router.push(`/pets/${p.id}`)} style={({ pressed }) => [{ width: w, backgroundColor: '#fff', borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: C.line }, pressed && { opacity: 0.9 }]} accessibilityRole="button" accessibilityLabel={p.name}>
       <Image source={{ uri: thumbOf(p.photos[0]) }} style={{ width: w, height: w, backgroundColor: '#EFE7DA' }} />
+      {p.star && !p.alert ? <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: '#FFC83D', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 }}><Text style={{ color: C.ink, fontWeight: '900', fontSize: 10.5 }}>⭐ {tr('ULDUZ')}</Text></View> : null}
       {p.alert ? <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: C.red, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 }}><Text style={{ color: '#fff', fontWeight: '900', fontSize: 10.5 }}>{tr('İTİB')}</Text></View> : null}
       <Pressable onPress={like} hitSlop={8} style={{ position: 'absolute', top: 8, right: 8, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(255,255,255,.92)', borderRadius: 12, paddingHorizontal: 7, height: 26 }} accessibilityLabel={tr('Bəyən')}>
         <Ionicons name={liked ? 'heart' : 'heart-outline'} size={15} color={liked ? C.red : C.ink} />

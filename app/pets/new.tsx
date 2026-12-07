@@ -60,7 +60,13 @@ export default function NewPet() {
       setPetsAsked();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
       if (id) router.back();
-      else router.replace(`/pets/${pid}`);
+      else {
+        router.replace(`/pets/${pid}`);
+        setTimeout(() => Alert.alert(`🐾 ${name} ${tr('asistanınız olsun?')}`, tr('MİDA Asistan onun adı ilə danışacaq: «acmışam», «gəzməyə çıxar», «peyvəndimin vaxtıdır» deyəcək və suallarınıza cavab verəcək.'), [
+          { text: tr('Sonra') },
+          { text: tr('Bəli, olsun'), onPress: () => rpc('buddy_set', { p_pet: pid }).then(() => router.push('/ai')).catch(() => null) },
+        ]), 600);
+      }
     } catch (e) {
       Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally {

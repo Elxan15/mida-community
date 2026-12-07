@@ -17,13 +17,16 @@ import { LangSwitch } from '@/components/LangSwitch';
 import { WidgetOffer } from '@/components/WidgetOffer';
 import { widgetsSupported } from '@/lib/widget';
 import { PetStrip } from '@/components/PetBits';
+import { FramedAvatar } from '@/components/TrustBadge';
+import type { Look } from '@/lib/trust';
 import { modOn, useModules } from '@/lib/orders';
 
 export default function Profile() {
   const { profile, pro, ownsPlaces, isAdmin, isSuper, unread, unreadChats, signOut, refresh } = useAuth();
   const mods = useModules();
+  const { data: look, reload: reloadLook } = useLoad(() => (profile?.id ? rpc<Look>('user_look', { p_user: profile.id }).catch(() => null) : Promise.resolve(null)), [profile?.id, profile?.points]);
   // profil açılanda yenilə: admin partnyorluq/rol veribsə «Partnyor paneli» dərhal görünsün
-  useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
+  useFocusEffect(useCallback(() => { refresh(); reloadLook(); }, [refresh, reloadLook]));
   const [wForce, setWForce] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const [wY, setWY] = useState(0);
@@ -73,7 +76,7 @@ export default function Profile() {
         <View style={{ backgroundColor: C.teal, borderRadius: 28, padding: 18, gap: 14 }}>
           <Row style={{ alignItems: 'flex-start' }}>
             <Pressable onPress={setAvatar} accessibilityLabel={tr('Profil şəklini dəyiş')}>
-              <Avatar name={profile.full_name} url={profile.avatar_url} size={68} color={C.yellow} radius={20} />
+              <FramedAvatar name={profile.full_name} url={profile.avatar_url} size={68} color={C.yellow} radius={20} look={look} />
               <View style={{ position: 'absolute', right: -4, bottom: -4, backgroundColor: C.yellow, borderRadius: 10, width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.teal }}>
                 <Ionicons name="pencil" size={12} color={C.ink} />
               </View>
@@ -126,8 +129,8 @@ export default function Profile() {
           <ListRow icon="person" title={tr('Məlumatlarım və gizlilik')} sub={tr('Ad, ünvan, nömrəni gizlət, şifrə')} onPress={() => router.push('/profile-edit')} />
           {widgetsSupported ? <ListRow icon="apps" iconColor={C.purple} iconBg={C.purpleSoft} title={tr('Ana ekran widgetləri')} sub={tr('Bina, sifarişlər, elanlar — tətbiqi açmadan')} onPress={() => { setWForce(true); scrollRef.current?.scrollTo({ y: Math.max(0, wY - 12), animated: true }); }} /> : null}
           <ListRow icon="qr-code" title={tr('Sakin kartı')} sub={tr('Canlı QR — endirim və təsdiq üçün')} onPress={() => router.push('/card')} />
-          <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Bonuslarım və səviyyəm')} sub={tr('Etibarlı qonşu ol — yeni imkanlar aç')} onPress={() => router.push('/points')} />
-          {modOn(mods, 'polls') ? <ListRow icon="stats-chart" iconColor={C.purple} iconBg={C.purpleSoft} title={tr('Sorğu aç')} sub={tr('Binanızdan fikir soruşun')} onPress={() => router.push('/poll/new')} /> : null}
+          <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Bonuslarım və titulum')} sub={tr('Kömək et, bonus topla, titulunu qaldır')} onPress={() => router.push('/points')} />
+          <ListRow icon="storefront" iconColor="#C2185B" iconBg="#FCE4EC" title={tr('Bonus dükanı')} sub={tr('Çərçivə, Premium, binaya bildiriş…')} onPress={() => router.push('/shop')} />
           <ListRow icon="chatbubbles" title={tr('Mesajlar')} badge={unreadChats} onPress={() => router.push('/chats')} />
           <ListRow icon="notifications" title={tr('Bildirişlər')} badge={unread} onPress={() => router.push('/notifications')} />
           <ListRow icon="options" title={tr('Bildiriş ayarları')} sub={tr('Hansı bildirişlər gəlsin')} onPress={() => router.push('/notif-settings')} />
