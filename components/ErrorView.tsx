@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
+import { reportError } from '@/lib/errors';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { Btn } from './ui';
 import { C } from '@/lib/theme';
@@ -6,6 +8,7 @@ import { tr } from '@/lib/i18n';
 
 /** Ekran xəta verəndə tətbiq bağlanmasın — izahat və "yenidən cəhd" göstərilsin */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => { reportError(error, true); }, [error]);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 14, backgroundColor: C.bg }}>
       <Text style={{ fontSize: 44 }}>🛠️</Text>

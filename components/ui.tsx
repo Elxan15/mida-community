@@ -15,6 +15,7 @@ import {
   RefreshControl,
   Image,
   KeyboardAvoidingView,
+  StyleProp,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeaderHeightContext } from '@react-navigation/elements';
@@ -98,10 +99,10 @@ export function Screen({
   );
 }
 
-export function Card({ children, style, onPress }: { children: React.ReactNode; style?: ViewStyle; onPress?: () => void }) {
-  if (onPress)
+export function Card({ children, style, onPress, onLongPress }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; onLongPress?: () => void }) {
+  if (onPress || onLongPress)
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [s.card, style, pressed && { opacity: 0.85 }]}>
+      <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={300} style={({ pressed }) => [s.card, style, pressed && { opacity: 0.85 }]}>
         {children}
       </Pressable>
     );

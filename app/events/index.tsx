@@ -13,7 +13,7 @@ import { baku, WEEKDAYS } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { loadModules, modOn, useModules } from '@/lib/orders';
-import { KINDS, MONTHS_CAP, dayTitle, kindOfEvent, setReminder, syncReminders, type EventKind, type MidaEvent } from '@/lib/events';
+import { KINDS, MONTHS_CAP, dayTitle, kindOfEvent, syncReminders, type EventKind, type MidaEvent } from '@/lib/events';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const key = (y: number, mo: number, d: number) => `${y}-${pad(mo + 1)}-${pad(d)}`;
@@ -70,7 +70,6 @@ export default function Events() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
     try {
       const r = await rpc<{ my: string | null }>('event_rsvp', { p_id: e.id, p_status: 'going' });
-      if (r.my === 'going') setReminder({ ...e, my: 'going' }, 60).catch(() => null);
       if (r.my === 'wait') Alert.alert(tr('Yer dolub'), tr('Gözləmə siyahısına yazıldınız. Yer boşalan kimi bildiriş gələcək.'));
       reload();
     } catch (err) {

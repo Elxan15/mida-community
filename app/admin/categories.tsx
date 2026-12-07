@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { C } from '@/lib/theme';
 import { Stack } from 'expo-router';
@@ -39,14 +39,29 @@ export default function Categories() {
     loadGeo(true);
   };
 
-  // sıranı oxlarla dəyiş: yuxarıdakılar istifadəçilərə ilk görünür
-  const move = async (i: number, dir: -1 | 1) => {
-    const list = [...(data || [])];
-    const j = i + dir;
-    if (j < 0 || j >= list.length) return;
-    [list[i], list[j]] = [list[j], list[i]];
-    const changed = list.map((r, idx) => ({ r, idx: idx + 1 })).filter(({ r, idx }) => r.sort_order !== idx);
-    await Promise.all(changed.map(({ r, idx }) => { const k = key(r); return supabase.from(TABLE[kind]).update({ sort_order: idx }).eq(k.col, k.val as string); }));
+  // Sıralama: yerində dərhal dəyişir, sonda bir düymə ilə yadda saxlanır
+  const [order, setOrder] = useState<Row_[]>([]);
+  const [pick, setPick] = useState<number | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { setOrder(data || []); setDirty(false); setPick(null); }, [data]);
+  const place = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= order.length) return;
+    const list = [...order];
+    const [x] = list.splice(from, 1);
+    list.splice(to, 0, x);
+    setOrder(list);
+    setDirty(true);
+  };
+  const saveOrder = async () => {
+    setSaving(true);
+    const changed = order.map((r, idx) => ({ r, idx: idx + 1 })).filter(({ r, idx }) => r.sort_order !== idx);
+    const res = await Promise.all(changed.map(({ r, idx }) => { const k = key(r); return supabase.from(TABLE[kind]).update({ sort_order: idx }).eq(k.col, k.val as string); }));
+    setSaving(false);
+    const err = res.find((x) => x.error)?.error;
+    if (err) return Alert.alert(tr('Alınmadı'), err.message);
+    setDirty(false);
+    setPick(null);
     reload();
     loadGeo(true);
   };
@@ -85,23 +100,43 @@ export default function Categories() {
         </Card>
       ) : null}
       {!edit && kind === 'service' ? <Dupes onDone={reload} /> : null}
-      {!edit ? <Text style={s.hint}>{tr('Oxlarla sıranı dəyişin — yuxarıdakılar tətbiqdə ilk görünür (xidmətdə ilk 8-i ana səhifədə). Göz ikonu ilə gizlədin/göstərin.')}</Text> : null}
-      {(data || []).map((r, i) => (
-        <Card key={String(r.id ?? r.slug)} onPress={() => setEdit(r)} style={r.is_active === false ? { opacity: 0.5 } : undefined}>
+      {!edit ? (
+        <Text style={s.hint}>
+          {pick != null
+            ? tr('İndi yeni yerinə toxunun — kateqoriya ora keçəcək. Ləğv etmək üçün yenə özünə toxunun.')
+            : tr('Sırasını dəyişmək üçün kateqoriyanı basıb saxlayın, sonra qoymaq istədiyiniz yerə toxunun. Oxlarla da tez dəyişə bilərsiniz. Sonda «Sıranı yadda saxla» basın.')}
+        </Text>
+      ) : null}
+      {!edit && dirty ? (
+        <Row>
+          <Btn title={tr('Ləğv et')} kind="ghost" onPress={() => { setOrder(data || []); setDirty(false); setPick(null); }} style={{ flex: 1 }} />
+          <Btn title={tr('Sıranı yadda saxla')} icon="checkmark" loading={saving} onPress={saveOrder} style={{ flex: 2 }} />
+        </Row>
+      ) : null}
+      {!edit && order.map((r, i) => (
+        <Card
+          key={String(r.id ?? r.slug)}
+          onPress={() => (pick != null ? (pick === i ? setPick(null) : (place(pick, i), setPick(null))) : setEdit(r))}
+          onLongPress={() => setPick(i)}
+          style={[r.is_active === false ? { opacity: 0.5 } : null, pick === i ? { borderColor: C.teal, borderWidth: 2, backgroundColor: C.tealSoft } : null, pick != null && pick !== i ? { borderStyle: 'dashed' } : null]}
+        >
           <Row>
             <Text style={[s.muted, { width: 22 }]}>{i + 1}</Text>
-            <Ionicons name={ion(r.icon)} size={22} color={r.color || '#0D5C63'} />
+            <Ionicons name={pick === i ? 'move' : ion(r.icon)} size={22} color={pick === i ? C.teal : r.color || '#0D5C63'} />
             <Text style={[s.title, { flex: 1 }]} numberOfLines={1}>{r.name}</Text>
             {kind === 'service' ? (
               <Pressable hitSlop={8} onPress={() => toggleActive(r)} accessibilityLabel={tr('Gizlət/göstər')}>
                 <Ionicons name={r.is_active === false ? 'eye-off' : 'eye'} size={20} color={C.muted} />
               </Pressable>
             ) : null}
-            <Pressable hitSlop={8} onPress={() => move(i, -1)} disabled={i === 0} accessibilityLabel={tr('Yuxarı')}>
+            <Pressable hitSlop={8} onPress={() => place(i, 0)} disabled={i === 0} accessibilityLabel={tr('Ən yuxarı')}>
+              <Ionicons name="play-skip-back-circle" size={26} color={i === 0 ? C.line : C.purple} style={{ transform: [{ rotate: '90deg' }] }} />
+            </Pressable>
+            <Pressable hitSlop={8} onPress={() => place(i, i - 1)} disabled={i === 0} accessibilityLabel={tr('Yuxarı')}>
               <Ionicons name="arrow-up-circle" size={26} color={i === 0 ? C.line : C.teal} />
             </Pressable>
-            <Pressable hitSlop={8} onPress={() => move(i, 1)} disabled={i === (data?.length || 0) - 1} accessibilityLabel={tr('Aşağı')}>
-              <Ionicons name="arrow-down-circle" size={26} color={i === (data?.length || 0) - 1 ? C.line : C.teal} />
+            <Pressable hitSlop={8} onPress={() => place(i, i + 1)} disabled={i === order.length - 1} accessibilityLabel={tr('Aşağı')}>
+              <Ionicons name="arrow-down-circle" size={26} color={i === order.length - 1 ? C.line : C.teal} />
             </Pressable>
           </Row>
         </Card>

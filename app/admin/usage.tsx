@@ -27,6 +27,12 @@ type U = {
 };
 type Health = { total?: number; ok?: number; errors?: number; last_errors?: { created: string; status_code: number; msg: string }[]; unavailable?: boolean };
 
+const SEC_NAME: Record<string, string> = {
+  home: 'Ana səhifə', services: 'Xidmət', community: 'İcma', map: 'Xəritə', messages: 'Mesajlar', orders: 'Sifariş', partner: 'Partnyor paneli',
+  events: 'Tədbir və əyləncə', problems: 'Problemlər', ann: 'Elanlar', phonebook: 'Telefon kitabçası', estate: 'Alqı-satqı', rides: 'Yolüstü',
+  discounts: 'Endirimlər', card: 'Sakin kartı', bonus: 'Bonuslar', admin: 'Admin', profile: 'Profil', ask: 'Binamdan soruş', polls: 'Sorğular',
+  notifications: 'Bildirişlər', assistant: 'Asistent',
+};
 const WD = ['B', 'Ç.a', 'Ç', 'C.a', 'C', 'Ş', 'B.'];
 
 function Kpi({ n, l, sub, c = C.ink }: { n: number | string; l: string; sub?: string; c?: string }) {
@@ -56,6 +62,7 @@ export default function Usage() {
   const [sel, setSel] = useState<number | null>(null);
   const { data: u, refresh, refreshing } = useLoad(() => rpc<U>('admin_usage', { p_days: Number(days) }), [days]);
   const { data: h } = useLoad(() => rpc<Health>('admin_push_health').catch(() => ({ unavailable: true } as Health)));
+  const { data: secs } = useLoad(() => rpc<{ section: string; views: number; users: number; today: number }[]>('admin_sections', { p_days: Number(days) }).catch(() => []), [days]);
   if (!u) return <Loading />;
 
   const daily = u.daily.slice(-(days === '90' ? 90 : Number(days)));
@@ -125,6 +132,14 @@ export default function Usage() {
           {u.hours.map((n, i) => <View key={i} style={{ flex: 1, height: `${Math.max(3, Math.round((n / maxH) * 100))}%`, borderRadius: 2, backgroundColor: n === maxH && n ? C.yellow : C.purple }} />)}
         </View>
         <View style={{ flexDirection: 'row' }}>{[0, 6, 12, 18, 23].map((x) => <Text key={x} style={{ flex: 1, fontSize: 10, color: C.muted, textAlign: x === 23 ? 'right' : 'left' }}>{x}:00</Text>)}</View>
+      </Card>
+
+      <Card>
+        <Text style={s.title}>{tr('Hansı bölmələrə girirlər')} ({days} {tr('gündə')})</Text>
+        {(secs || []).slice(0, 14).map((x) => (
+          <Bar key={x.section} label={tr(SEC_NAME[x.section] || x.section)} n={x.users} max={Math.max(1, ...(secs || []).map((y) => y.users))} c={C.teal} right={`${x.users} ${tr('nəfər')} · ${x.views} ${tr('dəfə')}`} />
+        ))}
+        {secs && !secs.length ? <Text style={s.muted}>{tr('Məlumat yeni versiyadan sonra toplanacaq')}</Text> : null}
       </Card>
 
       <Title>{tr('Ən aktivlər')}</Title>

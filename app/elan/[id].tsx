@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge, Card, Empty, Loading, Photo, Row, Screen, Title, s } from '@/components/ui';
 import { useLoad } from '@/lib/hooks';
+import { ViewStats } from '@/components/ViewStats';
 import { supabase } from '@/lib/supabase';
 import { shareItem } from '@/lib/api';
 import { annKind } from '@/lib/labels';
@@ -47,6 +48,7 @@ export default function ElanScreen() {
           <Text style={[s.muted, { flex: 1 }]}>{timeStr(a.created_at)}</Text>
           <Ionicons name="logo-whatsapp" size={22} color="#25D366" onPress={() => shareItem(`📢 ${a.title}\n${a.body || ''}`, `elan/${a.id}`, true)} />
         </Row>
+        <ViewStats target="ann" id={a.id} />
       </Card>
       <Title>{tr('Şərhlər')} ({th.data?.length ?? 0})</Title>
       <ThreadView items={th.data || []} kind="ann" onReply={setReplyTo} onChanged={th.reload} />

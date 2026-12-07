@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Btn, Card, Chip, Field, Note, Photo, Screen, s } from '@/components/ui';
+import { Btn, Card, Chip, Field, Note, Photo, Screen, Segmented, s } from '@/components/ui';
 import { BuildingPicker } from '@/components/BuildingPicker';
 import { useAuth } from '@/lib/auth';
 import { askPhoto, rpc } from '@/lib/api';
-import { INCIDENT_KINDS, SCOPES } from '@/lib/labels';
+import { INCIDENT_KINDS, SCOPES, kindOf } from '@/lib/labels';
 import { useGeo } from '@/lib/geo';
 import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
@@ -23,6 +23,7 @@ export default function NewProblem() {
   const [areaId, setAreaId] = useState<number | null>(pb ? g.buildings.find((b) => b.id === pb)?.area_id ?? null : profile?.area_id ?? null);
   const [buildingId, setBuildingId] = useState<number | null>(pb ?? profile?.building_id ?? null);
   const [title, setTitle] = useState('');
+  const [weak, setWeak] = useState(false);
   const [note, setNote] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -38,7 +39,7 @@ export default function NewProblem() {
     setBusy(true);
     try {
       const r = await rpc<{ id: number; merged: boolean }>('report_incident', {
-        p_kind: kind, p_scope: scope, p_area: areaId, p_building: buildingId, p_title: title.trim() || note.trim().split('\n')[0].slice(0, 90), p_note: note, p_photo: photo,
+        p_kind: kind, p_scope: scope, p_area: areaId, p_building: buildingId, p_title: title.trim() || (weak ? kindOf(kind).weak : '') || note.trim().split('\n')[0].slice(0, 90), p_note: note, p_photo: photo,
       });
       Alert.alert(
         r.merged ? 'Qeydə alındı 👥' : 'Göndərildi ✅',
@@ -76,6 +77,12 @@ export default function NewProblem() {
           );
         })}
       </View>
+      {kindOf(kind).weak && kind !== 'diger' ? (
+        <>
+          <Text style={s.label}>{tr('Vəziyyət')}</Text>
+          <Segmented value={weak ? 'weak' : 'down'} onChange={(v) => setWeak(v === 'weak')} items={[{ key: 'down', label: tr(kindOf(kind).down) }, { key: 'weak', label: tr(kindOf(kind).weak as string) }]} />
+        </>
+      ) : null}
       <Text style={s.label}>{tr('Harada?')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {SCOPES.map((x) => <Chip key={x.key} label={x.label} active={scope === x.key} onPress={() => setScope(x.key)} />)}

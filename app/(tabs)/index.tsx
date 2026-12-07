@@ -11,12 +11,14 @@ import { supabase } from '@/lib/supabase';
 import { useGeo } from '@/lib/geo';
 import { useLayout } from '@/lib/layout';
 import { C, MAX_W, R } from '@/lib/theme';
-import { kindOf, INCIDENT_KINDS, type IonName } from '@/lib/labels';
+import { kindOf, downOf, INCIDENT_KINDS, type IonName } from '@/lib/labels';
 import { isFuture } from '@/lib/format';
 import { Avatar, Btn, Card, Row, Title, s } from '@/components/ui';
 import { initials } from '@/lib/format';
 import { IncidentCard, PollCard } from '@/components/cards';
 import { ClusterCard } from '@/components/ClusterCard';
+import { PushNudge } from '@/components/PushNudge';
+import { WhatsNew } from '@/components/WhatsNew';
 import { ProInviteCard } from '@/components/ProInviteCard';
 import { askRestored, restoreLabel } from '@/lib/restore';
 import type { IncidentCluster, Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
@@ -83,8 +85,8 @@ export default function Home() {
     return [...m.entries()].map(([k, set]) => ({ kind: k, n: set.size })).sort((a, b) => b.n - a.n);
   })();
   const utilities = INCIDENT_KINDS.filter((k) => k.utility);
-  const firstDown = myConfirmed[0] ? kindOf(myConfirmed[0].kind) : null;
-  const firstSignal = mySignals[0] ? kindOf(mySignals[0].kind) : null;
+  const firstDown = myConfirmed[0] ? { key: myConfirmed[0].kind, down: downOf(myConfirmed[0].kind, myConfirmed[0].weak) } : null;
+  const firstSignal = mySignals[0] ? { key: mySignals[0].kind, down: downOf(mySignals[0].kind, mySignals[0].weak) } : null;
   const othersFor = (kind?: string) => areaKinds.find((a) => a.kind === kind)?.n || 0;
   const statusColor = firstDown ? C.red : firstSignal ? '#D9731A' : C.green;
   const statusTitle = firstDown
@@ -202,6 +204,8 @@ export default function Home() {
           </Pressable>
         )}
 
+        <WhatsNew />
+        <PushNudge />
         <ProInviteCard />
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>

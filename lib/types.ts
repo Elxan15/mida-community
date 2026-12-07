@@ -21,12 +21,12 @@ export type Incident = {
   title: string | null; note: string | null; photo_url: string | null; status: 'pending' | 'active' | 'resolved' | 'rejected';
   confirm_count: number; restored_count: number; comments_count: number; admin_message: string | null; eta: string | null;
   created_by: string | null; created_at: string; approved_at: string | null; resolved_at: string | null;
-  level?: IncidentLevel; mine?: boolean; mine_up?: boolean; last_report_at?: string | null; mass_at?: string | null;
+  level?: IncidentLevel; weak?: boolean; mine?: boolean; mine_up?: boolean; last_report_at?: string | null; mass_at?: string | null;
 };
 export type IncidentLevel = 'mass' | 'confirmed' | 'signal';
 export type ClusterItem = { building_id: number; area_id?: number | null; n: number; incident_id: number; active: boolean; mine: boolean; last_report_at: string;
-  up?: number; mine_up?: boolean; state?: 'red' | 'yellow' | 'green' };
-export type IncidentCluster = { kind: string; area_id: number; buildings: number; reports: number; building_ids: number[]; last_report_at: string; items?: ClusterItem[]; area_ids?: number[]; green?: number; yellow?: number };
+  up?: number; mine_up?: boolean; weak?: boolean; state?: 'red' | 'yellow' | 'green' };
+export type IncidentCluster = { kind: string; weak?: boolean; area_id: number; buildings: number; reports: number; building_ids: number[]; last_report_at: string; items?: ClusterItem[]; area_ids?: number[]; green?: number; yellow?: number };
 export type IncidentFeed = { items: Incident[]; clusters: IncidentCluster[]; cfg: { confirm: number; mass: number; cluster_min: number } };
 
 export type Person = { id: string; full_name: string; avatar_url: string | null; phone: string | null; building_id: number | null; apartment: string | null; area_id: number | null; is_pro: boolean; points: number; role: string; verified?: boolean; verified_note?: string | null };

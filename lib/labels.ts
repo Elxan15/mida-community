@@ -4,20 +4,22 @@ import type { Ionicons } from '@expo/vector-icons';
 
 export type IonName = ComponentProps<typeof Ionicons>['name'];
 
-export const INCIDENT_KINDS: { key: string; label: string; down: string; up: string; icon: IonName; color: string; utility?: boolean }[] = [
-  { key: 'su', label: 'Su', down: 'Su yoxdur', up: 'Su gəldi', icon: 'water', color: '#2F80ED', utility: true },
-  { key: 'isiq', label: 'İşıq', down: 'İşıq yoxdur', up: 'İşıq gəldi', icon: 'flash', color: '#F2994A', utility: true },
-  { key: 'qaz', label: 'Qaz', down: 'Qaz yoxdur', up: 'Qaz gəldi', icon: 'flame', color: '#EB5757', utility: true },
-  { key: 'istilik', label: 'İstilik', down: 'İstilik yoxdur', up: 'İstilik gəldi', icon: 'thermometer', color: '#E0457B' },
-  { key: 'lift', label: 'Lift', down: 'Lift işləmir', up: 'Lift işləyir', icon: 'swap-vertical', color: '#6D4C41' },
-  { key: 'internet', label: 'İnternet', down: 'İnternet yoxdur', up: 'İnternet gəldi', icon: 'wifi', color: '#5C6BC0' },
+export const INCIDENT_KINDS: { key: string; label: string; down: string; up: string; icon: IonName; color: string; utility?: boolean; weak?: string }[] = [
+  { key: 'su', label: 'Su', down: 'Su yoxdur', up: 'Su gəldi', icon: 'water', color: '#2F80ED', utility: true, weak: 'Su zəif gəlir' },
+  { key: 'isiq', label: 'İşıq', down: 'İşıq yoxdur', up: 'İşıq gəldi', icon: 'flash', color: '#F2994A', utility: true, weak: 'İşıq gedib-gəlir' },
+  { key: 'qaz', label: 'Qaz', down: 'Qaz yoxdur', up: 'Qaz gəldi', icon: 'flame', color: '#EB5757', utility: true, weak: 'Qaz zəifdir' },
+  { key: 'istilik', label: 'İstilik', down: 'İstilik yoxdur', up: 'İstilik gəldi', icon: 'thermometer', color: '#E0457B', weak: 'İstilik zəifdir' },
+  { key: 'lift', label: 'Lift', down: 'Lift işləmir', up: 'Lift işləyir', icon: 'swap-vertical', color: '#6D4C41', weak: 'Lift nasaz işləyir' },
+  { key: 'internet', label: 'İnternet', down: 'İnternet yoxdur', up: 'İnternet gəldi', icon: 'wifi', color: '#5C6BC0', weak: 'İnternet zəifdir' },
   { key: 'temizlik', label: 'Təmizlik', down: 'Təmizlik problemi', up: 'Təmizləndi', icon: 'trash', color: '#26A69A' },
   { key: 'tehlukesizlik', label: 'Təhlükəsizlik', down: 'Təhlükəsizlik', up: 'Həll olundu', icon: 'shield', color: '#455A64' },
   { key: 'diger', label: 'Digər', down: 'Problem var', up: 'Həll olundu', icon: 'alert-circle', color: '#607D8B' },
 ];
 /** Problemin başlığı: yazılan başlıq → ətraflı mətnin ilk sətri → növ adı */
-export const incTitle = (i: { title?: string | null; note?: string | null; kind: string }) =>
-  (i.title || '').trim() || (i.note || '').trim().split('\n')[0].slice(0, 90) || kindOf(i.kind).down;
+export const incTitle = (i: { title?: string | null; note?: string | null; kind: string; weak?: boolean | null }) =>
+  (i.title || '').trim() || (i.note || '').trim().split('\n')[0].slice(0, 90) || downOf(i.kind, i.weak);
+/** «Qaz yoxdur» və ya «Qaz zəifdir» — sakin hansını seçibsə */
+export const downOf = (kind: string, weak?: boolean | null) => { const k = kindOf(kind); return weak && k.weak ? k.weak : k.down; };
 export const kindOf = (k: string) => INCIDENT_KINDS.find((x) => x.key === k) || INCIDENT_KINDS[INCIDENT_KINDS.length - 1];
 
 export const INCIDENT_LEVEL: Record<string, { label: string; color: string; bg: string; hint: string }> = {

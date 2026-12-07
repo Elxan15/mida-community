@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth';
 import { useGeo } from '@/lib/geo';
 import { rpc } from '@/lib/api';
-import { kindOf } from '@/lib/labels';
+import { downOf, kindOf } from '@/lib/labels';
 import { ago } from '@/lib/format';
 import { askRestored, restoreLabel } from '@/lib/restore';
 import type { ClusterItem, IncidentCluster } from '@/lib/types';
@@ -29,7 +29,8 @@ export function ClusterCard({ c, onChanged, compactIfNotMine = false }: { c: Inc
   const g = useGeo();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const k = kindOf(c.kind);
+  const k0 = kindOf(c.kind);
+  const k = { ...k0, down: downOf(c.kind, c.weak) };
   const items: ClusterItem[] = c.items || c.building_ids.map((b) => ({ building_id: b, area_id: c.area_id, n: 0, incident_id: 0, active: false, mine: false, last_report_at: c.last_report_at }));
   const mineRow = items.find((x) => x.building_id === profile?.building_id);
   const myState = mineRow ? stateOf(mineRow) : null;

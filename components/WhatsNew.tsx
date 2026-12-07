@@ -1,0 +1,63 @@
+import { useEffect, useState } from 'react';
+import { Modal, Pressable, Text, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router } from 'expo-router';
+import { C } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
+
+const VERSION = '1.25';
+const KEY = 'mida.whatsnew';
+const SLIDES: { emoji: string; bg: string; title: string; text: string; cta?: string; to?: string }[] = [
+  { emoji: '🎉', bg: '#D9466F', title: 'Tədbir və əyləncə', text: 'Voleybol, uşaq əyləncəsi, kino gecəsi, ustad dərsi — qonşuların tədbirləri bir təqvimdə. «Gəlirəm» bas, saat gələndə xatırladaq.', cta: 'Təqvimə bax', to: '/events' },
+  { emoji: '💬', bg: '#0D5C63', title: 'İcmada nə yazılırsa, xəbərin olur', text: 'Qonşu fikir yazanda, nəsə paylaşanda, kömək istəyəndə bildiriş gəlir. Hər paylaşımın altında neçə nəfərin baxdığını görürsən.', cta: 'İcmaya keç', to: '/(tabs)/community' },
+  { emoji: '🔥', bg: '#E8772E', title: '«Yoxdur» və ya «zəifdir»', text: 'Su, qaz, işıq tam kəsilməyib, sadəcə zəifdirsə — artıq bunu ayrıca seçə bilərsən. Qonşular dəqiq nə baş verdiyini görür.', cta: 'Problem bildir', to: '/problems/new' },
+];
+
+/** Yeniləmədən sonra bir dəfə: «Nə yenilik var?» */
+export function WhatsNew() {
+  const [open, setOpen] = useState(false);
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    AsyncStorage.getItem(KEY).then((v) => { if (v !== VERSION) setTimeout(() => setOpen(true), 1200); }).catch(() => null);
+  }, []);
+  const close = (to?: string) => {
+    setOpen(false);
+    AsyncStorage.setItem(KEY, VERSION).catch(() => null);
+    if (to) setTimeout(() => router.push(to as never), 250);
+  };
+  if (!open) return null;
+  const sl = SLIDES[i];
+  const last = i === SLIDES.length - 1;
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={() => close()}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(16,32,31,.55)', alignItems: 'center', justifyContent: 'center', padding: 22 }}>
+        <View style={{ width: '100%', maxWidth: 420, backgroundColor: '#fff', borderRadius: 28, overflow: 'hidden' }}>
+          <View style={{ height: 170, backgroundColor: sl.bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <View style={{ position: 'absolute', right: -40, top: -50, width: 190, height: 190, borderRadius: 95, backgroundColor: 'rgba(255,255,255,.14)' }} />
+            <View style={{ position: 'absolute', left: -30, bottom: -60, width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,.1)' }} />
+            <Text style={{ fontSize: 72 }}>{sl.emoji}</Text>
+            <Text style={{ position: 'absolute', top: 14, left: 16, color: 'rgba(255,255,255,.9)', fontWeight: '900', fontSize: 11, letterSpacing: 1 }}>{tr('YENİLİK')} · {i + 1}/{SLIDES.length}</Text>
+          </View>
+          <View style={{ padding: 20, gap: 10 }}>
+            <Text style={{ fontSize: 21, fontWeight: '900', color: C.ink }}>{tr(sl.title)}</Text>
+            <Text style={{ fontSize: 15, color: C.ink2, lineHeight: 21 }}>{tr(sl.text)}</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginVertical: 4 }}>
+              {SLIDES.map((_, j) => <View key={j} style={{ width: j === i ? 22 : 7, height: 7, borderRadius: 4, backgroundColor: j === i ? sl.bg : C.line }} />)}
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {sl.to ? (
+                <Pressable onPress={() => close(sl.to)} style={{ flex: 1, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }}>
+                  <Text style={{ fontWeight: '800', color: C.ink }}>{tr(sl.cta as string)}</Text>
+                </Pressable>
+              ) : null}
+              <Pressable onPress={() => (last ? close() : setI(i + 1))} style={{ flex: 1, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: sl.bg }}>
+                <Text style={{ fontWeight: '900', color: '#fff' }}>{last ? tr('Başla') : tr('Növbəti')}</Text>
+              </Pressable>
+            </View>
+            {!last ? <Text onPress={() => close()} style={{ textAlign: 'center', color: C.muted, fontWeight: '700' }}>{tr('Keç')}</Text> : null}
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}

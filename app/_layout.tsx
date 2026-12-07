@@ -5,7 +5,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Text, View } from 'react-native';
 import { AuthProvider, nav, useAuth } from '@/lib/auth';
 import { listenNotificationTaps, registerPush } from '@/lib/push';
-import { trackOpens } from '@/lib/usage';
+import { trackOpens, logSection } from '@/lib/usage';
+import { installErrorHandler, setErrorScreen } from '@/lib/errors';
+
+installErrorHandler();
 import { Btn, KeyboardDone, Loading } from '@/components/ui';
 import { C } from '@/lib/theme';
 import { loadLang, tr, useLang } from '@/lib/i18n';
@@ -30,6 +33,13 @@ function Gate() {
       if (to) setTimeout(() => router.push(to as never), 50);
     }
   }, [session, loading, segments]);
+
+  // hansı bölməyə girirlər (admin statistikası) + xəta qeydində ekran adı
+  const segKey = segments.join('/');
+  useEffect(() => {
+    setErrorScreen('/' + segKey);
+    if (session) logSection(segments as string[]);
+  }, [segKey, !!session]);
 
   useEffect(() => {
     if (session?.user.id) {

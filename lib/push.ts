@@ -77,6 +77,8 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
       return router.push(`/emlak/${id}`);
     case 'admin_approvals':
       return router.push('/admin/approvals');
+    case 'admin_errors':
+      return router.push('/admin/errors');
     case 'event':
       return router.push(id ? `/events/${id}` : '/events');
     case 'events':

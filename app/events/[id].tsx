@@ -24,7 +24,7 @@ import {
 } from '@/lib/events';
 
 type Comment = { id: number; body: string | null; photo: string | null; at: string; user_id: string; name: string; avatar: string | null; verified: boolean };
-const REMIND = [{ min: 15, l: '15 dəq' }, { min: 60, l: '1 saat' }, { min: 180, l: '3 saat' }, { min: 1440, l: '1 gün' }];
+const REMIND = [{ min: 15, l: '15 dəq' }, { min: 180, l: '3 saat' }, { min: 1440, l: '1 gün' }];
 
 export default function EventPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -64,7 +64,6 @@ export default function EventPage() {
       const r = await rpc<{ my: MidaEvent['my'] }>('event_rsvp', { p_id: e.id, p_status: st });
       if (r.my === 'going') {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
-        if (remind == null) { const ok = await setReminder({ ...e, my: 'going' }, 60); if (ok) setRemind(60); }
         setJoined(true);
         pop.setValue(0);
         Animated.spring(pop, { toValue: 1, friction: 5, useNativeDriver: true }).start();
@@ -220,7 +219,8 @@ export default function EventPage() {
       {/* gedirəmsə: xatırlatma, həftəlik */}
       {e.my === 'going' && !past ? (
         <Card>
-          <Row><Ionicons name="alarm-outline" size={20} color={C.teal} /><Text style={[s.title, { flex: 1 }]}>{tr('Xatırlatma')}</Text></Row>
+          <Toggle label={tr('1 saat əvvəl bildiriş')} sub={tr('Serverdən gəlir — telefonu dəyişsəniz də itmir')} value={e.my_remind !== false} onChange={(v) => run(() => rpc('event_set_remind', { p_id: e.id, p_on: v }))} />
+          <Row><Ionicons name="alarm-outline" size={18} color={C.teal} /><Text style={[s.muted, { flex: 1 }]}>{tr('Əlavə xatırlatma (bu telefonda)')}</Text></Row>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {[{ min: null as number | null, l: 'Yox' }, ...REMIND].map((r) => (
               <Pressable key={String(r.min)} onPress={() => pickRemind(r.min)} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 99, borderWidth: 1, borderColor: remind === r.min ? C.teal : C.line, backgroundColor: remind === r.min ? C.teal : '#fff' }}>

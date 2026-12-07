@@ -35,6 +35,7 @@ export type MidaEvent = {
   waiting: number;
   my: 'going' | 'maybe' | 'wait' | null;
   my_stars: number | null;
+  my_remind?: boolean;
   faces: Face[];
   by_name: string | null;
   by_avatar: string | null;

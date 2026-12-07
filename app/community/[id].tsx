@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Avatar, Badge, Btn, Card, Empty, Field, Loading, Photo, Row, Screen, Title, s, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
+import { ViewStats } from '@/components/ViewStats';
 import { supabase } from '@/lib/supabase';
 import { confirm, rpc, shareItem } from '@/lib/api';
 import { postKind } from '@/lib/labels';
@@ -116,6 +117,7 @@ export default function PostScreen() {
               <Text style={{ fontWeight: '800', color: C.ink }}>{tr('Paylaş')}</Text>
             </Pressable>
           </Row>
+          <ViewStats target="post" id={p.id} />
           {!mine && author?.phone && (p.kind !== 'fikir') ? (
             <Row>
               <Btn title={tr('Zəng')} icon="call" kind="ghost" onPress={() => call(author.phone)} style={{ flex: 1 }} />
