@@ -67,9 +67,9 @@ export default function PetProfile() {
               <Text style={{ fontSize: 28, fontWeight: '900', color: C.ink, letterSpacing: -0.5 }}>{p.name}</Text>
               <Text style={{ color: C.muted }}>{[p.breed || tr(sp.label), ageText(p.born), p.building].filter(Boolean).join(' · ')}</Text>
             </View>
-            <Pressable onPress={like} style={({ pressed }) => [{ alignItems: 'center', justifyContent: 'center', width: 64, height: 56, borderRadius: 18, backgroundColor: p.liked ? C.redSoft : '#fff', borderWidth: 1, borderColor: p.liked ? '#F3C9C3' : C.line }, pressed && { opacity: 0.8 }]} accessibilityLabel={tr('Bəyən')}>
-              <Ionicons name={p.liked ? 'heart' : 'heart-outline'} size={24} color={C.red} />
-              <Text style={{ fontWeight: '900', fontSize: 12, color: C.ink }}>{p.likes}</Text>
+            <Pressable onPress={like} disabled={p.mine} style={({ pressed }) => [{ alignItems: 'center', justifyContent: 'center', width: 64, height: 56, borderRadius: 18, backgroundColor: p.liked ? C.redSoft : '#fff', borderWidth: 1, borderColor: p.liked ? '#F3C9C3' : C.line }, pressed && { opacity: 0.8 }]} accessibilityLabel={tr('Bəyən')}>
+              <Ionicons name={p.liked || (p.mine && p.likes) ? 'heart' : 'heart-outline'} size={24} color={C.red} />
+              <Text style={{ fontWeight: '900', fontSize: 12, color: C.ink }}>{p.mine ? `${p.likes} ${tr('bəyənib')}` : p.likes}</Text>
             </Pressable>
           </Row>
 

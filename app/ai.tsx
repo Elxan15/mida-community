@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Btn, KeyboardView, Toggle } from '@/components/ui';
 import { Sheet } from '@/components/Sheet';
 import { speciesOf, type Species } from '@/lib/pets';
+import { petAnswer, petQuick, type PetQA } from '@/lib/petKnowledge';
 import { rpc, thumbOf } from '@/lib/api';
 import { call } from '@/lib/phone';
 import { C } from '@/lib/theme';
@@ -18,7 +19,7 @@ type Card = { type: 'place' | 'phone' | 'pro'; id: string; title: string; sub?: 
 type Action = { label: string; route?: string; params?: Record<string, string>; rpc?: string; args?: Record<string, unknown>; ok?: string; ask?: string };
 type Msg = { id: number; me: boolean; text: string; cards?: Card[]; actions?: Action[]; sum?: DaySum; pet?: boolean };
 type Buddy = { pet: { id: number; name: string; species: Species; photo: string | null } | null; push: boolean;
-  msgs: { id: number; kind: string; body: string; at: string }[]; mine: { id: number; name: string; species: Species; photo: string | null }[] };
+  msgs: { id: number; kind: string; body: string; at: string }[]; today?: { kind: string; h: number; done: boolean }[]; mine: { id: number; name: string; species: Species; photo: string | null }[] };
 
 // heyvan asistanın qayğı düymələri — növə görə
 const CARE: Record<string, { k: string; e: string; t: string }[]> = {
@@ -30,6 +31,10 @@ const CARE: Record<string, { k: string; e: string; t: string }[]> = {
   hamster: [{ k: 'food', e: '🌰', t: 'Yedirtdim' }, { k: 'water', e: '💧', t: 'Su verdim' }, { k: 'cage', e: '🧹', t: 'Evini təmizlədim' }],
   turtle: [{ k: 'food', e: '🥬', t: 'Yedirtdim' }, { k: 'sun', e: '☀️', t: 'Günəşə çıxardım' }, { k: 'water', e: '💧', t: 'Suyunu dəyişdim' }],
   other: [{ k: 'food', e: '🍽', t: 'Yedirtdim' }, { k: 'water', e: '💧', t: 'Su verdim' }, { k: 'pet', e: '❤️', t: 'Sığalladım' }],
+};
+const KIND: Record<string, { e: string; t: string }> = {
+  food: { e: '🍽', t: 'Yemək' }, water: { e: '💧', t: 'Su' }, walk: { e: '🦮', t: 'Gəzinti' }, play: { e: '🎾', t: 'Oyun' }, litter: { e: '🧹', t: 'Lotok' },
+  cage: { e: '🧹', t: 'Təmizlik' }, tank: { e: '🫧', t: 'Akvarium' }, talk: { e: '🦜', t: 'Söhbət' }, sun: { e: '☀️', t: 'Günəş' },
 };
 
 // Bir toxunuşla hazır suallar — yazmağa ehtiyac yoxdur
@@ -57,14 +62,24 @@ export default function Ai() {
   const headerH = Number(useContext(HeaderHeightContext) ?? 0) || 0;
   const [buddy, setBuddy] = useState<Buddy | null>(null);
   const [setup, setSetup] = useState(false);
+  const [mode, setMode] = useState<'mida' | 'pet'>('mida');
   const pet = buddy?.pet || null;
+  const petSp: Species | null = pet?.species || buddy?.mine?.[0]?.species || null;
+  const isPet = mode === 'pet' && !!buddy?.mine?.length;
+  // heyvan rejimi: hazır sual → bilik bazasından cavab (offline)
+  const petAsk = (x: PetQA) => {
+    Haptics.selectionAsync().catch(() => null);
+    setMenu(false);
+    setMsgs((m) => [...m, { id: seq.current++, me: true, text: `${x.e} ${tr(x.q)}` }, { id: seq.current++, me: false, text: tr(x.a), pet: true }]);
+  };
   const loadBuddy = () => rpc<Buddy>('buddy_state').then((b) => { setBuddy(b); return b; }).catch(() => null);
   const care = async (c: { k: string; e: string; t: string }) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => null);
     setMsgs((m) => [...m, { id: seq.current++, me: true, text: `${c.e} ${tr(c.t)}` }]);
     try {
-      const r = await rpc<{ reply: string }>('buddy_care', { p_kind: c.k });
+      const r = await rpc<{ reply: string; today?: Buddy['today'] }>('buddy_care', { p_kind: c.k });
       setMsgs((m) => [...m, { id: seq.current++, me: false, text: r.reply, pet: true }]);
+      if (r.today) setBuddy((b) => (b ? { ...b, today: r.today } : b));
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); }
   };
   const chooseBuddy = async (id: number | null, push?: boolean) => {
@@ -73,6 +88,7 @@ export default function Ai() {
       setBuddy(b);
       if (id !== (buddy?.pet?.id ?? null)) {
         setSetup(false);
+        setMode(id ? 'pet' : 'mida');
         const last = b.msgs[b.msgs.length - 1];
         setMsgs(id && last ? [{ id: seq.current++, me: false, text: last.body, pet: true }] : []);
         if (!id) ask('salam', true);
@@ -86,6 +102,15 @@ export default function Ai() {
     setText('');
     setMenu(false);
     if (!silent) setMsgs((m) => [...m, { id: seq.current++, me: true, text: t === 'xülasə' ? tr('Bu gün nə var?') : t }]);
+    if (isPet && !silent) {
+      const x = petAnswer(petSp, t);
+      setMsgs((m) => [...m, x
+        ? { id: seq.current++, me: false, text: tr(x.a), pet: true }
+        : { id: seq.current++, me: false, pet: true, text: tr('Bu barədə dəqiq cavabım yoxdur 🐾 Aşağıdakı hazır suallara baxın və ya heyvan sahibi olan qonşulardan soruşun.'),
+            actions: [{ label: `🐾 ${tr('Qonşulardan soruş')}`, route: '/pets/ask/new' }] }]);
+      setMenu(true);
+      return;
+    }
     setBusy(true);
     // "Bu gün nə var?" — səliqəli xülasə kartı
     if (/^(xülasə|xulase|bu gün nə var\??|bugun ne var\??|bu gün|bugün)$/i.test(t)) {
@@ -112,6 +137,7 @@ export default function Ai() {
   useEffect(() => {
     // açılanda: heyvan asistandırsa onun son mesajları, yoxsa salam + hazır suallar
     loadBuddy().then((b) => {
+      if (b?.pet) setMode('pet');
       if (b?.pet && b.msgs.length) {
         setMsgs(b.msgs.slice(-5).map((x) => ({ id: seq.current++, me: false, text: x.body, pet: true })));
         setMenu(true);
@@ -148,7 +174,7 @@ export default function Ai() {
     <KeyboardView offset={headerH}>
       <Stack.Screen
         options={{
-          title: pet ? pet.name : tr('MİDA Asistan'),
+          title: isPet && pet ? pet.name : tr('MİDA Asistan'),
           headerRight: () => (
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {buddy?.mine?.length || pet ? (
@@ -167,7 +193,7 @@ export default function Ai() {
       />
       <ScrollView ref={sv} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 14, gap: 10 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 4 }}>
-          {pet ? (
+          {isPet && pet ? (
             <Image source={{ uri: thumbOf(pet.photo || '') }} style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: '#E8963F', backgroundColor: '#FFE3C2' }} />
           ) : (
             <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}>
@@ -175,20 +201,47 @@ export default function Ai() {
             </View>
           )}
           <View style={{ flex: 1 }}>
-            <Text style={{ color: C.ink, fontWeight: '900', fontSize: 16 }}>{pet ? `${speciesOf(pet.species).emoji} ${pet.name}` : tr('MİDA Asistan')}</Text>
-            <Text style={{ color: C.muted, fontSize: 12 }}>{pet ? tr('Sənin asistanın · həm suallara cavab verir, həm də qayğı istəyir') : tr('Bir toxunuşla soruşun · mesajı silmək üçün üzərinə basıb saxlayın')}</Text>
+            <Text style={{ color: C.ink, fontWeight: '900', fontSize: 16 }}>{isPet && pet ? `${speciesOf(pet.species).emoji} ${pet.name}` : tr('MİDA Asistan')}</Text>
+            <Text style={{ color: C.muted, fontSize: 12 }}>{isPet && pet ? tr('Sənin asistanın · həm suallara cavab verir, həm də qayğı istəyir') : tr('Bir toxunuşla soruşun · mesajı silmək üçün üzərinə basıb saxlayın')}</Text>
           </View>
         </View>
-        {pet ? (
+        {buddy?.mine?.length ? (
+          <View style={{ flexDirection: 'row', backgroundColor: '#EFECE4', borderRadius: 14, padding: 3 }}>
+            {(['mida', 'pet'] as const).map((k) => (
+              <Pressable key={k} onPress={() => { Haptics.selectionAsync().catch(() => null); setMode(k); setMenu(true); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 11, alignItems: 'center', backgroundColor: mode === k ? '#fff' : 'transparent' }} accessibilityRole="tab" accessibilityState={{ selected: mode === k }}>
+                <Text style={{ fontWeight: '900', color: mode === k ? (k === 'pet' ? '#A55C12' : C.teal) : C.muted }}>{k === 'pet' ? `🐾 ${tr('Heyvan rejimi')}` : `✨ ${tr('MİDA rejimi')}`}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        {isPet && pet && buddy?.today?.length ? (
+          <View style={{ backgroundColor: '#FFF8EE', borderRadius: 18, borderWidth: 1, borderColor: '#F3DFC4', padding: 12, gap: 8 }}>
+            <Text style={{ fontWeight: '900', color: '#A55C12' }}>📅 {pet.name}{tr('-in bu günkü rejimi')} · {buddy.today.filter((x) => x.done).length}/{buddy.today.length}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {buddy.today.map((x, i) => {
+                const k = KIND[x.kind] || { e: '🐾', t: x.kind };
+                const care0 = (CARE[pet.species] || CARE.other).find((c) => c.k === x.kind);
+                return (
+                  <Pressable key={x.kind + i} disabled={x.done || !care0} onPress={() => care0 && care(care0)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 6, backgroundColor: x.done ? '#E3F4EA' : '#fff', borderWidth: 1, borderColor: x.done ? '#BFE3CC' : '#F0DCC2' }} accessibilityLabel={`${tr(k.t)} ${x.h}:00`}>
+                    <Text style={{ fontSize: 13 }}>{x.done ? '✅' : k.e}</Text>
+                    <Text style={{ fontWeight: '800', fontSize: 12.5, color: x.done ? '#2E7D4F' : C.ink }}>{String(x.h).padStart(2, '0')}:00 {tr(k.t)}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={{ color: C.muted, fontSize: 12 }}>{tr('Real həyatda etdin? Aşağıdan qeyd et — xatırlatma dayanacaq.')}</Text>
+          </View>
+        ) : null}
+        {isPet && pet ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {(CARE[pet.species] || CARE.other).map((c) => (
               <Pressable key={c.k} onPress={() => care(c)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#FFF1E2', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 }, pressed && { transform: [{ scale: 0.95 }] }]} accessibilityRole="button">
                 <Text style={{ fontSize: 16 }}>{c.e}</Text>
-                <Text style={{ color: '#A55C12', fontWeight: '800', fontSize: 13 }}>{tr(c.t)}</Text>
+                <Text style={{ color: '#A55C12', fontWeight: '800', fontSize: 13 }}>✓ {tr(c.t)}</Text>
               </Pressable>
             ))}
           </ScrollView>
-        ) : buddy?.mine?.length ? (
+        ) : isPet && buddy?.mine?.length ? (
           <Pressable onPress={() => setSetup(true)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF6EC', borderRadius: 16, padding: 10, borderWidth: 1, borderColor: '#F6DEC2' }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
             <Text style={{ fontSize: 26 }}>🐾</Text>
             <View style={{ flex: 1 }}>
@@ -203,7 +256,7 @@ export default function Ai() {
             {m.sum ? <DaySummary d={m.sum} /> : null}
             {m.text ? (
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, maxWidth: '100%' }}>
-            {!m.me && pet ? <Image source={{ uri: thumbOf(pet.photo || '') }} style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#FFE3C2' }} /> : null}
+            {!m.me && pet && m.pet ? <Image source={{ uri: thumbOf(pet.photo || '') }} style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#FFE3C2' }} /> : null}
             <Pressable onLongPress={() => removeMsg(m.id)} delayLongPress={350} style={{ maxWidth: '88%', backgroundColor: m.me ? C.dark : '#fff', borderRadius: 20, borderBottomRightRadius: m.me ? 6 : 20, borderBottomLeftRadius: m.me ? 20 : 6, padding: 13, borderWidth: m.me ? 0 : 1, borderColor: '#EEEAE1' }}>
               <Text style={{ color: m.me ? '#fff' : C.ink, fontSize: 15, lineHeight: 21 }}>{m.text}</Text>
             </Pressable>
@@ -233,7 +286,21 @@ export default function Ai() {
         {busy ? <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><ActivityIndicator color={C.teal} /><Text style={{ color: C.muted }}>{tr('MİDA Asistan düşünür…')}</Text></View> : null}
         {menu && !busy ? (
           <View style={{ gap: 8, marginTop: 4 }}>
-            <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12, letterSpacing: 0.5 }}>{tr('HAZIR SUALLAR')}</Text>
+            <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12, letterSpacing: 0.5 }}>{isPet ? `${speciesOf(petSp || 'other').emoji} ${tr('HEYVANLAR HAQQINDA')}` : tr('HAZIR SUALLAR')}</Text>
+            {isPet ? (
+              <View style={{ gap: 6 }}>
+                {petQuick(petSp).map((x) => (
+                  <Pressable key={x.q} onPress={() => petAsk(x)} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#F0E2CE', paddingVertical: 11, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { backgroundColor: '#FFF1E2' }]} accessibilityRole="button">
+                    <Text style={{ fontSize: 18 }}>{x.e}</Text>
+                    <Text style={{ flex: 1, color: C.ink, fontWeight: '800', fontSize: 14 }}>{tr(x.q)}</Text>
+                    <Ionicons name="chevron-forward" size={16} color="#C9A57B" />
+                  </Pressable>
+                ))}
+                <Pressable onPress={() => router.push('/pets/ask/new')} style={{ alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: '#FFF1E2' }}>
+                  <Text style={{ color: '#A55C12', fontWeight: '800' }}>🐾 {tr('Cavab tapmadın? Qonşulardan soruş')}</Text>
+                </Pressable>
+              </View>
+            ) : (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {QUICK.map((x) => (
                 <Pressable
@@ -247,6 +314,7 @@ export default function Ai() {
                 </Pressable>
               ))}
             </View>
+            )}
           </View>
         ) : !busy && msgs.length > 1 ? (
           <Pressable onPress={() => setMenu(true)} style={{ alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff' }}>
@@ -258,7 +326,7 @@ export default function Ai() {
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder={tr('Sualınızı yazın…')}
+          placeholder={isPet ? tr('Heyvanınla bağlı soruş: «nə vermək olmaz?»…') : tr('Sualınızı yazın…')}
           placeholderTextColor="#98A5A4"
           multiline
           onSubmitEditing={() => ask(text)}

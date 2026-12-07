@@ -10,7 +10,7 @@ import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { Avatar, Btn, Field, Row } from './ui';
 
-type Social = { views: number; likes: number; liked: boolean; comments_count: number;
+type Social = { views: number; likes: number; liked: boolean; mine?: boolean; comments_count: number;
   comments: { id: number; body: string; at: string; user: { id: string; name: string; avatar: string | null } | null; mine: boolean }[] | null };
 
 /** Sorğunun altı: 👁 neçə nəfər baxıb · ❤️ bəyən · 💬 şərhlər (full olanda siyahı və yazmaq) */
@@ -29,7 +29,7 @@ export function PollSocial({ pollId, full }: { pollId: number; full?: boolean })
     <View style={{ gap: 10 }}>
       <Row style={{ gap: 16, borderTopWidth: 1, borderColor: C.line, paddingTop: 10 }}>
         <Row style={{ gap: 4 }}><Ionicons name="eye-outline" size={17} color={C.muted} /><Text style={{ color: C.muted, fontWeight: '700', fontSize: 13 }}>{data.views}</Text></Row>
-        <Pressable onPress={like} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} accessibilityLabel={tr('Bəyən')}>
+        <Pressable onPress={like} disabled={!!data.mine} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} accessibilityLabel={tr('Bəyən')}>
           <Ionicons name={data.liked ? 'heart' : 'heart-outline'} size={18} color={data.liked ? C.red : C.muted} />
           <Text style={{ color: data.liked ? C.red : C.muted, fontWeight: '800', fontSize: 13 }}>{data.likes || ''}</Text>
         </Pressable>

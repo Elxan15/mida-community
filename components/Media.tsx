@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Image, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Modal, PanResponder, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { pickImages, thumbOf, uploadImage, type Picked } from '@/lib/api';
@@ -112,10 +113,90 @@ export function Thumb({ uri, size, w, h, radius = 12 }: { uri: string; size?: nu
 
 type Up = { key: string; local: Picked; url?: string; err?: string };
 
+/** Əsas şəkil üçün kadr: şəkli yuxarı-aşağı (və ya sağa-sola) sürüşdürüb kvadrat çərçivəni seçmək */
+export function FrameSheet({ pick, onDone }: { pick: Picked | null; onDone: (p: Picked | null) => void }) {
+  const { width } = useWindowDimensions();
+  const S = Math.min(width - 32, 380);
+  const [img, setImg] = useState<{ uri: string; w: number; h: number } | null>(null);
+  const [off, setOff] = useState({ x: 0, y: 0 });
+  const [busy, setBusy] = useState(false);
+  const st = useRef({ x: 0, y: 0, maxX: 0, maxY: 0 });
+  useEffect(() => {
+    setImg(null);
+    if (!pick) return;
+    // EXIF fırlanmasını düzəltmək üçün bir dəfə normallaşdırırıq — ölçülər düzgün olsun
+    ImageManipulator.manipulateAsync(pick.uri, [], { compress: 1, format: ImageManipulator.SaveFormat.JPEG })
+      .then((r) => {
+        const sc = S / Math.min(r.width, r.height);
+        const maxX = r.width * sc - S, maxY = r.height * sc - S;
+        st.current = { x: maxX / 2, y: maxY / 2, maxX, maxY };
+        setOff({ x: maxX / 2, y: maxY / 2 });
+        setImg({ uri: r.uri, w: r.width, h: r.height });
+      })
+      .catch(() => onDone(pick));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pick?.uri]);
+  const pan = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderMove: (_, g) => {
+      const c = st.current;
+      setOff({ x: Math.max(0, Math.min(c.maxX, c.x - g.dx)), y: Math.max(0, Math.min(c.maxY, c.y - g.dy)) });
+    },
+    onPanResponderRelease: (_, g) => {
+      const c = st.current;
+      c.x = Math.max(0, Math.min(c.maxX, c.x - g.dx)); c.y = Math.max(0, Math.min(c.maxY, c.y - g.dy));
+    },
+  })).current;
+  const done = async () => {
+    if (!img) return;
+    setBusy(true);
+    try {
+      const sc = S / Math.min(img.w, img.h);
+      const side = Math.floor(Math.min(img.w, img.h));
+      const r = await ImageManipulator.manipulateAsync(img.uri, [{ crop: {
+        originX: Math.max(0, Math.min(img.w - side, Math.round(off.x / sc))),
+        originY: Math.max(0, Math.min(img.h - side, Math.round(off.y / sc))), width: side, height: side } }],
+        { compress: 1, format: ImageManipulator.SaveFormat.JPEG });
+      onDone({ uri: r.uri, width: r.width, height: r.height });
+    } catch { onDone(pick); } finally { setBusy(false); }
+  };
+  const sc = img ? S / Math.min(img.w, img.h) : 1;
+  const vertical = img ? img.h > img.w : true;
+  return (
+    <Modal visible={!!pick} animationType="fade" onRequestClose={() => onDone(pick)} statusBarTranslucent>
+      <View style={{ flex: 1, backgroundColor: '#111', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 16 }}>
+        <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{tr('Əsas şəkli yerləşdir')}</Text>
+        <Text style={{ color: '#C9CFCE', textAlign: 'center' }}>{vertical ? tr('Şəkli barmağınla yuxarı-aşağı sürüşdür — çərçivədə görünən hissə əsas şəkil olacaq') : tr('Şəkli barmağınla sağa-sola sürüşdür — çərçivədə görünən hissə əsas şəkil olacaq')}</Text>
+        <View {...pan.panHandlers} style={{ width: S, height: S, overflow: 'hidden', borderRadius: 18, backgroundColor: '#222', borderWidth: 2, borderColor: '#fff' }}>
+          {img ? (
+            <Image source={{ uri: img.uri }} style={{ position: 'absolute', width: img.w * sc, height: img.h * sc, left: -off.x, top: -off.y }} />
+          ) : <ActivityIndicator color="#fff" style={{ marginTop: S / 2 - 10 }} />}
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 10 }}>
+            <View style={{ backgroundColor: 'rgba(0,0,0,.45)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Ionicons name={vertical ? 'swap-vertical' : 'swap-horizontal'} size={15} color="#fff" />
+              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{tr('Sürüşdür')}</Text>
+            </View>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10, width: S }}>
+          <Pressable onPress={() => onDone(pick)} style={{ flex: 1, height: 50, borderRadius: 14, borderWidth: 1, borderColor: '#555', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#fff', fontWeight: '800' }}>{tr('Olduğu kimi')}</Text>
+          </Pressable>
+          <Pressable onPress={done} disabled={!img || busy} style={{ flex: 1.4, height: 50, borderRadius: 14, backgroundColor: '#E8963F', alignItems: 'center', justifyContent: 'center', opacity: !img || busy ? 0.6 : 1 }}>
+            {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '900' }}>✓ {tr('Hazırdır')}</Text>}
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 /** Çoxlu şəkil seçimi: sıxma, yükləmə vəziyyəti, xətada yenidən cəhd */
 export function PhotoField({
-  userId, folder, value, onChange, max = 6, label = 'Şəkillər', onBusy,
+  userId, folder, value, onChange, max = 6, label = 'Şəkillər', onBusy, frameFirst,
 }: {
+  frameFirst?: boolean;
   userId: string;
   folder: string;
   value: string[];
@@ -125,6 +206,7 @@ export function PhotoField({
   onBusy?: (b: boolean) => void;
 }) {
   const [ups, setUps] = useState<Up[]>([]);
+  const [framing, setFraming] = useState<{ p: Picked; resolve: (p: Picked | null) => void } | null>(null);
   const valRef = useRef(value);
   valRef.current = value;
   const busy = ups.some((u) => !u.url && !u.err);
@@ -144,6 +226,12 @@ export function PhotoField({
     const left = max - value.length - ups.length;
     if (left <= 0) return Alert.alert(`Ən çoxu ${max} şəkil`);
     const picked = await pickImages(left, camera).catch(() => [] as Picked[]);
+    // əsas (birinci) şəkil üçün kadr seçimi
+    if (frameFirst && picked.length && !valRef.current.length && !ups.length) {
+      const f = await new Promise<Picked | null>((resolve) => setFraming({ p: picked[0], resolve }));
+      setFraming(null);
+      if (f) picked[0] = f;
+    }
     const items = picked.map((p, i) => ({ key: `${Date.now()}-${i}`, local: p }));
     setUps((x) => [...x, ...items]);
     for (const it of items) await run(it);
@@ -158,6 +246,7 @@ export function PhotoField({
   return (
     <View style={{ gap: 8 }}>
       <Text style={{ fontWeight: '800', color: C.ink2 }}>{label} ({value.length}/{max})</Text>
+      {framing ? <FrameSheet pick={framing.p} onDone={(x) => framing.resolve(x)} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Thumbs urls={value} size={78} onRemove={(i) => onChange(value.filter((_, n) => n !== i))} />
         {ups.map((u) => (

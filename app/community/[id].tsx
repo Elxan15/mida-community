@@ -104,11 +104,11 @@ export default function PostScreen() {
           <Photo uri={p.photo_url} h={240} />
           {p.status === 'closed' ? <Badge text={p.kind === 'komek' ? '🤝 Kömək olundu' : 'Bağlıdır'} tone="green" /> : null}
           <Row style={{ gap: 10 }}>
-            <Pressable onPress={() => react(1)} style={pst.act} accessibilityLabel={tr('Razıyam')}>
+            <Pressable onPress={() => react(1)} disabled={mine} style={pst.act} accessibilityLabel={tr('Razıyam')}>
               <Ionicons name={myRx === 1 ? 'thumbs-up' : 'thumbs-up-outline'} size={18} color={C.teal} />
               <Text style={{ fontWeight: '800', color: C.teal }}>{up} Razıyam</Text>
             </Pressable>
-            <Pressable onPress={() => react(-1)} style={[pst.act, { backgroundColor: '#EEF1F0' }]} accessibilityLabel={tr('Razı deyiləm')}>
+            <Pressable onPress={() => react(-1)} disabled={mine} style={[pst.act, { backgroundColor: '#EEF1F0' }]} accessibilityLabel={tr('Razı deyiləm')}>
               <Ionicons name={myRx === -1 ? 'thumbs-down' : 'thumbs-down-outline'} size={18} color={C.muted} />
               <Text style={{ fontWeight: '800', color: C.muted }}>{down || ''}</Text>
             </Pressable>

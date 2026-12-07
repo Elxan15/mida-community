@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
-import { rpc } from '@/lib/api';
+import { rpc, thumbOf } from '@/lib/api';
+import { speciesOf, type Species } from '@/lib/pets';
 import { supabase } from '@/lib/supabase';
 import { useGeo } from '@/lib/geo';
 import { useLayout } from '@/lib/layout';
@@ -45,6 +46,8 @@ export default function Home() {
     ]);
     return { ai: a?.assistant !== false, listings: e?.enabled !== false || e?.auto_enabled !== false };
   }, [profile?.id]);
+  // heyvan asistan olubsa — ana səhifədə onun adı və şəkli
+  const { data: buddy } = useLoad(() => rpc<{ id: number; name: string; species: Species; photo: string | null; last: string | null; left: number } | null>('buddy_brief').catch(() => null), [profile?.id]);
   const { data: wn } = useLoad(() => rpc<{ user_id: string; name: string; avatar: string | null; reason: string | null; building: string | null } | null>('weekly_neighbor').catch(() => null), [profile?.id]);
   const { data: bs } = useLoad(() => rpc<{ residents: number; building: string | null; area?: string | null; area_residents?: number }>('my_building_stats').catch(() => null), [profile?.id]);
   const { data, refresh, refreshing } = useLoad(async () => {
@@ -205,11 +208,25 @@ export default function Home() {
         })}
 
         {flags?.ai === false || !modOn(mods, 'assistant') ? null : (
+          buddy ? (
+            <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [hs.ai, { borderColor: '#F3DFC4', backgroundColor: '#FFFBF5' }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={buddy.name}>
+              <View>
+                <Image source={{ uri: thumbOf(buddy.photo || '') }} style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: '#E8963F', backgroundColor: '#FFE3C2' }} />
+                {buddy.left ? <View style={{ position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 2, borderColor: '#fff' }}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{buddy.left}</Text></View> : null}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '900', color: '#A55C12' }} numberOfLines={1}>{speciesOf(buddy.species).emoji} {buddy.name} · {tr('asistanın')}</Text>
+                <Text style={{ color: C.ink2, fontSize: 13 }} numberOfLines={1}>{buddy.last || tr('Soruş, ya da qayğısına bax 🐾')}</Text>
+              </View>
+              <Ionicons name="arrow-forward" size={18} color="#E8963F" />
+            </Pressable>
+          ) : (
           <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [hs.ai, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('MİDA Asistan')}>
             <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="sparkles" size={20} color={C.teal} /></View>
             <Text style={{ flex: 1, color: C.muted, fontWeight: '700' }} numberOfLines={1}>{tr('MİDA Asistandan soruş')}… {tr('"su yoxdur", "kran axır", "aptek", "endirim"…')}</Text>
             <Ionicons name="arrow-forward" size={18} color={C.teal} />
           </Pressable>
+          )
         )}
 
         {modOn(mods, 'pets') ? <HomePetAlert /> : null}

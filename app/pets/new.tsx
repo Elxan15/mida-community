@@ -78,7 +78,7 @@ export default function NewPet() {
     <>
       <Stack.Screen options={{ title: id ? tr('Düzəliş') : tr('Balaca sakini tanış et') }} />
       <Screen footer={<Btn title={id ? tr('Yadda saxla') : tr('Qalereyaya əlavə et')} icon="paw" loading={busy} disabled={up} onPress={save} />}>
-        {profile ? <PhotoField userId={profile.id} folder="pets" value={photos} onChange={setPhotos} max={4} label={tr('Şəkillər — birincisi əsas olacaq')} onBusy={setUp} /> : null}
+        {profile ? <PhotoField userId={profile.id} folder="pets" value={photos} onChange={setPhotos} max={4} frameFirst label={tr('Şəkillər — birincisi əsas olacaq')} onBusy={setUp} /> : null}
 
         <Card>
           <Text style={{ fontWeight: '800', color: C.ink2 }}>{tr('Kimdir?')}</Text>
