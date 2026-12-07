@@ -15,7 +15,7 @@ import { kindOf, downOf, INCIDENT_KINDS, type IonName } from '@/lib/labels';
 import { ago, isFuture } from '@/lib/format';
 import { Avatar, Btn, Card, Row, Title, s } from '@/components/ui';
 import { initials } from '@/lib/format';
-import { IncidentCard, PollCard } from '@/components/cards';
+import { PollCard } from '@/components/cards';
 import { ClusterCard } from '@/components/ClusterCard';
 import { PushNudge } from '@/components/PushNudge';
 import { WhatsNew } from '@/components/WhatsNew';
@@ -36,7 +36,7 @@ export default function Home() {
   const mods = useModules();
   const g = useGeo();
   const L = useLayout();
-  const [stOpen, setStOpen] = useState(false);
+  const [openKind, setOpenKind] = useState<string | null>(null);
 
   const { data: flags } = useLoad(async () => {
     const [a, e] = await Promise.all([
@@ -101,10 +101,6 @@ export default function Home() {
   // ən son siqnal (kompleksdə, təsdiqlənməmiş və ya yeni təsdiqlənmiş — ən təzəsi)
   const lastSignal = [...inc].filter((i) => i.kind !== 'diger' && (i.status === 'pending' || i.status === 'active'))
     .sort((a, b) => new Date(b.last_report_at || b.created_at).getTime() - new Date(a.last_report_at || a.created_at).getTime())[0] || null;
-  // açılan paneldə: əsas problem növü üzrə şikayət olan binalar
-  const topKind = (myConfirmed[0] || mySignals[0] || lastSignal)?.kind || null;
-  const topBuildings = topKind ? inc.filter((i) => i.kind === topKind && i.scope === 'building' && i.building_id && (i.status === 'active' || i.status === 'pending'))
-    .sort((a, b) => (b.building_id === profile?.building_id ? 1 : 0) - (a.building_id === profile?.building_id ? 1 : 0) || (b.confirm_count || 0) - (a.confirm_count || 0)).slice(0, 18) : [];
   const myTop = myConfirmed[0] || mySignals[0];
   const upN = myTop?.restored_count || 0;
   const statusSub = myTop?.mine_up
@@ -162,7 +158,7 @@ export default function Home() {
         </Row>
 
         {/* binanın vəziyyəti — widget kimi */}
-        <Pressable onPress={() => { Haptics.selectionAsync().catch(() => null); setStOpen(!stOpen); }} style={({ pressed }) => [hs.status, { backgroundColor: statusColor }, pressed && { opacity: 0.92 }]} accessibilityRole="button" accessibilityState={{ expanded: stOpen }}>
+        <Pressable onPress={() => router.push(firstDown || firstSignal ? `/problems/${(myConfirmed[0] || mySignals[0]).id}` : '/problems/new')} style={({ pressed }) => [hs.status, { backgroundColor: statusColor }, pressed && { opacity: 0.92 }]} accessibilityRole="button">
           {bs?.building ? (
             <Text style={{ color: 'rgba(255,255,255,.92)', fontWeight: '800', fontSize: 12.5, letterSpacing: 0.3 }} numberOfLines={1}>
               🏢 {bs.area ? `${bs.area} · ` : ''}{bs.building}{bs.residents ? ` · ${bs.residents} ${tr('sakin tətbiqdə')}` : ''}
@@ -174,59 +170,7 @@ export default function Home() {
               <Text style={{ color: '#fff', fontWeight: '900', fontSize: 19 }}>{statusTitle}</Text>
               <Text style={{ color: 'rgba(255,255,255,.9)', fontSize: 13 }} numberOfLines={2}>{statusSub}</Text>
             </View>
-            <Ionicons name={stOpen ? 'chevron-up' : 'chevron-down'} size={22} color="#fff" />
           </Row>
-          {!stOpen && lastSignal ? (
-            <Text style={{ color: 'rgba(255,255,255,.95)', fontSize: 12.5, fontWeight: '700' }} numberOfLines={1}>
-              🔔 {tr('Son siqnal')}: {lastSignal.scope === 'building' ? `${g.buildingName(lastSignal.building_id)} — ` : ''}{downOf(lastSignal.kind, lastSignal.weak).toLowerCase()} · {ago(lastSignal.last_report_at || lastSignal.created_at)}
-            </Text>
-          ) : null}
-          {stOpen ? (
-            <View style={hs.stPanel}>
-              {[...myConfirmed, ...mySignals].map((i) => (
-                <Pressable key={i.id} onPress={() => router.push(`/problems/${i.id}`)} style={({ pressed }) => [hs.stRow, pressed && { opacity: 0.7 }]} accessibilityRole="button">
-                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: i.status === 'active' ? C.red : '#D9731A' }} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontWeight: '900', color: C.ink }} numberOfLines={1}>{downOf(i.kind, i.weak)} · {i.status === 'active' ? tr('təsdiqlənib') : tr('siqnal')}</Text>
-                    <Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={1}>{i.confirm_count || 1} {tr('nəfər bildirib')} · {ago(i.last_report_at || i.created_at)}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color={C.muted} />
-                </Pressable>
-              ))}
-              {topBuildings.length ? (
-                <View style={{ gap: 6 }}>
-                  <Text style={{ fontSize: 11.5, fontWeight: '900', color: C.muted }}>{tr('ŞİKAYƏT OLAN BİNALAR')} · {downOf(topKind!, false).toLowerCase()}</Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                    {topBuildings.map((i) => {
-                      const me = i.building_id === profile?.building_id;
-                      const col = i.status === 'active' ? C.red : '#D9731A';
-                      return (
-                        <Pressable key={i.id} onPress={() => router.push(`/problems/${i.id}`)} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: i.status === 'active' ? C.redSoft : '#FFF1E2', borderWidth: me ? 2 : 0, borderColor: col, alignItems: 'center' }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: col }} />
-                            <Text style={{ fontWeight: '900', color: C.ink, fontSize: 12.5 }} numberOfLines={1}>{g.buildingName(i.building_id)}</Text>
-                          </View>
-                          <Text style={{ fontSize: 10.5, color: C.muted, fontWeight: '700' }}>{i.confirm_count || 1} {tr('nəfər')}{me ? ` · ${tr('siz')}` : ''}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              ) : null}
-              {lastSignal ? (
-                <Pressable onPress={() => router.push(`/problems/${lastSignal.id}`)} style={({ pressed }) => [hs.stRow, { backgroundColor: '#FFF6EC' }, pressed && { opacity: 0.7 }]} accessibilityRole="button">
-                  <Text style={{ fontSize: 16 }}>🔔</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 11.5, fontWeight: '900', color: '#B35C00' }}>{tr('SON SİQNAL')} · {ago(lastSignal.last_report_at || lastSignal.created_at)}</Text>
-                    <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{lastSignal.scope === 'building' ? `${g.buildingName(lastSignal.building_id)} — ` : ''}{downOf(lastSignal.kind, lastSignal.weak)}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color={C.muted} />
-                </Pressable>
-              ) : null}
-              {!myConfirmed.length && !mySignals.length && !lastSignal ? <Text style={{ color: C.muted, textAlign: 'center' }}>{tr('Hazırda heç bir siqnal yoxdur')} ✓</Text> : null}
-              <Text onPress={() => router.push('/problems')} style={{ color: C.teal, fontWeight: '900', textAlign: 'center', paddingVertical: 4 }}>{tr('Bütün problemlər')} →</Text>
-            </View>
-          ) : null}
           <Row style={{ gap: 8, flexWrap: 'wrap' }}>
             {areaKinds.filter((a) => a.kind !== firstDown?.key).slice(0, 2).map((a) => (
               <View key={a.kind} style={hs.pill}><Text style={hs.pillT}>{tr('Ərazidə')}: {kindOf(a.kind).down.toLowerCase()} · {a.n} {tr('bina')}</Text></View>
@@ -321,16 +265,71 @@ export default function Home() {
         ) : null}
 
         {(() => {
-          // eyni problem bir neçə binada — tək başlıq; qalanları ayrıca
+          // eyni problem bir neçə binada — tək başlıq (ClusterCard, toxunanda açılır); qalanları növ üzrə açılan sətirlər
           const myRank = (c: IncidentCluster) => { const m = c.items?.find((x) => x.building_id === profile?.building_id); return m && m.state !== 'green' ? 0 : 1; };
           const cls = [...(data?.clusters || [])].sort((a, b) => myRank(a) - myRank(b));
-          const rest = inc.filter((i) => i.status === 'active' && !(i.scope === 'building' && cls.some((c) => c.kind === i.kind && c.building_ids.includes(i.building_id as number))));
-          if (!cls.length && !rest.length) return null;
+          const live = inc.filter((i) => (i.status === 'active' || i.status === 'pending') && i.kind !== 'diger'
+            && !(i.scope === 'building' && cls.some((c) => c.kind === i.kind && c.building_ids.includes(i.building_id as number))));
+          const kinds = [...new Set(live.map((i) => i.kind))];
+          if (!cls.length && !kinds.length) return null;
           return (
             <>
               <Title right={<Text onPress={() => router.push('/problems')} style={hs.link}>{tr('Hamısı')}</Text>}>{tr('Aktiv problemlər')}</Title>
+              {lastSignal ? (
+                <Pressable onPress={() => router.push(`/problems/${lastSignal.id}`)} style={({ pressed }) => [hs.stRow, { backgroundColor: '#FFF6EC', borderWidth: 1, borderColor: '#F6DEC2' }, pressed && { opacity: 0.8 }]} accessibilityRole="button">
+                  <Text style={{ fontSize: 16 }}>🔔</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 11.5, fontWeight: '900', color: '#B35C00' }}>{tr('SON SİQNAL')} · {ago(lastSignal.last_report_at || lastSignal.created_at)}</Text>
+                    <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{lastSignal.scope === 'building' ? `${g.buildingName(lastSignal.building_id)} — ` : ''}{downOf(lastSignal.kind, lastSignal.weak)}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={C.muted} />
+                </Pressable>
+              ) : null}
               {cls.slice(0, 3).map((c) => <ClusterCard key={c.kind} c={c} onChanged={refresh} compactIfNotMine />)}
-              {rest.slice(0, Math.max(0, 3 - cls.length)).map((i) => <IncidentCard key={i.id} i={i} />)}
+              {kinds.slice(0, 5).map((k) => {
+                const xs = live.filter((i) => i.kind === k).sort((a, b) => (b.building_id === profile?.building_id ? 1 : 0) - (a.building_id === profile?.building_id ? 1 : 0) || (b.confirm_count || 0) - (a.confirm_count || 0));
+                const anyActive = xs.some((i) => i.status === 'active');
+                const col = anyActive ? C.red : '#D9731A';
+                const reports = xs.reduce((n, i) => n + (i.confirm_count || 1), 0);
+                const open = openKind === k;
+                const newest = xs.reduce((m, i) => Math.max(m, new Date(i.last_report_at || i.created_at).getTime()), 0);
+                return (
+                  <View key={k} style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: open ? col : C.line, overflow: 'hidden' }}>
+                    <Pressable onPress={() => { Haptics.selectionAsync().catch(() => null); setOpenKind(open ? null : k); }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+                      <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: anyActive ? C.redSoft : '#FFF1E2', alignItems: 'center', justifyContent: 'center' }}><Ionicons name={kindOf(k).icon} size={20} color={col} /></View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{downOf(k, xs[0]?.weak)}{anyActive ? '' : ` · ${tr('siqnal')}`}</Text>
+                        <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>{xs.length} {tr('binada')} · {reports} {tr('nəfər bildirib')} · {ago(new Date(newest).toISOString())}</Text>
+                      </View>
+                      <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={C.muted} />
+                    </Pressable>
+                    {open ? (
+                      <View style={{ paddingHorizontal: 12, paddingBottom: 12, gap: 8 }}>
+                        <Text style={{ fontSize: 11.5, fontWeight: '900', color: C.muted }}>{tr('ŞİKAYƏT OLAN BİNALAR')}</Text>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                          {xs.map((i) => {
+                            const me = i.building_id === profile?.building_id;
+                            const c2 = i.status === 'active' ? C.red : '#D9731A';
+                            return (
+                              <Pressable key={i.id} onPress={() => router.push(`/problems/${i.id}`)} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: i.status === 'active' ? C.redSoft : '#FFF1E2', borderWidth: me ? 2 : 0, borderColor: c2, alignItems: 'center' }}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                                  <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c2 }} />
+                                  <Text style={{ fontWeight: '900', color: C.ink, fontSize: 12.5 }} numberOfLines={1}>{i.scope === 'building' ? g.buildingName(i.building_id) : i.scope === 'area' ? g.areaName(i.area_id) : tr('Hamısı')}</Text>
+                                </View>
+                                <Text style={{ fontSize: 10.5, color: C.muted, fontWeight: '700' }}>{i.confirm_count || 1} {tr('nəfər')} · {ago(i.last_report_at || i.created_at)}{me ? ` · ${tr('siz')}` : ''}</Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                        <View style={{ flexDirection: 'row', gap: 12 }}>
+                          <Text style={{ fontSize: 11, color: C.muted }}>🔴 {tr('təsdiqlənib')}</Text>
+                          <Text style={{ fontSize: 11, color: C.muted }}>🟠 {tr('siqnal')}</Text>
+                        </View>
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })}
             </>
           );
         })()}
@@ -415,7 +414,6 @@ const hs = {
   badgeT: { color: '#fff', fontSize: 9, fontWeight: '900' as const },
   status: { borderRadius: 26, padding: 18, gap: 12 },
   statusIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,.18)', alignItems: 'center' as const, justifyContent: 'center' as const },
-  stPanel: { backgroundColor: '#fff', borderRadius: 18, padding: 10, gap: 8 },
   stRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, padding: 8, borderRadius: 12, backgroundColor: '#F7F5F0' },
   pill: { backgroundColor: 'rgba(255,255,255,.18)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99 },
   pillT: { color: '#fff', fontSize: 12, fontWeight: '800' as const },

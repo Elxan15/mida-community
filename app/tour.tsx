@@ -338,13 +338,148 @@ function SCard({ done }: SceneP) {
   );
 }
 
+function SAsk({ done }: SceneP) {
+  const [st, setSt] = useState(0);
+  const [ans, setAns] = useState<{ e: string; t: string; c: string }[]>([]);
+  const go = async () => {
+    if (st) return;
+    tap(); setSt(1);
+    const list = [{ e: '👩', t: 'Bəli, gəlir 💧', c: C.greenSoft }, { e: '👴', t: '7-ci mərtəbədə zəifdir', c: '#FFF1E2' }, { e: '🧑', t: 'Bizdə də gəlir ✓', c: C.greenSoft }];
+    for (const a of list) { await wait(650); setAns((x) => [...x, a]); tap(); }
+    setSt(2); ok(); done();
+  };
+  return (
+    <View style={{ flex: 1, padding: 14, gap: 10 }}>
+      <Text style={{ fontWeight: '900', color: C.muted, fontSize: 12 }}>🏢 5-ci bina · 64 {tr('qonşu')}</Text>
+      <View style={{ alignSelf: 'flex-end', maxWidth: '80%', backgroundColor: C.teal, borderRadius: 16, borderBottomRightRadius: 4, padding: 10 }}>
+        <Text style={{ color: '#fff', fontWeight: '700' }}>{tr('Binada su gəlir? Mən işdəyəm 🙏')}</Text>
+      </View>
+      {st === 0 ? <View style={{ alignSelf: 'flex-end' }}><Btn2 label={tr('Binamdan soruş')} onPress={go} /><Hand style={{ right: 10, top: 24 }} /></View> : null}
+      {ans.map((a, i) => (
+        <Slide key={i}>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+            <Face e={a.e} bg="#FFE3C2" size={30} />
+            <View style={{ backgroundColor: a.c, borderRadius: 16, borderBottomLeftRadius: 4, padding: 10, maxWidth: '75%' }}><Text style={{ color: C.ink, fontWeight: '700' }}>{tr(a.t)}</Text></View>
+          </View>
+        </Slide>
+      ))}
+      {st === 2 ? <Pop><Text style={{ textAlign: 'center', color: C.teal, fontWeight: '900' }}>{tr('Sual yalnız öz binanıza gedir — 1 dəqiqədə cavab ✓')}</Text></Pop> : null}
+    </View>
+  );
+}
+
+function SRides({ done }: SceneP) {
+  const [seats, setSeats] = useState(3);
+  const [joined, setJoined] = useState(false);
+  const join = () => { if (joined) return; tap(); setJoined(true); setSeats(2); ok(); done(); };
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.loop(Animated.sequence([Animated.timing(v, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true })]));
+    a.start(); return () => a.stop();
+  }, [v]);
+  return (
+    <View style={{ flex: 1, padding: 14, gap: 12, justifyContent: 'center' }}>
+      <View style={{ height: 70, borderRadius: 16, backgroundColor: '#E8EFFE', overflow: 'hidden', justifyContent: 'center' }}>
+        <View style={{ position: 'absolute', left: 12, right: 12, height: 3, backgroundColor: '#B9CBF7', borderRadius: 2 }} />
+        <Animated.Text style={{ fontSize: 30, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-40, 300] }) }] }}>🚗</Animated.Text>
+      </View>
+      <View style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 12, gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Face e="🧔" bg="#E8EFFE" /><Text style={{ fontWeight: '900', color: C.ink, flex: 1 }}>Rauf · 3-cü bina</Text><Text style={{ color: C.blue, fontWeight: '900' }}>18:30</Text></View>
+        <Text style={{ color: C.ink, fontWeight: '700' }}>MİDA → {tr('28 May metrosu')}</Text>
+        <Text style={{ color: C.muted, fontSize: 12.5 }}>💺 {seats} {tr('boş yer')} · {tr('yol pulu bölünür')}</Text>
+        {!joined ? <View><Btn2 label={tr('Mən də gəlirəm')} onPress={join} color={C.blue} /><Hand style={{ right: 30, top: 22 }} /></View>
+          : <Pop><View style={{ backgroundColor: C.greenSoft, borderRadius: 12, padding: 10 }}><Text style={{ color: C.green, fontWeight: '900' }}>✓ {tr('Rauf sizi götürəcək — çıxanda bildiriş gələcək')}</Text></View></Pop>}
+      </View>
+    </View>
+  );
+}
+
+function SLevel({ done, w }: SceneP) {
+  const [pts, setPts] = useState(240);
+  const [lv, setLv] = useState(0);
+  const coins = useMemo(() => Array.from({ length: 6 }, () => new Animated.Value(0)), []);
+  const [st, setSt] = useState(0);
+  const go = async () => {
+    if (st) return;
+    tap(); setSt(1);
+    coins.forEach((c, i) => Animated.timing(c, { toValue: 1, delay: i * 120, duration: 700, easing: Easing.out(Easing.quad), useNativeDriver: true }).start());
+    for (let p = 240; p <= 310; p += 10) { await wait(110); setPts(p); }
+    setLv(1); ok(); setSt(2); done();
+  };
+  const pct = Math.min(1, pts / 300);
+  return (
+    <View style={{ flex: 1, padding: 14, gap: 12, justifyContent: 'center' }}>
+      <View style={{ backgroundColor: lv ? C.teal : '#5B6B6A', borderRadius: 20, padding: 14, gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={{ fontSize: 30 }}>{lv ? '🤝' : '🌱'}</Text>
+          <Text style={{ flex: 1, color: '#fff', fontWeight: '900', fontSize: 17 }}>{lv ? tr('Etibarlı qonşu') : tr('Yeni qonşu')}</Text>
+          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 24 }}>{pts}</Text>
+        </View>
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,.25)' }}><View style={{ width: `${pct * 100}%`, height: 8, borderRadius: 4, backgroundColor: '#fff' }} /></View>
+      </View>
+      {coins.map((c, i) => (
+        <Animated.Text key={i} pointerEvents="none" style={{ position: 'absolute', left: 30 + i * 40, top: 300, fontSize: 22, opacity: c.interpolate({ inputRange: [0, 0.8, 1], outputRange: [0, 1, 0] }), transform: [{ translateY: c.interpolate({ inputRange: [0, 1], outputRange: [0, -220] }) }] }}>⭐</Animated.Text>
+      ))}
+      {st === 0 ? (
+        <View style={{ gap: 6 }}>
+          <Text style={{ color: C.muted, textAlign: 'center', fontSize: 12.5 }}>{tr('Qonşunun itən pişiyini tapmağa kömək etdiniz:')}</Text>
+          <View style={{ alignSelf: 'center' }}><Btn2 label={`🐱 ${tr('Tapdım!')}`} onPress={go} color="#E8963F" /><Hand style={{ right: -18, top: 24 }} /></View>
+        </View>
+      ) : null}
+      {st === 2 ? (
+        <Slide>
+          <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 12, gap: 6, borderWidth: 1, borderColor: C.line }}>
+            <Text style={{ fontWeight: '900', color: C.teal }}>🔓 {tr('Yeni imkanlar açıldı')}</Text>
+            <Text style={{ color: C.ink }}>✓ {tr('İcmada yazdıqlarınız dərhal çıxır')}</Text>
+            <Text style={{ color: C.ink }}>✓ {tr('Öz sorğunuzu aça bilərsiniz')}</Text>
+          </View>
+        </Slide>
+      ) : null}
+      {st === 2 ? <Confetti emojis={['⭐', '🤝', '✨']} w={w} n={14} /> : null}
+    </View>
+  );
+}
+
+function SPoll({ done }: SceneP) {
+  const [votes, setVotes] = useState([12, 5]);
+  const [mine, setMine] = useState<number | null>(null);
+  const vote = async (i: number) => {
+    if (mine != null) return;
+    tap(); setMine(i);
+    for (let k = 0; k < 6; k++) { await wait(180); setVotes((v) => [v[0] + (k % 3 === 0 ? 0 : 1) + (i === 0 && k === 0 ? 1 : 0), v[1] + (k % 3 === 0 ? 1 : 0) + (i === 1 && k === 0 ? 1 : 0)]); }
+    ok(); done();
+  };
+  const total = votes[0] + votes[1];
+  const opts = [tr('Bəli, qoyulsun'), tr('Xeyr')];
+  return (
+    <View style={{ flex: 1, padding: 14, gap: 10, justifyContent: 'center' }}>
+      <View style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 12, gap: 8 }}>
+        <Text style={{ color: C.purple, fontWeight: '900', fontSize: 11.5 }}>🗳 {tr('QONŞU SORĞUSU')} · Aysel</Text>
+        <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>{tr('Girişə kamera quraşdıraq?')}</Text>
+        {opts.map((o, i) => {
+          const pc = Math.round((votes[i] / total) * 100);
+          return (
+            <Pressable key={o} onPress={() => vote(i)} style={{ borderRadius: 12, borderWidth: 1.5, borderColor: mine === i ? C.purple : C.line, overflow: 'hidden' }}>
+              {mine != null ? <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pc}%`, backgroundColor: C.purpleSoft }} /> : null}
+              <View style={{ flexDirection: 'row', padding: 11 }}><Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>{mine === i ? '✓ ' : ''}{o}</Text>{mine != null ? <Text style={{ fontWeight: '900', color: C.purple }}>{pc}%</Text> : null}</View>
+            </Pressable>
+          );
+        })}
+        {mine == null ? <Hand style={{ right: 40, top: 92 }} /> : <Text style={{ color: C.muted, fontSize: 12 }}>{total} {tr('səs · nəticə canlı yenilənir')}</Text>}
+      </View>
+      <Text style={{ color: C.muted, textAlign: 'center', fontSize: 12.5 }}>{tr('Etibarlı qonşu olanda öz sorğunuzu da aça bilərsiniz')}</Text>
+    </View>
+  );
+}
+
 function SFinal({ done, w }: SceneP) {
   useEffect(() => { ok(); done(); }, [done]);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 16 }}>
       <Pop><Text style={{ fontSize: 76 }}>🏆</Text></Pop>
       <Slide delay={300}><Text style={{ fontSize: 22, fontWeight: '900', color: C.ink, textAlign: 'center' }}>{tr('Siz artıq MİDA ustasısınız!')}</Text></Slide>
-      <Slide delay={550}><Text style={{ color: C.muted, textAlign: 'center' }}>{tr('Turu istənilən vaxt Profil → «Tətbiqlə tanışlıq» bölməsindən yenidən baxa bilərsiniz.')}</Text></Slide>
+      <Slide delay={450}><View style={{ backgroundColor: C.yellowSoft, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 }}><Text style={{ fontWeight: '900', color: '#8A5A00' }}>⭐ +20 {tr('bonus hədiyyə')}</Text></View></Slide>
+      <Slide delay={650}><Text style={{ color: C.muted, textAlign: 'center' }}>{tr('Turu istənilən vaxt Profil → «Tətbiqlə tanışlıq» bölməsindən yenidən baxa bilərsiniz.')}</Text></Slide>
       <Confetti w={w} n={26} />
     </View>
   );
@@ -353,13 +488,17 @@ function SFinal({ done, w }: SceneP) {
 /* ───────── ssenari ───────── */
 type Step = { key: string; title: string; text: string; color: string; Scene: (p: SceneP) => ReactNode; mod?: string; to?: string; cta?: string };
 const STEPS: Step[] = [
-  { key: 'hi', title: 'MİDA-ya xoş gəldiniz!', text: 'Kompleksin rəqəmsal həyəti: qonşular, xidmətlər, xəbərlər — hamısı bir yerdə. Gəlin 1 dəqiqədə oynayaraq tanış olaq.', color: C.teal, Scene: SWelcome },
+  { key: 'hi', title: 'MİDA-ya xoş gəldiniz!', text: 'Kompleksin rəqəmsal həyəti: qonşular, xidmətlər, xəbərlər — hamısı bir yerdə. Gəlin 2 dəqiqədə oynayaraq tanış olaq.', color: C.teal, Scene: SWelcome },
   { key: 'problem', title: 'Su, işıq, qaz — bir toxunuşla', text: 'Problem olanda bildirirsiniz, qonşular təsdiqləyir, hamı dərhal bilir. Zəng-zəng gəzməyə ehtiyac yoxdur.', color: C.red, Scene: SProblem, to: '/problems', cta: 'Problemlərə bax' },
   { key: 'services', title: 'Usta 15 dəqiqəyə', text: 'Santexnik, elektrik, təmizlik… Sifariş verin, kompleksin yoxlanmış ustaları təklif göndərsin — ən yaxşısını seçin.', color: C.teal, Scene: SService, mod: 'services', to: '/(tabs)/services', cta: 'Xidmətlərə bax' },
   { key: 'community', title: 'Qonşu qonşuya', text: 'Nəsə lazımdır, nəsə itib, nəsə paylaşmaq istəyirsiniz? İcmada yazın — kompleksin hamısı görür.', color: C.blue, Scene: SCommunity, mod: 'community', to: '/(tabs)/community', cta: 'İcmaya keç' },
-  { key: 'pets', title: 'Balaca sakinlər', text: 'İtinizi, pişiyinizi tanış edin. İtəndə bir düymə ilə şəkli bütün kompleksə gedir, qonşular «gördüm» basır.', color: '#E8963F', Scene: SPets, mod: 'pets', to: '/pets/new', cta: 'Heyvanımı əlavə et' },
+  { key: 'pets', title: 'Balaca sakinlər', text: 'İtinizi, pişiyinizi tanış edin. İtəndə bir düymə ilə şəkli bütün kompleksə gedir, qonşular «Gördüm» basır. Orada məsləhət, gəzinti yoldaşları və yuva axtaran heyvanlar da var.', color: '#E8963F', Scene: SPets, mod: 'pets', to: '/pets/new', cta: 'Heyvanımı əlavə et' },
+  { key: 'ask', title: 'Binamdan soruş', text: 'Su gəlir? Lift işləyir? Sualınız yalnız öz binanızın sakinlərinə gedir — qonşular bir dəqiqəyə cavab verir.', color: '#2F6FED', Scene: SAsk, mod: 'ask', to: '/bq', cta: 'Binamdan soruş' },
+  { key: 'rides', title: 'Yolüstü', text: 'Şəhərə gedən qonşu boş yerlərini paylaşır, siz «Mən də gəlirəm» basırsınız. Həm ucuz, həm də tanış adamla.', color: '#1F5FD6', Scene: SRides, mod: 'rides', to: '/rides', cta: 'Yolüstünə bax' },
   { key: 'events', title: 'Tədbir və əyləncə', text: 'Futbol, uşaq bayramı, kino gecəsi… «Gəlirəm» basın, vaxtı yaxınlaşanda xatırladaq.', color: '#D9466F', Scene: SEvents, mod: 'events', to: '/events', cta: 'Tədbirlərə bax' },
   { key: 'card', title: 'Sakin kartı = endirim', text: 'Kompleksin partnyor kafe, aptek və mağazalarında QR-ı göstərin — endirim alın, bonus toplayın.', color: '#B8860B', Scene: SCard, mod: 'discounts', to: '/card', cta: 'Kartıma bax' },
+  { key: 'level', title: 'Bonus = etibar', text: 'Kömək etdikcə bonus qazanırsınız: Yeni qonşu → Etibarlı qonşu → Fəal qonşu → MİDA ağsaqqalı. Hər səviyyə yeni imkanlar açır.', color: C.teal, Scene: SLevel, mod: 'bonus', to: '/points', cta: 'Səviyyəmə bax' },
+  { key: 'poll', title: 'Qərarı birlikdə verin', text: 'Kamera, skamya, təmir… Sorğuda səs verin, nəticəni canlı görün. Etibarlı qonşular öz sorğusunu da aça bilir.', color: C.purple, Scene: SPoll, mod: 'polls', to: '/poll/new', cta: 'Sorğu aç' },
   { key: 'end', title: 'Hazırsınız! 🎉', text: 'Bildirişləri açıq saxlayın ki, su kəsiləndə, qonşunuz kömək istəyəndə və ya tədbir başlayanda ilk siz biləsiniz.', color: C.green, Scene: SFinal },
 ];
 

@@ -27,7 +27,7 @@ export function TourCard() {
     <Pressable onPress={() => { setShow(false); router.push('/tour'); }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.teal, borderRadius: 20, padding: 14 }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
       <Text style={{ fontSize: 34 }}>🎮</Text>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: C.yellow, fontWeight: '900', fontSize: 12 }}>{tr('1 DƏQİQƏLİK TUR')}</Text>
+        <Text style={{ color: C.yellow, fontWeight: '900', fontSize: 12 }}>{tr('2 DƏQİQƏLİK TUR')}</Text>
         <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }}>{tr('Tətbiqi oynayaraq öyrənin')}</Text>
         <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 12.5 }}>{tr('Problem bildir, usta çağır, heyvanını tanış et…')}</Text>
       </View>

@@ -145,7 +145,7 @@ export default function Profile() {
         <Card style={{ gap: 0 }}>
           <ListRow icon="trash-bin" title={tr('Keşi təmizlə')} sub={tr('Telefonda yer boşaldır, məlumatlarınız qalır')} onPress={async () => { const n = await clearLocalCache().catch(() => 0); Alert.alert(tr('Təmizləndi ✅'), n ? `${n} müvəqqəti fayl silindi` : 'Keş artıq təmizdir'); }} />
           <ListRow icon="logo-whatsapp" iconColor="#25D366" iconBg="#E7F8EE" title={tr('Adminlə əlaqə')} onPress={async () => whatsapp((await settings()).admin_phone, 'Salam! MIDA Community tətbiqi haqqında yazıram.')} />
-          <ListRow icon="game-controller" iconColor={C.teal} title={tr('Tətbiqlə tanışlıq')} sub={tr('1 dəqiqəlik interaktiv tur')} onPress={() => router.push('/tour')} />
+          <ListRow icon="game-controller" iconColor={C.teal} title={tr('Tətbiqlə tanışlıq')} sub={tr('2 dəqiqəlik interaktiv tur')} onPress={() => router.push('/tour')} />
           <ListRow icon="document-text" title={tr('Məxfilik siyasəti')} onPress={() => Linking.openURL('https://midasakinleri.com/privacy.html')} />
           <ListRow icon="log-out" iconColor={C.red} iconBg={C.redSoft} title={tr('Çıxış')} onPress={() => Alert.alert(tr('Çıxmaq istəyirsiniz?'), '', [{ text: tr('Xeyr') }, { text: tr('Çıxış'), style: 'destructive', onPress: signOut }])} />
         </Card>

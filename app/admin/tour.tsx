@@ -47,7 +47,7 @@ export default function AdminTour() {
         <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>{tr('Köhnə sakinlərə də göndər')}</Text>
         <Text style={{ color: C.muted }}>{data.not_sent} {tr('sakin hələ dəvət almayıb (tur yeni sakinlərə avtomatik gedir). Hər kəsə yalnız bir dəfə gedir.')}</Text>
         <Btn title={`${tr('Göndər')} · ${data.not_sent}`} icon="paper-plane" loading={busy} disabled={!data.on || !data.not_sent}
-          onPress={() => confirm(tr('Göndərilsin?'), `${data.not_sent} ${tr('sakinə «1 dəqiqəlik tur» bildirişi gedəcək.')}`, () => {
+          onPress={() => confirm(tr('Göndərilsin?'), `${data.not_sent} ${tr('sakinə «2 dəqiqəlik tur» bildirişi gedəcək.')}`, () => {
             setBusy(true);
             rpc<number>('admin_tour_send').then((n) => { Alert.alert(tr('Göndərildi ✅'), `${n} ${tr('sakinə')}`); reload(); })
               .catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)).finally(() => setBusy(false));

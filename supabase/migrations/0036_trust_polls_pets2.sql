@@ -595,3 +595,28 @@ language sql immutable as $$
 $$;
 
 grant execute on function public.pet_owner_json(uuid) to authenticated;
+
+-- ═════════ Tur: bitirənə +20 bonus (bir dəfə) ═════════
+create or replace function public.tour_progress(p_step int, p_done boolean default false) returns void
+language plpgsql security definer set search_path = public as $$
+declare was timestamptz;
+begin
+  select tour_done_at into was from profiles where id = auth.uid();
+  update profiles set tour_step = greatest(coalesce(tour_step, 0), p_step),
+         tour_done_at = case when p_done then coalesce(tour_done_at, now()) else tour_done_at end
+   where id = auth.uid();
+  if p_done and was is null and p_step >= 5 then
+    perform public.give_points(auth.uid(), 20, 'Tanışlıq turunu bitirdiniz', 'tour');
+  end if;
+end $$;
+grant execute on function public.tour_progress(int, boolean) to authenticated;
+
+create or replace function public.tour_notify(p_users uuid[]) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  update profiles set tour_sent_at = now() where id = any(p_users);
+  n := public.notify_users(p_users, '👋 MİDA-ya xoş gəldiniz!', '2 dəqiqəlik interaktiv tur: tətbiqi oynayaraq öyrənin və +20 bonus qazanın',
+         jsonb_build_object('screen', 'tour', 'cat', 'system'));
+  return n;
+end $$;
