@@ -13,6 +13,7 @@ import { WEEKDAYS, WEEKDAYS_FULL, baku, bakuISO, slotStr, ymd } from '@/lib/form
 import { C } from '@/lib/theme';
 import type { Pro, ServiceCategory } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { ProPlaceEditor } from '@/components/ProPlace';
 
 type PC = { category_id: number; is_active: boolean | null; price_from: string | null; service_categories: ServiceCategory | null };
 type Weekly = Record<string, [string, string] | null>;
@@ -81,6 +82,8 @@ export default function ProPanel() {
       ) : null}
 
       <AvailCard pro={pro} cur={cur} busy={busy} act={act} />
+
+      <ProPlaceEditor key={`${pro.work_lat}-${pro.work_lng}`} pro={pro} onSaved={reload} />
 
       <Title right={<Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => router.push(`/services/pro/${pro.user_id}`)}>{tr("Profilimə bax ›")}</Text>}>{tr("Yaxın sifarişlər")}</Title>
       <Card style={{ gap: 8 }}>

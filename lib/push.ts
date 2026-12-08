@@ -6,13 +6,16 @@ import { router } from 'expo-router';
 import { supabase } from './supabase';
 import { tr } from './i18n';
 
+/** Hazırda açıq olan söhbət: həmin yazışmanın / icmanın bildirişi ekranda çıxmasın (WhatsApp kimi) */
+let active: { screen: 'chat' | 'hall'; id?: number } | null = null;
+export function setActiveChat(a: { screen: 'chat' | 'hall'; id?: number } | null) { active = a; }
+
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (n) => {
+    const d = (n.request.content.data || {}) as { screen?: string; id?: number | string };
+    const here = !!active && d.screen === active.screen && (active.screen === 'hall' || Number(d.id) === active.id);
+    return { shouldShowBanner: !here, shouldShowList: !here, shouldPlaySound: !here, shouldSetBadge: false };
+  },
 });
 
 /** Telefonun push tokenini alıb Supabase-ə yazır. Simulyatorda işləmir. */
@@ -22,6 +25,12 @@ export async function registerPush(userId: string) {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'Bildirişlər',
+        importance: Notifications.AndroidImportance.HIGH,
+        lightColor: '#0D5C63',
+      });
+      // mesajlar ayrıca kanal: telefonda «Mesajlar» kimi görünür, bildirişlərdən ayrı idarə olunur
+      await Notifications.setNotificationChannelAsync('messages', {
+        name: 'Mesajlar',
         importance: Notifications.AndroidImportance.HIGH,
         lightColor: '#0D5C63',
       });

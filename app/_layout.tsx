@@ -70,6 +70,8 @@ function Gate() {
           headerBackButtonDisplayMode: 'minimal',
           headerBackButtonMenuEnabled: false,
           gestureEnabled: true,
+          // iPhone: ekranın istənilən yerindən sağa sürüşdürəndə geri qayıtsın (yalnız kənardan yox)
+          fullScreenGestureEnabled: true,
           animation: 'default',
           contentStyle: { backgroundColor: C.bg },
         }}

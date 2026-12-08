@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { activeInterval } from '@/lib/activeInterval';
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator, Alert, FlatList, Keyboard, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { VerifiedTick } from '@/components/Verified';
@@ -15,6 +15,9 @@ import { getMyLocation, openNavigation } from '@/lib/location';
 import { C, MAX_W } from '@/lib/theme';
 import type { Msg, Person } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import * as Haptics from 'expo-haptics';
+import { Sheet } from '@/components/Sheet';
+import { setActiveChat } from '@/lib/push';
 import { CardBubble, CardSheet, DEFAULT_REPLIES, scheduleText } from '@/components/ChatCards';
 import { LocationBubble, MeetBubble, MeetSheet, VoiceBubble } from '@/components/ChatExtras';
 import { PlaceCard, PlacePicker, type PlaceMeta } from '@/components/PlaceShare';
@@ -37,6 +40,8 @@ const dayKey = (iso: string) => new Date(iso).toDateString();
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const convId = Number(id);
+  // bu söhbət açıq ikən onun bildirişləri ekrana çıxmasın
+  useFocusEffect(useCallback(() => { setActiveChat({ screen: 'chat', id: convId }); return () => setActiveChat(null); }, [convId]));
   const { profile, refreshUnread, pro } = useAuth();
   const insets = useSafeAreaInsets();
   const me = profile?.id;
@@ -237,32 +242,37 @@ export default function ChatScreen() {
       if (loc) await send('location', { lat: loc.lat, lng: loc.lng });
     } catch (e) { Alert.alert(tr('Göndərilmədi'), (e as Error).message); } finally { setLocBusy(false); }
   };
-  const plus = () =>
-    Alert.alert(tr('Göndər'), '', [
-      { text: tr('📷 Kamera'), onPress: () => addPhotos(true) },
-      { text: tr('🖼️ Şəkillər (10-a qədər)'), onPress: () => addPhotos(false) },
-      { text: tr('📍 Mənim yerim'), onPress: sendMyLocation },
-      { text: tr('🏪 Dükan / market / məkan paylaş'), onPress: () => setPlaceOpen(true) },
-      { text: tr('🗺️ Xəritədə yer seç'), onPress: () => setMapOpen(true) },
-      { text: tr('🤝 Görüş: yer + vaxt + qiymət'), onPress: () => setMeetOpen(true) },
-      { text: tr('🎤 Səsli mesaj'), onPress: () => setVoiceOpen(true) },
-      ...(otherPro && other ? [{ text: tr('📩 Sifariş yarat'), onPress: () => router.push({ pathname: '/services/new', params: { pro: other.id } }) }] : []),
-      ...(iAmPro ? [{ text: tr('💰 Qiymət təklifi'), onPress: () => setSheet('offer') }, { text: tr('🕒 Vaxt təklif et'), onPress: () => setSheet('slot') }] : []),
-      { text: tr('Ləğv et'), style: 'cancel' as const },
-    ]);
+  const [attach, setAttach] = useState(false);
+  const plus = () => { Keyboard.dismiss(); setAttach(true); };
+  const myWork = pro?.work_lat != null && pro?.work_lng != null ? { lat: pro.work_lat!, lng: pro.work_lng!, note: pro.work_note } : null;
+  // WhatsApp kimi: rəngli dairəvi ikonlar şəbəkəsi
+  const attachItems: { icon: keyof typeof Ionicons.glyphMap; label: string; color: string; on: () => void }[] = [
+    { icon: 'images', label: 'Qalereya', color: '#7A4FD1', on: () => addPhotos(false) },
+    { icon: 'camera', label: 'Kamera', color: '#D6457A', on: () => addPhotos(true) },
+    { icon: 'navigate', label: 'Mənim yerim', color: '#1E7A4F', on: sendMyLocation },
+    { icon: 'storefront', label: 'Dükan / məkan', color: '#E8772E', on: () => setPlaceOpen(true) },
+    { icon: 'map', label: 'Xəritədən', color: '#2F6FED', on: () => setMapOpen(true) },
+    { icon: 'mic', label: 'Səsli', color: '#0D5C63', on: () => setVoiceOpen(true) },
+    { icon: 'people', label: 'Görüş', color: '#9A6B00', on: () => setMeetOpen(true) },
+    ...(myWork ? [{ icon: 'briefcase' as const, label: 'İş yerim', color: '#10201F', on: () => { send('location', { lat: myWork.lat, lng: myWork.lng, body: myWork.note || undefined }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); } }] : []),
+    ...(otherPro && other ? [{ icon: 'clipboard' as const, label: 'Sifariş', color: '#C8372D', on: () => router.push({ pathname: '/services/new', params: { pro: other.id } }) }] : []),
+    ...(iAmPro ? [{ icon: 'cash' as const, label: 'Qiymət', color: '#1E7A4F', on: () => setSheet('offer') }, { icon: 'time' as const, label: 'Vaxt', color: '#2F6FED', on: () => setSheet('slot') }] : []),
+  ];
 
+  const [act, setAct] = useState<Msg | null>(null);
   const onLong = (m: Msg) => {
     if (m.deleted_at || m.kind === 'system' || m.id < 0) return;
-    const mine = m.sender_id === me;
-    const canEdit = mine && m.kind === 'text' && Date.now() - new Date(m.created_at).getTime() < 24 * 3600 * 1000;
-    Alert.alert(tr('Mesaj'), '', [
-      { text: tr('Cavab ver'), onPress: () => { setEditing(null); setReply(m); } },
-      ...(m.body ? [{ text: tr('Paylaş / kopyala'), onPress: () => Share.share({ message: m.body || '' }) }] : []),
-      ...(canEdit ? [{ text: tr('Redaktə et'), onPress: () => { setReply(null); setEditing(m); setText(m.body || ''); } }] : []),
-      ...(mine ? [{ text: tr('↩️ Geri al (hər kəsdən silinsin)'), style: 'destructive' as const, onPress: () => rpc('unsend_message', { p_id: m.id }).then(() => upsert({ ...m, deleted_at: new Date().toISOString(), body: null, photos: [], lat: null, lng: null })).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) }] : []),
-      ...(!mine ? [{ text: tr('Şikayət et'), style: 'destructive' as const, onPress: () => report(m.id) }] : []),
-      { text: tr('Ləğv et'), style: 'cancel' as const },
-    ]);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => null);
+    setAct(m);
+  };
+  const react = (m: Msg, e: string) => {
+    setAct(null);
+    Haptics.selectionAsync().catch(() => null);
+    // dərhal göstər, sonra serverin cavabı ilə əvəzlə
+    const r = { ...(m.reacts || {}) };
+    if (me) { if (r[me] === e) delete r[me]; else r[me] = e; }
+    upsert({ ...m, reacts: r });
+    rpc<Record<string, string>>('chat_react', { p_msg: m.id, p_emoji: e }).then((v) => upsert({ ...m, reacts: v || {} })).catch((er) => { upsert(m); Alert.alert(tr('Alınmadı'), (er as Error).message); });
   };
 
   const report = (msgId?: number) =>
@@ -483,6 +493,23 @@ export default function ChatScreen() {
         onSend={async (p) => { await send('meet', { lat: p.lat, lng: p.lng, body: p.note || undefined, meta: { at: p.at, ...(p.price ? { price: p.price } : {}) } }); }} />
       {me ? <VoiceRecorder visible={voiceOpen} userId={me} title={tr('Səsli mesaj')} onClose={() => setVoiceOpen(false)}
         onDone={(url) => { setVoiceOpen(false); send('voice', { meta: { url } }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); }} /> : null}
+      <Sheet visible={attach} onClose={() => setAttach(false)}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 18, paddingTop: 4 }}>
+          {attachItems.map((x) => (
+            <Pressable key={x.label} onPress={() => { setAttach(false); setTimeout(x.on, 250); }} style={({ pressed }) => ({ width: '25%', alignItems: 'center', gap: 7, opacity: pressed ? 0.6 : 1 })} accessibilityRole="button" accessibilityLabel={tr(x.label)}>
+              <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: x.color, alignItems: 'center', justifyContent: 'center' }}>
+                {locBusy && x.icon === 'navigate' ? <ActivityIndicator color="#fff" /> : <Ionicons name={x.icon} size={25} color="#fff" />}
+              </View>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink2, textAlign: 'center' }} numberOfLines={1}>{tr(x.label)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
+      <MsgActions m={act} me={me} onClose={() => setAct(null)} onReact={react}
+        onReply={(m) => { setAct(null); setEditing(null); setReply(m); }}
+        onEdit={(m) => { setAct(null); setReply(null); setEditing(m); setText(m.body || ''); }}
+        onUnsend={(m) => { setAct(null); rpc('unsend_message', { p_id: m.id }).then(() => upsert({ ...m, deleted_at: new Date().toISOString(), body: null, photos: [], lat: null, lng: null })).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)); }}
+        onReport={(m) => { setAct(null); report(m.id); }} />
       <PlacePicker visible={placeOpen} onClose={() => setPlaceOpen(false)}
         onPick={(pl) => { setPlaceOpen(false); send('place', { meta: { place_id: pl.id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); }} />
       <MapPicker visible={mapOpen} onClose={() => setMapOpen(false)} onPick={(lat, lng) => send('location', { lat, lng }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message))} />
@@ -550,7 +577,10 @@ function Bubble({ m, mine, replied, read, showTick, onLong, onPhoto }: {
             ))}
           </View>
         ) : m.kind === 'location' && m.lat != null && m.lng != null ? (
-          <LocationBubble lat={m.lat} lng={m.lng} mine={mine} onLong={onLong} />
+          <View style={{ gap: 4 }}>
+            <LocationBubble lat={m.lat} lng={m.lng} mine={mine} onLong={onLong} />
+            {m.body ? <Text style={{ color: fg, fontSize: 14.5, paddingHorizontal: 6 }}>📍 {m.body}</Text> : null}
+          </View>
         ) : m.kind === 'place' && m.meta ? (
           <PlaceCard meta={m.meta as unknown as PlaceMeta} lat={m.lat} lng={m.lng} mine={mine} onLong={onLong} />
         ) : m.kind === 'voice' ? (
@@ -570,8 +600,51 @@ function Bubble({ m, mine, replied, read, showTick, onLong, onPhoto }: {
           {mine && showTick && !m.deleted_at ? <Ionicons name={read ? 'checkmark-done' : 'checkmark'} size={14} color={read ? '#9FE3C1' : 'rgba(255,255,255,.75)'} /> : null}
         </View>
       </Pressable>
+      {!m.deleted_at && m.reacts && Object.keys(m.reacts).length ? (
+        <Pressable onPress={onLong} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: -8, marginHorizontal: 10, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 7, paddingVertical: 2, borderWidth: 1, borderColor: C.line, alignSelf: mine ? 'flex-end' : 'flex-start' }}>
+          {[...new Set(Object.values(m.reacts))].map((e) => <Text key={e} style={{ fontSize: 15 }}>{e}</Text>)}
+          {Object.keys(m.reacts).length > 1 && new Set(Object.values(m.reacts)).size === 1 ? <Text style={{ fontSize: 11, fontWeight: '800', color: C.ink2 }}>2</Text> : null}
+        </Pressable>
+      ) : null}
       {mine && showTick && read ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 2 }}>{tr('Oxundu')}</Text> : null}
     </View>
   );
 }
 
+
+const REACTS = ['❤️', '👍', '😂', '😮', '😢', '🙏', '🔥', '👏'];
+/** WhatsApp kimi: basıb saxla → yuxarıda reaksiyalar, altında əməliyyatlar */
+function MsgActions({ m, me, onClose, onReact, onReply, onEdit, onUnsend, onReport }: {
+  m: Msg | null; me?: string; onClose: () => void; onReact: (m: Msg, e: string) => void; onReply: (m: Msg) => void;
+  onEdit: (m: Msg) => void; onUnsend: (m: Msg) => void; onReport: (m: Msg) => void;
+}) {
+  if (!m) return null;
+  const mine = m.sender_id === me;
+  const canEdit = mine && m.kind === 'text' && Date.now() - new Date(m.created_at).getTime() < 24 * 3600 * 1000;
+  const myR = me ? m.reacts?.[me] : undefined;
+  const Row = ({ icon, label, color, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; color?: string; onPress: () => void }) => (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 4, opacity: pressed ? 0.6 : 1 })}>
+      <Ionicons name={icon} size={21} color={color || C.ink} />
+      <Text style={{ fontSize: 16, fontWeight: '700', color: color || C.ink }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <Sheet visible onClose={onClose}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: C.bg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 6 }}>
+        {REACTS.map((e) => (
+          <Pressable key={e} onPress={() => onReact(m, e)} hitSlop={4} style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: myR === e ? C.tealSoft : 'transparent', transform: [{ scale: pressed ? 1.3 : 1 }] })}>
+            <Text style={{ fontSize: 24 }}>{e}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {m.body ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 4 }} numberOfLines={2}>{m.body}</Text> : null}
+      <View>
+        <Row icon="arrow-undo-outline" label={tr('Cavab ver')} onPress={() => onReply(m)} />
+        {m.body ? <Row icon="share-outline" label={tr('Paylaş / kopyala')} onPress={() => { onClose(); Share.share({ message: m.body || '' }); }} /> : null}
+        {canEdit ? <Row icon="create-outline" label={tr('Redaktə et')} onPress={() => onEdit(m)} /> : null}
+        {mine ? <Row icon="trash-outline" label={tr('Geri al (hər kəsdən silinsin)')} color={C.red} onPress={() => onUnsend(m)} /> : null}
+        {!mine ? <Row icon="flag-outline" label={tr('Şikayət et')} color={C.red} onPress={() => onReport(m)} /> : null}
+      </View>
+    </Sheet>
+  );
+}

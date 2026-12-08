@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { activeInterval } from '@/lib/activeInterval';
 import { ActivityIndicator, Alert, AppState, FlatList, Keyboard, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar, KeyboardView, Loading } from '@/components/ui';
@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { pickImages, rpc, uploadImage } from '@/lib/api';
 import { C, MAX_W } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { setActiveChat } from '@/lib/push';
 
 type Info = {
   complex: number; complex_name: string; enabled: boolean; links: boolean; slow_sec: number; red_words: string[]; green_words: string[];
@@ -64,6 +65,8 @@ export default function Hall() {
   const [muteFor, setMuteFor] = useState<{ id: string; name: string } | null>(null);
   const [sheet, setSheet] = useState<'plus' | 'need' | 'poll' | 'topic' | 'close' | 'members' | 'place' | 'fx' | null>(null);
   const [fxShow, setFxShow] = useState<{ fx: FxKind; text: string } | null>(null);
+  // icma açıq ikən icma bildirişləri ekrana çıxmasın
+  useFocusEffect(useCallback(() => { setActiveChat({ screen: 'hall' }); return () => setActiveChat(null); }, []));
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [viewer, setViewer] = useState<{ urls: string[]; i: number } | null>(null);
   const [online, setOnline] = useState<Person[]>([]);

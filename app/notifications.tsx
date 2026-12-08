@@ -16,8 +16,9 @@ import { tr } from '@/lib/i18n';
 export default function Notifications() {
   const { profile, refreshUnread } = useAuth();
   const { data, setData, refresh, refreshing, reload } = useLoad(async () => {
-    const { data } = await supabase.from('notifications').select('*').eq('user_id', profile?.id || '').order('created_at', { ascending: false }).limit(100);
-    return (data as Notification[]) || [];
+    const { data } = await supabase.from('notifications').select('*').eq('user_id', profile?.id || '').order('created_at', { ascending: false }).limit(160);
+    // mesajlar burada yox, «Mesajlar»da görünür — bildirişlər siyahısı yalnız bildirişlər üçündür
+    return ((data as Notification[]) || []).filter((n) => !['chat', 'hall'].includes(String(n.data?.screen || ''))).slice(0, 100);
   });
   const readAll = async () => {
     await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', profile!.id).is('read_at', null);

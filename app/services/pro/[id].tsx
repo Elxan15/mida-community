@@ -18,6 +18,7 @@ import { C } from '@/lib/theme';
 import type { Person, Pro, Review, ServiceCategory } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 import { ReasonModal, type ReasonAsk } from '@/components/ReasonModal';
+import { ProPlaceView } from '@/components/ProPlace';
 
 export default function ProProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -157,6 +158,8 @@ export default function ProProfile() {
           ) : null}
         </Card>
       ) : null}
+
+      <ProPlaceView pro={pro} name={person?.full_name || title} />
 
       <Btn title={tr('Paylaş')} kind="soft" icon="share-social" onPress={() => shareItem(`👷 ${person?.full_name} — ${title}. MİDA sakinlərinin reytinqi: ${pro.rating_count ? Number(pro.rating_avg).toFixed(1) + '⭐' : 'yeni'}`, `services/pro/${pro.user_id}`)} />
 

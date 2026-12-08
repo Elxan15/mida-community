@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { rpc } from '@/lib/api';
 import { getMyLocation, openNavigation } from '@/lib/location';
 import { C } from '@/lib/theme';
@@ -45,6 +46,10 @@ export function LocationBubble({ lat, lng, mine, onLong }: { lat: number; lng: n
     <Pressable onLongPress={onLong} delayLongPress={300} onPress={() => openNavigation({ lat, lng }, 'car')} style={{ gap: 6 }} accessibilityLabel={tr('Məkan — yolu aç')}>
       <MapPreview lat={lat} lng={lng} />
       <View style={{ flexDirection: 'row', gap: 6 }}>
+        <Pressable onPress={() => router.push({ pathname: '/ar', params: { lat: String(lat), lng: String(lng), name: tr('Məkan') } })} style={{ flex: 1, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', minHeight: 34, borderRadius: 10, backgroundColor: mine ? 'rgba(255,255,255,.18)' : C.tealSoft }}>
+          <Ionicons name="camera" size={15} color={mine ? '#fff' : C.teal} />
+          <Text style={{ color: mine ? '#fff' : C.teal, fontWeight: '800', fontSize: 12.5 }}>AR</Text>
+        </Pressable>
         {(['foot', 'car'] as const).map((m) => (
           <Pressable key={m} onPress={() => openNavigation({ lat, lng }, m)} style={{ flex: 1, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', minHeight: 34, borderRadius: 10, backgroundColor: mine ? 'rgba(255,255,255,.18)' : C.tealSoft }}>
             <Ionicons name={m === 'foot' ? 'walk' : 'car'} size={15} color={mine ? '#fff' : C.teal} />

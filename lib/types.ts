@@ -35,7 +35,8 @@ export type ServiceCategory = { id: number; name: string; icon: string; color: s
 export type Pro = { user_id: string; bio: string | null; experience: string | null; work_hours: string | null; status: string; rating_avg: number; rating_count: number; jobs_done: number; boost_until: string | null; admin_note: string | null; created_at: string;
   avail?: 'active' | 'busy' | 'paused' | 'off' | 'booking'; pause_until?: string | null; auto_resume?: boolean;
   weekly?: Record<string, [string, string] | null>; slot_min?: number; travel_min?: number; title?: string | null;
-  instagram?: string | null; portfolio?: string[] | null; phonebook_id?: number | null; auto_reply?: boolean; auto_reply_text?: string | null };
+  instagram?: string | null; portfolio?: string[] | null; phonebook_id?: number | null; auto_reply?: boolean; auto_reply_text?: string | null;
+  work_lat?: number | null; work_lng?: number | null; work_note?: string | null };
 export type ProCat = { user_id: string; category_id: number; is_active?: boolean; price_from?: string | null };
 export type ServiceRequest = {
   id: number; customer_id: string; category_id: number; title: string; details: string | null; photo_url: string | null;
@@ -50,7 +51,7 @@ export type Offer = { id: number; request_id: number; pro_id: string; price: num
 export type ChatItem = { id: number; last_at: string; last_text: string | null; other: string; name: string; avatar: string | null; is_pro: boolean; unread: number; blocked: boolean; closed?: boolean; request?: boolean; pending?: boolean };
 export type Msg = { id: number; conv_id: number; sender_id: string | null; kind: 'text' | 'photo' | 'location' | 'request' | 'system' | 'offer' | 'slot' | 'reserve' | 'voice' | 'meet' | 'place';
   meta?: { price?: number | string; at?: string; people?: number; place?: string; place_id?: number; status?: 'pending' | 'accepted' | 'declined'; answer_note?: string | null; auto?: boolean; url?: string; dur?: number; step?: 'onway' | 'arrived' | 'done' | 'cancel'; steps?: Record<string, string> } | null; body: string | null; photos: string[];
-  lat: number | null; lng: number | null; reply_to: number | null; request_id: number | null; edited_at: string | null; deleted_at: string | null; created_at: string };
+  lat: number | null; lng: number | null; reply_to: number | null; request_id: number | null; edited_at: string | null; deleted_at: string | null; created_at: string; reacts?: Record<string, string> };
 export type Review = { id: number; request_id: number; pro_id: string; customer_id: string; stars: number; price_fair: string; comment: string | null; verified: boolean; status: string; created_at: string };
 
 export type Post = {

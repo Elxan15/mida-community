@@ -7,6 +7,7 @@ import { useGeo } from '@/lib/geo';
 import { openNavigation } from '@/lib/location';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
 import { Sheet } from './Sheet';
 import { Thumb } from './Media';
 
@@ -52,11 +53,16 @@ export function PlacePicker({ visible, onClose, onPick }: { visible: boolean; on
   const [err, setErr] = useState(false);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
+  const { profile } = useAuth();
+  const [own, setOwn] = useState<PlaceLite[]>([]);
   useEffect(() => {
     if (!visible) return;
     setErr(false);
     loadPlaces().then(setList).catch(() => setErr(true));
-  }, [visible]);
+    // partnyor / sahib: öz dükanı ən yuxarıda — bir toxunuşla göndərsin
+    if (profile?.id) supabase.from('places').select('id, name, category, image_url, photos, address, is_partner, discount_text, lat, lng')
+      .eq('owner_id', profile.id).eq('is_active', true).then(({ data }) => setOwn((data as PlaceLite[]) || []));
+  }, [visible, profile?.id]);
   const used = useMemo(() => placeCats.filter((c) => (list || []).some((p) => p.category === c.slug)), [placeCats, list]);
   const shown = useMemo(() => {
     const s = q.trim().toLocaleLowerCase('az');
@@ -72,6 +78,21 @@ export function PlacePicker({ visible, onClose, onPick }: { visible: boolean; on
         <TextInput value={q} onChangeText={setQ} placeholder={tr('Ad və ya ünvan axtar…')} placeholderTextColor={C.muted} style={{ flex: 1, fontSize: 16, color: C.ink, paddingVertical: 10 }} />
         {q ? <Pressable onPress={() => setQ('')} hitSlop={8}><Ionicons name="close-circle" size={18} color={C.muted} /></Pressable> : null}
       </View>
+      {own.length && !q ? (
+        <View style={{ gap: 6 }}>
+          <Text style={{ color: C.muted, fontWeight: '900', fontSize: 12 }}>⭐ {tr('MƏNİM MƏKANIM')}</Text>
+          {own.map((p) => (
+            <Pressable key={p.id} onPress={() => onPick(p)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16, backgroundColor: pressed ? C.teal : C.tealSoft, borderWidth: 2, borderColor: C.teal })}>
+              {p.image_url || p.photos?.[0] ? <Thumb uri={(p.image_url || p.photos?.[0])!} size={44} radius={12} /> : <CatIcon icon={catOf(p.category)?.icon} color={C.teal} size={22} />}
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: C.ink, fontWeight: '900', fontSize: 15 }} numberOfLines={1}>{p.name}</Text>
+                <Text style={{ color: C.teal, fontSize: 12.5, fontWeight: '800' }}>{tr('Öz dükanımı göndər')}</Text>
+              </View>
+              <Ionicons name="paper-plane" size={20} color={C.teal} />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {used.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} keyboardShouldPersistTaps="handled">
           {[{ slug: null as string | null, name: tr('Hamısı'), color: C.teal }, ...used].map((c) => {
@@ -135,6 +156,12 @@ export function PlaceCard({ meta, lat, lng, mine, onLong }: { meta: PlaceMeta; l
           <Ionicons name="storefront" size={14} color={btnFg} />
           <Text style={{ color: btnFg, fontWeight: '800', fontSize: 12.5 }}>{tr('Aç')}</Text>
         </Pressable>
+        {la != null && ln != null ? (
+          <Pressable onPress={() => router.push({ pathname: '/ar', params: { lat: String(la), lng: String(ln), name: meta.name } })} style={{ flex: 1, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', minHeight: 34, borderRadius: 10, backgroundColor: btn }} accessibilityLabel={tr('AR ilə tap')}>
+            <Ionicons name="camera" size={14} color={btnFg} />
+            <Text style={{ color: btnFg, fontWeight: '800', fontSize: 12.5 }}>AR</Text>
+          </Pressable>
+        ) : null}
         {la != null && ln != null ? (
           <Pressable onPress={() => openNavigation({ lat: la, lng: ln }, 'foot', meta.name)} style={{ flex: 1, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', minHeight: 34, borderRadius: 10, backgroundColor: btn }}>
             <Ionicons name="navigate" size={14} color={btnFg} />
