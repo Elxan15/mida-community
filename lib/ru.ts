@@ -1,5 +1,10 @@
 // tr('az') → rus tərcüməsi
 export const RU: Record<string, string> = {
+ "Kopyala": "Копировать",
+ "Mətn seçildi — üstündə çıxan «Kopyala» düyməsinə basın. Bir hissəsini istəyirsinizsə, basıb saxlayıb seçin.": "Текст выделен — нажмите «Копировать» над ним. Чтобы выбрать часть, зажмите и выделите.",
+ "Və ya paylaş": "Или поделиться",
+ "Bu elan artıq yoxdur": "Этого объявления больше нет",
+ "Elan silinib və ya vaxtı bitib — bildirişi siyahıdan götürdük.": "Объявление удалено или истекло — мы убрали уведомление из списка.",
  "Mesaja reaksiya": "Реакции на сообщения",
  "WhatsApp kimi: mesajı basıb saxla — ❤️ 😂 👍 qoy. Göndər menyusu da yeniləndi: kamera, qalereya, yer, dükan bir baxışda. Söhbətdə olanda həmin söhbətin bildirişi artıq narahat etmir.": "Как в WhatsApp: зажмите сообщение — поставьте ❤️ 😂 👍. Меню отправки обновлено: камера, галерея, место, магазин — всё под рукой. Пока вы в переписке, её уведомления больше не мешают.",
  "Evdə, binanın altında və ya emalatxanada işləyirsinizsə, yerinizi qeyd edin — müştəri sizi xəritə və AR ilə asan tapsın.": "Если работаете дома, под домом или в мастерской — отметьте место, чтобы клиент легко нашёл вас по карте и AR.",

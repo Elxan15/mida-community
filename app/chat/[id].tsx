@@ -17,6 +17,7 @@ import type { Msg, Person } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 import * as Haptics from 'expo-haptics';
 import { Sheet } from '@/components/Sheet';
+import { CopySheet } from '@/components/CopySheet';
 import { setActiveChat } from '@/lib/push';
 import { CardBubble, CardSheet, DEFAULT_REPLIES, scheduleText } from '@/components/ChatCards';
 import { LocationBubble, MeetBubble, MeetSheet, VoiceBubble } from '@/components/ChatExtras';
@@ -260,6 +261,7 @@ export default function ChatScreen() {
   ];
 
   const [act, setAct] = useState<Msg | null>(null);
+  const [copyText, setCopyText] = useState<string | null>(null);
   const onLong = (m: Msg) => {
     if (m.deleted_at || m.kind === 'system' || m.id < 0) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => null);
@@ -509,7 +511,8 @@ export default function ChatScreen() {
         onReply={(m) => { setAct(null); setEditing(null); setReply(m); }}
         onEdit={(m) => { setAct(null); setReply(null); setEditing(m); setText(m.body || ''); }}
         onUnsend={(m) => { setAct(null); rpc('unsend_message', { p_id: m.id }).then(() => upsert({ ...m, deleted_at: new Date().toISOString(), body: null, photos: [], lat: null, lng: null })).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)); }}
-        onReport={(m) => { setAct(null); report(m.id); }} />
+        onReport={(m) => { setAct(null); report(m.id); }} onCopy={(t) => { setAct(null); setTimeout(() => setCopyText(t), 300); }} />
+      <CopySheet text={copyText} onClose={() => setCopyText(null)} />
       <PlacePicker visible={placeOpen} onClose={() => setPlaceOpen(false)}
         onPick={(pl) => { setPlaceOpen(false); send('place', { meta: { place_id: pl.id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); }} />
       <MapPicker visible={mapOpen} onClose={() => setMapOpen(false)} onPick={(lat, lng) => send('location', { lat, lng }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message))} />
@@ -614,9 +617,9 @@ function Bubble({ m, mine, replied, read, showTick, onLong, onPhoto }: {
 
 const REACTS = ['❤️', '👍', '😂', '😮', '😢', '🙏', '🔥', '👏'];
 /** WhatsApp kimi: basıb saxla → yuxarıda reaksiyalar, altında əməliyyatlar */
-function MsgActions({ m, me, onClose, onReact, onReply, onEdit, onUnsend, onReport }: {
+function MsgActions({ m, me, onClose, onReact, onReply, onEdit, onUnsend, onReport, onCopy }: {
   m: Msg | null; me?: string; onClose: () => void; onReact: (m: Msg, e: string) => void; onReply: (m: Msg) => void;
-  onEdit: (m: Msg) => void; onUnsend: (m: Msg) => void; onReport: (m: Msg) => void;
+  onEdit: (m: Msg) => void; onUnsend: (m: Msg) => void; onReport: (m: Msg) => void; onCopy: (t: string) => void;
 }) {
   if (!m) return null;
   const mine = m.sender_id === me;
@@ -640,7 +643,8 @@ function MsgActions({ m, me, onClose, onReact, onReply, onEdit, onUnsend, onRepo
       {m.body ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 4 }} numberOfLines={2}>{m.body}</Text> : null}
       <View>
         <Row icon="arrow-undo-outline" label={tr('Cavab ver')} onPress={() => onReply(m)} />
-        {m.body ? <Row icon="share-outline" label={tr('Paylaş / kopyala')} onPress={() => { onClose(); Share.share({ message: m.body || '' }); }} /> : null}
+        {m.body ? <Row icon="copy-outline" label={tr('Kopyala')} onPress={() => onCopy(m.body || '')} /> : null}
+        {m.body ? <Row icon="share-outline" label={tr('Paylaş')} onPress={() => { onClose(); Share.share({ message: m.body || '' }); }} /> : null}
         {canEdit ? <Row icon="create-outline" label={tr('Redaktə et')} onPress={() => onEdit(m)} /> : null}
         {mine ? <Row icon="trash-outline" label={tr('Geri al (hər kəsdən silinsin)')} color={C.red} onPress={() => onUnsend(m)} /> : null}
         {!mine ? <Row icon="flag-outline" label={tr('Şikayət et')} color={C.red} onPress={() => onReport(m)} /> : null}

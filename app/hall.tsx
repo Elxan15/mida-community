@@ -17,6 +17,7 @@ import { pickImages, rpc, uploadImage } from '@/lib/api';
 import { C, MAX_W } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { setActiveChat } from '@/lib/push';
+import { CopySheet } from '@/components/CopySheet';
 
 type Info = {
   complex: number; complex_name: string; enabled: boolean; links: boolean; slow_sec: number; red_words: string[]; green_words: string[];
@@ -65,6 +66,7 @@ export default function Hall() {
   const [muteFor, setMuteFor] = useState<{ id: string; name: string } | null>(null);
   const [sheet, setSheet] = useState<'plus' | 'need' | 'poll' | 'topic' | 'close' | 'members' | 'place' | 'fx' | null>(null);
   const [fxShow, setFxShow] = useState<{ fx: FxKind; text: string } | null>(null);
+  const [copyText, setCopyText] = useState<string | null>(null);
   // icma açıq ikən icma bildirişləri ekrana çıxmasın
   useFocusEffect(useCallback(() => { setActiveChat({ screen: 'hall' }); return () => setActiveChat(null); }, []));
   const [voiceOpen, setVoiceOpen] = useState(false);
@@ -442,6 +444,7 @@ export default function Hall() {
               </View>
             ) : null}
             {!['notice', 'topic', 'topic_end', 'nudge'].includes(action.kind) ? <SheetBtn icon="↩️" label={tr('Cavab ver')} onPress={() => { setReply(action); setAction(null); }} /> : null}
+            {action.body ? <SheetBtn icon="📋" label={tr('Kopyala')} onPress={() => { const t = action.body || ''; setAction(null); setTimeout(() => setCopyText(t), 300); }} /> : null}
             {action.body ? <SheetBtn icon="📤" label={tr('Paylaş')} onPress={() => { Share.share({ message: action.body || '' }).catch(() => null); setAction(null); }} /> : null}
             {action.sender_id && action.sender_id !== me ? <SheetBtn icon="💬" label={`${tr('Şəxsi yaz')}: ${action.name || ''}`} onPress={() => { setAction(null); router.push(`/user/${action.sender_id}`); }} /> : null}
             {action.sender_id === me ? <SheetBtn icon="🗑" label={tr('Geri al (hamıdan silinsin)')} danger onPress={() => doAct(async () => { await rpc('hall_delete', { p_id: action.id }); fetchOne(action.id); })} /> : null}
@@ -522,6 +525,7 @@ export default function Hall() {
           <Text style={{ color: C.teal, fontWeight: '900', textAlign: 'center' }}>📨 {tr('Qonşunu dəvət et')}</Text>
         </Pressable>
       </Sheet>
+      <CopySheet text={copyText} onClose={() => setCopyText(null)} />
       {fxShow ? <FxOverlay key={fxShow.text + fxShow.fx} fx={fxShow.fx} text={fxShow.text} onDone={() => setFxShow(null)} /> : null}
     </View>
   );
@@ -663,3 +667,4 @@ function FxSheet({ visible, hasTopic, onClose }: { visible: boolean; hasTopic: b
     </Sheet>
   );
 }
+

@@ -102,3 +102,21 @@ begin
    where user_id = auth.uid();
 end $$;
 grant execute on function public.pro_set_place(double precision, double precision, text) to authenticated;
+
+-- 🔔 «Elan tapılmadı»: elan / alqı-satqı silinəndə ona aid bildirişlər də silinsin; köhnə «yetim» bildirişlər təmizlənsin
+create or replace function public.trg_notif_orphans() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from notifications where data->>'id' = old.id::text
+     and data->>'screen' = any(case tg_table_name when 'announcements' then array['ann', 'announcement'] else array['listing'] end);
+  return old;
+end $$;
+drop trigger if exists notif_orphans_ann on announcements;
+create trigger notif_orphans_ann after delete on announcements for each row execute function public.trg_notif_orphans();
+drop trigger if exists notif_orphans_listing on listings;
+create trigger notif_orphans_listing after delete on listings for each row execute function public.trg_notif_orphans();
+
+delete from notifications n where n.data->>'screen' in ('ann', 'announcement')
+   and not exists (select 1 from announcements a where a.id::text = n.data->>'id');
+delete from notifications n where n.data->>'screen' = 'listing'
+   and not exists (select 1 from listings l where l.id::text = n.data->>'id');

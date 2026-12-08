@@ -42,6 +42,17 @@ export default function Notifications() {
       await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id);
       refreshUnread();
     }
+    // elan / alqı-satqı artıq silinibsə və ya vaxtı bitibsə — boş səhifə açmayaq, bildirişi də götürək
+    const scr = String(n.data?.screen || '');
+    const table = scr === 'listing' ? 'listings' : scr === 'ann' || scr === 'announcement' ? 'announcements' : null;
+    if (table && n.data?.id != null) {
+      const { data: hit } = await supabase.from(table).select('id').eq('id', Number(n.data.id)).maybeSingle();
+      if (!hit) {
+        setData((d) => (d || []).filter((x) => x.id !== n.id));
+        supabase.from('notifications').delete().eq('id', n.id).then(() => refreshUnread());
+        return Alert.alert(tr('Bu elan artıq yoxdur'), tr('Elan silinib və ya vaxtı bitib — bildirişi siyahıdan götürdük.'));
+      }
+    }
     if (n.data?.screen && n.data.screen !== 'notifications') openFromNotification(n.data);
     else reload();
   };
