@@ -86,6 +86,17 @@ export default function PetProfile() {
             {p.marks ? <Row><Text style={{ color: C.muted, width: 92 }}>{tr('Fərqli nişanı')}</Text><Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>{p.marks}</Text></Row> : null}
           </Card>
 
+          {p.mate ? (
+            <Card style={{ backgroundColor: '#FCE8F0' }}>
+              <Row style={{ gap: 6 }}>
+                <Ionicons name="heart" size={18} color="#D6457A" />
+                <Text style={{ fontWeight: '900', color: '#D6457A', fontSize: 15 }}>{tr('Cüt axtarır')}</Text>
+                {p.mate.vax ? <Text style={{ color: C.green, fontWeight: '800', fontSize: 12 }}>· {tr('peyvəndli')}</Text> : null}
+              </Row>
+              {p.mate.note ? <Text style={{ color: C.ink2 }}>{p.mate.note}</Text> : null}
+            </Card>
+          ) : null}
+
           {p.story ? (
             <Card>
               <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>📖 {tr('Hekayəsi')}</Text>
@@ -117,6 +128,7 @@ export default function PetProfile() {
             <Btn title={p.buddy ? `✓ ${p.name} ${tr('asistanınızdır — söhbətə keç')}` : `🐾 ${p.name} ${tr('asistanım olsun')}`} kind={p.buddy ? 'ghost' : 'soft'}
               onPress={() => (p.buddy ? router.push('/ai') : rpc('buddy_set', { p_pet: p.id }).then(() => router.push('/ai')).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)))} />
           ) : null}
+          {p.mine && !p.mate && p.species !== 'fish' ? <Btn title={`💞 ${tr('Cüt axtarıram')}`} kind="ghost" onPress={() => router.push('/pets?tab=mate')} /> : null}
           {p.mine ? <Btn title={`⏰ ${tr('Qayğı vaxtları və xatırlatmalar')}`} kind="ghost" onPress={() => router.push(`/pets/care?id=${p.id}`)} /> : null}
           {p.mine ? (
             p.alert ? (

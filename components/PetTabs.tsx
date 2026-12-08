@@ -10,7 +10,28 @@ import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { Sheet } from './Sheet';
 import { Avatar, Btn, Chip, Empty, Field, Row } from './ui';
-import { PET_ORANGE, SPECIES, TOPICS, speciesOf, topicOf, type PetAlert, type PetQ, type PetWalk, type Species } from '@/lib/pets';
+import { PET_ORANGE, SPECIES, TOPICS, ageText, sexText, speciesOf, topicOf, type Pet, type PetAlert, type PetQ, type PetWalk, type Species } from '@/lib/pets';
+import { openChat } from '@/lib/chat';
+
+
+type Ion = keyof typeof Ionicons.glyphMap;
+/** Bölmənin başındakı vahid «əməliyyat» kartı — hər bölmədə eyni görünüş */
+function Intro({ icon, color, title, text, onPress }: { icon: Ion; color: string; title: string; text: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: C.line }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+      <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: color + '18', alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={22} color={color} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }}>{title}</Text>
+        <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={2}>{text}</Text>
+      </View>
+      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="add" size={20} color="#fff" />
+      </View>
+    </Pressable>
+  );
+}
 
 /* ───────── Məsləhət: sual-cavab ───────── */
 export function AskTab() {
@@ -18,14 +39,7 @@ export function AskTab() {
   const { data } = useLoad(() => rpc<PetQ[]>('pet_q_list', { p_topic: topic }), [topic]);
   return (
     <View style={{ gap: 10 }}>
-      <Pressable onPress={() => router.push('/pets/ask/new')} style={({ pressed }) => [{ backgroundColor: C.tealSoft, borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-        <Text style={{ fontSize: 30 }}>🙋</Text>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '900', color: C.teal, fontSize: 15 }}>{tr('Qonşulardan məsləhət al')}</Text>
-          <Text style={{ color: C.ink2, fontSize: 12.5 }}>{tr('Yem, baytar, tərbiyə, xəstəlik… Heyvanı olan qonşular cavab verəcək.')}</Text>
-        </View>
-        <Ionicons name="add-circle" size={28} color={C.teal} />
-      </Pressable>
+      <Intro icon="chatbubbles" color={C.teal} title={tr('Qonşulardan məsləhət al')} text={tr('Yem, baytar, tərbiyə, xəstəlik… Heyvanı olan qonşular cavab verəcək.')} onPress={() => router.push('/pets/ask/new')} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         <Chip label={tr('Hamısı')} active={!topic} onPress={() => setTopic(null)} />
         {TOPICS.map((t) => <Chip key={t.key} label={`${t.emoji} ${tr(t.label)}`} active={topic === t.key} onPress={() => setTopic(topic === t.key ? null : t.key)} />)}
@@ -91,14 +105,7 @@ export function WalkTab() {
   };
   return (
     <View style={{ gap: 10 }}>
-      <Pressable onPress={() => setOpen(true)} style={({ pressed }) => [{ backgroundColor: '#E8F5EE', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-        <Text style={{ fontSize: 30 }}>🦮</Text>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '900', color: C.green, fontSize: 15 }}>{tr('Gəzintiyə çağır')}</Text>
-          <Text style={{ color: C.ink2, fontSize: 12.5 }}>{tr('Vaxtı və yeri yazın — itli, pişikli qonşular qoşulsun, heyvanlar da dostlaşsın.')}</Text>
-        </View>
-        <Ionicons name="add-circle" size={28} color={C.green} />
-      </Pressable>
+      <Intro icon="walk" color={C.green} title={tr('Gəzintiyə çağır')} text={tr('Vaxtı və yeri yazın — itli, pişikli qonşular qoşulsun, heyvanlar da dostlaşsın.')} onPress={() => setOpen(true)} />
       {(data || []).map((w) => {
         const s = speciesOf(w.species);
         return (
@@ -157,14 +164,7 @@ export function AdoptTab() {
   const { data } = useLoad(() => rpc<PetAlert[]>('pets_adopt'));
   return (
     <View style={{ gap: 10 }}>
-      <Pressable onPress={() => router.push('/pets/alert/new?kind=adopt')} style={({ pressed }) => [{ backgroundColor: '#FFF1E2', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-        <Text style={{ fontSize: 30 }}>🏡</Text>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '900', color: '#A55C12', fontSize: 15 }}>{tr('Yuva axtarıram')}</Text>
-          <Text style={{ color: C.ink2, fontSize: 12.5 }}>{tr('Köçürsünüz, heyvanınız bala verib və ya küçədə balaca dost tapmısınız? Ona qayğıkeş ailə tapaq.')}</Text>
-        </View>
-        <Ionicons name="add-circle" size={28} color={PET_ORANGE} />
-      </Pressable>
+      <Intro icon="home" color={PET_ORANGE} title={tr('Yuva axtarıram')} text={tr('Köçürsünüz, heyvanınız bala verib və ya küçədə balaca dost tapmısınız? Ona qayğıkeş ailə tapaq.')} onPress={() => router.push('/pets/alert/new?kind=adopt')} />
       {(data || []).map((a) => (
         <Pressable key={a.id} onPress={() => router.push(`/pets/alert/${a.id}`)} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: C.line, opacity: a.status === 'resolved' ? 0.7 : 1 }, pressed && { opacity: 0.88 }]} accessibilityRole="button">
           <Image source={{ uri: a.photos[0] }} style={{ width: '100%', height: 190, backgroundColor: '#EFE7DA' }} />
@@ -177,6 +177,109 @@ export function AdoptTab() {
         </Pressable>
       ))}
       {data && !data.length ? <Empty icon="home-outline" text={tr('Hazırda yuva axtaran yoxdur')} /> : null}
+    </View>
+  );
+}
+
+/* ───────── 💞 Cüt axtarır ───────── */
+const MATE = '#D6457A';
+export function MateTab() {
+  const [sp, setSp] = useState<Species | null>(null);
+  const { data, reload } = useLoad(() => rpc<Pet[]>('pets_mates', { p_species: sp }), [sp]);
+  const [open, setOpen] = useState(false);
+  const [mine, setMine] = useState<Pet[] | null>(null);
+  const [pick, setPick] = useState<Pet | null>(null);
+  const [vax, setVax] = useState(false);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const start = () => {
+    setOpen(true); setPick(null); setVax(false); setNote('');
+    rpc<{ pets: Pet[] }>('pets_list', { p_species: null, p_building: null }).then((r) => setMine((r?.pets || []).filter((p) => p.mine))).catch(() => setMine([]));
+  };
+  const save = async () => {
+    if (!pick) return Alert.alert(tr('Heyvanı seçin'));
+    setBusy(true);
+    try {
+      await rpc('pet_mate_set', { p_pet: pick.id, p_on: true, p_note: note, p_vax: vax });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      setOpen(false); reload();
+    } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
+  };
+  const used = SPECIES.filter((x) => (data || []).some((p) => p.species === x.key) || sp === x.key);
+  return (
+    <View style={{ gap: 10 }}>
+      <Intro icon="heart" color={MATE} title={tr('Cüt axtarıram')} text={tr('Heyvanınıza cüt axtarırsınız? Eyni növdən heyvanı olan qonşular görsün və sizə yazsın.')} onPress={start} />
+      {used.length > 1 || sp ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <Chip label={tr('Hamısı')} active={!sp} onPress={() => setSp(null)} />
+          {used.map((x) => <Chip key={x.key} label={`${x.emoji} ${tr(x.label)}`} active={sp === x.key} onPress={() => setSp(sp === x.key ? null : x.key)} />)}
+        </View>
+      ) : null}
+      {(data || []).map((p) => {
+        const s = speciesOf(p.species);
+        const male = p.sex === 'm';
+        return (
+          <Pressable key={p.id} onPress={() => router.push(`/pets/${p.id}`)} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 10, gap: 8 }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+            <Row style={{ alignItems: 'flex-start' }}>
+              <Image source={{ uri: thumbOf(p.photos[0]) }} style={{ width: 76, height: 76, borderRadius: 16, backgroundColor: '#EFE7DA' }} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Row style={{ gap: 6 }}>
+                  <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16, flexShrink: 1 }} numberOfLines={1}>{p.name}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: male ? C.blueSoft : '#FCE8F0', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
+                    <Ionicons name={male ? 'male' : 'female'} size={12} color={male ? C.blue : MATE} />
+                    <Text style={{ fontSize: 11, fontWeight: '900', color: male ? C.blue : MATE }}>{sexText(p.sex)}</Text>
+                  </View>
+                </Row>
+                <Text style={{ color: C.ink2, fontSize: 13 }} numberOfLines={1}>{s.emoji} {[p.breed || tr(s.label), ageText(p.born)].filter(Boolean).join(' · ')}</Text>
+                {p.mate?.vax ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <Ionicons name="shield-checkmark" size={13} color={C.green} />
+                    <Text style={{ color: C.green, fontSize: 12, fontWeight: '800' }}>{tr('Peyvəndləri vaxtındadır')}</Text>
+                  </View>
+                ) : null}
+                <Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={1}>{p.owner?.name?.split(' ')[0]}{p.building ? ` · ${p.building}` : ''}</Text>
+              </View>
+            </Row>
+            {p.mate?.note ? <Text style={{ color: C.ink2, fontSize: 13.5 }} numberOfLines={3}>{p.mate.note}</Text> : null}
+            {p.mine ? (
+              <Pressable onPress={() => rpc('pet_mate_set', { p_pet: p.id, p_on: false }).then(reload).catch(() => null)} style={{ height: 38, borderRadius: 12, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: C.muted, fontWeight: '800' }}>{tr('Siyahıdan çıxar')}</Text>
+              </Pressable>
+            ) : (
+              <Pressable onPress={() => openChat(p.owner.id)} style={({ pressed }) => [{ height: 40, borderRadius: 12, backgroundColor: MATE, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.85 }]}>
+                <Ionicons name="chatbubble" size={15} color="#fff" />
+                <Text style={{ color: '#fff', fontWeight: '900' }}>{tr('Sahibinə yaz')}</Text>
+              </Pressable>
+            )}
+          </Pressable>
+        );
+      })}
+      {data && !data.length ? <Empty icon="heart-outline" text={tr('Hazırda cüt axtaran yoxdur')} /> : null}
+      <Text style={{ color: C.muted, fontSize: 11.5, textAlign: 'center' }}>{tr('Elan 60 gün görünür. Görüşdən əvvəl baytar arayışı və peyvənd kitabçasını yoxlayın.')}</Text>
+
+      <Sheet visible={open} onClose={() => setOpen(false)} title={`💞 ${tr('Cüt axtarıram')}`} footer={<Btn title={tr('Siyahıya əlavə et')} icon="heart" loading={busy} onPress={save} />}>
+        <Text style={{ fontWeight: '800', color: C.ink2 }}>{tr('Hansı heyvanınız?')}</Text>
+        {mine === null ? <Text style={{ color: C.muted }}>{tr('Yüklənir…')}</Text> : !mine.length ? (
+          <Btn title={tr('Əvvəlcə heyvanınızı əlavə edin')} icon="add" kind="soft" onPress={() => { setOpen(false); router.push('/pets/new'); }} />
+        ) : mine.map((p) => {
+          const on = pick?.id === p.id;
+          return (
+            <Pressable key={p.id} onPress={() => setPick(p)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 14, borderWidth: 2, borderColor: on ? MATE : C.line, backgroundColor: on ? '#FCE8F0' : '#fff' }}>
+              <Image source={{ uri: thumbOf(p.photos[0]) }} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: '#EFE7DA' }} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '900', color: C.ink }}>{p.name}</Text>
+                <Text style={{ color: p.sex ? C.muted : C.red, fontSize: 12 }}>{p.sex ? `${speciesOf(p.species).emoji} ${sexText(p.sex)}` : tr('Cinsiyyət qeyd olunmayıb — profildə düzəldin')}</Text>
+              </View>
+              <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? MATE : C.muted} />
+            </Pressable>
+          );
+        })}
+        <Pressable onPress={() => setVax(!vax)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
+          <Ionicons name={vax ? 'checkbox' : 'square-outline'} size={24} color={vax ? C.green : C.muted} />
+          <Text style={{ flex: 1, color: C.ink, fontWeight: '700' }}>{tr('Peyvəndləri vaxtındadır, sağlamdır')}</Text>
+        </Pressable>
+        <Field label={tr('Qeyd (könüllü)')} value={note} onChangeText={setNote} maxLength={300} placeholder={tr('Cinsi, xarakteri, nə vaxt uyğundur…')} />
+      </Sheet>
     </View>
   );
 }

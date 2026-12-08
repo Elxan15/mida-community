@@ -5,6 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Avatar } from '@/components/ui';
 import { Thumb } from '@/components/Media';
 import { VoicePlayer } from '@/components/Voice';
+import { PlaceCard, type PlaceMeta } from '@/components/PlaceShare';
+import { FxCard, fxOf } from '@/components/HallFx';
 import { rpc } from '@/lib/api';
 import { openChat } from '@/lib/chat';
 import { C } from '@/lib/theme';
@@ -183,14 +185,8 @@ export function HallRow(p: RowProps) {
     );
   }
   if (m.kind === 'nudge') {
-    return (
-      <Pressable onLongPress={() => p.onLong(m)} style={{ alignSelf: 'center', width: '94%', backgroundColor: C.purpleSoft, borderRadius: 16, padding: 12, borderWidth: 2, borderColor: C.purple, marginVertical: 4 }}>
-        <Text style={{ color: C.purple, fontWeight: '900', textAlign: 'center', fontSize: 15 }}>
-          {m.meta?.auto ? `🧭 ${tr('Xahiş edirəm, mövzudan kənara çıxmayaq')}${m.meta.title ? `: «${m.meta.title}»` : ''}. ${tr('Başqa söhbətləri mövzu bağlanandan sonra davam etdirək.')}` : m.body}
-        </Text>
-        <Text style={{ color: C.purple, opacity: 0.7, fontSize: 11, textAlign: 'center', marginTop: 4 }}>🏷 {tr('Admin')} · {hhmm(m.created_at)}</Text>
-      </Pressable>
-    );
+    const text = m.meta?.auto ? `🧭 ${tr('Xahiş edirəm, mövzudan kənara çıxmayaq')}${m.meta.title ? `: «${m.meta.title}»` : ''}. ${tr('Başqa söhbətləri mövzu bağlanandan sonra davam etdirək.')}` : (m.body || '');
+    return <FxCard fx={fxOf(m)} text={text} time={hhmm(m.created_at)} onLong={() => p.onLong(m)} />;
   }
   if (m.kind === 'topic' || m.kind === 'topic_end') {
     const end = m.kind === 'topic_end';
@@ -235,7 +231,7 @@ export function HallRow(p: RowProps) {
           </View>
         ) : null}
         <Pressable onLongPress={() => !removed && p.onLong(m)} delayLongPress={280}
-          style={{ backgroundColor: bg, borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, padding: m.kind === 'photo' && !removed ? 4 : 10, gap: 4,
+          style={{ backgroundColor: bg, borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, padding: (m.kind === 'photo' || m.kind === 'place') && !removed ? 6 : 10, gap: 4,
             borderWidth: removed ? 1 : m.official && !mine ? 1.5 : m.mention_me ? 2 : 0, borderColor: removed ? C.line : m.official ? C.green : C.yellow,
             borderLeftWidth: inTopic && !removed ? 4 : undefined, borderLeftColor: inTopic && !removed ? C.purple : undefined }}>
           {m.reply && !removed ? (
@@ -259,6 +255,8 @@ export function HallRow(p: RowProps) {
               </View>
               {m.body ? <View style={{ paddingHorizontal: 6 }}><RichText body={m.body} red={p.red} green={p.green} color={fg} mine={mine} /></View> : null}
             </View>
+          ) : m.kind === 'place' && m.meta?.place_id ? (
+            <PlaceCard meta={m.meta as PlaceMeta} mine={mine} onLong={() => p.onLong(m)} />
           ) : m.kind === 'voice' ? (
             <VoiceMini url={m.meta?.url} dur={m.meta?.dur} mine={mine} />
           ) : m.kind === 'need' ? (

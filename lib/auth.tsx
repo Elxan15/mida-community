@@ -190,24 +190,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const uid = session?.user.id;
     if (!uid) return;
+    // server yükü: ard-arda gələn bildirişlər bir sorğuda birləşir; profil ən çox dəqiqədə bir dəfə təzələnir
+    let unreadT: ReturnType<typeof setTimeout> | null = null;
+    let profAt = Date.now();
+    const unreadSoon = () => { if (unreadT) clearTimeout(unreadT); unreadT = setTimeout(() => { loadUnread(uid).catch(() => null); }, 1200); };
+    const profileSoon = (gap: number) => { if (Date.now() - profAt < gap) return; profAt = Date.now(); loadProfile(uid).catch(() => null); };
     const ch = supabase
       .channel(`notif-${uid}-${Date.now()}`)
       // bildiriş gələndə profil də yenilənir: məs. admin ustanı təsdiqləyəndə status dərhal dəyişsin
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` }, () => {
-        loadUnread(uid);
-        loadProfile(uid).catch(() => null);
+        unreadSoon();
+        profileSoon(60000);
       })
       .subscribe();
     // tətbiq açıq ikən push gələndə də sayğac dərhal yenilənsin
-    const rec = Notifications.addNotificationReceivedListener(() => { loadUnread(uid).catch(() => null); });
-    // tətbiq arxa fondan qayıdanda da təzələ
+    const rec = Notifications.addNotificationReceivedListener(() => unreadSoon());
+    // tətbiq arxa fondan qayıdanda da təzələ (profil — 5 dəqiqədən bir)
     const sub = AppState.addEventListener('change', (st) => {
       if (st === 'active') {
-        loadProfile(uid).catch(() => null);
-        loadUnread(uid).catch(() => null);
+        profileSoon(300000);
+        unreadSoon();
       }
     });
     return () => {
+      if (unreadT) clearTimeout(unreadT);
       supabase.removeChannel(ch);
       sub.remove();
       rec.remove();

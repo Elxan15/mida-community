@@ -17,6 +17,7 @@ import type { Msg, Person } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 import { CardBubble, CardSheet, DEFAULT_REPLIES, scheduleText } from '@/components/ChatCards';
 import { LocationBubble, MeetBubble, MeetSheet, VoiceBubble } from '@/components/ChatExtras';
+import { PlaceCard, PlacePicker, type PlaceMeta } from '@/components/PlaceShare';
 import { VoiceRecorder } from '@/components/Voice';
 
 type Conv = { id: number; a: string; b: string; a_read_at: string | null; b_read_at: string | null; started_by?: string | null; accepted_at?: string | null; closed_by?: string | null; closed_at?: string | null };
@@ -58,6 +59,7 @@ export default function ChatScreen() {
   const loadingOlder = useRef(false);
   const [sheet, setSheet] = useState<'offer' | 'slot' | 'reserve' | null>(null);
   const [meetOpen, setMeetOpen] = useState(false);
+  const [placeOpen, setPlaceOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [locBusy, setLocBusy] = useState(false);
   const tmp = useRef(-1);
@@ -240,6 +242,7 @@ export default function ChatScreen() {
       { text: tr('📷 Kamera'), onPress: () => addPhotos(true) },
       { text: tr('🖼️ Şəkillər (10-a qədər)'), onPress: () => addPhotos(false) },
       { text: tr('📍 Mənim yerim'), onPress: sendMyLocation },
+      { text: tr('🏪 Dükan / market / məkan paylaş'), onPress: () => setPlaceOpen(true) },
       { text: tr('🗺️ Xəritədə yer seç'), onPress: () => setMapOpen(true) },
       { text: tr('🤝 Görüş: yer + vaxt + qiymət'), onPress: () => setMeetOpen(true) },
       { text: tr('🎤 Səsli mesaj'), onPress: () => setVoiceOpen(true) },
@@ -480,6 +483,8 @@ export default function ChatScreen() {
         onSend={async (p) => { await send('meet', { lat: p.lat, lng: p.lng, body: p.note || undefined, meta: { at: p.at, ...(p.price ? { price: p.price } : {}) } }); }} />
       {me ? <VoiceRecorder visible={voiceOpen} userId={me} title={tr('Səsli mesaj')} onClose={() => setVoiceOpen(false)}
         onDone={(url) => { setVoiceOpen(false); send('voice', { meta: { url } }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); }} /> : null}
+      <PlacePicker visible={placeOpen} onClose={() => setPlaceOpen(false)}
+        onPick={(pl) => { setPlaceOpen(false); send('place', { meta: { place_id: pl.id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); }} />
       <MapPicker visible={mapOpen} onClose={() => setMapOpen(false)} onPick={(lat, lng) => send('location', { lat, lng }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message))} />
     </View>
   );
@@ -503,6 +508,7 @@ function preview(m: Msg) {
   if (m.kind === 'location') return '📍 Məkan';
   if (m.kind === 'voice') return '🎤 Səsli mesaj';
   if (m.kind === 'meet') return '🤝 Görüş';
+  if (m.kind === 'place') return `🏪 ${(m.meta as PlaceMeta | null)?.name || tr('Məkan')}`;
   return m.body || '';
 }
 
@@ -522,7 +528,7 @@ function Bubble({ m, mine, replied, read, showTick, onLong, onPhoto }: {
   const fg = mine ? '#fff' : C.ink;
   return (
     <View style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}>
-      <Pressable onLongPress={onLong} delayLongPress={300} style={{ maxWidth: '82%', backgroundColor: m.deleted_at ? 'transparent' : bg, borderWidth: m.deleted_at ? 1 : 0, borderColor: C.line, borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, padding: (m.kind === 'photo' || m.kind === 'location') && !m.deleted_at ? 4 : 10, gap: 4 }}>
+      <Pressable onLongPress={onLong} delayLongPress={300} style={{ maxWidth: '82%', backgroundColor: m.deleted_at ? 'transparent' : bg, borderWidth: m.deleted_at ? 1 : 0, borderColor: C.line, borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, padding: (m.kind === 'photo' || m.kind === 'location' || m.kind === 'place') && !m.deleted_at ? 6 : 10, gap: 4 }}>
         {replied ? (
           <View style={{ borderLeftWidth: 3, borderLeftColor: mine ? '#fff' : C.teal, paddingLeft: 8, opacity: 0.85, marginBottom: 2 }}>
             <Text style={{ color: fg, fontSize: 12 }} numberOfLines={2}>{preview(replied)}</Text>
@@ -545,6 +551,8 @@ function Bubble({ m, mine, replied, read, showTick, onLong, onPhoto }: {
           </View>
         ) : m.kind === 'location' && m.lat != null && m.lng != null ? (
           <LocationBubble lat={m.lat} lng={m.lng} mine={mine} onLong={onLong} />
+        ) : m.kind === 'place' && m.meta ? (
+          <PlaceCard meta={m.meta as unknown as PlaceMeta} lat={m.lat} lng={m.lng} mine={mine} onLong={onLong} />
         ) : m.kind === 'voice' ? (
           <VoiceBubble m={m} mine={mine} />
         ) : m.kind === 'request' && m.request_id ? (

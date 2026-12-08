@@ -28,6 +28,7 @@ export type Pet = {
   buddy?: boolean;
   chip?: string | null;
   vaccine_at?: string | null;
+  mate?: { until: string; note: string | null; vax: boolean } | null;
 };
 
 export type Sighting = { id: number; body: string | null; photo: string | null; lat: number | null; lng: number | null; at: string; user: PetOwner };

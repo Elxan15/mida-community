@@ -8,6 +8,8 @@ import { Avatar, KeyboardView, Loading } from '@/components/ui';
 import { getLang } from '@/lib/i18n';
 import { ImageViewer } from '@/components/Media';
 import { VoiceRecorder } from '@/components/Voice';
+import { PlacePicker } from '@/components/PlaceShare';
+import { FX, FxOverlay, fxOf, type FxKind } from '@/components/HallFx';
 import { Chips, HallRow, Input, REACTS, Sheet, SheetBtn, TopicCard, UTIL, UtilBar, WaveBanner, since, type HallMsg, type Topic, type Util } from '@/components/Hall';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -60,7 +62,8 @@ export default function Hall() {
   const [suggest, setSuggest] = useState<{ q: string; people: Person[] } | null>(null);
   const [action, setAction] = useState<HallMsg | null>(null);
   const [muteFor, setMuteFor] = useState<{ id: string; name: string } | null>(null);
-  const [sheet, setSheet] = useState<'plus' | 'need' | 'poll' | 'topic' | 'close' | 'members' | null>(null);
+  const [sheet, setSheet] = useState<'plus' | 'need' | 'poll' | 'topic' | 'close' | 'members' | 'place' | 'fx' | null>(null);
+  const [fxShow, setFxShow] = useState<{ fx: FxKind; text: string } | null>(null);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [viewer, setViewer] = useState<{ urls: string[]; i: number } | null>(null);
   const [online, setOnline] = useState<Person[]>([]);
@@ -131,6 +134,10 @@ export default function Hall() {
         const n = p.new as HallMsg;
         if (!n?.id) return;
         cb.current.fetchOne(n.id);
+        // ✨ admin xəbərdarlığı — söhbətdə olan hər kəsə tam ekran effekt
+        if (p.eventType === 'INSERT' && n.kind === 'nudge' && Date.now() - new Date(n.created_at).getTime() < 60000) {
+          setFxShow({ fx: fxOf(n), text: n.meta?.auto ? `🧭 ${tr('Xahiş edirəm, mövzudan kənara çıxmayaq')}${n.meta.title ? `: «${n.meta.title}»` : ''}` : (n.body || '') });
+        }
         if (['notice', 'topic', 'topic_end', 'nudge'].includes(n.kind) || n.signal || n.pinned_at !== undefined) {
           if (infoT) clearTimeout(infoT);
           infoT = setTimeout(() => cb.current.loadInfo(), 800);
@@ -468,18 +475,22 @@ export default function Hall() {
         <SheetBtn icon="🖼" label={tr('Qalereyadan şəkil')} onPress={() => sendPhoto(false)} />
         <SheetBtn icon="🎤" label={tr('Səsli mesaj')} onPress={() => { setSheet(null); setVoiceOpen(true); }} />
         <SheetBtn icon="🙋" label={tr('Kimdə var? — kömək istə')} onPress={() => setSheet('need')} />
+        <SheetBtn icon="🏪" label={tr('Dükan / market / məkan paylaş')} onPress={() => setSheet('place')} />
         <SheetBtn icon="🏢" label={tr('Binaya müraciət (@bina)')} onPress={() => { setSheet(null); setText((t) => (t ? t + ' @' : '@')); }} />
         {isAdmin ? (
           <>
             <Text style={{ color: C.muted, fontWeight: '900', fontSize: 12, marginTop: 6 }}>{tr('ADMİN')}</Text>
             <SheetBtn icon="🗳" label={tr('Sorğu aç')} onPress={() => setSheet('poll')} />
             <SheetBtn icon="💬" label={info?.topic ? tr('Yeni mövzu aç (köhnəsi bağlanır)') : tr('Müzakirə mövzusu aç')} onPress={() => setSheet('topic')} color={C.purple} />
-            {info?.topic ? <SheetBtn icon="🧭" label={tr('Mövzuya qayıdaq — xəbərdarlıq')} onPress={() => { setSheet(null); rpc('hall_nudge').catch(() => null); }} color={C.purple} /> : null}
+            <SheetBtn icon="✨" label={tr('Effektli xəbərdarlıq')} onPress={() => setSheet('fx')} color={C.purple} />
             <SheetBtn icon="⚙️" label={tr('İcma idarəsi')} onPress={() => { setSheet(null); router.push('/admin/hall'); }} />
           </>
         ) : null}
       </Sheet>
 
+      <PlacePicker visible={sheet === 'place'} onClose={() => setSheet(null)}
+        onPick={(pl) => { setSheet(null); send('place', null, { meta: { place_id: pl.id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), errText((e as Error).message))); }} />
+      <FxSheet visible={sheet === 'fx'} hasTopic={!!info?.topic} onClose={() => setSheet(null)} />
       <NeedSheet visible={sheet === 'need'} onClose={() => setSheet(null)} onSend={(b) => send('need', b)} />
       <PollSheet visible={sheet === 'poll'} onClose={() => setSheet(null)} onSend={(q, opts) => send('poll', null, { meta: { q, opts } })} />
       <TopicSheet visible={sheet === 'topic'} buildings={info?.buildings || []} onClose={() => setSheet(null)} onDone={loadInfo} />
@@ -508,6 +519,7 @@ export default function Hall() {
           <Text style={{ color: C.teal, fontWeight: '900', textAlign: 'center' }}>📨 {tr('Qonşunu dəvət et')}</Text>
         </Pressable>
       </Sheet>
+      {fxShow ? <FxOverlay key={fxShow.text + fxShow.fx} fx={fxShow.fx} text={fxShow.text} onDone={() => setFxShow(null)} /> : null}
     </View>
   );
 }
@@ -609,6 +621,41 @@ function CloseSheet({ visible, onClose, onDone, title }: { visible: boolean; onC
       <Input value={d} onChange={setD} placeholder={tr('Qərar (istəyə görə), məs.: Yazda 10 ağac əkiləcək')} multiline />
       <Pressable onPress={go} disabled={busy} style={{ backgroundColor: C.purple, borderRadius: 14, paddingVertical: 13, alignItems: 'center' }}>
         {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ fontWeight: '900', color: '#fff', fontSize: 16 }}>{tr('Bağla və nəticəni göstər')}</Text>}
+      </Pressable>
+    </Sheet>
+  );
+}
+
+/** ✨ Admin: effekt seç + mətn → hamı ekranında animasiya ilə görür */
+function FxSheet({ visible, hasTopic, onClose }: { visible: boolean; hasTopic: boolean; onClose: () => void }) {
+  const [fx, setFx] = useState<FxKind>(hasTopic ? 'topic' : 'alert');
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (visible) { setFx(hasTopic ? 'topic' : 'alert'); setText(''); } }, [visible, hasTopic]);
+  const go = async () => {
+    if (fx !== 'topic' && !text.trim()) return Alert.alert(tr('Mətn yazın'));
+    setBusy(true);
+    try { await rpc('hall_nudge', { p_text: text.trim() || null, p_effect: fx }); onClose(); }
+    catch (e) { Alert.alert(tr('Alınmadı'), errText((e as Error).message)); } finally { setBusy(false); }
+  };
+  const f = FX[fx];
+  return (
+    <Sheet visible={visible} onClose={onClose} title={`✨ ${tr('Effektli xəbərdarlıq')}`}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {(Object.keys(FX) as FxKind[]).filter((k) => k !== 'topic' || hasTopic).map((k) => {
+          const on = fx === k;
+          return (
+            <Pressable key={k} onPress={() => setFx(k)} style={{ width: '48%', flexGrow: 1, borderRadius: 16, padding: 12, gap: 3, backgroundColor: on ? FX[k].color : FX[k].soft, borderWidth: 2, borderColor: FX[k].color }}>
+              <Text style={{ fontSize: 26 }}>{FX[k].icon}</Text>
+              <Text style={{ color: on ? '#fff' : FX[k].color, fontWeight: '900' }}>{tr(FX[k].label)}</Text>
+              <Text style={{ color: on ? 'rgba(255,255,255,.9)' : C.muted, fontSize: 11.5 }} numberOfLines={2}>{tr(FX[k].hint)}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Input value={text} onChange={setText} multiline placeholder={fx === 'topic' ? tr('Boş qalsa: «Mövzudan kənara çıxmayaq…»') : tr('Mətn — məs. «Sabah 10:00-dan su olmayacaq»')} />
+      <Pressable onPress={go} disabled={busy} style={{ backgroundColor: f.color, borderRadius: 14, paddingVertical: 14, alignItems: 'center', opacity: busy ? 0.6 : 1 }}>
+        <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }}>{f.icon} {tr('Göndər — hamı görsün')}</Text>
       </Pressable>
     </Sheet>
   );

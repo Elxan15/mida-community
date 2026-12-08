@@ -5,9 +5,11 @@ import { router } from 'expo-router';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
-const VERSION = '1.26';
+const VERSION = '1.27';
 const KEY = 'mida.whatsnew';
 const SLIDES: { emoji: string; bg: string; title: string; text: string; cta?: string; to?: string }[] = [
+  { emoji: '🏪', bg: '#0D5C63', title: 'Dükanı, marketi mesajla göndər', text: 'Söhbətdə «+» → «Dükan / market / məkan paylaş». Xəritədəki istənilən yeri kart kimi göndər — qonşu bir toxunuşla açır və ya yolu görür. Həm şəxsi yazışmada, həm İcma müzakirəsində.', cta: 'Mesajlara keç', to: '/chats' },
+  { emoji: '💞', bg: '#D6457A', title: 'Balaca sakinlərə cüt', text: 'Heyvanınıza cüt axtarırsınız? «Balaca sakinlər» → «Cüt» bölməsində elan qoyun — eyni növdən heyvanı olan qonşular görsün və yazsın. Bölmə də yeniləndi: daha sadə, daha səliqəli.', cta: 'Bax', to: '/pets?tab=mate' },
   { emoji: '🏘', bg: '#0D5C63', title: 'İcma müzakirəsi', text: 'Bütün qonşular bir söhbətdə. «Su yoxdur», «internet getdi» yazanlar çoxalanda tətbiq özü tutur və hamıya göstərir. @ ilə qonşunu və ya bütöv binanı çağır, «Kimdə var?» deyə kömək istə, səsli yaz.', cta: 'Müzakirəyə qoşul', to: '/hall' },
   { emoji: '🇷🇺', bg: '#2F6FED', title: 'Tətbiq tam rusca da', text: 'Profil → dil seçimindən rus dilini seçin — bütün bölmələr və düymələr rusca görünəcək.', cta: 'Davam', to: '' },
   { emoji: '🐾', bg: '#E8963F', title: 'Balaca sakinlər', text: 'İtini, pişiyini, quşunu qonşularla tanış et. İtsə, bir düymə ilə şəkli bütün kompleksə gedir. Məsləhət, gəzinti yoldaşları və «Yuva axtarır» bölməsi də var.', cta: 'Heyvanımı əlavə et', to: '/pets/new' },
