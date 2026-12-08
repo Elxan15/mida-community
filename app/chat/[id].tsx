@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { activeInterval } from '@/lib/activeInterval';
 import { ActivityIndicator, Alert, FlatList, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -143,9 +144,10 @@ export default function ChatScreen() {
         if (c?.id) setConv(c);
       })
       .subscribe();
-    const t = setInterval(() => cb.current.loadNew().catch(() => null), 12000);
+    // realtime əsasdır; bu yalnız ehtiyat — arxa fonda işləmir
+    const stop = activeInterval(() => { cb.current.loadNew().catch(() => null); }, 30000);
     return () => {
-      clearInterval(t);
+      stop();
       supabase.removeChannel(ch).catch(() => null);
     };
   }, [convId, me]);

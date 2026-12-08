@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { activeInterval } from '@/lib/activeInterval';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -33,8 +34,7 @@ export default function TrackOrder() {
   // aktiv sifariş — hər 12 saniyədən bir yenilənir
   useEffect(() => {
     if (!o || !isActive(o.status)) return;
-    const t = setInterval(() => reload(), 12000);
-    return () => clearInterval(t);
+    return activeInterval(() => reload(), 20000);
   }, [o, reload]);
 
   if (loading) return <Loading />;

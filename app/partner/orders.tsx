@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { activeInterval } from '@/lib/activeInterval';
 import { Alert, Modal, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -53,8 +54,7 @@ function Live({ place, onPlace }: { place: Pl; onPlace: () => void }) {
   const [codeFor, setCodeFor] = useState<PartnerOrder | null>(null);
   const { data, reload } = useLoad(() => rpc<PartnerOrder[]>('partner_orders', { p_place: place.id }), [place.id]);
   useEffect(() => {
-    const t = setInterval(() => reload(), 10000);
-    return () => clearInterval(t);
+    return activeInterval(() => reload(), 15000);
   }, [reload]);
   const act = (o: PartnerOrder, action: string, extra: Record<string, unknown> = {}) =>
     rpc<{ error?: string }>('partner_order', { p_id: o.id, p_action: action, ...extra })

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { activeInterval } from '@/lib/activeInterval';
 import { ActivityIndicator, Alert, AppState, FlatList, Keyboard, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -136,9 +137,9 @@ export default function Hall() {
         }
       })
       .subscribe();
-    const ping = setInterval(() => { if (AppState.currentState === 'active') rpc<number>('hall_ping').then((n) => setInfo((i) => (i ? { ...i, online: n } : i))).catch(() => null); }, 45000);
-    const refresh = setInterval(() => cb.current.loadInfo(), 60000);
-    return () => { clearInterval(ping); clearInterval(refresh); if (infoT) clearTimeout(infoT); supabase.removeChannel(ch).catch(() => null); };
+    const stopPing = activeInterval(() => { rpc<number>('hall_ping').then((n) => setInfo((i) => (i ? { ...i, online: n } : i))).catch(() => null); }, 75000);
+    const stopInfo = activeInterval(() => cb.current.loadInfo(), 120000);
+    return () => { stopPing(); stopInfo(); if (infoT) clearTimeout(infoT); supabase.removeChannel(ch).catch(() => null); };
   }, [cx]);
 
   // oxundu

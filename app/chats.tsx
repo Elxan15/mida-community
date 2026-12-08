@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { activeInterval } from '@/lib/activeInterval';
 import { Pressable, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -25,14 +26,13 @@ export default function Chats() {
     if (!profile) return;
     const ch = supabase
       .channel(`chats-${profile.id}-${Date.now()}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => {
-        reload();
-        refreshUnread();
-      })
+      // yalnız mənim söhbətlərim — bütün cədvələ abunə serveri yükləyirdi
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations', filter: `a=eq.${profile.id}` }, () => { reload(); refreshUnread(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations', filter: `b=eq.${profile.id}` }, () => { reload(); refreshUnread(); })
       .subscribe();
-    const t = setInterval(() => { reload(); hall.reload(); }, 30000);
+    const stop = activeInterval(() => { reload(); hall.reload(); }, 60000);
     return () => {
-      clearInterval(t);
+      stop();
       supabase.removeChannel(ch);
     };
   }, [profile, reload, refreshUnread]);
