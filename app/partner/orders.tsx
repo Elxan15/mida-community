@@ -32,7 +32,10 @@ export default function PartnerOrders() {
   const [tab, setTab] = useState<'live' | 'stats'>('live');
   const { data: places, reload: reloadPlaces } = useLoad(async () => {
     // sahibi və ya işçi olduğum yerlər
-    return (await rpc<Pl[]>('my_work_places').catch(() => [] as Pl[])) || [];
+    try { return (await rpc<Pl[]>('my_work_places')) || []; } catch {
+      const { data } = await supabase.from('places').select('id, name, prep_min, orders_on, order_mode, orders_admin_off, pause_until').eq('owner_id', profile?.id || '').order('name');
+      return (data as Pl[]) || [];
+    }
   }, [profile?.id]);
   const place = (places || []).find((p) => p.id === sel) || (places || [])[0];
   if (!places) return <Loading />;
