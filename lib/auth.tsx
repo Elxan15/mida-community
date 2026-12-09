@@ -1,3 +1,4 @@
+import { unregisterPush } from './push';
 import { Alert, AppState } from 'react-native';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
@@ -145,6 +146,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       if (!p.error && (!prof || prof.status === 'blocked')) {
         // admin bloklayıb və ya hesab silinib — sessiyanı bağla
+        await unregisterPush();
         await supabase.auth.signOut().catch(() => null);
         setProfile(null);
         setPro(null);
@@ -252,6 +254,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    await unregisterPush();
     await supabase.auth.signOut();
     setProfile(null);
     setPro(null);
@@ -260,8 +263,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(() => loadProfile(session?.user.id), [loadProfile, session?.user.id]);
   // tətbiq ikonundakı rəqəm (WhatsApp kimi) — oxunmamış bildirişlər qədər
   useEffect(() => {
-    Notifications.setBadgeCountAsync(session ? unread : 0).catch(() => null);
-  }, [unread, session]);
+    // serverdəki say ilə eyni: bildirişlər + söhbətlər + icma (icma 20-dən çox göstərilmir)
+    Notifications.setBadgeCountAsync(session ? Math.min(99, unread + unreadChats + Math.min(unreadHall, 20)) : 0).catch(() => null);
+  }, [unread, unreadChats, unreadHall, session]);
 
   const refreshUnread = useCallback(() => loadUnread(session?.user.id), [loadUnread, session?.user.id]);
 

@@ -415,3 +415,124 @@ language sql stable security definer set search_path = public as $$
   select count(*)::int from orders where place_id = p_place and status = 'delivered';
 $$;
 grant execute on function public.place_order_count(int) to anon, authenticated;
+
+
+-- ── Bildirişlər: ikon üzərindəki rəqəm = bildirişlər + söhbətlər + icma ──
+create or replace function public.user_badge(p_user uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select least(99, (select count(*) from notifications where user_id = p_user and read_at is null)::int
+    + (select count(*) from conversations c
+        where p_user in (c.a, c.b)
+          and exists (select 1 from messages m where m.conv_id = c.id and m.sender_id is distinct from p_user and m.sender_id is not null
+                        and m.created_at > coalesce(case when p_user = c.a then c.a_read_at else c.b_read_at end, 'epoch'::timestamptz)))::int
+    + coalesce((select least(count(*), 20) from hall_messages hm join profiles me on me.id = p_user and me.complex_id = hm.complex_id
+        where hm.deleted_at is null and hm.hidden_at is null and hm.sender_id is distinct from p_user and hm.kind <> 'notice'
+          and hm.created_at > now() - interval '7 days'
+          and hm.id > coalesce((select last_read_id from hall_reads r where r.complex_id = me.complex_id and r.user_id = p_user), 0)), 0)::int);
+$$;
+
+-- səssiz: yalnız rəqəm (iOS), heç bir səs və yazı yoxdur
+create or replace function public.badge_ping(p_users uuid[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare msgs jsonb;
+begin
+  select jsonb_agg(jsonb_build_object('to', t.token, 'badge', public.user_badge(t.user_id), '_contentAvailable', true, 'priority', 'normal'))
+    into msgs from push_tokens t where t.user_id = any(p_users) and t.platform = 'ios';
+  if msgs is not null then
+    begin
+      perform net.http_post(url := 'https://exp.host/--/api/v2/push/send', body := msgs,
+        headers := '{"Content-Type":"application/json","Accept":"application/json"}'::jsonb);
+    exception when others then null;
+    end;
+  end if;
+end $$;
+
+CREATE OR REPLACE FUNCTION public.push_notification()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare msgs jsonb; v_badge int; v_prefs jsonb; v_cat text := public.notif_cat(coalesce(new.data, '{}'::jsonb));
+        v_silent boolean; v_h int := extract(hour from now() at time zone 'Asia/Baku'); qf int; qt int;
+begin
+  select coalesce(notif_prefs, '{}'::jsonb) into v_prefs from profiles where id = new.user_id;
+  qf := nullif(v_prefs->>'quiet_from', '')::int; qt := nullif(v_prefs->>'quiet_to', '')::int;
+  v_silent := coalesce((v_prefs->>(v_cat || ':silent'))::boolean, false)
+           or (coalesce((v_prefs->>'quiet')::boolean, false) and qf is not null and qt is not null and qf <> qt
+               and case when qf > qt then v_h >= qf or v_h < qt else v_h >= qf and v_h < qt end);
+  -- ikon üzərindəki say: oxunmamış bildirişlər + oxunmamış söhbətlər (mesajlar bildiriş siyahısına düşmür)
+  v_badge := public.user_badge(new.user_id);
+  select jsonb_agg(jsonb_build_object('to', token, 'title', new.title, 'body', new.body, 'data', new.data,
+                                      'sound', case when v_silent then null else 'default' end,
+                                      'channelId', case when v_silent then 'silent' else 'default' end,
+                                      'priority', case when v_silent then 'normal' else 'high' end,
+                                      'badge', least(v_badge, 99))
+                   || case when v_cat = 'hall' then jsonb_build_object('categoryId', 'hall') else '{}'::jsonb end)
+    into msgs from push_tokens where user_id = new.user_id;
+  if msgs is not null then
+    begin
+      perform net.http_post(url := 'https://exp.host/--/api/v2/push/send', body := msgs,
+        headers := '{"Content-Type":"application/json","Accept":"application/json"}'::jsonb);
+    exception when others then null;
+    end;
+  end if;
+  return new;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.hall_notify(p_id bigint)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare m hall_messages; s hall_settings; v_name text; v_users uuid[];
+begin
+  select * into m from hall_messages where id = p_id;
+  if m.id is null then return; end if;
+  s := public.hall_cfg(m.complex_id);
+  select full_name into v_name from profiles where id = m.sender_id;
+  if array_length(m.mentions, 1) > 0 then
+    perform public.hall_push(m.mentions, '📣 Sizi icmada çağırdılar', '📣 Вас упомянули в чате соседей', m, v_name, 'message');
+  end if;
+  if array_length(m.mention_buildings, 1) > 0 then
+    select array_agg(id) into v_users from profiles where complex_id = m.complex_id and building_id = any(m.mention_buildings)
+       and status = 'active' and id <> coalesce(m.sender_id, '00000000-0000-0000-0000-000000000000'::uuid) and not (id = any(m.mentions))
+       and coalesce((notif_prefs->>'hall')::boolean, true);
+    perform public.hall_push(v_users, '📣 Binanıza müraciət', '📣 Обращение к вашему дому', m, v_name, 'hall');
+  end if;
+  -- ümumi (yığcam) bildiriş
+  select array_agg(p.id) into v_users from profiles p
+    left join hall_reads r on r.complex_id = m.complex_id and r.user_id = p.id
+   where p.complex_id = m.complex_id and p.status = 'active' and p.id <> coalesce(m.sender_id, '00000000-0000-0000-0000-000000000000'::uuid)
+     and not (p.id = any(m.mentions))
+     and (array_length(m.mention_buildings, 1) is null or p.building_id is null or not (p.building_id = any(m.mention_buildings)))
+     and coalesce((p.notif_prefs->>'hall')::boolean, true)
+     and (r.seen_at is null or r.seen_at < now() - interval '3 minutes')
+     and (r.notified_at is null or r.notified_at < now() - make_interval(mins => greatest(s.notify_min, 1)) or m.official);
+  if v_users is not null then
+    perform public.hall_push(v_users, case when m.official then '🏷 İcma — rəsmi' else '🏘 İcma müzakirəsi' end,
+                             case when m.official then '🏷 Чат соседей — официально' else '🏘 Обсуждение сообщества' end, m, v_name, 'hall');
+    insert into hall_reads(complex_id, user_id, notified_at) select m.complex_id, u, now() from unnest(v_users) u
+      on conflict (complex_id, user_id) do update set notified_at = now();
+  end if;
+  -- icmanı səssizə alanlar: səs və yazı yox, yalnız ikon üzərindəki rəqəm yenilənir (5 dəqiqədən bir)
+  select array_agg(p.id) into v_users from profiles p
+    left join hall_reads r on r.complex_id = m.complex_id and r.user_id = p.id
+   where p.complex_id = m.complex_id and p.status = 'active' and p.id <> coalesce(m.sender_id, '00000000-0000-0000-0000-000000000000'::uuid)
+     and not coalesce((p.notif_prefs->>'hall')::boolean, true)
+     and (r.seen_at is null or r.seen_at < now() - interval '3 minutes')
+     and (r.notified_at is null or r.notified_at < now() - interval '5 minutes');
+  if v_users is not null then
+    perform public.badge_ping(v_users);
+    insert into hall_reads(complex_id, user_id, notified_at) select m.complex_id, u, now() from unnest(v_users) u
+      on conflict (complex_id, user_id) do update set notified_at = now();
+  end if;
+end $function$;
+
+-- çıxış edəndə bu telefona bildiriş getməsin
+create or replace function public.push_token_remove(p_token text) returns void
+language sql security definer set search_path = public as $$
+  delete from push_tokens where token = p_token and user_id = auth.uid();
+$$;
+grant execute on function public.push_token_remove(text) to authenticated;

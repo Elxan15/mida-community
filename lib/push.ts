@@ -55,10 +55,27 @@ export async function registerPush(userId: string) {
 
     const projectId = Constants.expoConfig?.extra?.eas?.projectId || Constants.easConfig?.projectId;
     const token = (await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
+    myPushToken = token;
     await supabase.from('push_tokens').upsert({ token, user_id: userId, platform: Platform.OS, updated_at: new Date().toISOString() });
   } catch (e) {
     console.warn('Push qeydiyyatı alınmadı', e);
   }
+}
+
+let myPushToken: string | null = null;
+/** Çıxış: bu telefonun tokenini serverdən sil ki, çıxılmış hesabın bildirişləri gəlməsin */
+export async function unregisterPush() {
+  try {
+    let t = myPushToken;
+    if (!t) {
+      const projectId = Constants.expoConfig?.extra?.eas?.projectId || Constants.easConfig?.projectId;
+      t = (await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
+    }
+    if (t) await supabase.rpc('push_token_remove', { p_token: t });
+    myPushToken = null;
+    await Notifications.setBadgeCountAsync(0).catch(() => null);
+    await Notifications.dismissAllNotificationsAsync().catch(() => null);
+  } catch { /* şəbəkə yoxdursa da çıxış davam edir */ }
 }
 
 /** Bildirişə toxunanda uyğun ekranı açır */
