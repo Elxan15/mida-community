@@ -40,6 +40,10 @@ export default function PartnerPanel() {
   const [quit, setQuit] = useState(false);
   const places = data?.places || [];
   const place = places.find((p) => p.id === sel) || places[0];
+  // təsdiqdən sonra ilk dəfə: addım-addım quraşdırma
+  useEffect(() => {
+    if (place?.is_partner && !place.setup_done) router.push({ pathname: '/partner/setup', params: { place: String(place.id) } });
+  }, [place?.id, place?.is_partner, place?.setup_done]);
 
   if (loading && !data) return <Loading />;
   if (!places.length)
@@ -98,13 +102,15 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
           {place.package_until ? ` · ${expired ? 'bitib' : `${dateStr(place.package_until)}-dək`}` : ''}
           {isFuture(place.featured_until) ? tr(" · ⭐ Seçilmiş") : ''}
         </Text>
-        <Row style={{ flexWrap: 'wrap' }}>
-          <Quick icon="scan" label={tr('QR oxut')} onPress={() => router.push({ pathname: '/scan', params: { mode: 'partner', place: String(place.id) } })} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Quick icon="bag-handle-outline" label={tr('Sifarişlər')} onPress={() => router.push({ pathname: '/partner/orders', params: { place: String(place.id) } })} />
+          <Quick icon="storefront-outline" label={tr('Menyu')} onPress={() => router.push({ pathname: '/partner/shop', params: { place: String(place.id) } })} />
+          {place.card_on !== false ? <Quick icon="scan" label={tr('QR oxut')} onPress={() => router.push({ pathname: '/scan', params: { mode: 'partner', place: String(place.id) } })} /> : null}
+          <Quick icon="people-outline" label={tr('İşçilər')} onPress={() => router.push({ pathname: '/partner/staff', params: { place: String(place.id), name: place.name } })} />
           <Quick icon="megaphone-outline" label={`Push (${st?.push_left ?? 0})`} onPress={() => setPush(true)} />
           <Quick icon="eye-outline" label={tr('Səhifəm')} onPress={() => router.push(`/place/${place.id}`)} />
-          <Quick icon="bag-handle-outline" label={tr('Sifarişlər')} onPress={() => router.push({ pathname: '/partner/orders', params: { place: String(place.id) } })} />
-          <Quick icon="storefront-outline" label={tr('Mağazam')} onPress={() => router.push({ pathname: '/partner/shop', params: { place: String(place.id) } })} />
-        </Row>
+          <Quick icon="options-outline" label={tr('Quraşdırma')} onPress={() => router.push({ pathname: '/partner/setup', params: { place: String(place.id) } })} />
+        </View>
       </View>
       <ShopCard placeId={place.id} />
       {expired ? <Note icon="alert-circle-outline">{tr("Paketinizin müddəti bitib. \"Paket\" bölməsindən yeniləyin.")}</Note> : null}
@@ -113,7 +119,7 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
       <Segmented
         value={tab}
         onChange={setTab}
-        items={[{ key: 'stats', label: tr('Statistika') }, { key: 'rules', label: tr('Qaydalar') }, { key: 'info', label: tr('Məlumat') }, { key: 'package', label: tr('Paket') }]}
+        items={[{ key: 'stats', label: tr('Statistika') }, { key: 'rules', label: tr('Kart və bonus') }, { key: 'info', label: tr('Məlumat') }, { key: 'package', label: tr('Paket') }]}
       />
 
       {tab === 'stats' ? (
@@ -197,7 +203,7 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
 
 function Quick({ icon, label, onPress }: { icon: IonName; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, minWidth: 90, alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,.15)', borderRadius: 14, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexBasis: '22%', flexGrow: 1, minWidth: 74, alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,.15)', borderRadius: 14, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
       <Ionicons name={icon} size={22} color={C.yellow} />
       <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{label}</Text>
     </Pressable>
@@ -234,6 +240,12 @@ function Rules({ place, onSaved }: { place: Place; onSaved: () => void }) {
   const [maxPct, setMaxPct] = useState(Number(place.bonus_max_pct ?? 50));
   const [text, setText] = useState(place.discount_text || '');
   const [busy, setBusy] = useState(false);
+  const [cardOn, setCardOn] = useState(place.card_on !== false);
+  const toggleCard = async (v: boolean) => {
+    setCardOn(v);
+    const { error } = await supabase.from('places').update({ card_on: v }).eq('id', place.id);
+    if (error) { setCardOn(!v); Alert.alert(tr('Alınmadı'), error.message); } else onSaved();
+  };
   const d = Number(disc.replace(',', '.')) || 0;
   const e = Number(earn.replace(',', '.')) || 0;
   // nümunə hesab: 20 ₼ alış, sakinin 300 bonusu var
@@ -253,8 +265,17 @@ function Rules({ place, onSaved }: { place: Place; onSaved: () => void }) {
     onSaved();
   };
 
+  if (!cardOn)
+    return (
+      <Card>
+        <Toggle label={tr('🪪 Sakin kartı')} sub={tr('Bağlıdır: kassada endirim və bonus vermirsiniz')} value={cardOn} onChange={toggleCard} />
+      </Card>
+    );
   return (
     <>
+      <Card>
+        <Toggle label={tr('🪪 Sakin kartı')} sub={tr('Açıqdır: sakin QR kartını göstərir, endirim və bonus alır')} value={cardOn} onChange={toggleCard} />
+      </Card>
       <Card>
         <Text style={s.title}>{tr('Sakinə endirim')}</Text>
         <Chips>{['0', '5', '10', '15', '20'].map((v) => <Chip key={v} label={v === '0' ? tr("Yoxdur") : `${v}%`} active={disc === v} onPress={() => setDisc(v)} />)}</Chips>

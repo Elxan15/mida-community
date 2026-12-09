@@ -13,9 +13,10 @@ import { isFuture } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { Package, Place } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { shipOn } from '@/lib/orders';
 
 type Pub = { scans_month: number; people_month: number; partners: number; popular: Record<string, number> };
-type Sort = 'best' | 'popular' | 'discount' | 'new';
+type Sort = 'best' | 'ship' | 'popular' | 'discount' | 'new';
 
 const NEW_DAYS = 21;
 const isNew = (p: Place) => !!p.partner_since && Date.now() - new Date(p.partner_since).getTime() < NEW_DAYS * 864e5;
@@ -47,13 +48,14 @@ export default function Partners() {
   const rank = (p: Place) => {
     const k = data?.pkgs.find((x) => x.id === p.package_id);
     const paid = !p.package_until || isFuture(p.package_until);
-    return (flashOn(p) ? 8 : 0) + (k?.home_banner && paid ? 4 : 0) + (isFuture(p.featured_until) ? 2 : 0) + (Number(p.discount_percent) > 0 ? 1 : 0);
+    return (flashOn(p) ? 8 : 0) + (shipOn(p) ? 3 : 0) + (k?.home_banner && paid ? 4 : 0) + (isFuture(p.featured_until) ? 2 : 0) + (Number(p.discount_percent) > 0 ? 1 : 0);
   };
   const near = (p: Place) => (profile?.area_id && p.area_id === profile.area_id ? 1 : 0);
   const list = useMemo(() => {
-    const arr = (data?.places || []).filter((p) => !cat || p.category === cat);
+    const arr = (data?.places || []).filter((p) => (!cat || p.category === cat) && (sort !== 'ship' || shipOn(p)));
     const by: Record<Sort, (a: Place, b: Place) => number> = {
       best: (a, b) => rank(b) - rank(a) || near(b) - near(a) || pop(b) - pop(a) || a.name.localeCompare(b.name),
+      ship: (a, b) => rank(b) - rank(a) || pop(b) - pop(a),
       popular: (a, b) => pop(b) - pop(a) || rank(b) - rank(a),
       discount: (a, b) => Number(b.discount_percent || 0) - Number(a.discount_percent || 0) || Number(b.bonus_per_azn || 0) - Number(a.bonus_per_azn || 0),
       new: (a, b) => new Date(b.partner_since || 0).getTime() - new Date(a.partner_since || 0).getTime(),
@@ -68,7 +70,7 @@ export default function Partners() {
   if (loading && !data) return <Loading />;
   return (
     <Screen onRefresh={reload}>
-      <Stack.Screen options={{ title: tr('Endirimlər') }} />
+      <Stack.Screen options={{ title: tr('Partnyorlar') }} />
 
       {/* İcmanın gücü: real rəqəmlər */}
       <View style={{ backgroundColor: C.teal, borderRadius: 22, padding: 16, gap: 10 }}>
@@ -78,7 +80,7 @@ export default function Partners() {
           <Stat n={data?.pub?.scans_month ?? 0} l="endirim bu ay" />
           <Stat n={data?.pub?.people_month ?? 0} l="sakin istifadə edib" />
         </View>
-        <Text style={{ color: 'rgba(255,255,255,.85)' }}>{tr('Kassada sakin kartınızı göstərin — endirim alın, bonus toplayın, bonusla ödəyin.')}</Text>
+        <Text style={{ color: 'rgba(255,255,255,.85)' }}>{tr('Qonşuluqdakı dükan və xidmətlər: onlayn sifariş verin, çatdırılma ilə alın, kassada sakin kartınızla endirim və bonus qazanın.')}</Text>
         <Row2>
           <Btn title={tr('Kartım')} icon="qr-code" kind="yellow" onPress={() => router.push('/card')} style={{ flex: 1 }} />
           <Btn title={tr('Bonuslarım')} icon="gift" kind="ghost" onPress={() => router.push('/points')} style={{ flex: 1, backgroundColor: '#fff' }} />
@@ -105,7 +107,8 @@ export default function Partners() {
       ) : null}
 
       <Segmented<Sort> value={sort} onChange={setSort} items={[
-        { key: 'best', label: tr('Tövsiyə') },
+        { key: 'best', label: tr('Hamısı') },
+        { key: 'ship', label: `🛵 ${tr('Çatdırılma')}` },
         { key: 'popular', label: tr('Populyar') },
         { key: 'discount', label: tr('Endirim') },
         { key: 'new', label: tr('Yeni') },
@@ -134,20 +137,22 @@ export default function Partners() {
                   <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }} numberOfLines={1}>{p.name}</Text>
                   <Text style={s.muted} numberOfLines={1}>{[c?.name, g.areaName(p.area_id), near(p) ? tr("yaxınınızda") : null].filter(Boolean).join(' · ')}</Text>
                 </View>
-                {Number(p.discount_percent) > 0 ? (
+                {Number(p.discount_percent) > 0 && p.card_on !== false ? (
                   <View style={{ backgroundColor: C.red, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 }}>
                     <Text style={{ color: '#fff', fontWeight: '900' }}>−{Number(p.discount_percent)}%</Text>
                   </View>
                 ) : null}
               </View>
               {flashOn(p) ? <Text style={{ color: '#B25A00', fontWeight: '800' }} numberOfLines={2}>🔥 {p.flash_text} · {left(p.flash_until)}</Text> : null}
-              {p.discount_text ? <Text style={{ color: C.green, fontWeight: '700' }} numberOfLines={2}>🎁 {p.discount_text}</Text> : null}
+              {shipOn(p) ? <Text style={{ color: C.teal, fontWeight: '900' }}>🛵 {tr('Onlayn çatdırılma')} · ~{p.prep_min || 30} {tr('dəq')}{Number(p.delivery_fee) ? ` · ${Number(p.delivery_fee)} ₼` : ` · ${tr('pulsuz')}`}</Text> : null}
+              {p.discount_text && p.card_on !== false ? <Text style={{ color: C.green, fontWeight: '700' }} numberOfLines={2}>🎁 {p.discount_text}</Text> : null}
               <Row2>
                 {feat ? <Badge text={tr('⭐ Seçilmiş')} tone="yellow" /> : null}
                 {isNew(p) ? <Badge text={tr('🆕 Yeni partnyor')} tone="teal" /> : null}
                 {n > 0 && n === topPop ? <Badge text={tr('🏆 Ən çox seçilən')} tone="green" /> : n >= 5 ? <Badge text={`👥 ${n} dəfə bu ay`} tone="gray" /> : null}
-                {Number(p.bonus_per_azn) > 0 ? <Badge text={`1 ₼ = ${Number(p.bonus_per_azn)} bonus`} tone="teal" /> : null}
-                {p.bonus_accept ? <Badge text={tr('Bonusla ödəniş')} tone="green" /> : null}
+                {shipOn(p) ? <Badge text={tr('🛍 Sifariş ver')} tone="teal" /> : null}
+                {p.card_on !== false && Number(p.bonus_per_azn) > 0 ? <Badge text={`1 ₼ = ${Number(p.bonus_per_azn)} bonus`} tone="teal" /> : null}
+                {p.card_on !== false && p.bonus_accept ? <Badge text={tr('Bonusla ödəniş')} tone="green" /> : null}
               </Row2>
             </View>
           </Pressable>

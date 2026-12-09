@@ -13,7 +13,7 @@ import { az, useModules, type MenuItem } from '@/lib/orders';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
-type Place = { id: number; name: string; image_url: string | null; photos: string[] | null; prep_min: number; delivery_fee: number; min_order: number | null; free_from: number | null; voice_on: boolean; owner_id: string | null; phone: string | null; discount_text: string | null };
+type Place = { id: number; name: string; image_url: string | null; photos: string[] | null; prep_min: number; delivery_fee: number; min_order: number | null; free_from: number | null; voice_on: boolean; owner_id: string | null; phone: string | null; discount_text: string | null; pay_card?: boolean; pay_cash?: boolean };
 const ADDR = 'mida.order.addr';
 
 /** Sifariş ver: menyu + səbət, menyuda yoxdursa yazı və ya səs. Göndərməzdən əvvəl "Əminsiniz?" */
@@ -34,7 +34,7 @@ export default function OrderPlace() {
 
   const { data, loading } = useLoad(async () => {
     const [p, m, open] = await Promise.all([
-      supabase.from('places').select('id, name, image_url, photos, prep_min, delivery_fee, min_order, free_from, voice_on, owner_id, phone, discount_text, pay_card').eq('id', Number(place)).maybeSingle(),
+      supabase.from('places').select('id, name, image_url, photos, prep_min, delivery_fee, min_order, free_from, voice_on, owner_id, phone, discount_text, pay_card, pay_cash').eq('id', Number(place)).maybeSingle(),
       supabase.from('menu_items').select('*').eq('place_id', Number(place)).eq('is_active', true).order('sort').order('id'),
       rpc<boolean>('place_orders_open', { p_place: Number(place) }).catch(() => false),
     ]);
@@ -50,6 +50,8 @@ export default function OrderPlace() {
   if (loading) return <Loading />;
   const p = data?.place;
   if (!p) return <Screen><Empty text={tr('Tapılmadı')} /></Screen>;
+  const methods = (['cash', 'card'] as const).filter((k) => (k === 'cash' ? p.pay_cash !== false : !!p.pay_card));
+  const payM = methods.includes(pay) ? pay : methods[0] || 'cash';
 
   const lines = menu.filter((m) => cart[m.id]).map((m) => ({ ...m, qty: cart[m.id] }));
   const sub = lines.reduce((a, l) => a + Number(l.price) * l.qty, 0);
@@ -71,7 +73,7 @@ export default function OrderPlace() {
       lines.length ? `${tr('Cəmi')}: ${az(total)}${fee ? ` (${tr('çatdırılma')} ${az(fee)})` : ''}` : '',
       free ? tr('Yazı/səs üçün qiyməti partnyor yazacaq — siz təsdiqləyəndən sonra hazırlanır.') : '',
       `📍 ${addr.trim() || tr('Binanız')}`,
-      `${pay === 'card' ? '💳 ' + tr('Kartla (kuryerdə)') : '💵 ' + tr('Nağd')}`,
+      `${payM === 'card' ? '💳 ' + tr('Kartla (kuryerdə)') : '💵 ' + tr('Nağd')}`,
     ].filter((x, i, a) => x || a[i - 1]).join('\n');
     Alert.alert(tr('Əminsiniz?'), summary, [
       { text: tr('Ləğv et'), style: 'cancel' },
@@ -84,7 +86,7 @@ export default function OrderPlace() {
             const r = await rpc<{ id: number }>('place_order', {
               p_place: p.id, p_items: lines.map((l) => ({ id: l.id, qty: l.qty })), p_text: text.trim() || null, p_voice: voice, p_note: addr.trim() || null, p_call_ok: callOk,
             });
-            if (r?.id && pay === 'card') await rpc('order_set_pay', { p_id: r.id, p_method: 'card' }).catch(() => null);
+            if (r?.id && payM === 'card') await rpc('order_set_pay', { p_id: r.id, p_method: 'card' }).catch(() => null);
             if (r?.id) router.replace(`/order/track/${r.id}`);
           } catch (e) {
             Alert.alert(tr('Sifariş göndərilmədi'), (e as Error).message);
@@ -176,8 +178,8 @@ export default function OrderPlace() {
           <Toggle label={tr('Kuryer mənə zəng edə bilər')} sub={tr('Bağlı olsa nömrəniz kuryerə göstərilmir')} value={callOk} onChange={setCallOk} />
           <Title>{tr('Ödəniş')}</Title>
           <Row>
-            {(['cash', 'card'] as const).filter((k) => k === 'cash' || (p as { pay_card?: boolean }).pay_card).map((k) => (
-              <Pressable key={k} onPress={() => setPay(k)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 16, backgroundColor: '#fff', borderWidth: 2, borderColor: pay === k ? C.teal : C.line }} accessibilityRole="radio" accessibilityState={{ selected: pay === k }}>
+            {methods.map((k) => (
+              <Pressable key={k} onPress={() => setPay(k)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 16, backgroundColor: '#fff', borderWidth: 2, borderColor: payM === k ? C.teal : C.line }} accessibilityRole="radio" accessibilityState={{ selected: payM === k }}>
                 <Text style={{ fontSize: 20 }}>{k === 'cash' ? '💵' : '💳'}</Text>
                 <Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>{k === 'cash' ? tr('Nağd') : tr('Kartla (kuryerdə)')}</Text>
               </Pressable>

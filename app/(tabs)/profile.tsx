@@ -144,6 +144,7 @@ export default function Profile() {
         <Card style={{ gap: 0 }}>
           <ListRow icon="briefcase" title={pro && pro.status !== 'left' ? tr("Xidmət panelim") : tr("Xidmət göstərirəm")} sub={pro && pro.status !== 'left' ? `${PRO_STATUS[pro.status]?.label} · iş rejimi, qrafik, xidmətlər` : tr("Usta, fotoqraf, müəllim, dayə... qeydiyyatdan keç")} onPress={() => router.push(pro && pro.status !== 'left' ? '/services/panel' : '/services/pro-setup')} />
           <ListRow icon="storefront" iconColor="#7A4F00" iconBg={C.yellowSoft} title={ownsPlaces ? tr("Partnyor paneli") : tr("İcma partnyoru ol")} sub={ownsPlaces ? tr("Statistika, qaydalar, kart oxut") : tr("Biznesinizi sakinlərlə birləşdirin")} onPress={() => router.push(ownsPlaces ? '/partner' : '/partner/join')} />
+          <ListRow icon="id-card" iconColor={C.teal} iconBg={C.tealSoft} title={tr('İşçi girişi')} sub={tr('Partnyorda işləyirsiniz? Kodla qoşulun — sifarişləri görün')} onPress={() => router.push('/work')} />
           {isAdmin ? <ListRow icon="shield-checkmark" iconColor={C.red} iconBg={C.redSoft} title={tr('Admin paneli')} onPress={() => router.push('/admin')} /> : null}
         </Card>
 

@@ -243,7 +243,7 @@ export default function Hall() {
     rpc('hall_react', { p_id: m.id, p_emoji: e }).catch(() => fetchOne(m.id));
   };
 
-  const openMembers = () => { setSheet('members'); rpc<Person[]>('hall_online').then(setOnline).catch(() => null); };
+  const openMembers = () => { setSheet('members'); if (isAdmin) rpc<Person[]>('hall_online').then(setOnline).catch(() => null); };
   const header = info ? (
     <Pressable onPress={openMembers} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, maxWidth: 260 }} accessibilityLabel={tr('Onlayn üzvlər')}>
       <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -527,7 +527,7 @@ export default function Hall() {
         <MenuRow icon={info?.notify ? 'notifications' : 'notifications-off'} color={info?.notify ? C.teal : C.muted} label={tr('Bildirişlər')}
           sub={info?.notify ? tr('Açıqdır — yeni mesajlarda xəbər gəlir') : tr('Səssizdir — yalnız @ çağırış və rəsmi elanlar')} onPress={() => { setSheet(null); toggleNotify(); }}
           right={<View style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: info?.notify ? C.teal : C.line, padding: 3, alignItems: info?.notify ? 'flex-end' : 'flex-start' }}><View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' }} /></View>} />
-        <MenuRow icon="people" color="#1E7A4F" label={tr('Onlayn üzvlər')} sub={info ? `${info.online} ${tr('onlayn')} · ${info.members} ${tr('üzv')}` : undefined} onPress={openMembers} />
+        <MenuRow icon="people" color="#1E7A4F" label={isAdmin ? tr('Onlayn üzvlər') : tr('Neçə nəfər onlayndır')} sub={info ? `${info.online} ${tr('onlayn')} · ${info.members} ${tr('üzv')}` : undefined} onPress={openMembers} />
         <MenuRow icon="calendar" color="#C8372D" label={tr('Tədbirlər')} sub={tr('Yaxın tədbirlər, öz tədbirini əlavə et')} onPress={() => { setSheet(null); router.push('/events'); }} />
         <MenuRow icon="share-social" color="#2F6FED" label={tr('Qonşunu dəvət et')} onPress={() => { setSheet(null); Share.share({ message: tr('MİDA sakinləri «İcma müzakirəsi» bölməsində. Tətbiqi yükləyin: https://midasakinleri.com') }).catch(() => null); }} />
         {isAdmin ? <MenuRow icon="settings" color={C.purple} label={tr('İcma idarəsi')} sub={tr('Qaydalar, susdurma, açar sözlər')} onPress={() => { setSheet(null); router.push('/admin/hall'); }} /> : null}
@@ -545,7 +545,13 @@ export default function Hall() {
       <CloseSheet visible={sheet === 'close'} title={info?.topic?.title || ''} onClose={() => setSheet(null)} onDone={loadInfo} />
 
       {/* onlayn üzvlər */}
-      <Sheet visible={sheet === 'members'} onClose={() => setSheet(null)} title={`🟢 ${tr('İndi onlayn')} · ${online.length}`}>
+      <Sheet visible={sheet === 'members'} onClose={() => setSheet(null)} title={`🟢 ${tr('İndi onlayn')} · ${isAdmin ? online.length : info?.online ?? 0}`}>
+        {!isAdmin ? (
+          <View style={{ alignItems: 'center', paddingVertical: 14, gap: 4 }}>
+            <Text style={{ fontSize: 40, fontWeight: '900', color: C.teal }}>{info?.online ?? 0}</Text>
+            <Text style={{ color: C.muted, fontWeight: '700' }}>{tr('qonşu indi onlayndır')} · {info?.members ?? 0} {tr('üzv')}</Text>
+          </View>
+        ) : null}
         {online.map((p) => (
           <Pressable key={p.id} onPress={() => { setSheet(null); router.push(`/user/${p.id}`); }} onLongPress={() => { if (isAdmin && p.id !== me) { setSheet(null); setMuteFor({ id: p.id, name: p.name }); } }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
@@ -562,7 +568,7 @@ export default function Hall() {
             ) : null}
           </Pressable>
         ))}
-        {!online.length ? <Text style={{ color: C.muted }}>{tr('Yüklənir…')}</Text> : null}
+        {isAdmin && !online.length ? <Text style={{ color: C.muted }}>{tr('Yüklənir…')}</Text> : null}
         <Pressable onPress={() => Share.share({ message: tr('MİDA sakinləri «İcma müzakirəsi» bölməsində. Tətbiqi yükləyin: https://midasakinleri.com') })} style={{ paddingVertical: 10 }}>
           <Text style={{ color: C.teal, fontWeight: '900', textAlign: 'center' }}>📨 {tr('Qonşunu dəvət et')}</Text>
         </Pressable>

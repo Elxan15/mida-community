@@ -19,7 +19,7 @@ import { ORDER_ST, REJECT_REASONS, az, courierLink, courierMessage, minsLeft, ty
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
-type Pl = { id: number; name: string; prep_min: number; orders_on: boolean; order_mode: string; orders_admin_off: boolean; pause_until: string | null };
+type Pl = { id: number; name: string; prep_min: number; orders_on: boolean; order_mode: string; orders_admin_off: boolean; pause_until: string | null; staff?: boolean };
 type Stats = { orders: number; delivered: number; revenue: number; avg: number; customers: number; returning: number; rating: number | null; avg_min: number | null;
   month_used: number; limit: number | null; buildings: { name: string; n: number; sum: number }[]; hours: { h: number; n: number }[] };
 const ETAS = [15, 30, 45, 60];
@@ -31,8 +31,8 @@ export default function PartnerOrders() {
   const [sel, setSel] = useState<number | null>(qp ? Number(qp) : null);
   const [tab, setTab] = useState<'live' | 'stats'>('live');
   const { data: places, reload: reloadPlaces } = useLoad(async () => {
-    const { data } = await supabase.from('places').select('id, name, prep_min, orders_on, order_mode, orders_admin_off, pause_until').eq('owner_id', profile?.id || '').order('name');
-    return (data as Pl[]) || [];
+    // sahibi və ya işçi olduğum yerlər
+    return (await rpc<Pl[]>('my_work_places').catch(() => [] as Pl[])) || [];
   }, [profile?.id]);
   const place = (places || []).find((p) => p.id === sel) || (places || [])[0];
   if (!places) return <Loading />;
@@ -41,8 +41,10 @@ export default function PartnerOrders() {
     <Screen padded>
       <Stack.Screen options={{ title: tr('Sifarişlər') }} />
       {places.length > 1 ? <Chips>{places.map((p) => <Chip key={p.id} label={p.name} active={p.id === place.id} onPress={() => setSel(p.id)} />)}</Chips> : null}
-      <Segmented value={tab} onChange={setTab} items={[{ key: 'live', label: tr('Sifarişlər') }, { key: 'stats', label: tr('Binalar və statistika') }]} />
-      {tab === 'live' ? <Live key={place.id} place={place} onPlace={reloadPlaces} /> : <StatsView key={place.id} place={place} />}
+      {place.staff ? <Note icon="person-outline">{tr('İşçi rejimi: sifarişləri qəbul edin, kuryer təyin edin, təhvil verin.')}</Note> : (
+        <Segmented value={tab} onChange={setTab} items={[{ key: 'live', label: tr('Sifarişlər') }, { key: 'stats', label: tr('Binalar və statistika') }]} />
+      )}
+      {tab === 'live' || place.staff ? <Live key={place.id} place={place} onPlace={reloadPlaces} /> : <StatsView key={place.id} place={place} />}
     </Screen>
   );
 }
@@ -76,12 +78,12 @@ function Live({ place, onPlace }: { place: Pl; onPlace: () => void }) {
     <>
       <ReasonModal ask={ask} onClose={() => setAsk(null)} />
       {place.orders_admin_off ? <Note icon="alert-circle-outline">{tr('Onlayn sifariş admin tərəfindən dayandırılıb.')}</Note> : null}
-      {!place.orders_on || !['sell', 'both'].includes(place.order_mode) ? (
+      {(!place.orders_on || !['sell', 'both'].includes(place.order_mode)) && !place.staff ? (
         <Card onPress={() => router.push({ pathname: '/partner/shop', params: { place: String(place.id) } })} style={{ backgroundColor: C.yellowSoft }}>
           <Text style={s.title}>⚙️ {tr('Onlayn sifariş bağlıdır')}</Text>
           <Text style={s.muted}>{tr('«Mağazam» bölməsində rejimi «Satış» seçin, menyu əlavə edin və sifarişi açın.')}</Text>
         </Card>
-      ) : (
+      ) : place.staff ? null : (
         <Row>
           <Btn title={paused ? tr('Fasiləni bitir') : tr('⏸ 30 dəq fasilə')} kind={paused ? 'yellow' : 'ghost'} onPress={togglePause} style={{ flex: 1 }} />
           <Btn title={tr('Mağazam')} icon="settings-outline" kind="soft" onPress={() => router.push({ pathname: '/partner/shop', params: { place: String(place.id) } })} style={{ flex: 1 }} />

@@ -40,7 +40,10 @@ export default function Scan() {
 
   useEffect(() => {
     if (!profile) return;
-    supabase.from('places').select('*').eq('owner_id', profile.id).eq('is_partner', true).order('name').then(({ data }) => {
+    // sahibi və ya işçi olduğum, sakin kartı açıq olan partnyorlar
+    rpc<{ id: number }[]>('my_work_places').catch(() => [] as { id: number }[])
+      .then((w) => supabase.from('places').select('*').in('id', (w || []).map((x) => x.id).concat(-1)).eq('is_partner', true).eq('card_on', true).order('name'))
+      .then(({ data }) => {
       const list = (data as Place[]) || [];
       setPlaces(list);
       if (!place && list.length) setPlace(list[0].id);

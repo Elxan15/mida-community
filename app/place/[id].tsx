@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { type ComponentProps, useEffect, useState } from 'react';
+import { Image, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { openNavigation } from '@/lib/location';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge, Btn, Card, Empty, IconBox, Loading, Photo, Row, Screen, s } from '@/components/ui';
+import { ImageViewer } from '@/components/Media';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -25,12 +26,14 @@ export default function PlaceScreen() {
   const g = useGeo();
   const [resv, setResv] = useState(false);
   const { data: pd, loading } = useLoad(async () => {
-    const [{ data }, open, menu] = await Promise.all([
+    const [{ data }, open, menu, top, cnt] = await Promise.all([
       supabase.from('places').select('*').eq('id', Number(id)).maybeSingle(),
       rpc<boolean>('place_orders_open', { p_place: Number(id) }).catch(() => false),
-      supabase.from('menu_items').select('id, name, price, category, is_active').eq('place_id', Number(id)).order('sort').order('id'),
+      supabase.from('menu_items').select('id, name, price, category, is_active, photo').eq('place_id', Number(id)).order('sort').order('id'),
+      rpc<Top[]>('place_top_items', { p_place: Number(id), p_limit: 8 }).catch(() => [] as Top[]),
+      rpc<number>('place_order_count', { p_place: Number(id) }).catch(() => 0),
     ]);
-    return { menu: ((menu.data as { id: number; name: string; price: number; category: string | null; is_active: boolean }[]) || []), p: data as (Place & { services?: { name: string; price?: string | null; note?: string | null }[]; order_mode?: string; apply_on?: boolean; prep_min?: number }) | null, open: !!open };
+    return { top: top || [], cnt: cnt || 0, menu: ((menu.data as { id: number; name: string; price: number; category: string | null; is_active: boolean; photo: string | null }[]) || []), p: data as (Place & { apply_on?: boolean }) | null, open: !!open };
   }, [id]);
   const p = pd?.p;
   // partnyor panelindəki statistika üçün (baxış, yol, zəng)
@@ -48,10 +51,22 @@ export default function PlaceScreen() {
     openNavigation({ lat: p.lat, lng: p.lng }, 'foot', p.name);
   };
 
+  const sells = p.order_mode === 'sell' || p.order_mode === 'both';
+  const canOrder = !!pd?.open && !owner;
+  const photos = (p.photos?.length ? p.photos : p.image_url ? [p.image_url] : []) as string[];
+  const fee = Number(p.delivery_fee || 0);
   return (
-    <Screen>
-      <Stack.Screen options={{ title: '' }} />
-      <Photo uri={p.photos?.[0] || p.image_url} h={200} />
+    <Screen
+      footer={canOrder ? (
+        <Pressable onPress={() => router.push(`/order/${p.id}`)} style={({ pressed }) => ({ minHeight: 56, borderRadius: 18, backgroundColor: C.teal, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? 0.85 : 1 })} accessibilityRole="button">
+          <Ionicons name="bag-handle" size={20} color="#fff" />
+          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 17 }}>{tr('Sifariş ver')}</Text>
+          <Text style={{ color: 'rgba(255,255,255,.85)', fontWeight: '800' }}>· ~{p.prep_min || 30} {tr('dəq')}</Text>
+        </Pressable>
+      ) : undefined}
+    >
+      <Stack.Screen options={{ title: p.name }} />
+      <Gallery photos={photos} />
       <Card>
         <Row>
           <IconBox name={ion(cat?.icon, 'storefront')} color="#fff" bg={cat?.color || C.teal} size={50} />
@@ -60,17 +75,58 @@ export default function PlaceScreen() {
             <Text style={s.muted}>{[cat?.name, g.areaName(p.area_id), g.buildingName(p.building_id)].filter(Boolean).join(' · ')}</Text>
           </View>
         </Row>
-        <Row style={{ flexWrap: 'wrap', gap: 6 }}>
-          {isFuture(p.featured_until) ? <Badge text={tr('⭐ Seçilmiş')} tone="yellow" /> : null}
-          {p.is_partner ? <Badge text={tr('İcma partnyoru')} tone="green" /> : null}
-          {(p as Place & { rating_count?: number }).rating_count ? <Row style={{ gap: 4 }}><Stars n={Number((p as Place & { rating_avg?: number }).rating_avg)} size={14} /><Text style={s.muted}>({(p as Place & { rating_count?: number }).rating_count})</Text></Row> : null}
+        <Row style={{ flexWrap: 'wrap', gap: 8 }}>
+          {p.rating_count ? <Row style={{ gap: 4 }}><Stars n={Number(p.rating_avg)} size={15} /><Text style={{ fontWeight: '900', color: C.ink }}>{Number(p.rating_avg).toFixed(1)}</Text><Text style={s.muted}>({p.rating_count})</Text></Row> : null}
+          {pd?.cnt ? <Text style={s.muted}>· {pd.cnt} {tr('sifariş')}</Text> : null}
         </Row>
-        {p.description ? <Text style={s.body}>{p.description}</Text> : null}
+        <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+          {pd?.open ? <Badge text={`🛵 ${tr('Onlayn çatdırılma')}`} tone="teal" /> : null}
+          {p.is_partner ? <Badge text={tr('İcma partnyoru')} tone="green" /> : null}
+          {isFuture(p.featured_until) ? <Badge text={tr('⭐ Seçilmiş')} tone="yellow" /> : null}
+        </Row>
+        {pd?.open ? (
+          <View style={{ flexDirection: 'row', backgroundColor: C.bg, borderRadius: 14, paddingVertical: 10 }}>
+            <Fact v={`~${p.prep_min || 30} ${tr('dəq')}`} l={tr('çatdırılma')} />
+            <Fact v={fee ? `${fee} ₼` : tr('Pulsuz')} l={p.free_from ? `${p.free_from} ₼-dan pulsuz` : tr('kuryer')} />
+            <Fact v={[p.pay_cash !== false ? '💵' : '', p.pay_card ? '💳' : ''].join(' ')} l={[p.pay_cash !== false ? tr('nağd') : '', p.pay_card ? tr('kart') : ''].filter(Boolean).join(' / ')} />
+            {p.min_order ? <Fact v={`${p.min_order} ₼`} l={tr('min. sifariş')} /> : null}
+          </View>
+        ) : null}
         {p.hours ? <Text style={s.body}>🕒 {p.hours}</Text> : null}
+        {p.description ? <Text style={s.body}>{p.description}</Text> : null}
         {p.address ? <Text style={s.body}>📍 {p.address}</Text> : null}
-        {p.phone ? <Text style={s.body}>📞 {prettyPhone(p.phone)}</Text> : null}
       </Card>
-      {p.is_partner ? (
+
+      {/* tez əlaqə */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-around', backgroundColor: '#fff', borderRadius: 18, paddingVertical: 12 }}>
+        {p.phone ? <Act icon="call" l={tr('Zəng')} onPress={() => { ev('call'); call(p.phone); }} /> : null}
+        {p.whatsapp || p.phone ? <Act icon="logo-whatsapp" l="WhatsApp" onPress={() => { ev('whatsapp'); whatsapp(p.whatsapp || p.phone); }} /> : null}
+        <Act icon="navigate" l={tr('Yol')} onPress={route} />
+        <Act icon="camera" l="AR" onPress={() => { ev('route'); router.push({ pathname: '/ar', params: { lat: String(p.lat), lng: String(p.lng), name: p.name } }); }} />
+        <Act icon="share-social" l={tr('Paylaş')} onPress={() => { ev('share'); shareItem(`📍 ${p.name}${p.discount_text ? `\n🎁 ${p.discount_text}` : ''}`, `place/${p.id}`); }} />
+      </View>
+
+      {/* ən çox sifariş verilənlər */}
+      {sells && (pd?.top || []).length ? (
+        <View style={{ gap: 8 }}>
+          <Text style={s.title}>🔥 {tr('Ən çox sifariş verilənlər')}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+            {(pd?.top || []).map((m) => (
+              <Pressable key={m.id} onPress={() => (canOrder ? router.push(`/order/${p.id}`) : null)} style={({ pressed }) => ({ width: 140, backgroundColor: '#fff', borderRadius: 16, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}>
+                {m.photo ? <Image source={{ uri: m.photo }} style={{ width: 140, height: 96 }} /> : <View style={{ width: 140, height: 96, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 34 }}>🛍</Text></View>}
+                <View style={{ padding: 8, gap: 2 }}>
+                  <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={2}>{m.name}</Text>
+                  <Row style={{ justifyContent: 'space-between' }}>
+                    <Text style={{ fontWeight: '900', color: C.teal }}>{Number(m.price).toFixed(2).replace(/\.00$/, '')} ₼</Text>
+                    <Text style={{ color: C.muted, fontSize: 11 }}>{m.n}×</Text>
+                  </Row>
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+      {p.is_partner && p.card_on !== false ? (
         <Card style={{ backgroundColor: C.greenSoft }}>
           <Text style={{ fontWeight: '900', color: C.green, fontSize: 18 }}>🎁 {p.discount_text || 'İcma sakinlərinə xüsusi təklif'}</Text>
           {Number(p.discount_percent) > 0 ? <Text style={s.body}>• Endirim: {Number(p.discount_percent)}%</Text> : null}
@@ -79,9 +135,6 @@ export default function PlaceScreen() {
           <Text style={s.muted}>{tr('Kassada Sakin Kartınızı göstərin')}</Text>
           <Btn title={tr('Sakin kartımı aç')} icon="qr-code" onPress={() => router.push('/card')} />
         </Card>
-      ) : null}
-      {pd?.open && !owner ? (
-        <Btn title={`🛍 ${tr('Sifariş ver')} · ~${p.prep_min || 30} ${tr('dəq')}`} onPress={() => router.push(`/order/${p.id}`)} />
       ) : null}
       {(p.order_mode === 'sell' || p.order_mode === 'both') && (pd?.menu || []).some((m) => m.is_active || owner) ? (
         <Card style={{ gap: 6 }}>
@@ -121,17 +174,6 @@ export default function PlaceScreen() {
         const conv = await rpc<number>('reserve_place', { p_place: p.id, p_at: meta.at, p_people: meta.people, p_note: note || null });
         router.push(`/chat/${conv}`);
       }} />
-      <Row>
-        {p.phone ? <Btn title={tr('Zəng')} icon="call" onPress={() => { ev('call'); call(p.phone); }} style={{ flex: 1 }} /> : null}
-        {p.whatsapp || p.phone ? <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => { ev('whatsapp'); whatsapp(p.whatsapp || p.phone); }} style={{ flex: 1 }} /> : null}
-      </Row>
-      <Row>
-        <Btn title={tr('Yol göstər')} icon="navigate" kind="soft" onPress={route} style={{ flex: 1 }} />
-        <Btn title={tr('AR')} icon="camera-outline" kind="soft" onPress={() => { ev('route'); router.push({ pathname: '/ar', params: { lat: String(p.lat), lng: String(p.lng), name: p.name } }); }} style={{ flex: 1 }} />
-      </Row>
-      <Row>
-        <Btn title={tr('Paylaş')} icon="share-social" kind="soft" onPress={() => { ev('share'); shareItem(`📍 ${p.name}${p.discount_text ? `\n🎁 ${p.discount_text}` : ''}`, `place/${p.id}`); }} style={{ flex: 1 }} />
-      </Row>
       {p.instagram ? (
         <Btn title={tr('Instagram')} kind="ghost" icon="logo-instagram" onPress={() => Linking.openURL(`https://instagram.com/${p.instagram!.replace('@', '')}`)} />
       ) : null}
@@ -146,11 +188,54 @@ export default function PlaceScreen() {
       {isAdmin ? (
         <Btn title={`Admin: redaktə et${isFuture(p.featured_until) ? ` (seçilmiş: ${dateStr(p.featured_until)})` : ''}`} kind="ghost" icon="create" onPress={() => router.push({ pathname: '/admin/place-edit', params: { id: String(p.id) } })} />
       ) : null}
-      {p.photos?.length > 1 ? p.photos.slice(1).map((u) => <Photo key={u} uri={u} />) : null}
       <View style={{ alignItems: 'center', paddingTop: 8 }}>
         <Ionicons name="location" size={16} color={C.muted} />
       </View>
       {p.is_partner ? <PlaceReviews placeId={p.id} owner={owner || isAdmin} autoOpen={review === '1'} /> : null}
     </Screen>
+  );
+}
+
+type Top = { id: number; name: string; price: number; photo: string | null; note: string | null; n: number };
+
+function Gallery({ photos }: { photos: string[] }) {
+  const { width } = useWindowDimensions();
+  const w = Math.min(width, 760) - 32;
+  const [i, setI] = useState(0);
+  const [open, setOpen] = useState<number | null>(null);
+  if (!photos.length) return null;
+  return (
+    <View>
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ borderRadius: 20 }}
+        onMomentumScrollEnd={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / w))}>
+        {photos.map((u, k) => (
+          <Pressable key={u} onPress={() => setOpen(k)}><Image source={{ uri: u }} style={{ width: w, height: 230 }} resizeMode="cover" /></Pressable>
+        ))}
+      </ScrollView>
+      {photos.length > 1 ? (
+        <View style={{ position: 'absolute', bottom: 10, alignSelf: 'center', flexDirection: 'row', gap: 5 }}>
+          {photos.map((u, k) => <View key={u} style={{ width: k === i ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: k === i ? '#fff' : 'rgba(255,255,255,.6)' }} />)}
+        </View>
+      ) : null}
+      <ImageViewer urls={photos} index={open ?? 0} visible={open != null} onClose={() => setOpen(null)} />
+    </View>
+  );
+}
+
+function Fact({ v, l }: { v: string; l: string }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 2 }}>
+      <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1} adjustsFontSizeToFit>{v}</Text>
+      <Text style={{ color: C.muted, fontSize: 11 }} numberOfLines={1} adjustsFontSizeToFit>{l}</Text>
+    </View>
+  );
+}
+
+function Act({ icon, l, onPress }: { icon: ComponentProps<typeof Ionicons>['name']; l: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ alignItems: 'center', gap: 4, minWidth: 56, opacity: pressed ? 0.6 : 1 })} accessibilityRole="button" accessibilityLabel={l}>
+      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={icon} size={21} color={C.teal} /></View>
+      <Text style={{ fontSize: 12, fontWeight: '800', color: C.ink2 }}>{l}</Text>
+    </Pressable>
   );
 }

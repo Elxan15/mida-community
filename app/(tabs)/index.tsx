@@ -29,7 +29,7 @@ import type { IncidentCluster, Announcement, Incident, Place, Poll, IncidentFeed
 import { tr } from '@/lib/i18n';
 import { MsgBadges } from '@/components/MsgBadge';
 import { syncLive } from '@/lib/live';
-import { ORDER_ST, marketOn, minsLeft, modOn, ordersVisible, stepIndex, useModules, type Order } from '@/lib/orders';
+import { ORDER_ST, marketOn, shipOn, minsLeft, modOn, ordersVisible, stepIndex, useModules, type Order } from '@/lib/orders';
 
 type Tile = { icon: IonName; label: string; color: string; to: string; dot?: number };
 
@@ -129,7 +129,7 @@ export default function Home() {
     ...(modOn(mods, 'pets') ? [{ icon: 'paw-outline', label: tr('Balaca sakinlər'), color: '#E8963F', to: '/pets' } as Tile] : []),
     ...(marketOn(mods) && flags?.listings !== false ? [{ icon: 'pricetags-outline', label: tr('Alqı-satqı'), color: C.green, to: '/emlak' } as Tile] : []),
     ...(modOn(mods, 'rides') ? [{ icon: 'car-outline', label: tr('Yolüstü'), color: '#2F6FED', to: '/rides' } as Tile] : []),
-    ...(modOn(mods, 'discounts') ? [{ icon: 'storefront-outline', label: tr('Endirimlər'), color: '#B8860B', to: '/partners' } as Tile] : []),
+    ...(modOn(mods, 'discounts') ? [{ icon: 'storefront-outline', label: tr('Partnyorlar'), color: '#B8860B', to: '/partners' } as Tile] : []),
     ...(modOn(mods, 'bonus') ? [{ icon: 'gift-outline', label: tr('Bonuslarım'), color: '#C08A00', to: '/points' } as Tile] : []),
     ...(modOn(mods, 'ask') ? [{ icon: 'chatbubbles-outline', label: tr('Binamdan soruş'), color: C.blue, to: '/bq' } as Tile] : []),
   ];
@@ -381,14 +381,15 @@ export default function Home() {
 
         {data?.deals.length && modOn(mods, 'discounts') ? (
           <>
-            <Title right={<Text onPress={() => router.push('/partners')} style={hs.link}>{tr("Hamısı (")}{data.deals.length})</Text>}>{tr("Sakinlərə endirimlər")}</Title>
+            <Title right={<Text onPress={() => router.push('/partners')} style={hs.link}>{tr("Hamısı (")}{data.deals.length})</Text>}>{tr("Partnyorlar")}</Title>
             {data.deals.filter((p) => p.id !== data.star?.id).slice(0, 3).map((p) => (
               <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={[hs.deal, isFuture(p.featured_until) && { borderColor: C.yellow, borderWidth: 2 }]}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{p.name}</Text>
-                  <Text style={{ color: C.green, fontWeight: '700' }} numberOfLines={1}>🎁 {p.discount_text || 'Sakin kartı ilə bonus'}</Text>
+                  {shipOn(p) ? <Text style={{ color: C.teal, fontWeight: '800' }} numberOfLines={1}>🛵 {tr('Onlayn çatdırılma')}{p.discount_text && p.card_on !== false ? ` · 🎁 ${p.discount_text}` : ''}</Text>
+                    : <Text style={{ color: C.green, fontWeight: '700' }} numberOfLines={1}>{p.card_on !== false ? `🎁 ${p.discount_text || tr('Sakin kartı ilə bonus')}` : `🏪 ${tr('İcma partnyoru')}`}</Text>}
                 </View>
-                {Number(p.discount_percent) > 0 ? <Text style={{ fontWeight: '900', color: C.red, fontSize: 16 }}>−{Number(p.discount_percent)}%</Text> : <Ionicons name="chevron-forward" size={18} color={C.muted} />}
+                {Number(p.discount_percent) > 0 && p.card_on !== false ? <Text style={{ fontWeight: '900', color: C.red, fontSize: 16 }}>−{Number(p.discount_percent)}%</Text> : <Ionicons name="chevron-forward" size={18} color={C.muted} />}
               </Pressable>
             ))}
           </>
@@ -414,7 +415,7 @@ export default function Home() {
               <Ionicons name="storefront-outline" size={22} color="#7A4F00" />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '800', color: C.ink }}>{tr('Biznesiniz var? İcma partnyoru olun')}</Text>
-                <Text style={s.muted}>{tr('Sakinlərə endirim verin — sizi daha çox qonşu tapsın')}</Text>
+                <Text style={s.muted}>{tr('Onlayn sifariş, çatdırılma və sakin kartı — sizi daha çox qonşu tapsın')}</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color="#7A4F00" />
             </Row>

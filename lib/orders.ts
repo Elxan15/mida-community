@@ -108,3 +108,7 @@ export const marketOn = (m: Modules | null | undefined) => modOn(m, 'estate') ||
 export const REJECT_REASONS = ['Məhsul bitib', 'Hazırda çox sifariş var', 'Bağlanırıq', 'Bu binaya çatdırmırıq'];
 export const CANCEL_REASONS = ['Fikrimi dəyişdim', 'Səhv sifariş verdim', 'Çox gözlədim'];
 export const tOrder = (s: OrderStatus) => tr(ORDER_ST[s].label);
+
+/** Partnyor hazırda onlayn sifariş + çatdırılma qəbul edirmi (siyahılarda nişan üçün) */
+export const shipOn = (p: { order_mode?: string | null; orders_on?: boolean | null; orders_admin_off?: boolean | null; pause_until?: string | null }) =>
+  (p.order_mode === 'sell' || p.order_mode === 'both') && !!p.orders_on && !p.orders_admin_off && !(p.pause_until && new Date(p.pause_until) > new Date());

@@ -15,7 +15,7 @@ import { tr } from '@/lib/i18n';
 
 type Svc = { name: string; price?: string | null; note?: string | null };
 type Shop = { id: number; name: string; order_mode: 'none' | 'sell' | 'service' | 'both'; orders_on: boolean; voice_on: boolean; apply_on: boolean; min_order: number | null;
-  delivery_fee: number; free_from: number | null; prep_min: number; services: Svc[]; orders_admin_off: boolean; orders_admin_note: string | null; is_partner: boolean; pay_card: boolean; partner_until: string | null };
+  delivery_fee: number; free_from: number | null; prep_min: number; services: Svc[]; orders_admin_off: boolean; orders_admin_note: string | null; is_partner: boolean; pay_card: boolean; pay_cash: boolean; partner_until: string | null };
 const MODES: { k: Shop['order_mode']; t: string; sub: string; e: string }[] = [
   { k: 'sell', t: 'Satış', sub: 'Yemək, market, aptek — sakinlər onlayn sifariş verir', e: '🛍' },
   { k: 'service', t: 'Xidmət', sub: 'Kurs, təmir, gözəllik — sakinlər müraciət edir', e: '🎓' },
@@ -31,7 +31,7 @@ export default function PartnerShop() {
   const [f, setF] = useState<Shop | null>(null);
   const [busy, setBusy] = useState(false);
   const { data, reload } = useLoad(async () => {
-    let q = supabase.from('places').select('id, name, order_mode, orders_on, voice_on, apply_on, min_order, delivery_fee, free_from, prep_min, services, orders_admin_off, orders_admin_note, is_partner, pay_card, partner_until').eq('owner_id', profile?.id || '');
+    let q = supabase.from('places').select('id, name, order_mode, orders_on, voice_on, apply_on, min_order, delivery_fee, free_from, prep_min, services, orders_admin_off, orders_admin_note, is_partner, pay_card, pay_cash, partner_until').eq('owner_id', profile?.id || '');
     if (qp) q = q.eq('id', Number(qp));
     const { data: pl } = await q.order('name').limit(1);
     const shop = ((pl as Shop[]) || [])[0] || null;
@@ -108,7 +108,8 @@ export default function PartnerShop() {
           <Card style={{ gap: 0 }}>
             <Toggle label={tr('Sifariş qəbul edirəm')} sub={tr('Bağlasanız «Sifariş ver» düyməniz gizlənir')} value={f.orders_on} onChange={(v) => quick({ orders_on: v })} />
             {mods?.voice !== false ? <Toggle label={tr('Səsli sifariş')} sub={tr('Sakin danışır, siz dinləyib karta çevirirsiniz')} value={f.voice_on} onChange={(v) => quick({ voice_on: v })} /> : null}
-            <Toggle label={tr('Kartla ödəniş (kuryerdə terminal)')} sub={tr('Sakin sifarişdə «Nağd» və ya «Kartla» seçir')} value={!!f.pay_card} onChange={(v) => quick({ pay_card: v })} />
+            <Toggle label={tr('💵 Nağd ödəniş')} sub={tr('Sakin təhvil zamanı nağd ödəyir')} value={f.pay_cash !== false} onChange={(v) => { if (!v && !f.pay_card) return Alert.alert(tr('Ən azı bir üsul açıq olmalıdır')); quick({ pay_cash: v }); }} />
+            <Toggle label={tr('💳 Kartla ödəniş (kuryerdə terminal)')} sub={tr('Sakin sifarişdə «Nağd» və ya «Kartla» seçir')} value={!!f.pay_card} onChange={(v) => { if (!v && f.pay_cash === false) return Alert.alert(tr('Ən azı bir üsul açıq olmalıdır')); quick({ pay_card: v }); }} />
           </Card>
           <Row>
             <View style={{ flex: 1 }}><Field label={tr('Çatdırılma ₼')} value={f.delivery_fee ? String(f.delivery_fee) : ''} onChangeText={(v) => set({ delivery_fee: num(v) || 0 })} keyboardType="decimal-pad" placeholder="0" /></View>

@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   InputAccessoryView,
@@ -14,6 +14,7 @@ import {
   ViewStyle,
   RefreshControl,
   Image,
+  Dimensions,
   KeyboardAvoidingView,
   StyleProp,
 } from 'react-native';
@@ -43,6 +44,38 @@ export function useKeyboardHeight() {
   }, []);
   return h;
 }
+/** Android: fokusdakı yazı sahəsi klaviaturanın altında qalırsa, ScrollView-u yuxarı sürüşdür (planşetlər daxil).
+ *  Ən son açılan ekranın scroll-u istifadə olunur. */
+const kbScrollers: (() => void)[] = [];
+let kbTop = 0;
+if (Platform.OS === 'android') {
+  Keyboard.addListener('keyboardDidShow', (e) => { kbTop = e.endCoordinates?.screenY || Dimensions.get('window').height - (e.endCoordinates?.height || 0); setTimeout(() => kbScrollers[kbScrollers.length - 1]?.(), 80); });
+  Keyboard.addListener('keyboardDidHide', () => { kbTop = 0; });
+}
+export function ensureInputVisible() {
+  if (Platform.OS !== 'android') return;
+  setTimeout(() => kbScrollers[kbScrollers.length - 1]?.(), 120);
+}
+function useKbScroll(ref: { current: ScrollView | null }, hasFooter: boolean) {
+  const y = useRef(0);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const fn = () => {
+      const inp = TextInput.State.currentlyFocusedInput?.() as unknown as { measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null;
+      if (!inp?.measureInWindow || !kbTop) return;
+      inp.measureInWindow((_x, iy, _w, ih) => {
+        const limit = kbTop - (hasFooter ? 96 : 16);
+        const bottom = iy + Math.min(ih, 160);
+        if (bottom > limit) ref.current?.scrollTo({ y: y.current + (bottom - limit) + 12, animated: true });
+        else if (iy < 90) ref.current?.scrollTo({ y: Math.max(0, y.current - (90 - iy)), animated: true });
+      });
+    };
+    kbScrollers.push(fn);
+    return () => { const i = kbScrollers.lastIndexOf(fn); if (i >= 0) kbScrollers.splice(i, 1); };
+  }, [ref, hasFooter]);
+  return (e: { nativeEvent: { contentOffset: { y: number } } }) => { y.current = e.nativeEvent.contentOffset.y; };
+}
+
 export function KeyboardView({ children, offset = 0 }: { children: React.ReactNode; offset?: number }) {
   const kb = useKeyboardHeight();
   if (Platform.OS === 'android') return <View style={{ flex: 1, paddingBottom: kb }}>{children}</View>;
@@ -73,11 +106,16 @@ export function Screen({
     : { width: '100%', maxWidth: MAX_W, alignSelf: 'center' };
   // klaviatura açılanda məzmun və aşağı düymə (Yadda saxla, Göndər) yuxarı qalxır — iOS və Android (edge-to-edge)
   const headerH = useContext(HeaderHeightContext) ?? 0;
+  const scrollRef = useRef<ScrollView>(null);
+  const onScroll = useKbScroll(scrollRef, !!footer);
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['bottom']}>
       <KeyboardView offset={Number(headerH) || 0}>
         {scroll ? (
           <ScrollView
+            ref={scrollRef}
+            onScroll={onScroll}
+            scrollEventThrottle={64}
             style={{ flex: 1 }}
             contentContainerStyle={inner}
             keyboardShouldPersistTaps="handled"
@@ -185,6 +223,7 @@ export function Field({ label, hint, ...p }: TextInputProps & { label: string; h
         returnKeyType={p.multiline ? 'default' : 'done'}
         submitBehavior={p.multiline ? 'newline' : 'blurAndSubmit'}
         {...p}
+        onFocus={(e) => { ensureInputVisible(); p.onFocus?.(e); }}
         style={[s.input, p.multiline && { minHeight: 90, textAlignVertical: 'top' }, p.style]}
       />
       {hint ? <Text style={s.hint}>{hint}</Text> : null}

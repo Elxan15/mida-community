@@ -5,9 +5,11 @@ import { router } from 'expo-router';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
-const VERSION = '1.28.0';
+const VERSION = '1.29.0';
 const KEY = 'mida.whatsnew';
 const SLIDES: { emoji: string; bg: string; title: string; text: string; cta?: string; to?: string }[] = [
+  { emoji: '🏪', bg: '#B8860B', title: 'Partnyorlar — mağaza kimi', text: '«Endirimlər» artıq «Partnyorlar»dır. Hər partnyorun öz mağaza səhifəsi var: şəkillər, reytinq, ən çox sifariş verilənlər, çatdırılma vaxtı və haqqı. 🛵 nişanı olanlardan onlayn sifariş verin, nağd və ya kartla ödəyin.', cta: 'Partnyorlara bax', to: '/partners' },
+  { emoji: '🧑‍🍳', bg: '#0D5C63', title: 'Partnyorlar üçün: sadə quraşdırma və işçilər', text: 'Təsdiqdən sonra mağaza addım-addım qurulur. İşçinizin nömrəsini yazın — kod alır, öz telefonundan yalnız sifarişləri görür. İşçisinizsə: Profil → İşçi girişi.', cta: 'Davam', to: '' },
   { emoji: '🧭', bg: '#2F6FED', title: 'Tətbiqin içində yol göstərmə', text: 'Görüş yeri, məkan və ya dükan göndəriləndə «Yol göstər» bas — Waze kimi canlı xəritə açılır: piyada və ya maşınla marşrut, məsafə, neçə dəqiqə qaldığı. İstəsən AR ilə, istəsən telefonun xəritəsi ilə davam et.', cta: 'Mesajlara keç', to: '/chats' },
   { emoji: '🏘', bg: '#0D5C63', title: 'İcma müzakirəsi yeniləndi', text: 'Su, işıq, qaz, internet paneli səliqəli oldu. «+» düyməsi WhatsApp kimidir: şəkil, mənim yerim, xəritədən nöqtə, dükan, səsli mesaj. Tədbirləri də müzakirəyə gətir — qonşular kartdan «Gedirəm» desin.', cta: 'Müzakirəyə keç', to: '/hall' },
   { emoji: '❤️', bg: '#D6457A', title: 'Mesaja reaksiya', text: 'WhatsApp kimi: mesajı basıb saxla — ❤️ 😂 👍 qoy. Göndər menyusu da yeniləndi: kamera, qalereya, yer, dükan bir baxışda. Söhbətdə olanda həmin söhbətin bildirişi artıq narahat etmir.', cta: 'Mesajlara keç', to: '/chats' },

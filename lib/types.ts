@@ -9,6 +9,9 @@ export type Place = {
   package_id?: number | null; package_until?: string | null; partner_since?: string | null; address?: string | null;
   flash_text?: string | null; flash_until?: string | null;
   discount_percent?: number; bonus_per_azn?: number; bonus_accept?: boolean; bonus_rate?: number; bonus_max_pct?: number;
+  setup_done?: boolean; card_on?: boolean; pay_cash?: boolean; pay_card?: boolean; order_mode?: 'none' | 'sell' | 'service' | 'both';
+  orders_on?: boolean; orders_admin_off?: boolean; delivery_fee?: number; free_from?: number | null; min_order?: number | null; prep_min?: number;
+  services?: { name: string; price?: string | null; note?: string | null }[]; rating_avg?: number | null; rating_count?: number | null;
 };
 export type Package = {
   id: number; code: string; name: string; price: number; tagline: string | null; color: string; features: string[];
