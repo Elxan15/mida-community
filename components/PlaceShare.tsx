@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { useGeo } from '@/lib/geo';
-import { openNavigation } from '@/lib/location';
+import { goTo } from '@/lib/location';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
@@ -163,7 +163,7 @@ export function PlaceCard({ meta, lat, lng, mine, onLong }: { meta: PlaceMeta; l
           </Pressable>
         ) : null}
         {la != null && ln != null ? (
-          <Pressable onPress={() => openNavigation({ lat: la, lng: ln }, 'foot', meta.name)} style={{ flex: 1, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', minHeight: 34, borderRadius: 10, backgroundColor: btn }}>
+          <Pressable onPress={() => goTo(la, ln, meta.name)} style={{ flex: 1, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', minHeight: 34, borderRadius: 10, backgroundColor: btn }}>
             <Ionicons name="navigate" size={14} color={btnFg} />
             <Text style={{ color: btnFg, fontWeight: '800', fontSize: 12.5 }}>{tr('Yol')}</Text>
           </Pressable>

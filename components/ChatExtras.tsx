@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { rpc } from '@/lib/api';
-import { getMyLocation, openNavigation } from '@/lib/location';
+import { getMyLocation, goTo } from '@/lib/location';
 import { C } from '@/lib/theme';
 import type { Msg } from '@/lib/types';
 import { tr } from '@/lib/i18n';
@@ -24,8 +24,7 @@ export function MapPreview({ lat, lng, w = 230, h = 130, z = 16 }: { lat: number
   const left = w / 2 - px, top = h / 2 - py;
   const tiles: { k: string; x: number; y: number; u: string }[] = [];
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-    const s = 'abcd'[(tx + dx + ty + dy + 8) % 4];
-    tiles.push({ k: `${dx}${dy}`, x: (dx + 1) * 256, y: (dy + 1) * 256, u: `https://${s}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${tx + dx}/${ty + dy}.png` });
+    tiles.push({ k: `${dx}${dy}`, x: (dx + 1) * 256, y: (dy + 1) * 256, u: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${ty + dy}/${tx + dx}` });
   }
   return (
     <View style={{ width: w, height: h, overflow: 'hidden', borderRadius: 14, backgroundColor: '#E8EEEC' }}>
@@ -35,7 +34,7 @@ export function MapPreview({ lat, lng, w = 230, h = 130, z = 16 }: { lat: number
       <View pointerEvents="none" style={{ position: 'absolute', left: w / 2 - 14, top: h / 2 - 32, alignItems: 'center' }}>
         <Ionicons name="location" size={30} color={C.red} />
       </View>
-      <Text style={{ position: 'absolute', right: 4, bottom: 2, fontSize: 8, color: '#555' }}>© OSM · CARTO</Text>
+      <Text style={{ position: 'absolute', right: 4, bottom: 2, fontSize: 8, color: '#555' }}>© Esri · OSM</Text>
     </View>
   );
 }
@@ -43,19 +42,17 @@ export function MapPreview({ lat, lng, w = 230, h = 130, z = 16 }: { lat: number
 /** Məkan mesajı: xəritə + «Yol» düymələri */
 export function LocationBubble({ lat, lng, mine, onLong }: { lat: number; lng: number; mine: boolean; onLong: () => void }) {
   return (
-    <Pressable onLongPress={onLong} delayLongPress={300} onPress={() => openNavigation({ lat, lng }, 'car')} style={{ gap: 6 }} accessibilityLabel={tr('Məkan — yolu aç')}>
+    <Pressable onLongPress={onLong} delayLongPress={300} onPress={() => goTo(lat, lng)} style={{ gap: 6 }} accessibilityLabel={tr('Məkan — yolu aç')}>
       <MapPreview lat={lat} lng={lng} />
       <View style={{ flexDirection: 'row', gap: 6 }}>
         <Pressable onPress={() => router.push({ pathname: '/ar', params: { lat: String(lat), lng: String(lng), name: tr('Məkan') } })} style={{ flex: 1, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', minHeight: 34, borderRadius: 10, backgroundColor: mine ? 'rgba(255,255,255,.18)' : C.tealSoft }}>
           <Ionicons name="camera" size={15} color={mine ? '#fff' : C.teal} />
           <Text style={{ color: mine ? '#fff' : C.teal, fontWeight: '800', fontSize: 12.5 }}>AR</Text>
         </Pressable>
-        {(['foot', 'car'] as const).map((m) => (
-          <Pressable key={m} onPress={() => openNavigation({ lat, lng }, m)} style={{ flex: 1, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', minHeight: 34, borderRadius: 10, backgroundColor: mine ? 'rgba(255,255,255,.18)' : C.tealSoft }}>
-            <Ionicons name={m === 'foot' ? 'walk' : 'car'} size={15} color={mine ? '#fff' : C.teal} />
-            <Text style={{ color: mine ? '#fff' : C.teal, fontWeight: '800', fontSize: 12.5 }}>{m === 'foot' ? tr('Piyada') : tr('Maşınla')}</Text>
-          </Pressable>
-        ))}
+        <Pressable onPress={() => goTo(lat, lng)} style={{ flex: 1.4, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', minHeight: 34, borderRadius: 10, backgroundColor: mine ? 'rgba(255,255,255,.18)' : C.tealSoft }}>
+          <Ionicons name="navigate" size={15} color={mine ? '#fff' : C.teal} />
+          <Text style={{ color: mine ? '#fff' : C.teal, fontWeight: '800', fontSize: 12.5 }}>{tr('Yol göstər')}</Text>
+        </Pressable>
       </View>
     </Pressable>
   );
@@ -109,7 +106,7 @@ export function MeetBubble({ m, mine, onChanged }: { m: Msg; mine: boolean; onCh
     <View style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}>
       <View style={{ width: 262, backgroundColor: '#fff', borderRadius: 18, borderWidth: 1.5, borderColor: mine ? C.teal : C.line, overflow: 'hidden' }}>
         {m.lat != null && m.lng != null ? (
-          <Pressable onPress={() => openNavigation({ lat: m.lat!, lng: m.lng! }, 'car')}>
+          <Pressable onPress={() => goTo(m.lat!, m.lng!, tr('Görüş yeri'))}>
             <MapPreview lat={m.lat} lng={m.lng} w={262} h={120} />
           </Pressable>
         ) : null}
@@ -125,6 +122,16 @@ export function MeetBubble({ m, mine, onChanged }: { m: Msg; mine: boolean; onCh
               <Text style={{ color: badge.c, fontWeight: '800', fontSize: 11.5 }}>{badge.t}</Text>
             </View>
           </View>
+          {m.lat != null && m.lng != null && !closed ? (
+            <View style={{ flexDirection: 'row', gap: 6, marginTop: 2 }}>
+              <Pressable onPress={() => router.push({ pathname: '/ar', params: { lat: String(m.lat), lng: String(m.lng), name: tr('Görüş yeri') } })} style={{ flex: 1, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', minHeight: 38, borderRadius: 11, backgroundColor: '#F3F1EA' }}>
+                <Ionicons name="camera" size={15} color={C.ink} /><Text style={{ color: C.ink, fontWeight: '800', fontSize: 13 }}>AR</Text>
+              </Pressable>
+              <Pressable onPress={() => goTo(m.lat!, m.lng!, tr('Görüş yeri'))} style={{ flex: 2, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', minHeight: 38, borderRadius: 11, backgroundColor: C.tealSoft }}>
+                <Ionicons name="navigate" size={15} color={C.teal} /><Text style={{ color: C.teal, fontWeight: '900', fontSize: 13 }}>{tr('Yol göstər')}</Text>
+              </Pressable>
+            </View>
+          ) : null}
           {st === 'accepted' ? (
             <View style={{ flexDirection: 'row', gap: 4 }}>
               {STEPS.map((x, i) => (

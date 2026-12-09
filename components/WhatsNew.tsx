@@ -5,9 +5,11 @@ import { router } from 'expo-router';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
-const VERSION = '1.27.1';
+const VERSION = '1.28.0';
 const KEY = 'mida.whatsnew';
 const SLIDES: { emoji: string; bg: string; title: string; text: string; cta?: string; to?: string }[] = [
+  { emoji: '🧭', bg: '#2F6FED', title: 'Tətbiqin içində yol göstərmə', text: 'Görüş yeri, məkan və ya dükan göndəriləndə «Yol göstər» bas — Waze kimi canlı xəritə açılır: piyada və ya maşınla marşrut, məsafə, neçə dəqiqə qaldığı. İstəsən AR ilə, istəsən telefonun xəritəsi ilə davam et.', cta: 'Mesajlara keç', to: '/chats' },
+  { emoji: '🏘', bg: '#0D5C63', title: 'İcma müzakirəsi yeniləndi', text: 'Su, işıq, qaz, internet paneli səliqəli oldu. «+» düyməsi WhatsApp kimidir: şəkil, mənim yerim, xəritədən nöqtə, dükan, səsli mesaj. Tədbirləri də müzakirəyə gətir — qonşular kartdan «Gedirəm» desin.', cta: 'Müzakirəyə keç', to: '/hall' },
   { emoji: '❤️', bg: '#D6457A', title: 'Mesaja reaksiya', text: 'WhatsApp kimi: mesajı basıb saxla — ❤️ 😂 👍 qoy. Göndər menyusu da yeniləndi: kamera, qalereya, yer, dükan bir baxışda. Söhbətdə olanda həmin söhbətin bildirişi artıq narahat etmir.', cta: 'Mesajlara keç', to: '/chats' },
   { emoji: '🏪', bg: '#0D5C63', title: 'Dükanı, marketi mesajla göndər', text: 'Söhbətdə «+» → «Dükan / market / məkan paylaş». Xəritədəki istənilən yeri kart kimi göndər — qonşu bir toxunuşla açır və ya yolu görür. Həm şəxsi yazışmada, həm İcma müzakirəsində.', cta: 'Mesajlara keç', to: '/chats' },
   { emoji: '💞', bg: '#D6457A', title: 'Balaca sakinlərə cüt', text: 'Heyvanınıza cüt axtarırsınız? «Balaca sakinlər» → «Cüt» bölməsində elan qoyun — eyni növdən heyvanı olan qonşular görsün və yazsın. Bölmə də yeniləndi: daha sadə, daha səliqəli.', cta: 'Bax', to: '/pets?tab=mate' },

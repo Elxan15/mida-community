@@ -7,6 +7,7 @@ import { Thumb } from '@/components/Media';
 import { VoicePlayer } from '@/components/Voice';
 import { PlaceCard, type PlaceMeta } from '@/components/PlaceShare';
 import { FxCard, fxOf } from '@/components/HallFx';
+import { EventCard, HallLocation, type EventMeta } from '@/components/AttachGrid';
 import { rpc } from '@/lib/api';
 import { openChat } from '@/lib/chat';
 import { C } from '@/lib/theme';
@@ -72,22 +73,29 @@ export function RichText({ body, red, green, color, mine }: { body: string; red:
   );
 }
 
-// ── kommunal panel (yığcam: bir sətir) ──
+// ── kommunal panel: hər xidmət üçün səliqəli kafel (mətn daşmır) ──
+const UICON: Record<string, keyof typeof Ionicons.glyphMap> = { su: 'water', isiq: 'flash', qaz: 'flame', internet: 'wifi', lift: 'swap-vertical', istilik: 'thermometer' };
 export function UtilBar({ utils, onPress }: { utils: Util[]; onPress: (u: Util) => void }) {
+  if (!utils.length) return null;
   return (
-    <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 6 }}>
+    <View style={{ flexDirection: 'row', marginHorizontal: 10, marginTop: 8, marginBottom: 6, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 8, paddingHorizontal: 4,
+      shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 }}>
       {utils.map((u) => {
         const k = UTIL[u.kind];
-        const col = u.state === 'down' ? C.red : u.state === 'reported' ? '#C46A12' : C.green;
-        const bg = u.state === 'down' ? C.redSoft : u.state === 'reported' ? '#FFF1E2' : '#fff';
+        if (!k) return null;
+        const down = u.state === 'down', rep = u.state === 'reported';
+        const col = down ? C.red : rep ? '#C46A12' : C.green;
+        const circle = down ? C.redSoft : rep ? '#FFF1E2' : '#EAF6EF';
+        const status = down ? tr('yoxdur') : rep ? `${u.count || 1} ${tr('bildirib')}` : tr('var');
         return (
-          <Pressable key={u.kind} onPress={() => onPress(u)} style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, height: 32, borderRadius: 10,
-            backgroundColor: bg, borderWidth: 1, borderColor: u.state === 'ok' ? C.line : col, opacity: pressed ? 0.7 : 1 })}
-            accessibilityLabel={`${tr(k.t)}: ${u.state === 'ok' ? tr('qaydasındadır') : u.state === 'down' ? tr('yoxdur') : tr('bildirilir')}`}>
-            <Text style={{ fontSize: 13 }}>{k.e}</Text>
-            {u.state === 'ok'
-              ? <Ionicons name="checkmark" size={13} color={C.green} />
-              : <Text style={{ fontSize: 11, fontWeight: '900', color: col }} numberOfLines={1}>{u.state === 'down' ? tr('yox') : `${u.count || ''}`}{u.since ? ` · ${since(u.since)}` : ''}</Text>}
+          <Pressable key={u.kind} onPress={() => onPress(u)} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 2, opacity: pressed ? 0.6 : 1 })}
+            accessibilityLabel={`${tr(k.t)}: ${down ? tr('yoxdur') : rep ? tr('bildirilir') : tr('qaydasındadır')}`}>
+            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: circle, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={UICON[u.kind] || 'ellipse'} size={19} color={col} />
+              <View style={{ position: 'absolute', right: 0, top: 0, width: 11, height: 11, borderRadius: 6, backgroundColor: col, borderWidth: 2, borderColor: '#fff' }} />
+            </View>
+            <Text style={{ fontSize: 11.5, fontWeight: '800', color: C.ink }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{tr(k.t)}</Text>
+            <Text style={{ fontSize: 10, fontWeight: '800', color: col }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{status}</Text>
           </Pressable>
         );
       })}
@@ -231,7 +239,7 @@ export function HallRow(p: RowProps) {
           </View>
         ) : null}
         <Pressable onLongPress={() => !removed && p.onLong(m)} delayLongPress={280}
-          style={{ backgroundColor: bg, borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, padding: (m.kind === 'photo' || m.kind === 'place') && !removed ? 6 : 10, gap: 4,
+          style={{ backgroundColor: bg, borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, padding: ['photo', 'place', 'location', 'event'].includes(m.kind) && !removed ? 6 : 10, gap: 4,
             borderWidth: removed ? 1 : m.official && !mine ? 1.5 : m.mention_me ? 2 : 0, borderColor: removed ? C.line : m.official ? C.green : C.yellow,
             borderLeftWidth: inTopic && !removed ? 4 : undefined, borderLeftColor: inTopic && !removed ? C.purple : undefined }}>
           {m.reply && !removed ? (
@@ -257,6 +265,10 @@ export function HallRow(p: RowProps) {
             </View>
           ) : m.kind === 'place' && m.meta?.place_id ? (
             <PlaceCard meta={m.meta as PlaceMeta} mine={mine} onLong={() => p.onLong(m)} />
+          ) : m.kind === 'location' && m.meta?.lat != null ? (
+            <HallLocation lat={Number(m.meta.lat)} lng={Number(m.meta.lng)} label={m.meta.label} note={m.body} mine={mine} />
+          ) : m.kind === 'event' && m.meta?.event_id ? (
+            <EventCard meta={m.meta as EventMeta} note={m.body} mine={mine} />
           ) : m.kind === 'voice' ? (
             <VoiceMini url={m.meta?.url} dur={m.meta?.dur} mine={mine} />
           ) : m.kind === 'need' ? (
@@ -268,7 +280,7 @@ export function HallRow(p: RowProps) {
           )}
           {m.hidden_at && p.admin ? <Text style={{ color: C.red, fontSize: 11, fontWeight: '800' }}>🚩 {tr('Gizlədilib')} · {m.reports || 0} {tr('şikayət')}</Text> : null}
           {m.meta?.best ? <Text style={{ color: mine ? '#FFE08A' : '#9A6B00', fontSize: 12, fontWeight: '900' }}>🏅 {tr('Ən faydalı fikir')}</Text> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', paddingHorizontal: m.kind === 'photo' ? 6 : 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', paddingHorizontal: ['photo', 'place', 'location', 'event'].includes(m.kind) ? 6 : 0 }}>
             {m.pinned_at ? <Text style={{ fontSize: 10 }}>📌</Text> : null}
             {m._err ? <Ionicons name="alert-circle" size={13} color={C.red} /> : m._temp ? <Ionicons name="time-outline" size={12} color={mine ? 'rgba(255,255,255,.75)' : C.muted} /> : null}
             {mine && m.official ? <Text style={{ color: '#C9F5DC', fontSize: 10, fontWeight: '900' }}>{tr('RƏSMİ')}</Text> : null}

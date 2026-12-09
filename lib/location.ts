@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Alert, Linking, Platform } from 'react-native';
 import * as Location from 'expo-location';
 
@@ -48,4 +49,9 @@ export function fmtDist(m: number) {
 export function fmtDur(s: number) {
   const m = Math.max(1, Math.round(s / 60));
   return m < 60 ? `${m} dəq` : `${Math.floor(m / 60)} saat ${m % 60} dəq`;
+}
+
+/** Tətbiqin içində yol göstər (Waze kimi ekran) */
+export function goTo(lat: number, lng: number, name?: string) {
+  router.push({ pathname: '/go', params: { lat: String(lat), lng: String(lng), ...(name ? { name } : {}) } });
 }

@@ -18,6 +18,9 @@ import { C, MAX_W } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { setActiveChat } from '@/lib/push';
 import { CopySheet } from '@/components/CopySheet';
+import { AttachGrid, EventPicker, type AttachItem } from '@/components/AttachGrid';
+import { MapPicker } from '@/components/MapPicker';
+import { getMyLocation } from '@/lib/location';
 
 type Info = {
   complex: number; complex_name: string; enabled: boolean; links: boolean; slow_sec: number; red_words: string[]; green_words: string[];
@@ -64,7 +67,7 @@ export default function Hall() {
   const [suggest, setSuggest] = useState<{ q: string; people: Person[] } | null>(null);
   const [action, setAction] = useState<HallMsg | null>(null);
   const [muteFor, setMuteFor] = useState<{ id: string; name: string } | null>(null);
-  const [sheet, setSheet] = useState<'plus' | 'need' | 'poll' | 'topic' | 'close' | 'members' | 'place' | 'fx' | null>(null);
+  const [sheet, setSheet] = useState<'plus' | 'need' | 'poll' | 'topic' | 'close' | 'members' | 'place' | 'fx' | 'menu' | 'map' | 'event' | null>(null);
   const [fxShow, setFxShow] = useState<{ fx: FxKind; text: string } | null>(null);
   const [copyText, setCopyText] = useState<string | null>(null);
   // icma açıq ikən icma bildirişləri ekrana çıxmasın
@@ -240,12 +243,51 @@ export default function Hall() {
     rpc('hall_react', { p_id: m.id, p_emoji: e }).catch(() => fetchOne(m.id));
   };
 
+  const openMembers = () => { setSheet('members'); rpc<Person[]>('hall_online').then(setOnline).catch(() => null); };
   const header = info ? (
-    <Pressable onPress={() => { setSheet('members'); rpc<Person[]>('hall_online').then(setOnline).catch(() => null); }} style={{ alignItems: 'center' }}>
-      <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>🏘 {tr('İcma müzakirəsi')}</Text>
-      <Text style={{ fontSize: 11.5, color: C.green, fontWeight: '800' }}>🟢 {info.online} {tr('onlayn')} · {info.members} {tr('üzv')}</Text>
+    <Pressable onPress={openMembers} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, maxWidth: 260 }} accessibilityLabel={tr('Onlayn üzvlər')}>
+      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="people" size={19} color={C.teal} />
+      </View>
+      <View style={{ flexShrink: 1 }}>
+        <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }} numberOfLines={1}>{tr('İcma müzakirəsi')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#2BB673' }} />
+          <Text style={{ fontSize: 11.5, color: C.muted, fontWeight: '700' }} numberOfLines={1}>{info.online} {tr('onlayn')} · {info.members} {tr('üzv')}</Text>
+        </View>
+      </View>
     </Pressable>
   ) : null;
+
+  // ── mesajla birlikdə məkan göndər (yazılan mətn qeyd kimi gedir) ──
+  const [locBusy, setLocBusy] = useState(false);
+  const sendLoc = async (lat: number, lng: number, label: string) => {
+    const note = text.trim() || null;
+    try { await send('location', note, { meta: { lat, lng, label } }); if (note) setText(''); }
+    catch (e) { Alert.alert(tr('Göndərilmədi'), errText((e as Error).message)); }
+  };
+  const sendMyLoc = async () => {
+    setLocBusy(true);
+    try { const l = await getMyLocation(); if (l) await sendLoc(l.lat, l.lng, tr('Mənim yerim')); } finally { setLocBusy(false); }
+  };
+  const later = (fn: () => void) => () => { setSheet(null); setTimeout(fn, 280); };
+  const plusItems: AttachItem[] = [
+    { icon: 'images', label: 'Qalereya', color: '#7A4FD1', on: later(() => sendPhoto(false)) },
+    { icon: 'camera', label: 'Kamera', color: '#D6457A', on: later(() => sendPhoto(true)) },
+    { icon: 'navigate', label: 'Mənim yerim', color: '#1E7A4F', on: later(sendMyLoc), busy: locBusy },
+    { icon: 'map', label: 'Xəritədən', color: '#2F6FED', on: later(() => setSheet('map')) },
+    { icon: 'storefront', label: 'Dükan / məkan', color: '#E8772E', on: later(() => setSheet('place')) },
+    { icon: 'calendar', label: 'Tədbir', color: '#C8372D', on: later(() => setSheet('event')) },
+    { icon: 'mic', label: 'Səsli', color: '#0D5C63', on: later(() => setVoiceOpen(true)) },
+    { icon: 'hand-left', label: 'Kimdə var?', color: '#B8860B', on: later(() => setSheet('need')) },
+    { icon: 'business', label: '@Bina', color: '#10201F', on: () => { setSheet(null); setText((t) => (t ? t + ' @' : '@')); } },
+  ];
+  const adminItems: AttachItem[] = isAdmin ? [
+    { icon: 'stats-chart', label: 'Sorğu', color: '#2F6FED', on: later(() => setSheet('poll')) },
+    { icon: 'chatbubbles', label: info?.topic ? 'Yeni mövzu' : 'Mövzu aç', color: C.purple, on: later(() => setSheet('topic')) },
+    { icon: 'sparkles', label: 'Effekt', color: '#D6457A', on: later(() => setSheet('fx')) },
+    { icon: 'settings', label: 'İdarə', color: '#5B6B6A', on: () => { setSheet(null); router.push('/admin/hall'); } },
+  ] : [];
 
   const toggleNotify = async () => {
     if (!info) return;
@@ -291,10 +333,10 @@ export default function Hall() {
       <Stack.Screen options={{
         headerTitle: () => header,
         headerRight: () => (
-          <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-            <Pressable onPress={toggleNotify} hitSlop={8} accessibilityLabel={tr('Bildirişlər')}><Ionicons name={info?.notify ? 'notifications' : 'notifications-off'} size={22} color={info?.notify ? C.teal : C.muted} /></Pressable>
-            {isAdmin ? <Pressable onPress={() => router.push('/admin/hall')} hitSlop={8} accessibilityLabel={tr('İdarə et')}><Ionicons name="settings" size={22} color={C.teal} /></Pressable> : null}
-          </View>
+          <Pressable onPress={() => setSheet('menu')} hitSlop={10} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }} accessibilityLabel={tr('Menyu')}>
+            <Ionicons name="ellipsis-vertical" size={19} color={C.ink} />
+            {!info?.notify ? <View style={{ position: 'absolute', right: 6, top: 6, width: 8, height: 8, borderRadius: 4, backgroundColor: C.muted }} /> : null}
+          </Pressable>
         ),
       }} />
       {info && !kbOpen ? <UtilBar utils={info.utils} onPress={(u) => {
@@ -388,7 +430,7 @@ export default function Hall() {
                 <View style={{ width: 3, alignSelf: 'stretch', backgroundColor: C.teal, borderRadius: 2 }} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontWeight: '800', color: C.teal, fontSize: 12 }}>{reply.name} — {tr('cavab')}</Text>
-                  <Text style={{ color: C.muted }} numberOfLines={1}>{reply.body || (reply.kind === 'voice' ? '🎤' : reply.kind === 'photo' ? '📷' : '')}</Text>
+                  <Text style={{ color: C.muted }} numberOfLines={1}>{reply.body || (reply.kind === 'voice' ? '🎤' : reply.kind === 'photo' ? '📷' : reply.kind === 'location' ? '📍' : reply.kind === 'event' ? `📅 ${reply.meta?.title || ''}` : '')}</Text>
                 </View>
                 <Pressable onPress={() => setReply(null)} hitSlop={10} accessibilityLabel={tr('Ləğv et')}><Ionicons name="close-circle" size={22} color={C.muted} /></Pressable>
               </View>
@@ -475,25 +517,25 @@ export default function Hall() {
         <SheetBtn icon="🔊" label={tr('Susdurmanı götür')} onPress={() => { const u = muteFor!; setMuteFor(null); rpc('hall_mute', { p_user: u.id, p_minutes: 0 }).catch(() => null); }} />
       </Sheet>
 
-      {/* + menyu */}
+      {/* + menyu (WhatsApp kimi) */}
       <Sheet visible={sheet === 'plus'} onClose={() => setSheet(null)}>
-        <SheetBtn icon="📷" label={tr('Şəkil çək')} onPress={() => sendPhoto(true)} />
-        <SheetBtn icon="🖼" label={tr('Qalereyadan şəkil')} onPress={() => sendPhoto(false)} />
-        <SheetBtn icon="🎤" label={tr('Səsli mesaj')} onPress={() => { setSheet(null); setVoiceOpen(true); }} />
-        <SheetBtn icon="🙋" label={tr('Kimdə var? — kömək istə')} onPress={() => setSheet('need')} />
-        <SheetBtn icon="🏪" label={tr('Dükan / market / məkan paylaş')} onPress={() => setSheet('place')} />
-        <SheetBtn icon="🏢" label={tr('Binaya müraciət (@bina)')} onPress={() => { setSheet(null); setText((t) => (t ? t + ' @' : '@')); }} />
-        {isAdmin ? (
-          <>
-            <Text style={{ color: C.muted, fontWeight: '900', fontSize: 12, marginTop: 6 }}>{tr('ADMİN')}</Text>
-            <SheetBtn icon="🗳" label={tr('Sorğu aç')} onPress={() => setSheet('poll')} />
-            <SheetBtn icon="💬" label={info?.topic ? tr('Yeni mövzu aç (köhnəsi bağlanır)') : tr('Müzakirə mövzusu aç')} onPress={() => setSheet('topic')} color={C.purple} />
-            <SheetBtn icon="✨" label={tr('Effektli xəbərdarlıq')} onPress={() => setSheet('fx')} color={C.purple} />
-            <SheetBtn icon="⚙️" label={tr('İcma idarəsi')} onPress={() => { setSheet(null); router.push('/admin/hall'); }} />
-          </>
-        ) : null}
+        <AttachGrid items={plusItems} extra={adminItems} />
       </Sheet>
 
+      {/* ⋮ menyu */}
+      <Sheet visible={sheet === 'menu'} onClose={() => setSheet(null)}>
+        <MenuRow icon={info?.notify ? 'notifications' : 'notifications-off'} color={info?.notify ? C.teal : C.muted} label={tr('Bildirişlər')}
+          sub={info?.notify ? tr('Açıqdır — yeni mesajlarda xəbər gəlir') : tr('Səssizdir — yalnız @ çağırış və rəsmi elanlar')} onPress={() => { setSheet(null); toggleNotify(); }}
+          right={<View style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: info?.notify ? C.teal : C.line, padding: 3, alignItems: info?.notify ? 'flex-end' : 'flex-start' }}><View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' }} /></View>} />
+        <MenuRow icon="people" color="#1E7A4F" label={tr('Onlayn üzvlər')} sub={info ? `${info.online} ${tr('onlayn')} · ${info.members} ${tr('üzv')}` : undefined} onPress={openMembers} />
+        <MenuRow icon="calendar" color="#C8372D" label={tr('Tədbirlər')} sub={tr('Yaxın tədbirlər, öz tədbirini əlavə et')} onPress={() => { setSheet(null); router.push('/events'); }} />
+        <MenuRow icon="share-social" color="#2F6FED" label={tr('Qonşunu dəvət et')} onPress={() => { setSheet(null); Share.share({ message: tr('MİDA sakinləri «İcma müzakirəsi» bölməsində. Tətbiqi yükləyin: https://midasakinleri.com') }).catch(() => null); }} />
+        {isAdmin ? <MenuRow icon="settings" color={C.purple} label={tr('İcma idarəsi')} sub={tr('Qaydalar, susdurma, açar sözlər')} onPress={() => { setSheet(null); router.push('/admin/hall'); }} /> : null}
+      </Sheet>
+
+      <MapPicker visible={sheet === 'map'} onClose={() => setSheet(null)} onPick={(lat, lng) => { setSheet(null); sendLoc(lat, lng, tr('Xəritədə nöqtə')); }} />
+      <EventPicker visible={sheet === 'event'} onClose={() => setSheet(null)}
+        onPick={(ev) => { setSheet(null); const note = text.trim() || null; send('event', note, { meta: { event_id: ev.id } }).then(() => { if (note) setText(''); }).catch((e) => Alert.alert(tr('Göndərilmədi'), errText((e as Error).message))); }} />
       <PlacePicker visible={sheet === 'place'} onClose={() => setSheet(null)}
         onPick={(pl) => { setSheet(null); send('place', null, { meta: { place_id: pl.id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), errText((e as Error).message))); }} />
       <FxSheet visible={sheet === 'fx'} hasTopic={!!info?.topic} onClose={() => setSheet(null)} />
@@ -528,6 +570,19 @@ export default function Hall() {
       <CopySheet text={copyText} onClose={() => setCopyText(null)} />
       {fxShow ? <FxOverlay key={fxShow.text + fxShow.fx} fx={fxShow.fx} text={fxShow.text} onDone={() => setFxShow(null)} /> : null}
     </View>
+  );
+}
+
+function MenuRow({ icon, color, label, sub, onPress, right }: { icon: keyof typeof Ionicons.glyphMap; color: string; label: string; sub?: string; onPress: () => void; right?: React.ReactNode }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 14, backgroundColor: pressed ? C.bg : 'transparent' })}>
+      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={icon} size={20} color="#fff" /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>{label}</Text>
+        {sub ? <Text style={{ fontSize: 12.5, color: C.muted }} numberOfLines={1}>{sub}</Text> : null}
+      </View>
+      {right ?? <Ionicons name="chevron-forward" size={18} color={C.muted} />}
+    </Pressable>
   );
 }
 
