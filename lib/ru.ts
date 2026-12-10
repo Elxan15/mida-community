@@ -4289,4 +4289,7 @@ export const RU: Record<string, string> = {
   "Ayda 6 push, ərazi və bina üzrə hədəfli göndərmə": "6 push в месяц, адресно по району и зданию",
   "Aylıq hesabat və prioritet dəstək": "Ежемесячный отчёт и приоритетная поддержка",
   "25 şəkil": "25 фото",
+  "▶ Aç (bərpa et)": "▶ Открыть (восстановить)",
+  "⏸ Dayandır": "⏸ Остановить",
+  "Siyahıda görünməyəcək, sifariş ala bilməyəcək. İstədiyiniz vaxt «Aç» ilə bərpa edə bilərsiniz.": "Не будет виден в списке и не сможет получать заказы. В любой момент можно восстановить кнопкой «Открыть».",
 };

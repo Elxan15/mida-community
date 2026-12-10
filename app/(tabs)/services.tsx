@@ -22,7 +22,7 @@ import { tr } from '@/lib/i18n';
 type Tab = 'buy' | 'sell';
 
 export default function Services() {
-  const { profile, pro } = useAuth();
+  const { profile, pro, isAdmin } = useAuth();
   const L = useLayout();
   const [tab, setTab] = useState<Tab>(pro?.status === 'approved' ? 'sell' : 'buy');
   const [cat, setCat] = useState<number | null>(null);
@@ -40,7 +40,7 @@ export default function Services() {
     const [cats, mine, pros, pcs, pbs] = await Promise.all([
       supabase.from('service_categories').select('*').eq('is_active', true).order('sort_order'),
       supabase.from('service_requests').select('*').eq('customer_id', uid || '').order('created_at', { ascending: false }).limit(30),
-      supabase.from('pros').select('*').eq('status', 'approved'),
+      supabase.from('pros').select('*').in('status', isAdmin ? ['approved', 'blocked', 'pending'] : ['approved']),
       supabase.from('pro_categories').select('*'),
       supabase.from('phonebook').select('id, name, phone, description, service_category_id, owner_id').eq('is_active', true).not('service_category_id', 'is', null),
     ]);
@@ -73,13 +73,12 @@ export default function Services() {
       myOffers,
       pb: ((pbs.data as { id: number; name: string; phone: string; description: string | null; service_category_id: number; owner_id: string | null }[]) || []),
     };
-  }, [pro?.status]);
+  }, [pro?.status, isAdmin]);
 
   const catName = (id: number) => data?.cats.find((c) => c.id === id)?.name || '';
   const prosIn = (catId: number | null) =>
     (data?.pros || [])
       .filter((p) => (catId == null ? data?.pc.some((x) => x.user_id === p.user_id) : data?.pc.some((x) => x.user_id === p.user_id && x.category_id === catId)))
-      .filter((p) => p.user_id !== profile?.id)
       .sort((a, b) => Number(isFuture(b.boost_until)) - Number(isFuture(a.boost_until)) || Number(availOf(a) === 'off') - Number(availOf(b) === 'off') || b.rating_avg - a.rating_avg || b.jobs_done - a.jobs_done);
   const t = L.tile(L.isTablet ? 150 : 100);
   // kitabçadakı (tətbiqdə olmayan) xidmət göstərənlər — sahibi artıq xidmət profili açıbsa təkrar göstərilmir
@@ -200,7 +199,7 @@ export default function Services() {
               const cats = (data?.pc || []).filter((x) => x.user_id === p.user_id).map((x) => catName(x.category_id)).filter(Boolean);
               const av = AVAIL[availOf(p)];
               return (
-                <Card key={p.user_id} onPress={() => router.push(`/services/pro/${p.user_id}`)} style={isFuture(p.boost_until) ? { borderWidth: 2, borderColor: C.yellow } : undefined}>
+                <Card key={p.user_id} onPress={() => router.push(`/services/pro/${p.user_id}`)} style={[isFuture(p.boost_until) ? { borderWidth: 2, borderColor: C.yellow } : null, p.status === 'blocked' ? { opacity: 0.6 } : null]}>
                   <Row>
                     <Avatar name={person?.full_name} url={person?.avatar_url} size={46} />
                     <View style={{ flex: 1, gap: 2 }}>
@@ -208,6 +207,8 @@ export default function Services() {
                         <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1}>{person?.full_name || 'Xidmət göstərən'}</Text>
                         <VerifiedTick on={person?.verified} note={person?.verified_note} name={person?.full_name} />
                         {isFuture(p.boost_until) ? <Badge text={tr('⭐ PRO')} tone="yellow" /> : null}
+                        {p.user_id === profile?.id ? <Badge text={tr('Siz')} tone="teal" /> : null}
+                        {p.status !== 'approved' ? <Badge text={tr(PRO_STATUS[p.status]?.label || p.status)} tone={p.status === 'blocked' ? 'red' : 'yellow'} /> : null}
                       </Row>
                       <Text style={s.muted} numberOfLines={1}>{p.title || cats.join(' · ')}</Text>
                       <Text style={{ color: av.color, fontWeight: '800', fontSize: 12 }}>● {av.label}</Text>

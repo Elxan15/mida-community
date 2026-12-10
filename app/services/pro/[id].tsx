@@ -220,9 +220,9 @@ export default function ProProfile() {
             {isFuture(pro.boost_until) ? <Btn title={tr('PRO-nu götür')} kind="ghost" onPress={() => boost(0)} /> : null}
           </Row>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-            {pro.status !== 'approved' ? <Btn title={tr('Təsdiqlə')} onPress={() => adminAct(() => rpc('admin_set_pro', { p_user: pro.user_id, p_status: 'approved' }))} /> : null}
+            {pro.status !== 'approved' ? <Btn title={pro.status === 'blocked' ? tr('▶ Aç (bərpa et)') : tr('Təsdiqlə')} onPress={() => adminAct(() => rpc('admin_set_pro', { p_user: pro.user_id, p_status: 'approved' }))} /> : null}
             {pro.status !== 'left' ? <Btn title={tr('Xidmət profilini sil')} kind="ghost" icon="trash-outline" onPress={() => confirm(tr('Xidmət profili silinsin?'), tr('Siyahıdan çıxacaq. Hesabı, rəyləri və mesajları qalır — istəsə yenidən qoşula bilər.'), () => adminAct(() => rpc('admin_remove_pro', { p_user: pro.user_id, p_reason: null })))} /> : null}
-            {pro.status !== 'blocked' ? <Btn title={tr('Blokla')} kind="danger" onPress={() => confirm(tr('Bloklansın?'), '', () => adminAct(() => rpc('admin_set_pro', { p_user: pro.user_id, p_status: 'blocked' })))} /> : null}
+            {pro.status !== 'blocked' ? <Btn title={tr('⏸ Dayandır')} kind="danger" onPress={() => confirm(tr('Xidməti dayandırılsın?'), tr('Siyahıda görünməyəcək, sifariş ala bilməyəcək. İstədiyiniz vaxt «Aç» ilə bərpa edə bilərsiniz.'), () => adminAct(() => rpc('admin_set_pro', { p_user: pro.user_id, p_status: 'blocked' })))} /> : null}
           </Row>
         </Card>
       ) : null}
