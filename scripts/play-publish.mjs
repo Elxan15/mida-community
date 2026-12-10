@@ -51,7 +51,7 @@ async function call(tk, method, url, body, raw) {
 function aabUrl() {
   if (process.env.AAB_URL) return process.env.AAB_URL;
   if (!BUILD_ID) die('BUILD_ID yoxdur');
-  const out = execSync(`npx --yes eas-cli@latest build:view ${BUILD_ID} --json --non-interactive`, { encoding: 'utf8', maxBuffer: 20 << 20 });
+  const out = execSync(`npx --yes eas-cli@latest build:view ${BUILD_ID} --json`, { encoding: 'utf8', maxBuffer: 20 << 20 });
   const j = JSON.parse(out.slice(out.indexOf('{')));
   const u = j?.artifacts?.applicationArchiveUrl || j?.artifacts?.buildUrl;
   if (!u) die('AAB linki tapılmadı');
