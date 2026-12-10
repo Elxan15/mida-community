@@ -244,7 +244,7 @@ export default function Home() {
                 <Ionicons name={x.icon} size={24} color={x.color} />
                 {x.dot ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, borderWidth: 2, borderColor: C.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: '#fff', fontSize: 10.5, fontWeight: '900' }}>{x.dot}</Text></View> : null}
               </View>
-              <Text style={hs.tileText} numberOfLines={2}>{x.label}</Text>
+              <Text style={hs.tileText} numberOfLines={2} maxFontSizeMultiplier={1.1}>{x.label}</Text>
             </Pressable>
           ))}
         </View>

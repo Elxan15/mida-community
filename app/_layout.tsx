@@ -1,3 +1,4 @@
+import '@/lib/fontScale'; // ən birinci: böyük şriftdə dizayn dağılmasın
 import { useEffect, useState } from 'react';
 import { Stack, router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
