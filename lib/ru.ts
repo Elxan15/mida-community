@@ -4373,4 +4373,6 @@ export const RU: Record<string, string> = {
   "Şəxsi": "Личные",
   "Adla axtar…": "Поиск по имени…",
   "Bu bölmədə yazışma yoxdur": "В этом разделе нет переписки",
+  "AKTİV SORĞUM": "МОЙ АКТИВНЫЙ ЗАПРОС",
+  "Sifariş et": "Заказать",
 };

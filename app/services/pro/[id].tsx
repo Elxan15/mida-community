@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Linking, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, Text, View } from 'react-native';
 import { Thumbs } from '@/components/Media';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -89,12 +89,16 @@ export default function ProProfile() {
             </Text>
           </Row>
         ) : null}
-        <Row style={{ gap: 24, marginTop: 4 }}>
-          <View style={{ alignItems: 'center' }}><Text style={{ fontSize: 22, fontWeight: '900' }}>{pro.rating_count ? Number(pro.rating_avg).toFixed(1) : '—'}</Text><Stars value={pro.rating_avg} /></View>
-          <View style={{ alignItems: 'center' }}><Text style={{ fontSize: 22, fontWeight: '900' }}>{pro.jobs_done}</Text><Text style={s.muted}>{tr('iş')}</Text></View>
-          <View style={{ alignItems: 'center' }}><Text style={{ fontSize: 22, fontWeight: '900' }}>{pro.rating_count}</Text><Text style={s.muted}>{tr('rəy')}</Text></View>
-        </Row>
       </Card>
+      {/* reytinq · iş · rəy — ayrıca sətir */}
+      <View style={{ flexDirection: 'row', backgroundColor: '#fff', borderRadius: 20, paddingVertical: 12 }}>
+        {([[pro.rating_count ? Number(pro.rating_avg).toFixed(1) : '—', tr('reytinq')], [String(pro.jobs_done), tr('iş')], [String(pro.rating_count), tr('rəy')]] as const).map(([v, l], i) => (
+          <View key={l} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderColor: C.line }}>
+            <Text style={{ fontSize: 21, fontWeight: '900', color: C.ink }}>{v}</Text>
+            <Text style={s.muted}>{l}</Text>
+          </View>
+        ))}
+      </View>
 
       {mine ? (
         <Row>
@@ -103,12 +107,15 @@ export default function ProProfile() {
         </Row>
       ) : (
         <>
-          {canRequest ? <Btn title={tr('Xidmət üçün müraciət et')} icon="calendar" onPress={() => router.push({ pathname: '/services/new', params: { pro: pro.user_id } })} /> : null}
           {working && !canRequest && availOf(pro) === 'off' ? <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Hazırda yeni sifariş qəbul etmir. Mesaj yaza və ya ümumi sorğu göndərə bilərsiniz.')}</Text> : null}
-          <Row>
-            <Btn title={tr('Mesaj yaz')} icon="chatbubbles" kind="soft" onPress={() => openChat(pro.user_id)} style={{ flex: 1 }} />
-            {person?.phone ? <Btn title={tr('Zəng')} icon="call" kind="ghost" onPress={() => call(person.phone)} style={{ flex: 1 }} /> : null}
-            {person?.phone ? <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(person.phone)} style={{ flex: 1 }} /> : null}
+          {/* əsas düymə + yaz / zəng / WhatsApp — bir sətirdə */}
+          <Row style={{ gap: 8 }}>
+            {canRequest ? <Btn title={tr('Sifariş et')} icon="calendar" onPress={() => router.push({ pathname: '/services/new', params: { pro: pro.user_id } })} style={{ flex: 2 }} /> : null}
+            {([['chatbubbles', tr('Mesaj yaz'), () => openChat(pro.user_id)], ...(person?.phone ? [['call', tr('Zəng'), () => call(person.phone)], ['logo-whatsapp', 'WhatsApp', () => whatsapp(person.phone)]] : [])] as [keyof typeof Ionicons.glyphMap, string, () => void][]).map(([ic, l, fn]) => (
+              <Pressable key={l} onPress={fn} style={({ pressed }) => [{ flex: 1, minHeight: 50, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityLabel={l}>
+                <Ionicons name={ic} size={21} color={C.teal} />
+              </Pressable>
+            ))}
           </Row>
         </>
       )}

@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { rpc } from '@/lib/api';
+import { openChat } from '@/lib/chat';
 import { C, MAX_W, R, shadow } from '@/lib/theme';
 import { VerifiedTick } from '@/components/Verified';
 import { AVAIL, PRO_STATUS, availOf, ion, requestLabel } from '@/lib/labels';
@@ -132,7 +133,20 @@ export default function Services() {
             {openReqs.length ? (
               <>
                 <Title right={openReqs.length > 2 ? <Text onPress={() => setAllReqs(!allReqs)} style={{ color: C.teal, fontWeight: '800' }}>{allReqs ? tr('Yığ') : `${tr('Hamısı')} · ${openReqs.length}`}</Text> : undefined}>{tr('Aktiv sorğularım')}</Title>
-                {(allReqs ? openReqs : openReqs.slice(0, 2)).map((r) => (
+                {(allReqs ? openReqs : openReqs.slice(0, 2)).map((r, i) => i === 0 ? (
+                  // ən yeni aktiv sorğu — tünd kart, yuxarıda
+                  <Pressable key={r.id} onPress={() => router.push(`/services/request/${r.id}`)} style={({ pressed }) => [{ backgroundColor: C.dark, borderRadius: 20, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+                    <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(242,181,68,.18)', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="time-outline" size={22} color={C.yellow} /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: C.yellow, fontSize: 11.5, fontWeight: '800', letterSpacing: 0.4 }}>{tr('AKTİV SORĞUM')} · {tr(requestLabel(r).label)}</Text>
+                      <Text style={{ color: '#fff', fontSize: 15.5, fontWeight: '800' }} numberOfLines={1}>{r.title}</Text>
+                      <Text style={{ color: 'rgba(255,255,255,.75)', fontSize: 12.5 }} numberOfLines={1}>
+                        {r.status === 'open' ? (r.offers_count ? `${r.offers_count} ${tr('təklif gəlib — baxın')}` : r.target_pro ? tr("Xidmət göstərənin cavabı gözlənilir...") : catName(r.category_id)) : r.status === 'assigned' && r.phase === 'finished' ? tr('İş bitib — təsdiqinizi gözləyir') : catName(r.category_id)}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color="#fff" />
+                  </Pressable>
+                ) : (
                   <Card key={r.id} onPress={() => router.push(`/services/request/${r.id}`)}>
                     <Row>
                       <View style={{ flex: 1 }}>
@@ -153,7 +167,7 @@ export default function Services() {
               </>
             ) : null}
 
-            <Title>{tr('Xidmətlər')}</Title>
+            <Title>{tr('Nə lazımdır?')}</Title>
             {cat ? (
               (() => {
                 const c = data?.cats.find((x) => x.id === cat);
@@ -220,7 +234,11 @@ export default function Services() {
                         <Text style={s.muted}>{p.rating_count ? `${Number(p.rating_avg).toFixed(1)} (${p.rating_count})` : 'yeni'} · {p.jobs_done}{tr(" iş")}</Text>
                       </Row>
                     </View>
-                    <Ionicons name="chevron-forward" size={18} color="#A9B5B4" />
+                    {p.user_id !== profile?.id ? (
+                      <Pressable onPress={() => openChat(p.user_id)} hitSlop={6} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel={tr('Mesaj yaz')}>
+                        <Ionicons name="chatbubble-ellipses" size={19} color={C.teal} />
+                      </Pressable>
+                    ) : <Ionicons name="chevron-forward" size={18} color="#A9B5B4" />}
                   </Row>
                 </Card>
               );
