@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MİDA Sakinləri — tətbiqi yüklə</title>
+<meta name="description" content="MİDA Sakinləri tətbiqini iPhone və ya Android telefonunuza yükləyin.">
+<meta property="og:title" content="MİDA Sakinləri — tətbiqi yüklə">
+<meta property="og:description" content="Su, işıq, qaz, qonşular, partnyor endirimləri — hamısı bir tətbiqdə.">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:#F5F3EE;color:#10201F;line-height:1.45}
+  .wrap{max-width:520px;margin:0 auto;padding:0 16px 48px}
+  header{background:#0D5C63;color:#fff;padding:28px 20px 56px;text-align:center}
+  header h1{margin:8px 0 6px;font-size:26px;font-weight:900}
+  header p{margin:0;color:#CFE5E7;font-size:15px}
+  .logo{width:64px;height:64px;border-radius:18px;background:#F2B544;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:28px;color:#10201F}
+  .card{background:#fff;border-radius:20px;padding:18px;margin-top:14px;box-shadow:0 2px 10px rgba(16,32,31,.06)}
+  .first{margin-top:-36px}
+  h2{margin:0 0 8px;font-size:20px;font-weight:900}
+  .muted{color:#5B6B6A;font-size:14.5px}
+  .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .opt{border:2px solid #E4E0D6;background:#FAFAF7;border-radius:18px;padding:18px 10px;text-align:center;font-size:18px;font-weight:900;cursor:pointer;color:#10201F}
+  .opt span{display:block;font-size:34px;margin-bottom:6px}
+  .opt.on{border-color:#0D5C63;background:#E4F0F1}
+  label{display:block;font-weight:800;font-size:14px;margin:12px 0 6px}
+  input{width:100%;height:52px;border:2px solid #E4E0D6;border-radius:14px;padding:0 14px;font-size:17px;outline:none;background:#FAFAF7}
+  input:focus{border-color:#0D5C63;background:#fff}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border:0;border-radius:14px;font-size:17px;font-weight:900;text-decoration:none;cursor:pointer;margin-top:12px}
+  .teal{background:#0D5C63;color:#fff}
+  .yellow{background:#F2B544;color:#10201F}
+  .btn[disabled]{opacity:.6}
+  .msg{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:15px;display:none}
+  .msg.ok{display:block;background:#E2F3EA;color:#14583A}
+  .msg.err{display:block;background:#FBE3E1;color:#8E241C}
+  .step{display:flex;gap:12px;align-items:flex-start;margin-top:14px}
+  .num{flex:0 0 32px;height:32px;border-radius:16px;background:#0D5C63;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center}
+  .num.off{background:#C9C4B8}
+  .warn{background:#FFF7E6;border:2px solid #F2B544;border-radius:14px;padding:12px 14px;font-size:14.5px;margin-top:12px}
+  .hide{display:none}
+  details{background:#fff;border-radius:16px;padding:14px 16px;margin-top:10px}
+  summary{font-weight:900;cursor:pointer}
+  details p,details li{font-size:14.5px}
+  footer{text-align:center;color:#5B6B6A;font-size:13px;margin-top:28px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">M</div>
+  <h1>MİDA Sakinləri</h1>
+  <p>Su, işıq, qaz xəbərləri, qonşularla söhbət, partnyor endirimləri — hamısı bir tətbiqdə</p>
+</header>
+
+<div class="wrap">
+  <div class="card first">
+    <h2>Telefonunuz hansıdır?</h2>
+    <div class="pick">
+      <button class="opt" id="pi" type="button"><span>📱</span>iPhone</button>
+      <button class="opt" id="pa" type="button"><span>🤖</span>Android</button>
+    </div>
+  </div>
+
+  <!-- iPhone -->
+  <div class="card hide" id="ios">
+    <h2>iPhone üçün</h2>
+    <p class="muted" style="margin:0">Tətbiq App Store-dadır — düyməni basıb yükləyin.</p>
+    <a class="btn teal" href="https://apps.apple.com/app/id6841148154">App Store-da yüklə</a>
+    <p class="muted">Və ya App Store-da axtarın: <b>MİDA Sakinləri</b></p>
+  </div>
+
+  <!-- Android -->
+  <div class="card hide" id="and">
+    <h2>Android üçün — 2 addım</h2>
+    <p class="muted" style="margin:0">Android tətbiqi hələ <b>test mərhələsindədir</b>, ona görə Play Store axtarışında çıxmır. Yükləmək üçün siyahıya düşməlisiniz.</p>
+
+    <div class="step"><div class="num">1</div><div style="flex:1">
+      <b>Gmail ünvanınızı göndərin</b>
+      <div class="muted">Play Store-a <b>hansı Gmail</b> ilə girmisinizsə, həmin ünvanı yazın.</div>
+      <form id="f" autocomplete="on">
+        <label for="email">Gmail ünvanınız</label>
+        <input id="email" name="email" type="email" inputmode="email" placeholder="adiniz@gmail.com" required autocapitalize="none" autocorrect="off">
+        <label for="name">Adınız (istəyə bağlı)</label>
+        <input id="name" name="name" type="text" placeholder="Məs.: Leyla, MİDA 2">
+        <button class="btn teal" id="send" type="submit">Göndər</button>
+      </form>
+      <div class="msg" id="msg"></div>
+    </div></div>
+
+    <div class="step"><div class="num off" id="n2">2</div><div style="flex:1">
+      <b>Gözləyin, sonra «Tester ol» və yükləyin</b>
+      <div class="warn">⏳ <b>Dərhal açılmır!</b> Admin sizi siyahıya əlavə edir, sonra Google-un bunu tanıması <b>bir neçə saat</b> çəkə bilər. Ona görə «Göndər»dən sonra gözləyin, sonra aşağıdakı düyməni basın.</div>
+      <a class="btn yellow" href="https://play.google.com/apps/testing/com.midacommunity.app">Tester ol və yüklə</a>
+      <div class="muted" style="margin-top:8px">Açılan səhifədə əvvəl <b>«Tester ol» / «Become a tester»</b>, sonra <b>«Google Play-də yüklə» / «Download it on Google Play»</b> düyməsini basın.</div>
+    </div></div>
+  </div>
+
+  <div class="hide" id="faq">
+    <h2 style="margin:24px 4px 4px">Problem olsa</h2>
+    <details>
+      <summary>«Tapılmadı» / «Item not found» və ya «Tester ol» düyməsi yoxdur</summary>
+      <ul>
+        <li>Hələ siyahıya əlavə olunmamısınız və ya Google hələ tanımayıb — <b>bir neçə saat gözləyib</b> yenidən yoxlayın.</li>
+        <li>Play Store-da yuxarıda şəklinizə toxunun — göndərdiyiniz <b>eyni Gmail</b> hesabı seçilməlidir.</li>
+        <li>Gmail ünvanını səhv yazmısınızsa — yenisini göndərin.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Tətbiqi yüklədim, sonra nə?</summary>
+      <p>Telefon nömrənizlə qeydiyyatdan keçin. <b>Zəhmət olmasa tətbiqi silməyin və testdən çıxmayın</b> — test tamam olanda tətbiq Play Store-da hamıya açılacaq 🙏</p>
+    </details>
+  </div>
+
+  <footer>MİDA Sakinləri · midasakinleri.com</footer>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function pick(a) {
+    $('pi').classList.toggle('on', !a); $('pa').classList.toggle('on', a);
+    $('ios').classList.toggle('hide', a); $('and').classList.toggle('hide', !a); $('faq').classList.toggle('hide', !a);
+    ($('ios').classList.contains('hide') ? $('and') : $('ios')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('pi').onclick = function () { pick(false); };
+  $('pa').onclick = function () { pick(true); };
+  // telefonun növünü özümüz təxmin edirik
+  var ua = navigator.userAgent || '';
+  if (/android/i.test(ua)) pick(true); else if (/iphone|ipad|ipod/i.test(ua)) pick(false);
+
+  var URL = 'https://badlevhydnbrtzjwwjao.supabase.co/rest/v1/rpc/android_tester_join';
+  var KEY = 'sb_publishable_5lf1SoK6PwNuLH1GcGC72g_G3kKxDuL';
+  var f = $('f'), b = $('send'), m = $('msg');
+  function show(t, ok) { m.className = 'msg ' + (ok ? 'ok' : 'err'); m.innerHTML = t; }
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = $('email').value.trim().toLowerCase();
+    var name = $('name').value.trim();
+    if (!/^[a-z0-9._%+-]+@(gmail|googlemail)\.com$/.test(email)) return show('Yalnız <b>Gmail</b> ünvanı yazın (məs.: adiniz@gmail.com).', false);
+    b.disabled = true; b.textContent = 'Göndərilir…';
+    fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ p_email: email, p_name: name || null }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) throw new Error((x.j && x.j.message) || 'Xəta');
+        f.reset();
+        $('n2').classList.remove('off');
+        show(x.j === 'exists'
+          ? '✅ Bu ünvan artıq siyahıdadır. 2-ci addıma keçin.'
+          : '✅ Qəbul edildi! İndi <b>bir neçə saat gözləyin</b>, sonra 2-ci addımdakı düyməni basın.', true);
+      })
+      .catch(function (err) { show('Göndərilmədi: ' + err.message + '. İnterneti yoxlayıb yenidən cəhd edin.', false); })
+      .finally(function () { b.disabled = false; b.textContent = 'Göndər'; });
+  });
+})();
+</script>
+</body>
+</html>
