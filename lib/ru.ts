@@ -4312,4 +4312,11 @@ export const RU: Record<string, string> = {
   "Kontakt paylaş": "Поделиться контактом",
   "Dükan və ya xidmət göstərəni seçin — kart kimi gedəcək, toxunan profilə keçəcək": "Выберите магазин или специалиста — отправится карточкой, по нажатию откроется профиль",
   "Ad və ya xidmət axtar…": "Поиск по имени или услуге…",
+  "Qonşu reytinqi": "Рейтинг соседей",
+  "Ən fəal qonşular · ilk üç yer tacla": "Самые активные соседи · корона за первые три места",
+  "Hələ reytinq yoxdur. Problem bildir, təsdiqlə, qonşuya kömək et — siyahıya düş.": "Рейтинга пока нет. Сообщайте о проблемах, подтверждайте, помогайте соседям — и попадёте в список.",
+  "xal": "балл.",
+  "Sizin yeriniz": "Ваше место",
+  "Xal: problem bildirmək 3, təsdiq 1, qonşuya kömək 8, şərh və bəyənmə 0.5. Hər həftənin birincisi «Həftənin qonşusu» titulunu alır.": "Баллы: сообщение о проблеме 3, подтверждение 1, помощь соседу 8, комментарий и лайк 0.5. Первый за неделю получает титул «Сосед недели».",
+  "İl ərzində": "За год",
 };

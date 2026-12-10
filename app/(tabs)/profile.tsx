@@ -130,6 +130,7 @@ export default function Profile() {
           {widgetsSupported ? <ListRow icon="apps" iconColor={C.purple} iconBg={C.purpleSoft} title={tr('Ana ekran widgetləri')} sub={tr('Bina, sifarişlər, elanlar — tətbiqi açmadan')} onPress={() => { setWForce(true); scrollRef.current?.scrollTo({ y: Math.max(0, wY - 12), animated: true }); }} /> : null}
           <ListRow icon="qr-code" title={tr('Sakin kartı')} sub={tr('Canlı QR — endirim və təsdiq üçün')} onPress={() => router.push('/card')} />
           <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Bonuslarım və titulum')} sub={tr('Kömək et, bonus topla, titulunu qaldır')} onPress={() => router.push('/points')} />
+          <ListRow icon="trophy" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Qonşu reytinqi')} sub={tr('Ən fəal qonşular · ilk üç yer tacla')} onPress={() => router.push('/neighbors')} />
           <ListRow icon="storefront" iconColor="#C2185B" iconBg="#FCE4EC" title={tr('Bonus dükanı')} sub={tr('Çərçivə, Premium, binaya bildiriş…')} onPress={() => router.push('/shop')} />
           <ListRow icon="chatbubbles" title={tr('Mesajlar')} badge={unreadChats} onPress={() => router.push('/chats')} />
           <ListRow icon="people" title={tr('İcma müzakirəsi')} badge={unreadHall} badgeColor="#1FA463" onPress={() => router.push('/hall')} />

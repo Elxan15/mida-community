@@ -18,6 +18,16 @@ Notifications.setNotificationHandler({
   },
 });
 
+/** Android: tətbiq açılan kimi (girişdən əvvəl də) bildiriş icazəsini soruş — Android 13+ kanal olmadan pəncərə çıxmır */
+export async function askNotifEarly() {
+  try {
+    if (Platform.OS !== 'android' || !Device.isDevice) return;
+    await Notifications.setNotificationChannelAsync('default', { name: 'Bildirişlər', importance: Notifications.AndroidImportance.HIGH, lightColor: '#0D5C63' });
+    const p = await Notifications.getPermissionsAsync();
+    if (p.status !== 'granted' && p.canAskAgain) await Notifications.requestPermissionsAsync();
+  } catch { /* boş */ }
+}
+
 /** Telefonun push tokenini alıb Supabase-ə yazır. Simulyatorda işləmir. */
 export async function registerPush(userId: string) {
   try {

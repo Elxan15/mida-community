@@ -9,6 +9,8 @@ import { getLang } from '@/lib/i18n';
 import { ImageViewer } from '@/components/Media';
 import { VoiceRecorder } from '@/components/Voice';
 import { PlacePicker } from '@/components/PlaceShare';
+import { ChatHeader } from '@/components/ChatHeader';
+import { SwipeReply } from '@/components/SwipeReply';
 import { FX, FxOverlay, fxOf, type FxKind } from '@/components/HallFx';
 import { Chips, HallRow, Input, MsgMenu, REACTS, Sheet, SheetBtn, TopicCard, UTIL, UtilBar, WaveBanner, since, type HallMsg, type Topic, type Util } from '@/components/Hall';
 import { useAuth } from '@/lib/auth';
@@ -244,20 +246,22 @@ export default function Hall() {
   };
 
   const openMembers = () => { setSheet('members'); if (isAdmin) rpc<Person[]>('hall_online').then(setOnline).catch(() => null); };
-  const header = info ? (
-    <Pressable onPress={openMembers} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, maxWidth: 260 }} accessibilityLabel={tr('Onlayn üzvlər')}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="people" size={19} color={C.teal} />
+  const header = (
+    <>
+      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="people" size={20} color={C.teal} />
       </View>
-      <View style={{ flexShrink: 1 }}>
-        <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }} numberOfLines={1}>{tr('İcma müzakirəsi')}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#2BB673' }} />
-          <Text style={{ fontSize: 11.5, color: C.muted, fontWeight: '700' }} numberOfLines={1}>{info.online} {tr('onlayn')} · {info.members} {tr('üzv')}</Text>
-        </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ fontWeight: '900', fontSize: 16.5, color: C.ink }} numberOfLines={1}>{tr('İcma müzakirəsi')}</Text>
+        {info ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#2BB673' }} />
+            <Text style={{ fontSize: 12, color: C.muted, fontWeight: '700' }} numberOfLines={1}>{info.online} {tr('onlayn')} · {info.members} {tr('üzv')}</Text>
+          </View>
+        ) : null}
       </View>
-    </Pressable>
-  ) : null;
+    </>
+  );
 
   // ── mesajla birlikdə məkan göndər (yazılan mətn qeyd kimi gedir) ──
   const [locBusy, setLocBusy] = useState(false);
@@ -316,29 +320,29 @@ export default function Hall() {
         {newDay ? <Text style={{ alignSelf: 'center', color: C.muted, fontSize: 12, fontWeight: '800', backgroundColor: '#ECE8DF', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, marginVertical: 8 }}>
           {dayLabel(item.created_at)}
         </Text> : null}
+        <SwipeReply enabled={!item.deleted_at && !['notice', 'topic', 'topic_end', 'nudge', 'system'].includes(item.kind) && !closed} onReply={() => setReply(item)}>
         <HallRow m={item} mine={item.sender_id === me} admin={isAdmin} showHead={showHead} red={red} green={green} topicId={info?.topic?.id ?? null}
           onLong={setAction} onPhoto={(urls, i) => setViewer({ urls, i })} onReact={react}
           onReply={(m) => { if (m.reply) { const i = msgs.findIndex((x) => x.id === m.reply!.id); if (i >= 0) listRef.current?.scrollToIndex({ index: i, animated: true, viewPosition: 0.5 }); } }}
           onChanged={() => fetchOne(item.id)} />
+        </SwipeReply>
       </View>
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [msgs, me, isAdmin, red, green, info?.topic?.id]);
+  }, [msgs, me, isAdmin, red, green, info?.topic?.id, closed]);
   const listRef = useRef<FlatList<HallMsg>>(null);
 
-  if (loading) return <><Stack.Screen options={{ title: tr('İcma müzakirəsi') }} /><Loading /></>;
+  if (loading) return <View style={{ flex: 1, backgroundColor: '#EFEBE3' }}><Stack.Screen options={{ headerShown: false }} /><ChatHeader>{header}</ChatHeader><Loading /></View>;
 
   return (
     <View style={{ flex: 1, backgroundColor: '#EFEBE3' }}>
-      <Stack.Screen options={{
-        headerTitle: () => header,
-        headerRight: () => (
-          <Pressable onPress={() => setSheet('menu')} hitSlop={10} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }} accessibilityLabel={tr('Menyu')}>
-            <Ionicons name="ellipsis-vertical" size={19} color={C.ink} />
-            {!info?.notify ? <View style={{ position: 'absolute', right: 6, top: 6, width: 8, height: 8, borderRadius: 4, backgroundColor: C.muted }} /> : null}
-          </Pressable>
-        ),
-      }} />
+      <Stack.Screen options={{ headerShown: false }} />
+      <ChatHeader onPressTitle={info ? openMembers : undefined} right={(
+        <Pressable onPress={() => setSheet('menu')} hitSlop={10} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', opacity: pressed ? 0.7 : 1 })} accessibilityLabel={tr('Menyu')}>
+          <Ionicons name="ellipsis-vertical" size={19} color={C.ink} />
+          {!info?.notify ? <View style={{ position: 'absolute', right: 7, top: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: C.muted }} /> : null}
+        </Pressable>
+      )}>{header}</ChatHeader>
       {info && !kbOpen ? <UtilBar utils={info.utils} onPress={(u) => {
         if (u.wave || u.incident) return;
         Alert.alert(`${UTIL[u.kind].e} ${tr(UTIL[u.kind].t)}`, u.up_at ? `✅ ${tr(UTIL[u.kind].up)} — ${since(u.up_at)} ${tr('əvvəl')}` : tr('Problem bildirilməyib.'), [
@@ -357,7 +361,7 @@ export default function Hall() {
         </Pressable>
       ) : null}
 
-      <KeyboardView offset={insets.top + 44}>
+      <KeyboardView offset={0}>
         <FlatList
           ref={listRef}
           inverted

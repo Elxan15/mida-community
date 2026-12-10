@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Text, View } from 'react-native';
 import { AuthProvider, nav, useAuth } from '@/lib/auth';
-import { listenNotificationTaps, registerPush } from '@/lib/push';
+import { askNotifEarly, listenNotificationTaps, registerPush } from '@/lib/push';
 import { trackOpens, logSection } from '@/lib/usage';
 import { cleanStorage } from '@/lib/storageClean';
 import { installErrorHandler, setErrorScreen } from '@/lib/errors';
@@ -22,6 +22,9 @@ export const unstable_settings = { initialRouteName: '(tabs)' };
 function Gate() {
   const { session, profile, loading, signOut } = useAuth();
   const segments = useSegments();
+
+  // Android: ilk açılışda bildiriş icazəsi pəncərəsi (giriş gözləmədən)
+  useEffect(() => { askNotifEarly(); }, []);
 
   useEffect(() => {
     if (loading) return;

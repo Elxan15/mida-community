@@ -23,6 +23,8 @@ import { CardBubble, CardSheet, DEFAULT_REPLIES, scheduleText } from '@/componen
 import { LocationBubble, MeetBubble, MeetSheet, VoiceBubble } from '@/components/ChatExtras';
 import { PlaceCard, PlacePicker, type PlaceMeta } from '@/components/PlaceShare';
 import { ProCard, type ProMeta } from '@/components/ProShare';
+import { ChatHeader } from '@/components/ChatHeader';
+import { SwipeReply } from '@/components/SwipeReply';
 import { VoiceRecorder } from '@/components/Voice';
 
 type Conv = { id: number; a: string; b: string; a_read_at: string | null; b_read_at: string | null; started_by?: string | null; accepted_at?: string | null; closed_by?: string | null; closed_at?: string | null };
@@ -318,35 +320,38 @@ export default function ChatScreen() {
   const byId = useMemo(() => Object.fromEntries(msgs.map((m) => [m.id, m])), [msgs]);
   const lastMine = msgs.find((m) => m.sender_id === me && !m.deleted_at);
 
-  if (loading) return <><Stack.Screen options={{ title: pName || tr('Yazışma') }} /><Loading /></>;
+  if (loading) return (
+    <View style={{ flex: 1, backgroundColor: '#EEF2F1' }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ChatHeader>
+        {pName ? <Avatar name={pName} url={pAvatar} size={40} /> : null}
+        <Text style={{ fontWeight: '900', fontSize: 16.5, color: C.ink, flexShrink: 1 }} numberOfLines={1}>{pName || tr('Yazışma')}</Text>
+      </ChatHeader>
+      <Loading />
+    </View>
+  );
   if (error) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}><Text style={s.muted}>{error}</Text></View>;
 
   return (
     <View style={{ flex: 1, backgroundColor: '#EEF2F1' }}>
-      <Stack.Screen
-        options={{
-          title: other?.full_name || pName || tr('Yazışma'),
-          headerTitleAlign: 'left',
-          headerTitle: () => (
-            <Pressable onPress={() => other && otherPro && router.push(`/services/pro/${other.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, width: 220 }}>
-              <Avatar name={other?.full_name || pName} url={other?.avatar_url || pAvatar} size={34} />
-              <View style={{ width: 170 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink, maxWidth: 150 }} numberOfLines={1}>{other?.full_name || pName || tr('Yazışma')}</Text>
-                  <VerifiedTick on={other?.verified} note={other?.verified_note} name={other?.full_name} size={15} />
-                </View>
-                {otherPro ? <Text style={{ fontSize: 11, color: C.teal, fontWeight: '700' }}>{tr('Xidmət göstərən')}</Text> : null}
-              </View>
-            </Pressable>
-          ),
-          headerRight: () => (
-            <Pressable onPress={menu} hitSlop={12} accessibilityLabel={tr('Seçimlər')}>
-              <Ionicons name="ellipsis-horizontal-circle" size={26} color={C.ink} />
-            </Pressable>
-          ),
-        }}
-      />
-      <KeyboardView offset={insets.top + 44}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ChatHeader
+        onPressTitle={other ? () => router.push(otherPro ? `/services/pro/${other.id}` : `/user/${other.id}`) : undefined}
+        right={(
+          <Pressable onPress={menu} hitSlop={10} accessibilityLabel={tr('Seçimlər')} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+            <Ionicons name="ellipsis-horizontal" size={21} color={C.ink} />
+          </Pressable>
+        )}>
+        <Avatar name={other?.full_name || pName} url={other?.avatar_url || pAvatar} size={40} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Text style={{ fontWeight: '900', fontSize: 16.5, color: C.ink, flexShrink: 1 }} numberOfLines={1}>{other?.full_name || pName || tr('Yazışma')}</Text>
+            <VerifiedTick on={other?.verified} note={other?.verified_note} name={other?.full_name} size={15} />
+          </View>
+          <Text style={{ fontSize: 12, color: otherPro ? C.teal : C.muted, fontWeight: '700' }} numberOfLines={1}>{otherPro ? (otherTitle || tr('Xidmət göstərən')) : tr('Profilə bax')}</Text>
+        </View>
+      </ChatHeader>
+      <KeyboardView offset={0}>
         <FlatList
           inverted
           data={msgs}
@@ -374,6 +379,7 @@ export default function ChatScreen() {
                     <MeetBubble m={m} mine={m.sender_id === me} onChanged={() => loadNew()} />
                   </Pressable>
                 ) : (
+                <SwipeReply enabled={!m.deleted_at && m.kind !== 'system' && !blockedByMe} onReply={() => { setEditing(null); setReply(m); }}>
                 <Bubble
                   m={m}
                   mine={m.sender_id === me}
@@ -383,6 +389,7 @@ export default function ChatScreen() {
                   onLong={() => onLong(m)}
                   onPhoto={(i) => setViewer({ urls: m.photos, i })}
                 />
+                </SwipeReply>
                 )}
               </View>
             );

@@ -49,7 +49,6 @@ export default function Home() {
   }, [profile?.id]);
   // heyvan asistan olubsa — ana səhifədə onun adı və şəkli
   const { data: buddy } = useLoad(() => rpc<{ id: number; name: string; species: Species; photo: string | null; last: string | null; left: number } | null>('buddy_brief').catch(() => null), [profile?.id]);
-  const { data: wn } = useLoad(() => rpc<{ user_id: string; name: string; avatar: string | null; reason: string | null; building: string | null } | null>('weekly_neighbor').catch(() => null), [profile?.id]);
   const { data: bs } = useLoad(() => rpc<{ residents: number; building: string | null; area?: string | null; area_residents?: number }>('my_building_stats').catch(() => null), [profile?.id]);
   const { data, refresh, refreshing } = useLoad(async () => {
     const [inc, ann, deals, polls, adm, myo] = await Promise.all([
@@ -351,19 +350,6 @@ export default function Home() {
           );
         })()}
 
-        {wn ? (
-          <Pressable onPress={() => router.push(`/user/${wn.user_id}`)} style={hs.wn} accessibilityRole="button">
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.yellowSoft, alignItems: 'center', justifyContent: 'center' }}>
-              {wn.avatar ? <Avatar name={wn.name} url={wn.avatar} size={44} radius={22} /> : <Text style={{ fontWeight: '900', color: '#8A5A00' }}>{initials(wn.name)}</Text>}
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: C.muted, fontWeight: '900', fontSize: 11, letterSpacing: 0.6 }}>🏅 {tr('HƏFTƏNİN QONŞUSU')}</Text>
-              <Text style={{ color: C.ink, fontWeight: '900', fontSize: 15 }} numberOfLines={1}>{wn.name}</Text>
-              <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={2}>{[wn.building, wn.reason].filter(Boolean).join(' · ')}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={C.muted} />
-          </Pressable>
-        ) : null}
 
         {data?.star && modOn(mods, 'discounts') ? (
           <Pressable onPress={() => router.push(`/place/${data.star!.id}`)} style={hs.star} accessibilityRole="button">
