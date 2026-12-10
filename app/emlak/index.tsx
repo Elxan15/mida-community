@@ -30,6 +30,7 @@ export default function Emlak() {
   const q = useLocalSearchParams<{ kind?: string }>();
   const [kind, setKind] = useState<ListingKind>((q.kind as ListingKind) || 'estate');
   const [deal, setDeal] = useState<string | null>(null);
+  const [side, setSide] = useState<'sell' | 'buy'>('sell');
   const [rooms, setRooms] = useState<number | null>(null);
   const [area, setArea] = useState<string | null>(null);
   const [tab, setTab] = useState<'all' | 'fav' | 'mine'>('all');
@@ -62,6 +63,7 @@ export default function Emlak() {
     if (tab === 'fav') return data?.favs.has(l.id);
     if (tab === 'mine') return l.owner_id === profile?.id;
     if (l.status !== 'active' && !(isAdmin && l.status === 'pending')) return false;
+    if (side === 'buy' ? l.deal !== 'buy' : l.deal === 'buy') return false;
     if (deal && l.deal !== deal) return false;
     if (kind === 'estate' && rooms && (rooms === 4 ? (l.rooms || 0) < 4 : l.rooms !== rooms)) return false;
     if (area && !`${l.want_area || ''} ${l.building || ''} ${l.title || ''}`.toLowerCase().includes(area.toLowerCase())) return false;
@@ -70,7 +72,7 @@ export default function Emlak() {
   const pendingN = isAdmin ? all.filter((l) => l.status === 'pending').length : 0;
   const cols = L.isTablet ? 2 : 1;
   const w = cols === 2 ? (L.content - 12) / 2 : L.content;
-  const deals = kind === 'estate' ? DEALS : DEALS.filter((d) => d.key === 'sale' || d.key === 'buy');
+  const deals = kind === 'estate' ? DEALS.filter((d) => d.key !== 'buy') : [];
 
   return (
     <Screen
@@ -134,10 +136,21 @@ export default function Emlak() {
       </Chips>
       {tab === 'all' ? (
         <>
-          <Chips>
-            <Chip label={tr('Hamısı')} active={!deal} onPress={() => setDeal(null)} />
-            {deals.map((d) => <Chip key={d.key} label={d.label} active={deal === d.key} onPress={() => setDeal(deal === d.key ? null : d.key)} />)}
-          </Chips>
+          {/* Satılır / Alır — iki böyük seqment */}
+          <View style={es.seg}>
+            {([['sell', tr('Satılır'), 'pricetag-outline'], ['buy', tr('Alır'), 'search-outline']] as const).map(([k, t, ic]) => (
+              <Pressable key={k} onPress={() => { setSide(k); setDeal(null); }} style={[es.segBtn, side === k && es.segOn]} accessibilityRole="button" accessibilityState={{ selected: side === k }}>
+                <Ionicons name={ic} size={17} color={side === k ? '#fff' : C.ink2} />
+                <Text style={{ fontWeight: '800', fontSize: 15, color: side === k ? '#fff' : C.ink2 }}>{t}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {side === 'sell' && deals.length ? (
+            <Chips>
+              <Chip label={tr('Hamısı')} active={!deal} onPress={() => setDeal(null)} />
+              {deals.map((d) => <Chip key={d.key} label={d.key === 'sale' ? tr('Satış') : d.label} active={deal === d.key} onPress={() => setDeal(deal === d.key ? null : d.key)} />)}
+            </Chips>
+          ) : null}
           {kind === 'estate' ? (
             <>
               <Chips>
@@ -222,6 +235,9 @@ export default function Emlak() {
 }
 
 const es = {
+  seg: { flexDirection: 'row' as const, backgroundColor: '#fff', borderRadius: 20, padding: 5, gap: 5, ...shadow },
+  segBtn: { flex: 1, minHeight: 46, borderRadius: 16, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 7 },
+  segOn: { backgroundColor: C.teal },
   card: { backgroundColor: '#fff', borderRadius: R.l, overflow: 'hidden' as const, borderWidth: 1, borderColor: C.line, ...shadow },
   img: { width: '100%' as const, height: 190, backgroundColor: '#EAE6DC' },
   tags: { position: 'absolute' as const, top: 10, left: 10, right: 10, flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },

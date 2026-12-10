@@ -187,7 +187,7 @@ function SService({ done }: SceneP) {
       {st >= 1 ? offers.map((o, i) => (
         <Slide key={o.n} delay={i * 450}>
           <Pressable onPress={() => { if (pick != null) return; setPick(i); ok(); done(); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 16, padding: 10, borderWidth: 2, borderColor: pick === i ? C.green : C.line }}>
-            <Face e={o.e} bg="#E4F0F1" size={38} />
+            <Face e={o.e} bg="#E3EFEE" size={38} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '900', color: C.ink }}>{o.n} <Text style={{ color: '#C08A00' }}>★ {o.s}</Text></Text>
               <Text style={{ color: C.muted, fontSize: 12 }}>⏱ {o.t} · {o.p}</Text>

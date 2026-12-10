@@ -2,7 +2,7 @@ name: iOS → TestFlight
 
 on:
   push:
-    branches: ['main']
+    branches: ['main', 'dizayn-2']
 
 jobs:
   build_ios:

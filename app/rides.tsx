@@ -58,7 +58,7 @@ export default function Rides() {
       </View>
 
       <View style={{ flexDirection: 'row', backgroundColor: '#EDEAE1', borderRadius: 14, padding: 3 }}>
-        {([['all', tr('Hamısı'), all.length], ['offer', tr('Aparan'), nOffer], ['need', tr('Gedən'), nNeed]] as const).map(([k, l, n]) => (
+        {([['all', tr('Hamısı'), all.length], ['offer', tr('Gedirəm'), nOffer], ['need', tr('Məni də aparın'), nNeed]] as const).map(([k, l, n]) => (
           <Pressable key={k} onPress={() => setKind(k)} style={{ flex: 1, minHeight: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: kind === k ? '#fff' : 'transparent' }}>
             <Text style={{ fontWeight: '800', color: kind === k ? C.ink : C.muted, fontSize: 13 }}>{l} · {n}</Text>
           </Pressable>

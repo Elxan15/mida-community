@@ -55,12 +55,12 @@ const HTML = `<!doctype html><html><head><meta name="viewport" content="width=de
 <style>
 html,body,#m{margin:0;height:100%;background:#eef2f1;font-family:-apple-system,system-ui,Roboto,sans-serif}
 .pin{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
-.pin.feat{width:42px;height:42px;font-size:21px;border-color:#F2B544}
-.pin .star{position:absolute;top:-6px;right:-6px;background:#F2B544;color:#10201F;border-radius:9px;font-size:10px;font-weight:900;padding:1px 4px;border:2px solid #fff}
-.lbl{background:transparent;border:0;box-shadow:none;color:#10201F;font-weight:800;font-size:11px;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.pin.feat{width:42px;height:42px;font-size:21px;border-color:#F2A93B}
+.pin .star{position:absolute;top:-6px;right:-6px;background:#F2A93B;color:#14211F;border-radius:9px;font-size:10px;font-weight:900;padding:1px 4px;border:2px solid #fff}
+.lbl{background:transparent;border:0;box-shadow:none;color:#14211F;font-weight:800;font-size:11px;text-shadow:0 0 3px #fff,0 0 3px #fff}
 .lbl:before{display:none}
 .alert{font-size:15px;text-shadow:0 0 4px #fff}
-.cl{background:#0D5C63;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.cl{background:#0B4F55;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .me{width:16px;height:16px;border-radius:50%;background:#2F6FED;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,111,237,.25)}
 .pick{font-size:34px;line-height:34px}
 .hot{animation:hot 1.6s ease-in-out infinite}@keyframes hot{0%,100%{fill-opacity:.55}50%{fill-opacity:.2}}
@@ -111,11 +111,11 @@ function draw(fit){
   if(!b.is_active)return; if(S.area&&S.area!==b.area_id)return;
   if(!b.polygon||!b.polygon.length){ if(b.center_lat==null)return;
    var arx=D.areas.find(function(a){return a.id===b.area_id})||{}, minex=b.id===D.my, kx=down[b.id];
-   var cx=kx?'#C8372D':S.utility?'#1E7A4F':(minex?'#F2B544':(arx.color||'#5b9bd5'));
+   var cx=kx?'#C8372D':S.utility?'#1E7A4F':(minex?'#F2A93B':(arx.color||'#5b9bd5'));
    var mk=L.marker([b.center_lat,b.center_lng],{icon:L.divIcon({html:'<div class="bpin" style="background:'+cx+'">'+esc(b.number||b.name.replace('Bina ',''))+(kx?' ⚠️':'')+'</div>',className:'',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(gB);
    mk.on('click',function(){post({t:'building',id:b.id})}); bm[b.id]=mk; return; }
   var ar=D.areas.find(function(a){return a.id===b.area_id})||{}, mine=b.id===D.my, k=down[b.id];
-  var col=k?'#C8372D':S.utility?'#1E7A4F':(mine?'#F2B544':(ar.color||'#5b9bd5'));
+  var col=k?'#C8372D':S.utility?'#1E7A4F':(mine?'#F2A93B':(ar.color||'#5b9bd5'));
   var l=L.polygon(b.polygon,{color:col,weight:(mine||k)?3:1.5,fillColor:col,fillOpacity:(S.utility||k)?0.5:(mine?0.55:0.3),className:k?'hot':''}).addTo(gB);
   l.on('click',function(){post({t:'building',id:b.id})}); bm[b.id]=l;
   var lab=(b.number||b.name.replace('Bina ',''))+(k?' '+k.map(function(x){return{su:'💧',isiq:'⚡',qaz:'🔥'}[x]||'⚠️'}).join(''):'');

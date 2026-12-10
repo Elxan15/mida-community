@@ -41,7 +41,7 @@ export default function Areas() {
           <Text style={s.label}>{tr('Rəng')}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             {COLORS.map((c) => (
-              <Pressable key={c} onPress={() => setEdit({ ...edit, color: c })} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c, borderWidth: edit.color === c ? 4 : 0, borderColor: '#10201F' }} />
+              <Pressable key={c} onPress={() => setEdit({ ...edit, color: c })} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c, borderWidth: edit.color === c ? 4 : 0, borderColor: '#14211F' }} />
             ))}
           </Row>
           <Toggle label={tr('Aktiv (görünür)')} value={edit.is_active ?? true} onChange={(v) => setEdit({ ...edit, is_active: v })} />

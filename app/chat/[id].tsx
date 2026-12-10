@@ -261,9 +261,9 @@ export default function ChatScreen() {
     { icon: 'navigate', label: 'Mənim yerim', color: '#1E7A4F', on: sendMyLocation },
     { icon: 'id-card', label: 'Kontakt paylaş', color: '#E8772E', on: () => setPlaceOpen(true) },
     { icon: 'map', label: 'Xəritədən', color: '#2F6FED', on: () => setMapOpen(true) },
-    { icon: 'mic', label: 'Səsli', color: '#0D5C63', on: () => setVoiceOpen(true) },
+    { icon: 'mic', label: 'Səsli', color: '#0B4F55', on: () => setVoiceOpen(true) },
     { icon: 'people', label: 'Görüş', color: '#9A6B00', on: () => setMeetOpen(true) },
-    ...(myWork ? [{ icon: 'briefcase' as const, label: 'İş yerim', color: '#10201F', on: () => { send('location', { lat: myWork.lat, lng: myWork.lng, body: myWork.note || undefined }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); } }] : []),
+    ...(myWork ? [{ icon: 'briefcase' as const, label: 'İş yerim', color: '#14211F', on: () => { send('location', { lat: myWork.lat, lng: myWork.lng, body: myWork.note || undefined }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); } }] : []),
     ...(otherPro && other ? [{ icon: 'clipboard' as const, label: 'Sifariş', color: '#C8372D', on: () => router.push({ pathname: '/services/new', params: { pro: other.id } }) }] : []),
     ...(iAmPro ? [{ icon: 'cash' as const, label: 'Qiymət', color: '#1E7A4F', on: () => setSheet('offer') }, { icon: 'time' as const, label: 'Vaxt', color: '#2F6FED', on: () => setSheet('slot') }] : []),
   ];

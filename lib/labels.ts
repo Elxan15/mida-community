@@ -43,7 +43,7 @@ export const SCOPES: { key: 'building' | 'area' | 'global'; label: string }[] = 
 ];
 
 export const POST_KINDS: { key: 'fikir' | 'komek' | 'paylas' | 'itdi' | 'tapildi'; label: string; short: string; icon: IonName; color: string; hint: string }[] = [
-  { key: 'fikir', label: 'Fikir və təklif', short: 'Fikir', icon: 'chatbubbles', color: '#0D5C63', hint: 'Həyət, təhlükəsizlik, təmizlik — fikrini yaz, qonşular müzakirə etsin' },
+  { key: 'fikir', label: 'Fikir və təklif', short: 'Fikir', icon: 'chatbubbles', color: '#0B4F55', hint: 'Həyət, təhlükəsizlik, təmizlik — fikrini yaz, qonşular müzakirə etsin' },
   { key: 'komek', label: 'Qonşuya kömək', short: 'Kömək', icon: 'hand-left', color: '#E67E22', hint: 'Dərman, kabel, bazarlıq — yaxındakı qonşulara bildiriş gedir' },
   { key: 'paylas', label: 'Paylaşma rəfi', short: 'Paylaş', icon: 'gift', color: '#8E44AD', hint: 'Hədiyyə et və ya müvəqqəti ver: paltar, kitab, alət' },
   { key: 'itdi', label: 'İtib', short: 'İtib', icon: 'search', color: '#C0392B', hint: 'Açar, sənəd, ev heyvanı — hamıya bildiriş gedir' },
@@ -70,7 +70,7 @@ export const PRO_STATUS: Record<string, { label: string; tone: 'yellow' | 'green
 export const AVAIL: Record<string, { label: string; sub: string; tone: 'green' | 'yellow' | 'gray' | 'red' | 'teal'; icon: IonName; color: string }> = {
   active: { label: 'Aktiv', sub: 'Yeni sifariş qəbul edirəm', tone: 'green', icon: 'radio-button-on', color: '#1E7A4F' },
   busy: { label: 'Məşğul', sub: 'Profil görünür, gec cavab verə bilərəm', tone: 'yellow', icon: 'time', color: '#C98A00' },
-  booking: { label: 'Yalnız rezervasiya', sub: 'Yalnız gələcək vaxta sifariş', tone: 'teal', icon: 'calendar', color: '#0D5C63' },
+  booking: { label: 'Yalnız rezervasiya', sub: 'Yalnız gələcək vaxta sifariş', tone: 'teal', icon: 'calendar', color: '#0B4F55' },
   paused: { label: 'Fasilə', sub: 'Müvəqqəti dayandırıram', tone: 'gray', icon: 'pause-circle', color: '#5B6B6A' },
   off: { label: 'İşləmir', sub: 'Yeni sifariş qəbul etmirəm', tone: 'red', icon: 'moon', color: '#C8372D' },
 };

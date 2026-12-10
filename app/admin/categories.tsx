@@ -72,14 +72,14 @@ export default function Categories() {
   };
 
   return (
-    <Screen locked={dragging} footer={!edit ? <Btn title={tr('Yeni kateqoriya')} icon="add" onPress={() => setEdit({ name: '', icon: kind === 'phone' ? 'call' : 'construct', color: '#0D5C63', sort_order: (data?.length || 0) + 1, is_active: true })} /> : undefined}>
+    <Screen locked={dragging} footer={!edit ? <Btn title={tr('Yeni kateqoriya')} icon="add" onPress={() => setEdit({ name: '', icon: kind === 'phone' ? 'call' : 'construct', color: '#0B4F55', sort_order: (data?.length || 0) + 1, is_active: true })} /> : undefined}>
       <Stack.Screen options={{ title: tr('Kateqoriyalar') }} />
       <Segmented<Kind> value={kind} onChange={(k) => { setKind(k); setEdit(null); }} items={[{ key: 'service', label: tr('Xidmət') }, { key: 'place', label: tr('Obyekt') }, { key: 'phone', label: tr('Kitabça') }]} />
       {edit ? (
         <Card>
           <Field label={tr('Ad')} value={edit.name} onChangeText={(t) => setEdit({ ...edit, name: t })} />
           <Field label={tr('İkon (Ionicons adı)')} value={edit.icon} onChangeText={(t) => setEdit({ ...edit, icon: t })} autoCapitalize="none" hint={tr('Məs.: water, flash, construct, school, cart, medkit, paw, car')} />
-          {kind !== 'phone' ? <Field label={tr('Rəng')} value={edit.color || ''} onChangeText={(t) => setEdit({ ...edit, color: t })} autoCapitalize="none" placeholder={tr("#0D5C63")} /> : null}
+          {kind !== 'phone' ? <Field label={tr('Rəng')} value={edit.color || ''} onChangeText={(t) => setEdit({ ...edit, color: t })} autoCapitalize="none" placeholder={tr("#0B4F55")} /> : null}
           <Field label={tr('Sıra')} value={String(edit.sort_order)} onChangeText={(t) => setEdit({ ...edit, sort_order: Number(t) || 0 })} keyboardType="number-pad" />
           {kind === 'service' ? <Toggle label={tr('Aktiv')} value={edit.is_active ?? true} onChange={(v) => setEdit({ ...edit, is_active: v })} /> : null}
           <Row>
@@ -121,7 +121,7 @@ export default function Categories() {
         >
           <Row>
             <Text style={[s.muted, { width: 22 }]}>{i + 1}</Text>
-            <Ionicons name={h.active ? 'move' : ion(r.icon)} size={22} color={h.active ? C.teal : r.color || '#0D5C63'} />
+            <Ionicons name={h.active ? 'move' : ion(r.icon)} size={22} color={h.active ? C.teal : r.color || '#0B4F55'} />
             <Text style={[s.title, { flex: 1 }]} numberOfLines={1}>{r.name}</Text>
             {kind === 'service' ? (
               <Pressable hitSlop={8} onPress={() => toggleActive(r)} accessibilityLabel={tr('Gizlət/göstər')}>
