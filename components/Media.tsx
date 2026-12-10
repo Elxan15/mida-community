@@ -224,7 +224,7 @@ export function PhotoField({
   };
   const add = async (camera: boolean) => {
     const left = max - value.length - ups.length;
-    if (left <= 0) return Alert.alert(`Ən çoxu ${max} şəkil`);
+    if (left <= 0) return Alert.alert(`${tr('Ən çoxu')} ${max} ${tr('şəkil')}`);
     const picked = await pickImages(left, camera).catch(() => [] as Picked[]);
     // əsas (birinci) şəkil üçün kadr seçimi
     if (frameFirst && picked.length && !valRef.current.length && !ups.length) {

@@ -196,7 +196,7 @@ function SService({ done }: SceneP) {
           </Pressable>
         </Slide>
       )) : null}
-      {st >= 1 && pick == null ? <Slide delay={1500}><Text style={{ textAlign: 'center', color: C.muted, fontSize: 12.5 }}>{tr('Ustalar təklif göndərir — birini seçin 👆')}</Text></Slide> : null}
+      {st >= 1 && pick == null ? <Slide delay={1500}><Text style={{ textAlign: 'center', color: C.muted, fontSize: 12.5 }}>{tr('Mütəxəssislər təklif göndərir — birini seçin 👆')}</Text></Slide> : null}
       {pick != null ? <Pop><Text style={{ textAlign: 'center', fontWeight: '900', color: C.green }}>🚗 {offers[pick].n} {tr('yoldadır!')}</Text></Pop> : null}
     </View>
   );
@@ -609,7 +609,7 @@ type Step = { key: string; title: string; text: string; color: string; Scene: (p
 const STEPS: Step[] = [
   { key: 'hi', title: 'MİDA-ya xoş gəldiniz!', text: 'Kompleksin rəqəmsal həyəti: qonşular, xidmətlər, xəbərlər — hamısı bir yerdə. Gəlin 2 dəqiqədə oynayaraq tanış olaq.', color: C.teal, Scene: SWelcome },
   { key: 'problem', title: 'Su, işıq, qaz — bir toxunuşla', text: 'Problem olanda bildirirsiniz, qonşular təsdiqləyir, hamı dərhal bilir. Zəng-zəng gəzməyə ehtiyac yoxdur.', color: C.red, Scene: SProblem, to: '/problems', cta: 'Problemlərə bax' },
-  { key: 'services', title: 'Usta 15 dəqiqəyə', text: 'Santexnik, elektrik, təmizlik… Sifariş verin, kompleksin yoxlanmış ustaları təklif göndərsin — ən yaxşısını seçin.', color: C.teal, Scene: SService, mod: 'services', to: '/(tabs)/services', cta: 'Xidmətlərə bax' },
+  { key: 'services', title: 'Mütəxəssis 15 dəqiqəyə', text: 'Santexnik, elektrik, təmizlik, müəllim… Sifariş verin, kompleksin yoxlanmış mütəxəssisləri təklif göndərsin — ən yaxşısını seçin.', color: C.teal, Scene: SService, mod: 'services', to: '/(tabs)/services', cta: 'Xidmətlərə bax' },
   { key: 'community', title: 'Qonşu qonşuya', text: 'Nəsə lazımdır, nəsə itib, nəsə paylaşmaq istəyirsiniz? İcmada yazın — kompleksin hamısı görür.', color: C.blue, Scene: SCommunity, mod: 'community', to: '/(tabs)/community', cta: 'İcmaya keç' },
   { key: 'pets', title: 'Balaca sakinlər', text: 'İtinizi, pişiyinizi tanış edin. İtəndə bir düymə ilə şəkli bütün kompleksə gedir, qonşular «Gördüm» basır. Orada məsləhət, gəzinti yoldaşları və yuva axtaran heyvanlar da var.', color: '#E8963F', Scene: SPets, mod: 'pets', to: '/pets/new', cta: 'Heyvanımı əlavə et' },
   { key: 'buddy', title: 'Heyvanınız — asistanınız', text: 'Heyvanınızı MİDA Asistan edin: yemək, su, gəzinti vaxtı çatanda real heyvanınızın adından xatırladacaq. «Heyvan rejimi»ndə — nəyi sevir, nə zəhərlidir, hazır cavablar.', color: '#E8963F', Scene: SBuddy, mod: 'pets', to: '/ai', cta: 'Asistanı aç' },

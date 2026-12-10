@@ -71,7 +71,7 @@ export default function Users() {
         <TextInput value={q} onChangeText={setQ} placeholder={tr('Ad və ya nömrə')} placeholderTextColor="#98A5A4" style={{ flex: 1, fontSize: 16, paddingVertical: 11, color: C.ink }} />
       </View>
       <Chips>
-        {([['all', 'Hamısı'], ['verified', 'Mavi tik'], ['pros', 'Ustalar'], ['reported', 'Şikayətli'], ['owners', 'Obyekt sahibləri'], ['admins', 'Adminlər'], ['blocked', 'Bloklananlar']] as [F, string][]).map(([k, l]) => (
+        {([['all', 'Hamısı'], ['verified', 'Mavi tik'], ['pros', 'Mütəxəssislər'], ['reported', 'Şikayətli'], ['owners', 'Obyekt sahibləri'], ['admins', 'Adminlər'], ['blocked', 'Bloklananlar']] as [F, string][]).map(([k, l]) => (
           <Chip key={k} label={tr(l)} active={f === k} onPress={() => setF(k)} />
         ))}
       </Chips>

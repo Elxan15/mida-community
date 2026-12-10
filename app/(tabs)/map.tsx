@@ -171,7 +171,7 @@ export default function MapTab() {
               { k: 'p', icon: 'storefront-outline' as const, label: tr('Obyektlər'), on: st.showPlaces, press: () => set({ showPlaces: !st.showPlaces }) },
               { k: 'pt', icon: 'ribbon-outline' as const, label: tr('Partnyorlar'), on: partnersOnly, press: () => { setPartnersOnly(!partnersOnly); if (!partnersOnly) set({ showPlaces: true }); } },
               { k: 'u', icon: 'water-outline' as const, label: tr('Kommunal'), on: st.utility, press: () => set({ utility: !st.utility }) },
-              { k: 'c', icon: 'apps-outline' as const, label: st.cats.length ? `Növ (${st.cats.length})` : tr("Növlər"), on: st.cats.length > 0, press: () => setCatOpen(true) },
+              { k: 'c', icon: 'apps-outline' as const, label: st.cats.length ? `${tr('Növ')} (${st.cats.length})` : tr("Növlər"), on: st.cats.length > 0, press: () => setCatOpen(true) },
             ].map((x) => (
               <Pressable key={x.k} onPress={x.press} style={[ms.layerBtn, x.on && (x.k === 'u' ? { backgroundColor: C.redSoft, borderColor: C.red } : ms.on)]}>
                 <Ionicons name={x.icon} size={18} color={x.on ? (x.k === 'u' ? C.red : C.yellow) : C.muted} />
@@ -278,7 +278,7 @@ export default function MapTab() {
               <>
                 <Text style={s.title}>{g.fullName(building.id)}</Text>
                 <Text style={s.muted}>
-                  {[building.floors ? `${building.floors} mərtəbə` : '', building.entrances ? `giriş: ${building.entrances}` : '', building.id === profile?.building_id ? tr("Sizin binanız") : ''].filter(Boolean).join(' · ') || g.areaName(building.area_id)}
+                  {[building.floors ? `${building.floors} ${tr('mərtəbə')}` : '', building.entrances ? `${tr('giriş')}: ${building.entrances}` : '', building.id === profile?.building_id ? tr("Sizin binanız") : ''].filter(Boolean).join(' · ') || g.areaName(building.area_id)}
                 </Text>
                 {bIncidents.length ? (
                   bIncidents.map((i) => (
@@ -373,7 +373,7 @@ export default function MapTab() {
           />
           <Row style={{ padding: 16, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: '#fff' }}>
             <Btn title={tr('Hamısı')} kind="ghost" onPress={() => set({ cats: [] })} style={{ flex: 1 }} />
-            <Btn title={`Göstər (${visible.length})`} onPress={() => { set({ showPlaces: true, utility: false }); setCatOpen(false); }} style={{ flex: 2 }} />
+            <Btn title={`${tr('Göstər')} (${visible.length})`} onPress={() => { set({ showPlaces: true, utility: false }); setCatOpen(false); }} style={{ flex: 2 }} />
           </Row>
         </ModalSafe>
       </Modal>

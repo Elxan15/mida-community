@@ -85,7 +85,7 @@ export default function ProProfile() {
           <Row style={{ gap: 6 }}>
             <Ionicons name={av.icon} size={16} color={av.color} />
             <Text style={{ color: av.color, fontWeight: '800' }}>
-              {av.label}{availOf(pro) === 'paused' && pro.pause_until ? ` · ${slotStr(pro.pause_until)}-dək` : ''}
+              {av.label}{availOf(pro) === 'paused' && pro.pause_until ? ` · ${tr('qədər')} ${slotStr(pro.pause_until)}` : ''}
             </Text>
           </Row>
         ) : null}
@@ -213,7 +213,7 @@ export default function ProProfile() {
       {isAdmin ? (
         <Card style={{ backgroundColor: C.dark }}>
           <Text style={{ color: '#fff', fontWeight: '900' }}>{tr('Admin')}</Text>
-          <Text style={{ color: 'rgba(255,255,255,.8)' }}>⭐ PRO: {isFuture(pro.boost_until) ? `${dateStr(pro.boost_until)} tarixinə qədər` : 'yox'}</Text>
+          <Text style={{ color: 'rgba(255,255,255,.8)' }}>⭐ PRO: {isFuture(pro.boost_until) ? `${tr('qədər')} ${dateStr(pro.boost_until)}` : tr('yox')}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             <Btn title={tr('PRO 7 gün')} kind="yellow" onPress={() => boost(7)} />
             <Btn title={tr('PRO 30 gün')} kind="yellow" onPress={() => boost(30)} />

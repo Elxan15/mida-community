@@ -10,7 +10,7 @@ import { ImageViewer } from '@/components/Media';
 import { VoiceRecorder } from '@/components/Voice';
 import { PlacePicker } from '@/components/PlaceShare';
 import { FX, FxOverlay, fxOf, type FxKind } from '@/components/HallFx';
-import { Chips, HallRow, Input, REACTS, Sheet, SheetBtn, TopicCard, UTIL, UtilBar, WaveBanner, since, type HallMsg, type Topic, type Util } from '@/components/Hall';
+import { Chips, HallRow, Input, MsgMenu, REACTS, Sheet, SheetBtn, TopicCard, UTIL, UtilBar, WaveBanner, since, type HallMsg, type Topic, type Util } from '@/components/Hall';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { pickImages, rpc, uploadImage } from '@/lib/api';
@@ -472,44 +472,47 @@ export default function Hall() {
       {me ? <VoiceRecorder visible={voiceOpen} userId={me} title={tr('Səsli mesaj — hamıya')} onClose={() => setVoiceOpen(false)}
         onDone={(url) => { setVoiceOpen(false); send('voice', null, { meta: { url } }).catch((e) => Alert.alert(tr('Göndərilmədi'), errText((e as Error).message))); }} /> : null}
 
-      {/* uzun basanda: reaksiya + əməliyyatlar */}
-      <Sheet visible={!!action} onClose={() => setAction(null)}>
-        {action ? (
-          <>
-            {action.id > 0 && !['notice', 'topic', 'topic_end'].includes(action.kind) ? (
-              <View style={{ flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 6 }}>
-                {REACTS.map((e) => (
-                  <Pressable key={e} onPress={() => { react(action, e); setAction(null); }} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: action.mine_react === e ? C.tealSoft : C.bg }}>
-                    <Text style={{ fontSize: 24 }}>{e}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-            {!['notice', 'topic', 'topic_end', 'nudge'].includes(action.kind) ? <SheetBtn icon="↩️" label={tr('Cavab ver')} onPress={() => { setReply(action); setAction(null); }} /> : null}
-            {action.body ? <SheetBtn icon="📋" label={tr('Kopyala')} onPress={() => { const t = action.body || ''; setAction(null); setTimeout(() => setCopyText(t), 300); }} /> : null}
-            {action.body ? <SheetBtn icon="📤" label={tr('Paylaş')} onPress={() => { Share.share({ message: action.body || '' }).catch(() => null); setAction(null); }} /> : null}
-            {action.sender_id && action.sender_id !== me ? <SheetBtn icon="💬" label={`${tr('Şəxsi yaz')}: ${action.name || ''}`} onPress={() => { setAction(null); router.push(`/user/${action.sender_id}`); }} /> : null}
-            {action.sender_id === me ? <SheetBtn icon="🗑" label={tr('Geri al (hamıdan silinsin)')} danger onPress={() => doAct(async () => { await rpc('hall_delete', { p_id: action.id }); fetchOne(action.id); })} /> : null}
-            {action.sender_id !== me && !action.reported && !isAdmin ? <SheetBtn icon="🚩" label={tr('Şikayət et')} danger onPress={() => {
-              const m = action; setAction(null);
-              Alert.alert(tr('Şikayət edilsin?'), tr('3 qonşu şikayət etsə, mesaj avtomatik gizlədilir və admin yoxlayır.'), [
-                { text: tr('Xeyr'), style: 'cancel' },
-                { text: tr('Şikayət et'), style: 'destructive', onPress: () => rpc('hall_report', { p_id: m.id }).then(() => { fetchOne(m.id); Alert.alert('✅ ' + tr('Şikayət göndərildi')); }).catch((e) => Alert.alert(tr('Alınmadı'), errText((e as Error).message))) },
-              ]);
-            }} /> : null}
-            {isAdmin ? (
-              <>
-                <Text style={{ color: C.muted, fontWeight: '900', fontSize: 12, marginTop: 6 }}>{tr('ADMİN')}</Text>
-                <SheetBtn icon="📌" label={action.pinned_at ? tr('Sancağı götür') : tr('Yuxarıda sancaqla')} onPress={() => doAct(async () => { await rpc('hall_pin', { p_id: action.id, p_on: !action.pinned_at }); fetchOne(action.id); loadInfo(); })} />
-                {action.sender_id && action.kind === 'text' && !action.meta?.best ? <SheetBtn icon="🏅" label={tr('Ən faydalı fikir (+20 bonus)')} onPress={() => doAct(async () => { await rpc('hall_best', { p_id: action.id }); fetchOne(action.id); })} /> : null}
-                <SheetBtn icon={action.hidden_at ? '👁' : '🙈'} label={action.hidden_at ? tr('Yenidən göstər') : tr('Gizlət')} onPress={() => doAct(async () => { await rpc('hall_hide', { p_id: action.id, p_hide: !action.hidden_at }); fetchOne(action.id); })} />
-                {action.sender_id !== me ? <SheetBtn icon="🗑" label={tr('Sil')} danger onPress={() => doAct(async () => { await rpc('hall_delete', { p_id: action.id }); fetchOne(action.id); })} /> : null}
-                {action.sender_id && action.sender_id !== me ? <SheetBtn icon="🔇" label={`${tr('Susdur')}: ${action.name || ''}`} danger onPress={() => { setMuteFor({ id: action.sender_id!, name: action.name || '' }); setAction(null); }} /> : null}
-              </>
-            ) : null}
-          </>
-        ) : null}
-      </Sheet>
+      {/* uzun basanda: önizləmə + reaksiya + əməliyyatlar */}
+      {action ? (() => {
+        const a = action;
+        const close = () => setAction(null);
+        const canReply = !['notice', 'topic', 'topic_end', 'nudge'].includes(a.kind);
+        const isMine = a.sender_id === me;
+        const report = () => {
+          close();
+          Alert.alert(tr('Şikayət edilsin?'), tr('3 qonşu şikayət etsə, mesaj avtomatik gizlədilir və admin yoxlayır.'), [
+            { text: tr('Xeyr'), style: 'cancel' },
+            { text: tr('Şikayət et'), style: 'destructive', onPress: () => rpc('hall_report', { p_id: a.id }).then(() => { fetchOne(a.id); Alert.alert('✅ ' + tr('Şikayət göndərildi')); }).catch((e) => Alert.alert(tr('Alınmadı'), errText((e as Error).message))) },
+          ]);
+        };
+        return (
+          <MsgMenu
+            visible onClose={close}
+            preview={{ name: a.name, body: a.body || (a.kind === 'voice' ? '🎤 ' + tr('Səsli mesaj') : a.photos?.length ? '📷 ' + tr('Şəkil') : null), mine: isMine }}
+            reacts={a.id > 0 && !['notice', 'topic', 'topic_end'].includes(a.kind) ? REACTS : undefined}
+            mine={a.mine_react}
+            onReact={(e) => { react(a, e); close(); }}
+            actions={[
+              ...(canReply ? [{ icon: 'arrow-undo-outline' as const, label: tr('Cavab ver'), onPress: () => { setReply(a); close(); } }] : []),
+              ...(a.body ? [{ icon: 'copy-outline' as const, label: tr('Kopyala'), onPress: () => { const t = a.body || ''; close(); setTimeout(() => setCopyText(t), 300); } }] : []),
+              ...(a.body ? [{ icon: 'share-outline' as const, label: tr('Paylaş'), onPress: () => { Share.share({ message: a.body || '' }).catch(() => null); close(); } }] : []),
+              ...(a.sender_id && !isMine ? [{ icon: 'chatbubble-ellipses-outline' as const, label: tr('Şəxsi yaz'), onPress: () => { close(); router.push(`/user/${a.sender_id}`); } }] : []),
+            ]}
+            rows={[
+              ...(a.sender_id && !isMine ? [{ icon: 'person-circle-outline' as const, label: `${tr('Kimdir')}: ${a.name || ''}`, onPress: () => { close(); router.push(`/user/${a.sender_id}`); } }] : []),
+              ...(isMine ? [{ icon: 'trash-outline' as const, label: tr('Geri al — hamıdan silinsin'), danger: true, onPress: () => doAct(async () => { await rpc('hall_delete', { p_id: a.id }); fetchOne(a.id); }) }] : []),
+              ...(!isMine && !a.reported && !isAdmin ? [{ icon: 'flag-outline' as const, label: tr('Şikayət et'), danger: true, onPress: report }] : []),
+            ]}
+            admin={isAdmin ? [
+              { icon: 'pin-outline' as const, label: a.pinned_at ? tr('Sancağı götür') : tr('Yuxarıda sancaqla'), onPress: () => doAct(async () => { await rpc('hall_pin', { p_id: a.id, p_on: !a.pinned_at }); fetchOne(a.id); loadInfo(); }) },
+              ...(a.sender_id && a.kind === 'text' && !a.meta?.best ? [{ icon: 'ribbon-outline' as const, label: tr('Ən faydalı fikir (+20 bonus)'), onPress: () => doAct(async () => { await rpc('hall_best', { p_id: a.id }); fetchOne(a.id); }) }] : []),
+              { icon: (a.hidden_at ? 'eye-outline' : 'eye-off-outline') as 'eye-outline', label: a.hidden_at ? tr('Yenidən göstər') : tr('Gizlət'), onPress: () => doAct(async () => { await rpc('hall_hide', { p_id: a.id, p_hide: !a.hidden_at }); fetchOne(a.id); }) },
+              ...(!isMine ? [{ icon: 'trash-outline' as const, label: tr('Sil'), danger: true, onPress: () => doAct(async () => { await rpc('hall_delete', { p_id: a.id }); fetchOne(a.id); }) }] : []),
+              ...(a.sender_id && !isMine ? [{ icon: 'volume-mute-outline' as const, label: `${tr('Susdur')}: ${a.name || ''}`, danger: true, onPress: () => { setMuteFor({ id: a.sender_id!, name: a.name || '' }); close(); } }] : []),
+            ] : undefined}
+          />
+        );
+      })() : null}
 
       {/* susdurmaq */}
       <Sheet visible={!!muteFor} onClose={() => setMuteFor(null)} title={`🔇 ${muteFor?.name || ''} — ${tr('nə qədər?')}`}>

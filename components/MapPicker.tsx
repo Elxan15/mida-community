@@ -62,8 +62,8 @@ export function MapPicker({
           <Text style={s.muted}>
             {poly
               ? pts.length < 3
-                ? `Binanın künclərinə ardıcıl toxunun (${pts.length}/3+)`
-                : `${pts.length} künc · hazırdırsa "Saxla" basın`
+                ? `${tr('Binanın künclərinə ardıcıl toxunun')} (${pts.length}/3+)`
+                : `${pts.length} ${tr('künc · hazırdırsa «Saxla» basın')}`
               : pt
                 ? `${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}`
                 : tr("Xəritəyə toxunun")}

@@ -247,7 +247,7 @@ export default function Ai() {
             {isPet && pet ? <Image source={{ uri: thumbOf(pet.photo || '') }} style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: '#E8963F', backgroundColor: '#FFE3C2' }} />
               : <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="sparkles" size={30} color={C.yellow} /></View>}
             <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>{isPet && pet ? `${pet.name} ${tr('səni dinləyir')}` : tr('Nə lazımdır?')}</Text>
-            <Text style={{ color: C.muted, textAlign: 'center', maxWidth: 280 }}>{isPet ? tr('Aşağıdakı suallardan birini seç və ya öz sualını yaz.') : tr('Su, işıq, usta, aptek — aşağıdan bir toxunuşla soruşun.')}</Text>
+            <Text style={{ color: C.muted, textAlign: 'center', maxWidth: 280 }}>{isPet ? tr('Aşağıdakı suallardan birini seç və ya öz sualını yaz.') : tr('Su, işıq, mütəxəssis, aptek — aşağıdan bir toxunuşla soruşun.')}</Text>
           </View>
         ) : null}
         {msgs.map((m) => (

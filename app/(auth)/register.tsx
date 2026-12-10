@@ -172,7 +172,7 @@ export default function Register() {
           <>
             <Title>{tr('Gizlilik')}</Title>
             <Card>
-              <Toggle label={tr('Telefon nömrəmi gizlət')} sub={tr('Digər istifadəçilər görməyəcək. Admin və razılaşdığınız usta/müştəri görəcək.')} value={hidePhone} onChange={setHidePhone} />
+              <Toggle label={tr('Telefon nömrəmi gizlət')} sub={tr('Digər istifadəçilər görməyəcək. Admin və razılaşdığınız mütəxəssis/müştəri görəcək.')} value={hidePhone} onChange={setHidePhone} />
               <Toggle label={tr('Ünvanımı gizlət')} sub={tr('Bina və mənzil yalnız adminə və sifariş verdiyiniz şəxsə görünəcək.')} value={hideAddr} onChange={setHideAddr} />
             </Card>
             <Note>{tr("Ad və soyad hamıya görünür. Bu ayarları sonra Profil bölməsindən dəyişə bilərsiniz.")}</Note>

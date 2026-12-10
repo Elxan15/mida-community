@@ -52,8 +52,8 @@ export function PartnerJoin() {
             <Ionicons name={icon} size={22} color={C.teal} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontWeight: '800', color: C.ink }}>{t}</Text>
-            <Text style={s.muted}>{d}</Text>
+            <Text style={{ fontWeight: '800', color: C.ink }}>{tr(t)}</Text>
+            <Text style={s.muted}>{tr(d)}</Text>
           </View>
         </View>
       ))}
@@ -63,7 +63,7 @@ export function PartnerJoin() {
         {RES.map(([icon, t]) => (
           <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <Ionicons name={icon} size={20} color={C.green} />
-            <Text style={[s.body, { flex: 1 }]}>{t}</Text>
+            <Text style={[s.body, { flex: 1 }]}>{tr(t)}</Text>
           </View>
         ))}
       </Card>
@@ -75,7 +75,7 @@ export function PartnerJoin() {
             <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ fontWeight: '900', color: C.ink }}>{i + 1}</Text>
             </View>
-            <Text style={[s.body, { flex: 1 }]}>{t}</Text>
+            <Text style={[s.body, { flex: 1 }]}>{tr(t)}</Text>
           </View>
         ))}
       </Card>
@@ -89,21 +89,19 @@ export function PartnerJoin() {
   );
 }
 
-export function PackageCard({ p, onPick, active, cta = 'Bu paketi seç' }: { p: Package; onPick?: () => void; active?: boolean; cta?: string }) {
+export function PackageCard({ p, onPick, active, cta = tr('Bu paketi seç') }: { p: Package; onPick?: () => void; active?: boolean; cta?: string }) {
   return (
     <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10, borderWidth: 2, borderColor: active ? p.color : '#E8EDEC' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text style={{ fontSize: 20, fontWeight: '900', color: p.color, flex: 1 }}>{p.name}</Text>
         {active ? <Ionicons name="checkmark-circle" size={22} color={p.color} /> : null}
       </View>
-      <Text style={{ fontSize: 14, fontWeight: '800', color: Number(p.price) > 0 ? C.muted : C.green }}>
-        {Number(p.price) > 0 ? tr("Şərtlər üçün adminlə əlaqə") : tr("Pulsuz başlanğıc")}
-      </Text>
-      {p.tagline ? <Text style={s.muted}>{p.tagline}</Text> : null}
+      {p.price_text?.trim() ? <Text style={{ fontSize: 16, fontWeight: '900', color: C.ink }}>{p.price_text.trim()}</Text> : null}
+      {p.tagline ? <Text style={s.muted}>{tr(p.tagline)}</Text> : null}
       {p.features.map((f) => (
         <View key={f} style={{ flexDirection: 'row', gap: 8 }}>
           <Ionicons name="checkmark" size={18} color={p.color} />
-          <Text style={[s.body, { flex: 1 }]}>{f}</Text>
+          <Text style={[s.body, { flex: 1 }]}>{tr(f)}</Text>
         </View>
       ))}
       {onPick ? <Btn title={cta} kind={active ? 'primary' : 'soft'} onPress={onPick} /> : null}

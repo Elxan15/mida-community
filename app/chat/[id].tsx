@@ -39,7 +39,7 @@ const hhmm = (iso: string) => {
 const dayKey = (iso: string) => new Date(iso).toDateString();
 
 export default function ChatScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, name: pName, avatar: pAvatar } = useLocalSearchParams<{ id: string; name?: string; avatar?: string }>();
   const convId = Number(id);
   // bu söhbət açıq ikən onun bildirişləri ekrana çıxmasın
   useFocusEffect(useCallback(() => { setActiveChat({ screen: 'chat', id: convId }); return () => setActiveChat(null); }, [convId]));
@@ -117,7 +117,9 @@ export default function ChatScreen() {
           supabase.from('user_blocks').select('blocked').eq('blocker', me).eq('blocked', oid).maybeSingle(),
           supabase.from('messages').select('*').eq('conv_id', convId).order('id', { ascending: false }).limit(PAGE),
         ]);
-        setOther(p.data as Person | null);
+        let peer = p.data as Person | null;
+        if (!peer) peer = await rpc<Person | null>('chat_peer', { p_conv: convId }).catch(() => null);
+        setOther(peer);
         setOtherPro((pr.data as { status: string } | null)?.status === 'approved');
         setOtherTitle((pr.data as { title?: string | null } | null)?.title || '');
         setBlockedByMe(!!bl.data);
@@ -315,7 +317,7 @@ export default function ChatScreen() {
   const byId = useMemo(() => Object.fromEntries(msgs.map((m) => [m.id, m])), [msgs]);
   const lastMine = msgs.find((m) => m.sender_id === me && !m.deleted_at);
 
-  if (loading) return <Loading />;
+  if (loading) return <><Stack.Screen options={{ title: pName || tr('Yazışma') }} /><Loading /></>;
   if (error) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}><Text style={s.muted}>{error}</Text></View>;
 
   return (
@@ -324,10 +326,10 @@ export default function ChatScreen() {
         options={{
           headerTitle: () => (
             <Pressable onPress={() => other && otherPro && router.push(`/services/pro/${other.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 240 }}>
-              <Avatar name={other?.full_name} url={other?.avatar_url} size={32} />
+              <Avatar name={other?.full_name || pName} url={other?.avatar_url || pAvatar} size={34} />
               <View style={{ flexShrink: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Text style={{ fontWeight: '900', color: C.ink, flexShrink: 1 }} numberOfLines={1}>{other?.full_name || 'Yazışma'}</Text>
+                  <Text style={{ fontWeight: '900', color: C.ink, flexShrink: 1 }} numberOfLines={1}>{other?.full_name || pName || tr('Yazışma')}</Text>
                   <VerifiedTick on={other?.verified} note={other?.verified_note} name={other?.full_name} size={15} />
                 </View>
                 {otherPro ? <Text style={{ fontSize: 11, color: C.teal, fontWeight: '700' }}>{tr('Xidmət göstərən')}</Text> : null}
@@ -387,7 +389,7 @@ export default function ChatScreen() {
         {pending.map((p) => (
           <View key={p.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#fff', borderTopWidth: 1, borderColor: C.line }}>
             <Thumb uri={p.photos[0].uri} size={40} />
-            <Text style={{ flex: 1, color: p.err ? C.red : C.ink2 }}>{p.err ? tr("Şəkillər göndərilmədi") : `Yüklənir ${p.done}/${p.photos.length}...`}</Text>
+            <Text style={{ flex: 1, color: p.err ? C.red : C.ink2 }}>{p.err ? tr("Şəkillər göndərilmədi") : `${tr('Yüklənir')} ${p.done}/${p.photos.length}...`}</Text>
             {p.err ? (
               <>
                 <Pressable onPress={() => uploadBatch(p)} hitSlop={8}><Text style={{ color: C.teal, fontWeight: '900' }}>{tr('Təkrar')}</Text></Pressable>
@@ -534,7 +536,7 @@ function preview(m: Msg) {
   if (m.kind === 'slot') return '🕒 Vaxt təklifi';
   if (m.kind === 'reserve') return '📅 Rezerv';
   if (m.deleted_at) return 'Mesaj geri çəkildi';
-  if (m.kind === 'photo') return `📷 Şəkil${m.photos.length > 1 ? ` (${m.photos.length})` : ''}`;
+  if (m.kind === 'photo') return `📷 ${tr('Şəkil')}${m.photos.length > 1 ? ` (${m.photos.length})` : ''}`;
   if (m.kind === 'location') return '📍 Məkan';
   if (m.kind === 'voice') return '🎤 Səsli mesaj';
   if (m.kind === 'meet') return '🤝 Görüş';

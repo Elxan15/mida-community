@@ -121,7 +121,7 @@ export default function RequestScreen() {
         <Thumbs urls={photos} size={92} />
         <View style={{ gap: 4 }}>
           <InfoLine icon="time-outline" text={req.slot_at ? slotStr(req.slot_at) : req.when_text || 'Vaxt: razılaşma ilə'} strong={!!req.slot_at} />
-          {req.budget ? <InfoLine icon="cash-outline" text={`Büdcə: ${req.budget}`} /> : null}
+          {req.budget ? <InfoLine icon="cash-outline" text={`${tr('Büdcə')}: ${req.budget}`} /> : null}
           {party && req.address ? <InfoLine icon="location-outline" text={req.address} />
             : req.building_id ? <InfoLine icon="location-outline" text={g.fullName(req.building_id)} />
               : req.area_id ? <InfoLine icon="location-outline" text={g.areaName(req.area_id)} /> : null}
@@ -142,8 +142,8 @@ export default function RequestScreen() {
           {(() => {
             const c = data.contact;
             const other = isCustomer ? c.pro : c.customer;
-            const addr = [req.address || (req.building_id ? g.fullName(req.building_id) : c.customer.building), c.customer.apartment ? `mənzil ${c.customer.apartment}` : '',
-              c.customer.entrance ? `${c.customer.entrance} giriş` : '', c.customer.floor ? `${c.customer.floor} mərtəbə` : ''].filter(Boolean).join(', ');
+            const addr = [req.address || (req.building_id ? g.fullName(req.building_id) : c.customer.building), c.customer.apartment ? `${tr('mənzil')} ${c.customer.apartment}` : '',
+              c.customer.entrance ? `${c.customer.entrance} ${tr('giriş')}` : '', c.customer.floor ? `${c.customer.floor} ${tr('mərtəbə')}` : ''].filter(Boolean).join(', ');
             return (
               <>
                 <Text style={s.body}>{isCustomer ? tr("Xidmət göstərən") : tr("Müştəri")}: <Text style={{ fontWeight: '800' }}>{other.name}</Text> · {prettyPhone(other.phone)}</Text>
@@ -343,7 +343,7 @@ function CustomerOffer({ o, req, person, pr, busy, act }: { o: Offer; req: Servi
         </View>
       ) : (
         <>
-          <Btn title={tr('Qəbul et')} icon="checkmark" loading={busy} onPress={() => confirm(tr('Təklifi qəbul edirsiniz?'), `${o.slot_at ? slotStr(o.slot_at) + ' · ' : ''}${o.price != null ? money(o.price) : tr("qiymət razılaşma ilə")}\nDigər təkliflər bağlanacaq, əlaqə məlumatları qarşılıqlı açılacaq.`, () => act(() => rpc('customer_respond', { p_offer: o.id, p_action: 'accept' })), 'Qəbul et', false)} />
+          <Btn title={tr('Qəbul et')} icon="checkmark" loading={busy} onPress={() => confirm(tr('Təklifi qəbul edirsiniz?'), `${o.slot_at ? slotStr(o.slot_at) + ' · ' : ''}${o.price != null ? money(o.price) : tr("qiymət razılaşma ilə")}\n${tr('Digər təkliflər bağlanacaq, əlaqə məlumatları qarşılıqlı açılacaq.')}`, () => act(() => rpc('customer_respond', { p_offer: o.id, p_action: 'accept' })), 'Qəbul et', false)} />
           <Row>
             <Btn title={tr('Qarşı təklif')} kind="soft" icon="swap-horizontal" onPress={() => setCounter(true)} style={{ flex: 1 }} />
             <Btn title={tr('Rədd et')} kind="ghost" onPress={() => confirm(tr('Təklif rədd edilsin?'), '', () => act(() => rpc('customer_respond', { p_offer: o.id, p_action: 'reject' })))} style={{ flex: 1 }} />
@@ -375,7 +375,7 @@ function ProOfferBox({ req, myOffer, isTarget, me, busy, act }: { req: ServiceRe
       {isTarget && !active ? (
         <>
           <Text style={s.title}>{tr('Sizə fərdi sorğu 📩')}</Text>
-          <Text style={s.body}>{req.slot_at ? `Müştərinin istədiyi vaxt: ${slotStr(req.slot_at)}` : tr("Vaxt göstərilməyib")}{req.budget ? ` · büdcə: ${req.budget}` : ''}</Text>
+          <Text style={s.body}>{req.slot_at ? `${tr('Müştərinin istədiyi vaxt')}: ${slotStr(req.slot_at)}` : tr("Vaxt göstərilməyib")}{req.budget ? ` · ${tr('büdcə')}: ${req.budget}` : ''}</Text>
           {!form ? (
             <>
               <Btn title={req.slot_at ? tr("Qəbul et — bu vaxta gəlirəm") : tr("Qəbul et")} icon="checkmark" loading={busy} onPress={() => confirm(tr('Sorğunu qəbul edirsiniz?'), tr('Sifariş təsdiqlənəcək və təqviminizə əlavə olunacaq.'), () => act(() => rpc('pro_accept_request', { p_request: req.id, p_price: null }), 'Sifariş təsdiqləndi ✅'), 'Qəbul et', false)} />
@@ -420,7 +420,7 @@ function ProOfferBox({ req, myOffer, isTarget, me, busy, act }: { req: ServiceRe
       {form ? (
         <View style={{ gap: 10 }}>
           <Field label={tr('Qiymət (AZN)')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder={tr('Məs.: 25 (boş = razılaşma ilə)')} />
-          <Text style={s.label}>Vaxt {req.slot_at ? `(müştəri: ${slotStr(req.slot_at)})` : ''}</Text>
+          <Text style={s.label}>{tr('Vaxt')} {req.slot_at ? `(${tr('müştəri')}: ${slotStr(req.slot_at)})` : ''}</Text>
           <SlotPicker pro={me} value={slot} onChange={setSlot} />
           <Field label={tr('Qeyd')} value={note} onChangeText={setNote} placeholder={tr('Məs.: material daxil, 1 saat çəkər')} multiline />
           <Btn title={tr('Təklifi göndər')} icon="send" loading={busy} onPress={submit} />

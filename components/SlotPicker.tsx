@@ -89,7 +89,7 @@ export function SlotPicker({
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: C.yellowSoft, padding: 10, borderRadius: 12 }}>
           <Ionicons name={av.icon} size={18} color={av.color} />
           <Text style={{ flex: 1, color: C.ink }}>{tr("Hazırda: ")}<Text style={{ fontWeight: '800' }}>{av.label}</Text>
-            {cal.avail === 'paused' && cal.pause_until ? ` · ${slotStr(cal.pause_until)}-dək` : ''}
+            {cal.avail === 'paused' && cal.pause_until ? ` · ${tr('qədər')} ${slotStr(cal.pause_until)}` : ''}
           </Text>
         </View>
       ) : null}
@@ -126,7 +126,7 @@ export function SlotPicker({
                   disabled={!x.free}
                   onPress={() => onChange(act ? null : x.iso)}
                   style={{ minWidth: 70, paddingVertical: 9, paddingHorizontal: 10, borderRadius: 12, alignItems: 'center', backgroundColor: act ? C.teal : x.free ? '#fff' : '#ECEFEE', borderWidth: 1, borderColor: act ? C.teal : C.line }}
-                  accessibilityLabel={x.free ? `${x.label} boşdur` : `${x.label} doludur`}
+                  accessibilityLabel={x.free ? `${tr(x.label)} ${tr('boşdur')}` : `${x.label} doludur`}
                 >
                   <Text style={{ fontWeight: '800', color: act ? '#fff' : x.free ? C.ink : '#A3AEAD', textDecorationLine: x.free ? 'none' : 'line-through' }}>{x.label}</Text>
                   {!x.free ? <Text style={{ fontSize: 10, color: '#A3AEAD' }}>{tr('dolu')}</Text> : null}

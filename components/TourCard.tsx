@@ -29,7 +29,7 @@ export function TourCard() {
       <View style={{ flex: 1 }}>
         <Text style={{ color: C.yellow, fontWeight: '900', fontSize: 12 }}>{tr('2 DƏQİQƏLİK TUR')}</Text>
         <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }}>{tr('Tətbiqi oynayaraq öyrənin')}</Text>
-        <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 12.5 }}>{tr('Problem bildir, usta çağır, heyvanını tanış et…')}</Text>
+        <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 12.5 }}>{tr('Problem bildir, mütəxəssis çağır, heyvanını tanış et…')}</Text>
       </View>
       <Pressable onPress={hide} hitSlop={10} accessibilityLabel={tr('Gizlət')}><Ionicons name="close" size={18} color="rgba(255,255,255,.8)" /></Pressable>
     </Pressable>

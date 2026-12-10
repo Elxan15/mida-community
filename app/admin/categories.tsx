@@ -4,6 +4,7 @@ import { C } from '@/lib/theme';
 import { Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Btn, Card, Field, Row, Screen, Segmented, Toggle, s } from '@/components/ui';
+import { DragList } from '@/components/DragList';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { confirm, rpc } from '@/lib/api';
@@ -41,10 +42,10 @@ export default function Categories() {
 
   // Sıralama: yerində dərhal dəyişir, sonda bir düymə ilə yadda saxlanır
   const [order, setOrder] = useState<Row_[]>([]);
-  const [pick, setPick] = useState<number | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  useEffect(() => { setOrder(data || []); setDirty(false); setPick(null); }, [data]);
+  useEffect(() => { setOrder(data || []); setDirty(false); }, [data]);
   const place = (from: number, to: number) => {
     if (from === to || to < 0 || to >= order.length) return;
     const list = [...order];
@@ -61,7 +62,6 @@ export default function Categories() {
     const err = res.find((x) => x.error)?.error;
     if (err) return Alert.alert(tr('Alınmadı'), err.message);
     setDirty(false);
-    setPick(null);
     reload();
     loadGeo(true);
   };
@@ -72,7 +72,7 @@ export default function Categories() {
   };
 
   return (
-    <Screen footer={!edit ? <Btn title={tr('Yeni kateqoriya')} icon="add" onPress={() => setEdit({ name: '', icon: kind === 'phone' ? 'call' : 'construct', color: '#0D5C63', sort_order: (data?.length || 0) + 1, is_active: true })} /> : undefined}>
+    <Screen locked={dragging} footer={!edit ? <Btn title={tr('Yeni kateqoriya')} icon="add" onPress={() => setEdit({ name: '', icon: kind === 'phone' ? 'call' : 'construct', color: '#0D5C63', sort_order: (data?.length || 0) + 1, is_active: true })} /> : undefined}>
       <Stack.Screen options={{ title: tr('Kateqoriyalar') }} />
       <Segmented<Kind> value={kind} onChange={(k) => { setKind(k); setEdit(null); }} items={[{ key: 'service', label: tr('Xidmət') }, { key: 'place', label: tr('Obyekt') }, { key: 'phone', label: tr('Kitabça') }]} />
       {edit ? (
@@ -102,27 +102,26 @@ export default function Categories() {
       {!edit && kind === 'service' ? <Dupes onDone={reload} /> : null}
       {!edit ? (
         <Text style={s.hint}>
-          {pick != null
-            ? tr('İndi yeni yerinə toxunun — kateqoriya ora keçəcək. Ləğv etmək üçün yenə özünə toxunun.')
-            : tr('Sırasını dəyişmək üçün kateqoriyanı basıb saxlayın, sonra qoymaq istədiyiniz yerə toxunun. Oxlarla da tez dəyişə bilərsiniz. Sonda «Sıranı yadda saxla» basın.')}
+          {tr('Sırasını dəyişmək üçün kateqoriyanı basıb saxlayın və barmağınızı qaldırmadan yuxarı-aşağı sürüşdürün. Oxlarla da dəyişə bilərsiniz. Sonda «Sıranı yadda saxla» basın.')}
         </Text>
       ) : null}
       {!edit && dirty ? (
         <Row>
-          <Btn title={tr('Ləğv et')} kind="ghost" onPress={() => { setOrder(data || []); setDirty(false); setPick(null); }} style={{ flex: 1 }} />
+          <Btn title={tr('Ləğv et')} kind="ghost" onPress={() => { setOrder(data || []); setDirty(false); }} style={{ flex: 1 }} />
           <Btn title={tr('Sıranı yadda saxla')} icon="checkmark" loading={saving} onPress={saveOrder} style={{ flex: 2 }} />
         </Row>
       ) : null}
-      {!edit && order.map((r, i) => (
-        <Card
-          key={String(r.id ?? r.slug)}
-          onPress={() => (pick != null ? (pick === i ? setPick(null) : (place(pick, i), setPick(null))) : setEdit(r))}
-          onLongPress={() => setPick(i)}
-          style={[r.is_active === false ? { opacity: 0.5 } : null, pick === i ? { borderColor: C.teal, borderWidth: 2, backgroundColor: C.tealSoft } : null, pick != null && pick !== i ? { borderStyle: 'dashed' } : null]}
+      {!edit ? <DragList items={order} keyOf={(r) => String(r.id ?? r.slug)} onMove={place} onDrag={setDragging} gap={12} render={(r, i, h) => (
+        <Pressable
+          onPress={() => setEdit(r)}
+          onLongPress={h.start}
+          onPressOut={h.end}
+          delayLongPress={250}
+          style={[s.card, r.is_active === false ? { opacity: 0.5 } : null, h.active ? { borderColor: C.teal, borderWidth: 2, backgroundColor: C.tealSoft } : null]}
         >
           <Row>
             <Text style={[s.muted, { width: 22 }]}>{i + 1}</Text>
-            <Ionicons name={pick === i ? 'move' : ion(r.icon)} size={22} color={pick === i ? C.teal : r.color || '#0D5C63'} />
+            <Ionicons name={h.active ? 'move' : ion(r.icon)} size={22} color={h.active ? C.teal : r.color || '#0D5C63'} />
             <Text style={[s.title, { flex: 1 }]} numberOfLines={1}>{r.name}</Text>
             {kind === 'service' ? (
               <Pressable hitSlop={8} onPress={() => toggleActive(r)} accessibilityLabel={tr('Gizlət/göstər')}>
@@ -139,8 +138,8 @@ export default function Categories() {
               <Ionicons name="arrow-down-circle" size={26} color={i === order.length - 1 ? C.line : C.teal} />
             </Pressable>
           </Row>
-        </Card>
-      ))}
+        </Pressable>
+      )} /> : null}
     </Screen>
   );
 }
@@ -164,7 +163,7 @@ function Dupes({ onDone }: { onDone: () => void }) {
               <Pressable key={c.id} onPress={() => setKeep({ ...keep, [gi]: c.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
                 <Ionicons name={k === c.id ? 'radio-button-on' : 'radio-button-off'} size={20} color={k === c.id ? C.teal : C.muted} />
                 <Text style={{ flex: 1, fontWeight: k === c.id ? '900' : '700', color: C.ink }}>{c.name}{c.active ? '' : ` (${tr('gizli')})`}</Text>
-                <Text style={s.muted}>{c.pros} {tr('usta')} · {c.reqs} {tr('sorğu')}</Text>
+                <Text style={s.muted}>{c.pros} {tr('mütəxəssis')} · {c.reqs} {tr('sorğu')}</Text>
               </Pressable>
             ))}
             <Btn

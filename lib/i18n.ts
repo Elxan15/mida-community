@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Labels from './labels';
 import { RU } from './ru';
+import { setFmtLang } from './format';
 
 /** İki dil: azərbaycan (əsas) və rus. tr('az mətn') → seçilmiş dildə */
 export type Lang = 'az' | 'ru';
@@ -39,6 +40,7 @@ function walk(o: unknown) {
   for (const v of Object.values(rec)) if (v && typeof v === 'object') walk(v);
 }
 function applyLabels() {
+  setFmtLang(lang === 'ru');
   for (const v of Object.values(Labels)) if (v && typeof v === 'object') walk(v);
 }
 

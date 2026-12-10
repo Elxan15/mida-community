@@ -136,7 +136,7 @@ export default function BuildingQuestions() {
                 </Pressable>
               ) : null}
             </Row>
-            <Text style={s.muted}>{q.entrance ? `${q.entrance}-cü giriş · ` : q.building_ids?.length ? `${q.building_ids.map((b) => g.buildingName(b)).join(', ')} · ` : `${g.buildingName(q.building_id)} · `}{ago(q.created_at)}{closed ? tr(" · bağlanıb") : ''}</Text>
+            <Text style={s.muted}>{q.entrance ? `${q.entrance}-${tr('cü giriş')} · ` : q.building_ids?.length ? `${q.building_ids.map((b) => g.buildingName(b)).join(', ')} · ` : `${g.buildingName(q.building_id)} · `}{ago(q.created_at)}{closed ? tr(" · bağlanıb") : ''}</Text>
             <Row>
               <Pressable disabled={closed} onPress={() => answer(q.id, true)} style={[st.ans, mine === true && { backgroundColor: C.green, borderColor: C.green }]}>
                 <Text style={[st.ansT, mine === true && { color: '#fff' }]}>{tr("👍 Hə · ")}{q.yes_count}</Text>
@@ -167,7 +167,7 @@ function Answers({ id }: { id: number }) {
   const askContact = async (a: A) => {
     try {
       await rpc('ask_contact', { p_to: a.user_id, p_context: 'Binadakı sual barədə' });
-      Alert.alert(tr('Göndərildi ✅'), `${a.name} razılaşsa, nömrələr "Əlaqələrim" bölməsində görünəcək.`);
+      Alert.alert(tr('Göndərildi ✅'), `${a.name}: ${tr('razılaşsa, nömrələr «Əlaqələrim» bölməsində görünəcək.')}`);
     } catch (e) {
       Alert.alert(tr('Alınmadı'), (e as Error).message);
     }

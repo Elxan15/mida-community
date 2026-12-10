@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Alert, Linking, Platform } from 'react-native';
 import * as Location from 'expo-location';
+import { isRu } from './format';
 
 export type LatLng = { lat: number; lng: number };
 
@@ -48,7 +49,8 @@ export function fmtDist(m: number) {
 }
 export function fmtDur(s: number) {
   const m = Math.max(1, Math.round(s / 60));
-  return m < 60 ? `${m} dəq` : `${Math.floor(m / 60)} saat ${m % 60} dəq`;
+  const [mi, h] = isRu() ? ['мин', 'ч'] : ['dəq', 'saat'];
+  return m < 60 ? `${m} ${mi}` : `${Math.floor(m / 60)} ${h} ${m % 60} ${mi}`;
 }
 
 /** Tətbiqin içində yol göstər (Waze kimi ekran) */

@@ -4,7 +4,7 @@ import { Alert, Modal, Pressable, SectionList, Text, TextInput, View } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Btn, KB_DONE, s } from './ui';
-import { ion } from '@/lib/labels';
+import { ion, proWord } from '@/lib/labels';
 import { C, MAX_W } from '@/lib/theme';
 import type { ServiceCategory } from '@/lib/types';
 import { tr } from '@/lib/i18n';
@@ -47,7 +47,7 @@ export function CategoryPicker({
       return;
     }
     if (value.includes(id)) onChange(value.filter((x) => x !== id));
-    else if (value.length >= max) Alert.alert(`Ən çoxu ${max} sahə seçmək olar`);
+    else if (value.length >= max) Alert.alert(`${tr('Ən çoxu bu qədər sahə seçmək olar')}: ${max}`);
     else onChange([...value, id]);
   };
   const chosen = value.map((id) => cats.find((c) => c.id === id)).filter(Boolean) as ServiceCategory[];
@@ -68,7 +68,7 @@ export function CategoryPicker({
           ) : null}
         </View>
       ))}
-      {trigger ? null : <Btn title={chosen.length ? (max === 1 ? tr("Dəyiş") : `Sahə əlavə et (${chosen.length}/${max})`) : label} kind="ghost" icon="list" onPress={() => setOpen(true)} />}
+      {trigger ? null : <Btn title={chosen.length ? (max === 1 ? tr("Dəyiş") : `${tr('Sahə əlavə et')} (${chosen.length}/${max})`) : label} kind="ghost" icon="list" onPress={() => setOpen(true)} />}
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
         <ModalSafe>
           <View style={{ padding: 16, gap: 10, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
@@ -100,7 +100,7 @@ export function CategoryPicker({
                     <Ionicons name={ion(c.icon, 'construct')} size={19} color={on ? '#fff' : c.color} />
                   </View>
                   <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{c.name}</Text>
-                  {counts ? <Text style={s.muted}>{counts[c.id] ? `${counts[c.id]} usta` : ''}</Text> : null}
+                  {counts ? <Text style={s.muted}>{counts[c.id] ? `${counts[c.id]} ${tr(proWord(c.grp))}` : ''}</Text> : null}
                   <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={on ? c.color : C.line} />
                 </Pressable>
               );

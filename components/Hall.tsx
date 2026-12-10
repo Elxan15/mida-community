@@ -12,6 +12,7 @@ import { rpc } from '@/lib/api';
 import { openChat } from '@/lib/chat';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import type { IonName } from '@/lib/labels';
 
 export type HallMsg = {
   id: number; complex_id: number; sender_id: string | null; kind: string; body: string | null; photos: string[];
@@ -396,6 +397,72 @@ export function SheetBtn({ icon, label, onPress, danger, color }: { icon: string
     <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 12, borderRadius: 14, backgroundColor: pressed ? C.bg : '#F8F7F3' })}>
       <Text style={{ fontSize: 20, width: 28, textAlign: 'center' }}>{icon}</Text>
       <Text style={{ flex: 1, fontSize: 16, fontWeight: '800', color: danger ? C.red : color || C.ink }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Uzun basma menyusu: mesaj önizləməsi + reaksiyalar + əsas əməliyyatlar (ikon düymələr) + siyahı */
+export function MsgMenu({ visible, onClose, preview, reacts, mine, onReact, actions, rows, admin }: {
+  visible: boolean; onClose: () => void;
+  preview?: { name?: string | null; avatar?: string | null; body?: string | null; mine?: boolean } | null;
+  reacts?: string[]; mine?: string | null; onReact?: (e: string) => void;
+  actions: { icon: IonName; label: string; onPress: () => void }[];
+  rows: { icon: IonName; label: string; onPress: () => void; danger?: boolean }[];
+  admin?: { icon: IonName; label: string; onPress: () => void; danger?: boolean }[];
+}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(16,32,31,.55)', justifyContent: 'flex-end' }}>
+        <Pressable onPress={() => null} style={{ padding: 12, paddingBottom: 30, gap: 10 }}>
+          {preview?.body ? (
+            <View style={{ alignSelf: preview.mine ? 'flex-end' : 'flex-start', maxWidth: '88%', backgroundColor: preview.mine ? '#DCF3EE' : '#fff', borderRadius: 18, padding: 12, gap: 4 }}>
+              {!preview.mine && preview.name ? <Text style={{ color: C.teal, fontWeight: '900', fontSize: 13 }}>{preview.name}</Text> : null}
+              <Text style={{ color: C.ink, fontSize: 15, lineHeight: 20 }} numberOfLines={5}>{preview.body}</Text>
+            </View>
+          ) : null}
+          {reacts?.length && onReact ? (
+            <View style={{ alignSelf: 'center', flexDirection: 'row', backgroundColor: '#fff', borderRadius: 30, paddingHorizontal: 6, paddingVertical: 6, gap: 2 }}>
+              {reacts.map((e) => (
+                <Pressable key={e} onPress={() => onReact(e)} accessibilityLabel={e} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: mine === e ? C.tealSoft : pressed ? C.bg : 'transparent' })}>
+                  <Text style={{ fontSize: 26 }}>{e}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          <View style={{ backgroundColor: '#fff', borderRadius: 22, overflow: 'hidden' }}>
+            {actions.length ? (
+              <View style={{ flexDirection: 'row', padding: 8, gap: 4, borderBottomWidth: rows.length || admin?.length ? 1 : 0, borderBottomColor: C.line }}>
+                {actions.map((a) => (
+                  <Pressable key={a.label} onPress={a.onPress} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 10, borderRadius: 14, backgroundColor: pressed ? C.bg : 'transparent' })}>
+                    <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name={a.icon} size={22} color={C.teal} />
+                    </View>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: C.ink, textAlign: 'center' }} numberOfLines={1}>{a.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            <ScrollView style={{ maxHeight: 320 }}>
+              {rows.map((r) => <MenuRow key={r.label} {...r} />)}
+              {admin?.length ? (
+                <>
+                  <Text style={{ color: C.muted, fontWeight: '900', fontSize: 11.5, letterSpacing: 0.6, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2 }}>{tr('ADMİN')}</Text>
+                  {admin.map((r) => <MenuRow key={r.label} {...r} />)}
+                </>
+              ) : null}
+            </ScrollView>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+function MenuRow({ icon, label, onPress, danger }: { icon: IonName; label: string; onPress: () => void; danger?: boolean }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 50, paddingHorizontal: 16, backgroundColor: pressed ? C.bg : '#fff' })}>
+      <Ionicons name={icon} size={21} color={danger ? C.red : C.ink} />
+      <Text style={{ flex: 1, fontSize: 15.5, fontWeight: '700', color: danger ? C.red : C.ink }} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }

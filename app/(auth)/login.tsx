@@ -46,7 +46,7 @@ export default function Login() {
               <LangSwitch dark save={false} />
             </View>
             <Text style={{ color: '#fff', fontSize: 30, fontWeight: '900', marginTop: 8 }}>{tr('MİDA İcma')}</Text>
-            <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 15 }}>{tr('MİDA sakinlərinin tətbiqi: problemlər, ustalar, endirimlər, elanlar')}</Text>
+            <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 15 }}>{tr('MİDA sakinlərinin tətbiqi: problemlər, xidmətlər, endirimlər, elanlar')}</Text>
           </View>
           <View style={{ flex: 1, backgroundColor: C.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24 }}>
             <View style={{ gap: 14, width: '100%', maxWidth: 520, alignSelf: 'center' }}>

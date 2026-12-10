@@ -118,7 +118,7 @@ export default function Scan() {
     return (
       <SafeAreaView style={{ flex: 1, padding: 24, gap: 16, justifyContent: 'center', backgroundColor: C.bg }}>
         <Stack.Screen options={{ title: tr('QR oxut') }} />
-        <Text style={[s.title, { textAlign: 'center' }]}>{tr('QR oxutmaq üçün ya təsdiqlənmiş usta, ya da İcma partnyoru olmalısınız')}</Text>
+        <Text style={[s.title, { textAlign: 'center' }]}>{tr('QR oxutmaq üçün ya təsdiqlənmiş mütəxəssis, ya da İcma partnyoru olmalısınız')}</Text>
         <Btn title={tr('Bağla')} kind="ghost" onPress={() => goBack()} />
       </SafeAreaView>
     );
@@ -172,7 +172,7 @@ function Result({
       <View style={{ alignItems: 'center', gap: 6, backgroundColor: C.greenSoft, borderRadius: 20, padding: 20 }}>
         <Ionicons name="checkmark-circle" size={64} color={C.green} />
         <Text style={[s.h1, { textAlign: 'center', fontSize: 22 }]}>{String(result.name || '')}</Text>
-        {result.building ? <Text style={s.body}>{String(result.building)}{result.apartment ? ` · mənzil ${result.apartment}` : ''}</Text> : null}
+        {result.building ? <Text style={s.body}>{String(result.building)}{result.apartment ? ` · ${tr('mənzil')} ${result.apartment}` : ''}</Text> : null}
       </View>
       {mode === 'partner' ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 8 }}>
@@ -188,7 +188,7 @@ function Result({
           ) : (
             <Text style={{ fontSize: 18, fontWeight: '800', color: C.green, textAlign: 'center' }}>{tr("✅ İcma sakini təsdiqləndi")}{result.offer ? `\n🎁 ${result.offer}` : ''}</Text>
           )}
-          <Text style={[s.muted, { textAlign: 'center' }]}>{n('earned') > 0 ? `Sakinə +${n('earned')} bonus yazıldı` : tr("Bu dəfə bonus yazılmadı")}</Text>
+          <Text style={[s.muted, { textAlign: 'center' }]}>{n('earned') > 0 ? `${tr('Sakinə bonus yazıldı')}: +${n('earned')}` : tr("Bu dəfə bonus yazılmadı")}</Text>
         </View>
       ) : mode === 'job' ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10 }}>

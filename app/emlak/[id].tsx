@@ -55,7 +55,7 @@ export default function ListingScreen() {
         ['Yürüş', l.mileage != null ? `${l.mileage.toLocaleString()} km` : null], ['Yanacaq', l.fuel], ['Sürət qutusu', l.gearbox], ['Yer', l.building],
       ];
   facts.push(['Elan tarixi', dateStr(l.created_at)]);
-  if (l.expires_at) facts.push(['Aktivdir', `${dateStr(l.expires_at)}-dək`]);
+  if (l.expires_at) facts.push(['Aktivdir', `${tr('qədər')} ${dateStr(l.expires_at)}`]);
   const gw = Math.min(L.width, 760);
   const dropped = l.price_old && l.price != null && l.price < l.price_old;
 
@@ -92,7 +92,7 @@ export default function ListingScreen() {
       {l.status !== 'active' ? (
         <Card style={{ backgroundColor: l.status === 'pending' ? C.yellowSoft : C.redSoft }}>
           <Text style={{ fontWeight: '800', color: C.ink }}>
-            {l.status === 'pending' ? tr("⏳ Admin təsdiqini gözləyir") : l.status === 'rejected' ? `❌ Rədd edilib${l.reject_note ? `: ${l.reject_note}` : ''}` : tr("🔒 Elan bağlıdır")}
+            {l.status === 'pending' ? tr("⏳ Admin təsdiqini gözləyir") : l.status === 'rejected' ? `❌ ${tr('Rədd edilib')}${l.reject_note ? `: ${l.reject_note}` : ''}` : tr("🔒 Elan bağlıdır")}
           </Text>
           {l.status === 'rejected' && mine ? <Text style={s.muted}>{tr('Düzəldib yadda saxlasanız, yenidən təsdiqə gedəcək.')}</Text> : null}
         </Card>
@@ -162,7 +162,7 @@ export default function ListingScreen() {
       </Row>
       <ListingShare visible={shareOpen} onClose={() => setShareOpen(false)} data={{
         id: l.id, title, price: priceLine(l), deal: DEALS.find((d) => d.key === l.deal)?.label || '', emoji: est ? '🏠' : '🚗',
-        facts: facts.filter((f) => f[1] != null && f[1] !== '' && !['Elan tarixi', 'Aktivdir', 'Bina', 'Yer'].includes(f[0])).map(([k, v]) => (k === 'Otaq' ? `${v} otaq` : k === 'Mərtəbə' ? `${v} mərtəbə` : String(v))),
+        facts: facts.filter((f) => f[1] != null && f[1] !== '' && !['Elan tarixi', 'Aktivdir', 'Bina', 'Yer'].includes(f[0])).map(([k, v]) => (k === 'Otaq' ? `${v} ${tr('otaq')}` : k === 'Mərtəbə' ? `${v} ${tr('mərtəbə')}` : String(v))),
         place: [l.want_area, l.building].filter(Boolean).join(' · ') || null, phone: l.contact_phone, name: l.contact_name, photo: l.photos?.[0] || null,
         vip: !!(isFuture(l.featured_until) || l.featured) }} />
       {mine && !isAdmin ? (
@@ -175,7 +175,7 @@ export default function ListingScreen() {
             <>
               <Text style={s.label}>{tr('Neçə gün aktiv qalsın?')}</Text>
               <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-                {[7, 14, 30, 60].map((d) => <Chip key={d} label={`${d} gün`} active={days === d} onPress={() => setDays(d)} />)}
+                {[7, 14, 30, 60].map((d) => <Chip key={d} label={`${d} ${tr('gün')}`} active={days === d} onPress={() => setDays(d)} />)}
               </Row>
               <Btn title={l.status === 'pending' ? tr("Təsdiqlə və dərc et") : tr("Yenidən aktiv et")} icon="checkmark-circle" onPress={() => admin('approve', { p_days: days })} />
             </>

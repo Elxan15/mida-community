@@ -93,8 +93,10 @@ export function Screen({
   onRefresh,
   footer,
   padded = true,
+  locked = false,
 }: {
   children: React.ReactNode;
+  locked?: boolean;
   scroll?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
@@ -114,6 +116,7 @@ export function Screen({
         {scroll ? (
           <ScrollView
             ref={scrollRef}
+            scrollEnabled={!locked}
             onScroll={onScroll}
             scrollEventThrottle={64}
             style={{ flex: 1 }}

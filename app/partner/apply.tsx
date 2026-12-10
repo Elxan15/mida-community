@@ -121,7 +121,7 @@ export default function Apply() {
           <Field label={tr('Obyektin adı *')} value={name} onChangeText={setName} placeholder={tr('Məs.: Kamran Market')} />
           <Text style={s.label}>{tr('Növü')}</Text>
           <Chips>{g.placeCats.map((c) => <Chip key={c.slug} label={c.name} active={cat === c.slug} onPress={() => setCat(c.slug)} />)}</Chips>
-          <Btn title={pt ? `Yer seçildi: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}` : tr("Xəritədə yerini seçin *")} kind="ghost" icon="location" onPress={() => setPick(true)} />
+          <Btn title={pt ? `${tr('Yer seçildi')}: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}` : tr("Xəritədə yerini seçin *")} kind="ghost" icon="location" onPress={() => setPick(true)} />
           <Field label={tr('Ünvan')} value={address} onChangeText={setAddress} placeholder={tr('Məs.: Bina 17, 1-ci mərtəbə')} />
           <Field label={tr('Qısa təsvir')} value={desc} onChangeText={setDesc} multiline placeholder={tr('Nə satırsınız / hansı xidmət göstərirsiniz?')} />
           {photo ? <Photo uri={photo} h={160} /> : null}

@@ -306,6 +306,7 @@ function PartnerCard({ p, pkg, onDone }: { p: PPlace; pkg?: Package; onDone: () 
 function PkgEditor({ k, onSaved }: { k: Package; onSaved: () => void }) {
   const [name, setName] = useState(k.name);
   const [price, setPrice] = useState(String(k.price));
+  const [priceText, setPriceText] = useState(k.price_text || '');
   const [tagline, setTagline] = useState(k.tagline || '');
   const [features, setFeatures] = useState(k.features.join('\n'));
   const [quota, setQuota] = useState(String(k.push_quota));
@@ -314,7 +315,7 @@ function PkgEditor({ k, onSaved }: { k: Package; onSaved: () => void }) {
   const save = async () => {
     setBusy(true);
     const { error } = await supabase.from('partner_packages').update({
-      name: name.trim(), price: Number(price.replace(',', '.')) || 0, tagline: tagline.trim() || null,
+      name: name.trim(), price: Number(price.replace(',', '.')) || 0, price_text: priceText.trim() || null, tagline: tagline.trim() || null,
       features: features.split('\n').map((x) => x.trim()).filter(Boolean), push_quota: Number(quota) || 0, photo_limit: Number(photos) || 1,
     }).eq('id', k.id);
     setBusy(false);
@@ -327,10 +328,11 @@ function PkgEditor({ k, onSaved }: { k: Package; onSaved: () => void }) {
       <Title>{k.name}</Title>
       <Field label={tr('Ad')} value={name} onChangeText={setName} />
       <Row>
-        <View style={{ flex: 1 }}><Field label={tr('Qiymət (₼/ay)')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" /></View>
+        <View style={{ flex: 1 }}><Field label={tr('Daxili qiymət (₼/ay)')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" /></View>
         <View style={{ flex: 1 }}><Field label={tr('Push/ay')} value={quota} onChangeText={setQuota} keyboardType="number-pad" /></View>
         <View style={{ flex: 1 }}><Field label={tr('Şəkil')} value={photos} onChangeText={setPhotos} keyboardType="number-pad" /></View>
       </Row>
+      <Field label={tr('Sakinə görünən qiymət')} hint={tr('Boş saxlasanız qiymət heç yerdə görünməz. Məs.: 29 ₼/ay')} value={priceText} onChangeText={setPriceText} />
       <Field label={tr('Qısa şüar')} value={tagline} onChangeText={setTagline} />
       <Field label={tr('Üstünlüklər (hər sətir bir bənd)')} value={features} onChangeText={setFeatures} multiline />
       <Text style={s.muted}>{k.featured ? tr("⭐ Seçilmiş pin · ") : ''}{k.home_banner ? tr("Ana səhifə banneri · ") : ''}{k.targeted_push ? tr("Hədəfli push") : ''}</Text>

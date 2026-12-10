@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { money } from './format';
 import type { ComponentProps } from 'react';
 import type { Ionicons } from '@expo/vector-icons';
@@ -98,7 +99,7 @@ export function requestLabel(r: { status: string; phase?: string | null; target_
     if (r.phase === 'finished') return { label: 'Təsdiq gözlənilir', tone: 'yellow' };
     return { label: ph && r.phase !== 'confirmed' ? ph.label : 'Təsdiqləndi', tone: 'yellow' };
   }
-  if (r.offers_count) return { label: `${r.offers_count} təklif`, tone: 'teal' };
+  if (r.offers_count) return { label: `${r.offers_count} ${tr('təklif')}`, tone: 'teal' };
   return { label: r.target_pro ? 'Cavab gözlənilir' : 'Göndərildi', tone: 'teal' };
 }
 
@@ -177,3 +178,7 @@ export const fadeHours = () => FADE_H;
 /** Aktiv problem son bildirişdən FADE_H saat keçibsə solğun görünür */
 export const isFaded = (i: { status: string; last_report_at?: string | null; created_at: string; eta?: string | null }) =>
   i.status === 'active' && !i.eta && Date.now() - new Date(i.last_report_at || i.created_at).getTime() > FADE_H * 3600000;
+
+/** Xidmət göstərənin adı kateqoriya qrupuna görə: təmir/avto → «usta», qalanları → «mütəxəssis» */
+const USTA_GRP = new Set(['Təmir və quraşdırma', 'Avto']);
+export const proWord = (grp?: string | null) => (grp && USTA_GRP.has(grp) ? 'usta' : 'mütəxəssis');

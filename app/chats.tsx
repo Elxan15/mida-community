@@ -76,7 +76,7 @@ export default function Chats() {
         </Pressable>
       ) : null}
       {[...(showReq ? reqs : []), ...list].map((c) => (
-        <Pressable key={c.id} onPress={() => router.push(`/chat/${c.id}`)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 16, padding: 12 }, pressed && { opacity: 0.85 }]}>
+        <Pressable key={c.id} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: String(c.id), name: c.name || '', avatar: c.avatar || '' } })} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 16, padding: 12 }, pressed && { opacity: 0.85 }]}>
           <Avatar name={c.name} url={c.avatar} size={50} />
           <View style={{ flex: 1, gap: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

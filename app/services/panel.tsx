@@ -148,7 +148,7 @@ function AvailCard({ pro, cur, busy, act }: { pro: Pro; cur: string; busy: boole
         <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: a.color }} />
         <View style={{ flex: 1 }}>
           <Text style={[s.title, { fontSize: 18 }]}>{a.label}</Text>
-          <Text style={s.muted}>{cur === 'paused' && pro.pause_until ? `${slotStr(pro.pause_until)}-dək · sonra ${pro.auto_resume !== false ? tr("avtomatik Aktiv") : tr("İşləmir")}` : a.sub}</Text>
+          <Text style={s.muted}>{cur === 'paused' && pro.pause_until ? `${tr('qədər')} ${slotStr(pro.pause_until)} · ${tr('sonra')} ${pro.auto_resume !== false ? tr("avtomatik Aktiv") : tr("İşləmir")}` : a.sub}</Text>
         </View>
       </Row>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -255,11 +255,11 @@ function ScheduleCard({ pro, busy, act }: { pro: Pro; busy: boolean; act: Act })
       })}
       <Text style={s.label}>{tr('Bir xidmətin orta müddəti')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {[30, 45, 60, 90, 120, 180, 240].map((m) => <Chip key={m} label={m < 60 ? `${m} dəq` : `${m / 60} saat`} active={slot === m} onPress={() => setSlot(m)} />)}
+        {[30, 45, 60, 90, 120, 180, 240].map((m) => <Chip key={m} label={m < 60 ? `${m} ${tr('dəq')}` : `${m / 60} ${tr('saat')}`} active={slot === m} onPress={() => setSlot(m)} />)}
       </View>
       <Text style={s.label}>{tr('Sifarişlər arası yol vaxtı')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {[0, 10, 15, 30, 45, 60].map((m) => <Chip key={m} label={m ? `${m} dəq` : 'yoxdur'} active={travel === m} onPress={() => setTravel(m)} />)}
+        {[0, 10, 15, 30, 45, 60].map((m) => <Chip key={m} label={m ? `${m} ${tr('dəq')}` : tr('yoxdur')} active={travel === m} onPress={() => setTravel(m)} />)}
       </View>
       <Btn title={tr('Qrafiki yadda saxla')} icon="checkmark" loading={busy} onPress={save} />
       <Text style={s.hint}>{tr('Müştəri yalnız bu saatlar içində boş vaxtları görür. Eyni vaxta iki sifariş qəbul edilmir.')}</Text>
@@ -318,7 +318,7 @@ function DaysOff({ off, busy, act }: { off: { day: string; note: string | null }
       </View>
       {sel.length ? (
         <Row style={{ flexWrap: 'wrap' }}>
-          {anyOn ? <Btn title={`İstirahət et (${sel.filter((d) => !offSet.has(d)).length})`} icon="bed" loading={busy} onPress={() => apply(true)} style={{ flex: 1 }} /> : null}
+          {anyOn ? <Btn title={`${tr('İstirahət et')} (${sel.filter((d) => !offSet.has(d)).length})`} icon="bed" loading={busy} onPress={() => apply(true)} style={{ flex: 1 }} /> : null}
           {anyOff ? <Btn title={tr('İş gününə qaytar')} kind="ghost" loading={busy} onPress={() => apply(false)} style={{ flex: 1 }} /> : null}
           <Btn title={tr('Seçimi sil')} kind="ghost" onPress={() => setSel([])} style={{ flex: 1 }} />
         </Row>

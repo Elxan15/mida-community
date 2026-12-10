@@ -48,7 +48,7 @@ export default function Push() {
     }
   };
 
-  const targets: [T, string][] = [['all', 'Hamıya'], ['area', 'Əraziyə'], ['building', 'Binaya'], ['pros', 'Bütün ustalara'], ['category', 'Kateqoriya ustalarına'], ['owners', 'Obyekt sahiblərinə'], ['partners', 'İcma partnyorlarına']];
+  const targets: [T, string][] = [['all', 'Hamıya'], ['area', 'Əraziyə'], ['building', 'Binaya'], ['pros', 'Bütün mütəxəssislərə'], ['category', 'Kateqoriya mütəxəssislərinə'], ['owners', 'Obyekt sahiblərinə'], ['partners', 'İcma partnyorlarına']];
   return (
     <Screen footer={<Btn title={tr('Göndər')} icon="paper-plane" onPress={send} loading={busy} />}>
       <Stack.Screen options={{ title: tr('Bildiriş göndər') }} />

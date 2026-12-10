@@ -55,9 +55,9 @@ export default function PhoneSubmit() {
         throw e;
       });
       const st = r?.status || 'new';
-      if (st === 'merged_entry') Alert.alert(tr('Bu nömrə artıq kitabçadadır ✅'), `"${r?.name}" adı ilə mövcuddur. Təsdiqiniz qeydə əlavə olundu, boş məlumatlar sizin yazdığınızla tamamlandı.`);
-      else if (st === 'merged_pending') Alert.alert(tr('Birləşdirildi ✅'), `Bu nömrəni artıq başqa sakin də təklif edib. Səsiniz əlavə olundu (${r?.votes} sakin). Admin daha tez təsdiqləyəcək.`);
-      else if (st === 'auto_approved') Alert.alert(tr('Kitabçaya əlavə olundu 🎉'), `${r?.votes} sakin eyni nömrəni təklif etdi — avtomatik təsdiqləndi.`);
+      if (st === 'merged_entry') Alert.alert(tr('Bu nömrə artıq kitabçadadır ✅'), `«${r?.name}» — ${tr('Təsdiqiniz qeydə əlavə olundu, boş məlumatlar sizin yazdığınızla tamamlandı.')}`);
+      else if (st === 'merged_pending') Alert.alert(tr('Birləşdirildi ✅'), `${tr('Bu nömrəni artıq başqa sakin də təklif edib. Səsiniz əlavə olundu. Admin daha tez təsdiqləyəcək.')} (${r?.votes})`);
+      else if (st === 'auto_approved') Alert.alert(tr('Kitabçaya əlavə olundu 🎉'), `${r?.votes} ${tr('sakin eyni nömrəni təklif etdi — avtomatik təsdiqləndi.')}`);
       else if (st === 'already') Alert.alert(tr('Artıq təklif etmisiniz'), tr('Bu nömrə üçün təklifiniz qeydə alınıb.'));
       else Alert.alert(tr('Göndərildi ✅'), tr('Admin yoxlayandan sonra kitabçada görünəcək. Nəticə barədə bildiriş alacaqsınız.'));
       goBack();

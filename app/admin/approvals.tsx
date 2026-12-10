@@ -160,7 +160,7 @@ export default function Approvals() {
   (data?.pros || []).forEach((p) => {
     const u = data!.people[p.user_id];
     items.push({
-      key: `r${p.user_id}`, sec: 'pros', tag: tr('USTA'), color: C.purple, at: p.created_at,
+      key: `r${p.user_id}`, sec: 'pros', tag: tr('XİDMƏT'), color: C.purple, at: p.created_at,
       title: `${u?.full_name || ''} — ${data!.cats.filter((c) => c.user_id === p.user_id).map((c) => c.service_categories?.name).filter(Boolean).join(', ')}`,
       who: `${prettyPhone(u?.phone)}${p.experience ? ` · ${p.experience}` : ''}`, body: p.bio, thumb: u?.avatar_url,
       approve: () => act(() => rpc('admin_set_pro', { p_user: p.user_id, p_status: 'approved', p_note: null })),
@@ -205,7 +205,7 @@ export default function Approvals() {
     { key: 'all', label: tr('Hamısı'), n: items.length },
     { key: 'posts', label: tr('Paylaşım'), n: data?.posts.length || 0 },
     { key: 'listings', label: tr('Elan'), n: data?.listings.length || 0 },
-    { key: 'pros', label: tr('Usta'), n: data?.pros.length || 0 },
+    { key: 'pros', label: tr('Xidmət'), n: data?.pros.length || 0 },
     { key: 'events', label: tr('Tədbir'), n: data?.events.length || 0 },
     { key: 'pets', label: tr('Heyvan'), n: data?.pets.length || 0 },
     { key: 'places', label: tr('Xəritə'), n: data?.places.length || 0 },
@@ -225,7 +225,7 @@ export default function Approvals() {
       <ReasonModal ask={reason} onClose={() => setReason(null)} />
       <Text style={s.muted}>{total ? `${total} ${tr('iş')}${oldest ? ` · ${tr('ən köhnəsi')} ${ago(oldest)}` : ''}` : tr('Hamısı yoxlanılıb')}</Text>
       <Row style={{ gap: 8 }}>
-        {([[tr('Hamısı'), total, '#E3F0EE', 'all'], [tr('Paylaşım'), data?.posts.length || 0, '#EAF4F2', 'posts'], [tr('Elan'), data?.listings.length || 0, '#E6EEF8', 'listings'], [tr('Usta'), data?.pros.length || 0, '#EFE7FA', 'pros']] as const).map(([l, n, bg, k]) => (
+        {([[tr('Hamısı'), total, '#E3F0EE', 'all'], [tr('Paylaşım'), data?.posts.length || 0, '#EAF4F2', 'posts'], [tr('Elan'), data?.listings.length || 0, '#E6EEF8', 'listings'], [tr('Xidmət'), data?.pros.length || 0, '#EFE7FA', 'pros']] as const).map(([l, n, bg, k]) => (
           <Pressable key={k} onPress={() => setSec(k === 'all' ? null : (k as Sec))} style={{ flex: 1, borderWidth: 2, borderColor: (k === 'all' ? cur === 'all' : cur === k) ? C.dark : 'transparent', backgroundColor: bg, borderRadius: 16, paddingVertical: 10, alignItems: 'center' }}>
             <Text style={{ fontSize: 20, fontWeight: '900', color: C.ink }}>{n}</Text>
             <Text style={{ fontSize: 11.5, color: C.muted, fontWeight: '700' }}>{l}</Text>

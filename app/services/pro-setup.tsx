@@ -69,7 +69,7 @@ export default function ProSetup() {
       <Field label={tr('İş saatları')} value={hours} onChangeText={setHours} placeholder={tr('Məs.: Hər gün 09:00–21:00')} />
       <Field label={tr('Instagram (işlərinizi göstərmək üçün)')} value={insta} onChangeText={setInsta} autoCapitalize="none" placeholder={tr('@sizin_sehifeniz')} />
       {profile ? (
-        <PhotoField userId={profile.id} folder="portfolio" value={portfolio} onChange={setPortfolio} max={isPro ? 20 : 6} label={`Gördüyünüz işlərin şəkilləri${isPro ? tr(" (PRO: 20-yə qədər)") : tr(" (6 şəkil · PRO ustalar 20)")}`} onBusy={setUploading} />
+        <PhotoField userId={profile.id} folder="portfolio" value={portfolio} onChange={setPortfolio} max={isPro ? 20 : 6} label={`${tr('Gördüyünüz işlərin şəkilləri')}${isPro ? tr(" (PRO: 20-yə qədər)") : tr(" (6 şəkil · PRO: 20)")}`} onBusy={setUploading} />
       ) : null}
       <Note>{tr("Adınız və reytinqiniz sakinlərə görünəcək. Telefonunuz yalnız razılaşdığınız sakinə açılır (profildə gizlətmisinizsə). İş rejimi, qrafik və xidmətləri ayrıca söndürmək \"Xidmət panelim\" bölməsindədir.")}</Note>
     </Screen>

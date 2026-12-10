@@ -67,7 +67,7 @@ export default function Phonebook() {
       `${i.name} ${i.description || ''}`.toLocaleLowerCase('az').includes(term) ||
       (dq.length >= 3 && [i.phone, i.phone2, i.whatsapp].some((p) => digits(p).includes(dq)));
     const items = (data?.items || []).filter((i) => match(i) && (cat == null || (cat === FAV ? data?.favs.has(i.id) : i.category_id === cat)));
-    if (cat === FAV || term) return items.length ? [{ title: cat === FAV ? 'Seçilmişlər' : `Nəticə: ${items.length}`, id: 0, data: items }] : [];
+    if (cat === FAV || term) return items.length ? [{ title: cat === FAV ? tr('Seçilmişlər') : `${tr('Nəticə')}: ${items.length}`, id: 0, data: items }] : [];
     const favItems = cat == null ? items.filter((i) => data?.favs.has(i.id)) : [];
     const byCat = (data?.cats || []).map((c) => ({ title: c.name, id: c.id, data: items.filter((i) => i.category_id === c.id) })).filter((x) => x.data.length);
     return [...(favItems.length ? [{ title: tr('⭐ Seçilmişlər'), id: FAV, data: favItems }] : []), ...byCat];

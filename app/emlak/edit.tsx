@@ -225,13 +225,13 @@ export default function EditListing() {
               <Chip key={k} label={t} active={f.status === k} onPress={() => set('status', k)} />
             ))}
           </Row>
-          <Text style={s.label}>{tr("Neçə gün qalsın?")}{expires ? ` İndi: ${dateStr(expires)}-dək` : ''}</Text>
+          <Text style={s.label}>{tr("Neçə gün qalsın?")}{expires ? ` ${tr('İndi')}: ${tr('qədər')} ${dateStr(expires)}` : ''}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-            {[7, 14, 30, 60, 90].map((d) => <Chip key={d} label={`${d} gün`} active={days === d} onPress={() => setDays(days === d ? null : d)} />)}
+            {[7, 14, 30, 60, 90].map((d) => <Chip key={d} label={`${d} ${tr('gün')}`} active={days === d} onPress={() => setDays(days === d ? null : d)} />)}
           </Row>
           <Text style={s.label}>{tr("VIP (yuxarıda göstər)")}{isFuture(vipUntil) ? tr(" — hazırda aktivdir") : ''}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-            {[7, 30].map((d) => <Chip key={d} label={`${d} gün`} active={vipDays === d} onPress={() => setVipDays(d)} />)}
+            {[7, 30].map((d) => <Chip key={d} label={`${d} ${tr('gün')}`} active={vipDays === d} onPress={() => setVipDays(d)} />)}
             <Chip label={tr('VIP yox')} active={vipDays === 0} onPress={() => setVipDays(0)} />
           </Row>
         </View>

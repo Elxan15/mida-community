@@ -69,7 +69,7 @@ export default function ProfileEdit() {
           <Text style={s.title}>{tr('Girişiniz')}</Text>
           {g.entrancesOf(buildingId).length ? (
             <Chips>
-              {g.entrancesOf(buildingId).map((e) => <Chip key={e} label={`${e}-cü giriş`} active={ent === e} onPress={() => setEnt(ent === e ? '' : e)} />)}
+              {g.entrancesOf(buildingId).map((e) => <Chip key={e} label={`${e}-${tr('cü giriş')}`} active={ent === e} onPress={() => setEnt(ent === e ? '' : e)} />)}
             </Chips>
           ) : (
             <Field label={tr('Giriş nömrəsi')} value={ent} onChangeText={setEnt} keyboardType="number-pad" placeholder={tr('Məs.: 35')} />

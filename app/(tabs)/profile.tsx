@@ -142,14 +142,14 @@ export default function Profile() {
         </Card>
 
         <Card style={{ gap: 0 }}>
-          <ListRow icon="briefcase" title={pro && pro.status !== 'left' ? tr("Xidmət panelim") : tr("Xidmət göstərirəm")} sub={pro && pro.status !== 'left' ? `${PRO_STATUS[pro.status]?.label} · iş rejimi, qrafik, xidmətlər` : tr("Usta, fotoqraf, müəllim, dayə... qeydiyyatdan keç")} onPress={() => router.push(pro && pro.status !== 'left' ? '/services/panel' : '/services/pro-setup')} />
+          <ListRow icon="briefcase" title={pro && pro.status !== 'left' ? tr("Xidmət panelim") : tr("Xidmət göstərirəm")} sub={pro && pro.status !== 'left' ? `${tr(PRO_STATUS[pro.status]?.label || '')} · ${tr('iş rejimi, qrafik, xidmətlər')}` : tr("Usta, fotoqraf, müəllim, dayə... qeydiyyatdan keç")} onPress={() => router.push(pro && pro.status !== 'left' ? '/services/panel' : '/services/pro-setup')} />
           <ListRow icon="storefront" iconColor="#7A4F00" iconBg={C.yellowSoft} title={ownsPlaces ? tr("Partnyor paneli") : tr("İcma partnyoru ol")} sub={ownsPlaces ? tr("Statistika, qaydalar, kart oxut") : tr("Biznesinizi sakinlərlə birləşdirin")} onPress={() => router.push(ownsPlaces ? '/partner' : '/partner/join')} />
           <ListRow icon="id-card" iconColor={C.teal} iconBg={C.tealSoft} title={tr('İşçi girişi')} sub={tr('Partnyorda işləyirsiniz? Kodla qoşulun — sifarişləri görün')} onPress={() => router.push('/work')} />
           {isAdmin ? <ListRow icon="shield-checkmark" iconColor={C.red} iconBg={C.redSoft} title={tr('Admin paneli')} onPress={() => router.push('/admin')} /> : null}
         </Card>
 
         <Card style={{ gap: 0 }}>
-          <ListRow icon="trash-bin" title={tr('Keşi təmizlə')} sub={tr('Telefonda yer boşaldır, məlumatlarınız qalır')} onPress={async () => { const n = await clearLocalCache().catch(() => 0); Alert.alert(tr('Təmizləndi ✅'), n ? `${n} müvəqqəti fayl silindi` : tr("Keş artıq təmizdir")); }} />
+          <ListRow icon="trash-bin" title={tr('Keşi təmizlə')} sub={tr('Telefonda yer boşaldır, məlumatlarınız qalır')} onPress={async () => { const n = await clearLocalCache().catch(() => 0); Alert.alert(tr('Təmizləndi ✅'), n ? `${n} ${tr('müvəqqəti fayl silindi')}` : tr("Keş artıq təmizdir")); }} />
           <ListRow icon="logo-whatsapp" iconColor="#25D366" iconBg="#E7F8EE" title={tr('Adminlə əlaqə')} onPress={async () => whatsapp((await settings()).admin_phone, 'Salam! MIDA Community tətbiqi haqqında yazıram.')} />
           <ListRow icon="game-controller" iconColor={C.teal} title={tr('Tətbiqlə tanışlıq')} sub={tr('2 dəqiqəlik interaktiv tur')} onPress={() => router.push('/tour')} />
           <ListRow icon="document-text" title={tr('Məxfilik siyasəti')} onPress={() => Linking.openURL('https://midasakinleri.com/privacy.html')} />

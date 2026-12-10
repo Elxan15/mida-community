@@ -59,7 +59,7 @@ export default function Reports() {
           </Row>
           {(data?.scans || []).slice(0, 200).map((x) => (
             <Card key={x.id} style={{ gap: 2 }}>
-              <Text style={{ fontWeight: '800', color: C.ink }}>{data!.names[x.user_id] || 'Sakin'} → {x.kind === 'partner' ? data!.places[String(x.place_id)] || 'obyekt' : `usta: ${data!.names[x.scanner_id || ''] || ''}`}</Text>
+              <Text style={{ fontWeight: '800', color: C.ink }}>{data!.names[x.user_id] || 'Sakin'} → {x.kind === 'partner' ? data!.places[String(x.place_id)] || 'obyekt' : `mütəxəssis: ${data!.names[x.scanner_id || ''] || ''}`}</Text>
               <Text style={s.muted}>{timeStr(x.created_at)}{x.amount ? ` · ${money(x.amount)}` : ''}{x.points ? ` · +${x.points} bonus` : ''}</Text>
             </Card>
           ))}

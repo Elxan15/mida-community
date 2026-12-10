@@ -20,7 +20,7 @@ const GROUPS: [string, Item[]][] = [
     { k: 'orders', icon: 'bag-handle', t: 'Onlayn sifariş', sub: '«Sifariş ver», partnyor menyuları, kuryer', more: '/admin/orders' },
     { k: 'delivery', icon: 'bicycle', t: 'Çatdırılma haqqı', sub: 'Bağlı olsa çatdırılma pulsuzdur' },
     { k: 'voice', icon: 'mic', t: 'Səsli sifariş', sub: 'Sakin səslə sifariş verir' },
-    { k: 'services', icon: 'construct', t: 'Xidmətlər (usta)', sub: '«Xidmət al», sorğular, usta paneli', more: '/admin/categories' },
+    { k: 'services', icon: 'construct', t: 'Xidmətlər', sub: '«Xidmət al», sorğular, xidmət paneli', more: '/admin/categories' },
   ]],
   ['Alqı-satqı', [
     { k: 'estate', icon: 'home', t: 'Əmlak', sub: 'Mənzil, ev, obyekt elanları', more: '/admin/estate' },

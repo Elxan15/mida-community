@@ -141,7 +141,7 @@ export default function Services() {
                     </Row>
                     {r.status === 'open' ? (
                       <Text style={{ color: r.offers_count ? C.green : C.muted, fontWeight: '800' }}>
-                        {r.offers_count ? `💬 ${r.offers_count} təklif gəlib — baxın` : r.target_pro ? tr("Xidmət göstərənin cavabı gözlənilir...") : tr("Bildiriş getdi, təklif gözlənilir...")}
+                        {r.offers_count ? `💬 ${r.offers_count} ${tr('təklif gəlib — baxın')}` : r.target_pro ? tr("Xidmət göstərənin cavabı gözlənilir...") : tr("Bildiriş getdi, təklif gözlənilir...")}
                       </Text>
                     ) : r.status === 'assigned' && r.phase === 'finished' ? (
                       <Text style={{ color: '#B26A00', fontWeight: '800' }}>{tr('İş bitib — təsdiqinizi gözləyir')}</Text>
@@ -319,7 +319,7 @@ function SellTab({
           <>
             <Pressable onPress={() => router.push('/services/panel')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,.12)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7 }}>
               <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: av.color }} />
-              <Text style={{ color: '#fff', fontWeight: '800' }}>{av.label}{availOf(pro) === 'paused' && pro.pause_until ? ` · ${slotStr(pro.pause_until)}-dək` : ''}</Text>
+              <Text style={{ color: '#fff', fontWeight: '800' }}>{av.label}{availOf(pro) === 'paused' && pro.pause_until ? ` · ${tr('qədər')} ${slotStr(pro.pause_until)}` : ''}</Text>
               <Ionicons name="chevron-forward" size={14} color="#fff" />
             </Pressable>
             <View style={{ flexDirection: 'row' }}>

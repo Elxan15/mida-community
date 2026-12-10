@@ -129,7 +129,7 @@ export default function Emlak() {
       ) : null}
       <Chips>
         <Chip label={tr('Hamısı')} active={tab === 'all'} onPress={() => setTab('all')} />
-        <Chip label={`♥ Seçilmişlər${data?.favs.size ? ` (${data.favs.size})` : ''}`} active={tab === 'fav'} onPress={() => setTab('fav')} />
+        <Chip label={`♥ ${tr('Seçilmişlər')}${data?.favs.size ? ` (${data.favs.size})` : ''}`} active={tab === 'fav'} onPress={() => setTab('fav')} />
         <Chip label={tr('Mənim elanlarım')} active={tab === 'mine'} onPress={() => setTab('mine')} />
       </Chips>
       {tab === 'all' ? (
@@ -158,7 +158,7 @@ export default function Emlak() {
           ) : null}
         </Row>
       ) : null}
-      {pendingN && tab === 'all' ? <Badge text={`${pendingN} elan təsdiq gözləyir — sarı çərçivəlilər`} tone="yellow" /> : null}
+      {pendingN && tab === 'all' ? <Badge text={`${pendingN} ${tr('elan təsdiq gözləyir — sarı çərçivəlilər')}`} tone="yellow" /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {list.map((l) => {
           const vip = isFuture(l.featured_until) || l.featured;

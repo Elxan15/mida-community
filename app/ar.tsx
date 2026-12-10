@@ -67,7 +67,7 @@ export default function ArFinder() {
   }, [near]);
 
   const arrow = Math.min(L.width, L.height) * 0.42;
-  const turn = rel > 180 ? `${Math.round(360 - rel)}° sola dönün` : rel > 0 ? `${Math.round(rel)}° sağa dönün` : '';
+  const turn = rel > 180 ? `${Math.round(360 - rel)}° ${tr('sola dönün')}` : rel > 0 ? `${Math.round(rel)}° ${tr('sağa dönün')}` : '';
 
   return (
     <View style={{ flex: 1, backgroundColor: '#0B1F21' }}>
@@ -80,7 +80,7 @@ export default function ArFinder() {
           </Pressable>
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.5)', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 }}>
             <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }} numberOfLines={1}>{q.name || 'Hədəf'}</Text>
-            <Text style={{ color: '#cfe', fontSize: 12 }}>{dist != null ? `${fmtDist(dist)} uzaqlıqda` : locErr || 'Yeriniz təyin olunur...'}</Text>
+            <Text style={{ color: '#cfe', fontSize: 12 }}>{dist != null ? `${fmtDist(dist)} ${tr('uzaqlıqda')}` : locErr || tr('Yeriniz təyin olunur...')}</Text>
           </View>
         </View>
 

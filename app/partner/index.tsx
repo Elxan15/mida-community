@@ -98,17 +98,22 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
           {place.is_partner ? <Badge text={tr('İcma partnyoru')} tone="yellow" /> : <Badge text={tr('Partnyor deyil')} tone="gray" />}
         </Row>
         <Text style={{ color: 'rgba(255,255,255,.9)' }}>
-          {pkg ? `${pkg.name} paketi` : tr("Paket yoxdur")}
-          {place.package_until ? ` · ${expired ? 'bitib' : `${dateStr(place.package_until)}-dək`}` : ''}
+          {pkg ? `${tr(pkg.name)} ${tr('paketi')}` : tr("Paket yoxdur")}
+          {place.package_until ? ` · ${expired ? tr('bitib') : `${tr('qədər')} ${dateStr(place.package_until)}`}` : ''}
           {isFuture(place.featured_until) ? tr(" · ⭐ Seçilmiş") : ''}
         </Text>
+        <Text style={{ color: C.yellow, fontWeight: '900', fontSize: 12, letterSpacing: 0.6, marginTop: 4 }}>{tr('HƏR GÜN')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Quick icon="bag-handle-outline" label={tr('Sifarişlər')} onPress={() => router.push({ pathname: '/partner/orders', params: { place: String(place.id) } })} />
-          <Quick icon="storefront-outline" label={tr('Menyu')} onPress={() => router.push({ pathname: '/partner/shop', params: { place: String(place.id) } })} />
-          {place.card_on !== false ? <Quick icon="scan" label={tr('QR oxut')} onPress={() => router.push({ pathname: '/scan', params: { mode: 'partner', place: String(place.id) } })} /> : null}
+          <Quick icon="bicycle-outline" label={tr('Kuryerlər')} onPress={() => router.push({ pathname: '/partner/couriers', params: { place: String(place.id), name: place.name } })} />
           <Quick icon="people-outline" label={tr('İşçilər')} onPress={() => router.push({ pathname: '/partner/staff', params: { place: String(place.id), name: place.name } })} />
-          <Quick icon="megaphone-outline" label={`Push (${st?.push_left ?? 0})`} onPress={() => setPush(true)} />
+          {place.card_on !== false ? <Quick icon="scan" label={tr('QR oxut')} onPress={() => router.push({ pathname: '/scan', params: { mode: 'partner', place: String(place.id) } })} /> : null}
+        </View>
+        <Text style={{ color: C.yellow, fontWeight: '900', fontSize: 12, letterSpacing: 0.6, marginTop: 4 }}>{tr('MAĞAZA')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Quick icon="storefront-outline" label={tr('Menyu')} onPress={() => router.push({ pathname: '/partner/shop', params: { place: String(place.id) } })} />
           <Quick icon="eye-outline" label={tr('Səhifəm')} onPress={() => router.push(`/place/${place.id}`)} />
+          <Quick icon="megaphone-outline" label={`Push (${st?.push_left ?? 0})`} onPress={() => setPush(true)} />
           <Quick icon="options-outline" label={tr('Quraşdırma')} onPress={() => router.push({ pathname: '/partner/setup', params: { place: String(place.id) } })} />
         </View>
       </View>
@@ -350,7 +355,7 @@ function Info({ place, pkg, onSaved }: { place: Place; pkg?: Package; onSaved: (
       {place.is_partner ? (
         <View style={{ backgroundColor: '#FFF4E5', borderRadius: 18, padding: 14, gap: 8, borderWidth: 2, borderColor: '#F2994A' }}>
           <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>{tr('🔥 Flash təklif')}</Text>
-          <Text style={s.muted}>{tr("Qısa müddətli xüsusi təklif — partnyorlar səhifəsində ən yuxarıda, geri sayımla görünür.")}{flashActive ? ` İndi aktivdir: ${timeStr(place.flash_until!)} tarixinə qədər.` : ''}</Text>
+          <Text style={s.muted}>{tr("Qısa müddətli xüsusi təklif — partnyorlar səhifəsində ən yuxarıda, geri sayımla görünür.")}{flashActive ? ` ${tr('İndi aktivdir')}: ${tr('qədər')} ${timeStr(place.flash_until!)}.` : ''}</Text>
           <Field label={tr('Təklif')} value={flash} onChangeText={setFlash} placeholder={tr('Məs.: Bu gün 18:00-a qədər bütün tortlara 20%')} maxLength={120} />
           <Chips>{[2, 6, 12, 24].map((h) => <Chip key={h} label={`${h} saat`} active={flashH === h} onPress={() => setFlashH(h)} />)}</Chips>
           <Row>
@@ -382,7 +387,7 @@ function PushModal({ visible, place, pkg, left, onClose, onSent }: { visible: bo
     setBusy(true);
     try {
       const n = await rpc<number>('partner_push', { p_place: place.id, p_title: title, p_body: body, p_area: area });
-      Alert.alert(tr('Göndərildi ✅'), `${n} sakinə çatdırıldı`);
+      Alert.alert(tr('Göndərildi ✅'), `${n} ${tr('sakinə çatdırıldı')}`);
       setTitle('');
       setBody('');
       onSent();

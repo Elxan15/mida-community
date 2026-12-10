@@ -90,7 +90,7 @@ export default function Card() {
             {[0, 100, 300, 500, profile.points].filter((v, i, a) => v <= profile.points && a.indexOf(v) === i).map((v) => (
               <Chip
                 key={v}
-                label={v === 0 ? tr("İstifadə etmə") : v === profile.points ? `Hamısı (${v})` : `${v} bonus`}
+                label={v === 0 ? tr("İstifadə etmə") : v === profile.points ? `${tr('Hamısı')} (${v})` : `${v} ${tr('bonus')}`}
                 active={redeemOn ? profile.redeem_points === v : v === 0}
                 onPress={async () => {
                   if (busy) return;
@@ -110,7 +110,7 @@ export default function Card() {
           {redeemOn ? <Text style={{ color: C.green, fontWeight: '800' }}>✅ {profile.redeem_points}{tr(" bonus istifadəyə hazırdır")}</Text> : null}
         </View>
       ) : null}
-      <Note icon="shield-checkmark-outline">{tr("Kartı İcma partnyorunda və ya ustaya göstərin. Kod canlıdır")}{Platform.OS === 'android' ? tr(", ekran şəkli bloklanıb") : ''}{tr(" — köhnə şəkil və ya screenshot işləməyəcək.")}</Note>
+      <Note icon="shield-checkmark-outline">{tr("Kartı İcma partnyorunda və ya xidmət göstərənə göstərin. Kod canlıdır")}{Platform.OS === 'android' ? tr(", ekran şəkli bloklanıb") : ''}{tr(" — köhnə şəkil və ya screenshot işləməyəcək.")}</Note>
       {pro?.status === 'approved' || ownsPlaces ? (
         <Btn title={tr('Başqasının kartını oxut')} kind="yellow" icon="scan" onPress={() => router.push({ pathname: '/scan', params: { mode: ownsPlaces ? 'partner' : 'job' } })} />
       ) : null}

@@ -1,20 +1,25 @@
 const MONTHS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avq', 'sen', 'okt', 'noy', 'dek'];
+const MONTHS_RU = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+// dil i18n.ts-dən ötürülür (dövri import olmasın deyə)
+let ru = false;
+export const setFmtLang = (isRu: boolean) => { ru = isRu; };
+export const isRu = () => ru;
 
 export function ago(iso?: string | null): string {
   if (!iso) return '';
   const d = new Date(iso);
   const s = Math.floor((Date.now() - d.getTime()) / 1000);
-  if (s < 60) return 'indicə';
-  if (s < 3600) return `${Math.floor(s / 60)} dəq əvvəl`;
-  if (s < 86400) return `${Math.floor(s / 3600)} saat əvvəl`;
-  if (s < 7 * 86400) return `${Math.floor(s / 86400)} gün əvvəl`;
+  if (s < 60) return ru ? 'только что' : 'indicə';
+  if (s < 3600) return ru ? `${Math.floor(s / 60)} мин назад` : `${Math.floor(s / 60)} dəq əvvəl`;
+  if (s < 86400) return ru ? `${Math.floor(s / 3600)} ч назад` : `${Math.floor(s / 3600)} saat əvvəl`;
+  if (s < 7 * 86400) return ru ? `${Math.floor(s / 86400)} дн назад` : `${Math.floor(s / 86400)} gün əvvəl`;
   return dateStr(iso);
 }
 
 export function dateStr(iso?: string | null): string {
   if (!iso) return '';
   const d = new Date(iso);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return `${d.getDate()} ${(ru ? MONTHS_RU : MONTHS)[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 export function timeStr(iso?: string | null): string {

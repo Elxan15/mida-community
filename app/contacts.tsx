@@ -60,7 +60,7 @@ export default function Contacts() {
             <Avatar name={c.name} url={c.avatar} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '800', color: C.ink }}>{c.name}</Text>
-              <Text style={s.muted}>{[c.building, c.apartment ? `mənzil ${c.apartment}` : null, prettyPhone(c.phone)].filter(Boolean).join(' · ')}</Text>
+              <Text style={s.muted}>{[c.building, c.apartment ? `${tr('mənzil')} ${c.apartment}` : null, prettyPhone(c.phone)].filter(Boolean).join(' · ')}</Text>
             </View>
             <Pressable onPress={() => remove(c)} hitSlop={10} accessibilityLabel={tr('Əlaqəni sil')}><Text style={{ color: C.muted, fontWeight: '800', fontSize: 12.5 }}>{tr('Sil')}</Text></Pressable>
           </Row>

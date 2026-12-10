@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { Stack } from 'expo-router';
-import { Btn, Field, Note, Screen } from '@/components/ui';
+import { Btn, Field, Note, Screen, Toggle } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { clearSettingsCache } from '@/lib/api';
 import { tr } from '@/lib/i18n';
@@ -21,7 +21,7 @@ export default function Settings() {
   }, []);
   const save = async () => {
     setBusy(true);
-    const { error } = await supabase.from('app_settings').upsert(KEYS.map(([k]) => ({ key: k, value: v[k] || '' })));
+    const { error } = await supabase.from('app_settings').upsert([...KEYS.map(([k]) => ({ key: k, value: v[k] || '' })), { key: 'partners_banner', value: v.partners_banner === '1' ? '1' : '0' }]);
     setBusy(false);
     clearSettingsCache();
     if (error) Alert.alert(tr('Alınmadı'), error.message);
@@ -33,6 +33,7 @@ export default function Settings() {
       {KEYS.map(([k, label, ph]) => (
         <Field key={k} label={label} value={v[k] || ''} onChangeText={(t) => setV({ ...v, [k]: t })} placeholder={ph} multiline={k.endsWith('text')} autoCapitalize="none" />
       ))}
+      <Toggle label={tr('Partnyorlar: «Qonşular birlikdə qazanır» bloku')} sub={tr('Kart, bonus və statistika yazısı Partnyorlar səhifəsinin yuxarısında görünsün')} value={v.partners_banner === '1'} onChange={(on) => setV({ ...v, partners_banner: on ? '1' : '0' })} />
       <Note>{tr("App Store-a çıxandan sonra “Paylaşma linki”nə App Store linkini yazın — paylaşılan hər şeydə o görünəcək.")}</Note>
     </Screen>
   );

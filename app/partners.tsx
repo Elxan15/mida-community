@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { useGeo } from '@/lib/geo';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
-import { rpc } from '@/lib/api';
+import { rpc, settings } from '@/lib/api';
 import { ion } from '@/lib/labels';
 import { isFuture } from '@/lib/format';
 import { C } from '@/lib/theme';
@@ -25,7 +25,7 @@ const flashOn = (p: Place) => !!p.flash_text && isFuture(p.flash_until);
 function left(until?: string | null) {
   if (!until) return '';
   const m = Math.max(0, Math.round((new Date(until).getTime() - Date.now()) / 60000));
-  return m >= 60 ? `${Math.floor(m / 60)} saat ${m % 60 ? `${m % 60} dəq` : ''}`.trim() : `${m} dəq`;
+  return m >= 60 ? `${Math.floor(m / 60)} ${tr('saat')} ${m % 60 ? `${m % 60} ${tr('dəq')}` : ''}`.trim() : `${m} ${tr('dəq')}`;
 }
 
 /** "İcma partnyorları" — sakinlər üçün endirim, bonus və flash təkliflər */
@@ -37,12 +37,13 @@ export default function Partners() {
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 60000); return () => clearInterval(t); }, []);
   const { data, loading, reload } = useLoad(async () => {
-    const [p, k, pub] = await Promise.all([
+    const [p, k, pub, st] = await Promise.all([
       supabase.from('places').select('*').eq('is_partner', true).eq('is_active', true),
       supabase.from('partner_packages').select('*'),
       rpc<Pub>('partners_public').catch(() => null),
+      settings().catch(() => ({} as Record<string, string>)),
     ]);
-    return { places: (p.data as Place[]) || [], pkgs: (k.data as Package[]) || [], pub };
+    return { places: (p.data as Place[]) || [], pkgs: (k.data as Package[]) || [], pub, banner: st.partners_banner === '1' };
   });
   const pop = (p: Place) => Number(data?.pub?.popular?.[String(p.id)] || 0);
   const rank = (p: Place) => {
@@ -72,20 +73,20 @@ export default function Partners() {
     <Screen onRefresh={reload}>
       <Stack.Screen options={{ title: tr('Partnyorlar') }} />
 
-      {/* İcmanın gücü: real rəqəmlər */}
-      <View style={{ backgroundColor: C.teal, borderRadius: 22, padding: 16, gap: 10 }}>
+      {/* İcmanın gücü: real rəqəmlər — admin paneldən açılır */}
+      {data?.banner ? <View style={{ backgroundColor: C.teal, borderRadius: 22, padding: 16, gap: 10 }}>
         <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{tr('Qonşular birlikdə qazanır 💚')}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Stat n={data?.pub?.partners ?? data?.places.length ?? 0} l="partnyor" />
-          <Stat n={data?.pub?.scans_month ?? 0} l="endirim bu ay" />
-          <Stat n={data?.pub?.people_month ?? 0} l="sakin istifadə edib" />
+          <Stat n={data?.pub?.partners ?? data?.places.length ?? 0} l={tr('partnyor')} />
+          <Stat n={data?.pub?.scans_month ?? 0} l={tr('endirim bu ay')} />
+          <Stat n={data?.pub?.people_month ?? 0} l={tr('sakin istifadə edib')} />
         </View>
         <Text style={{ color: 'rgba(255,255,255,.85)' }}>{tr('Qonşuluqdakı dükan və xidmətlər: onlayn sifariş verin, çatdırılma ilə alın, kassada sakin kartınızla endirim və bonus qazanın.')}</Text>
         <Row2>
           <Btn title={tr('Kartım')} icon="qr-code" kind="yellow" onPress={() => router.push('/card')} style={{ flex: 1 }} />
           <Btn title={tr('Bonuslarım')} icon="gift" kind="ghost" onPress={() => router.push('/points')} style={{ flex: 1, backgroundColor: '#fff' }} />
         </Row2>
-      </View>
+      </View> : null}
 
       {/* Flash: vaxtla məhdud təkliflər */}
       {flashes.length ? (
@@ -149,9 +150,9 @@ export default function Partners() {
               <Row2>
                 {feat ? <Badge text={tr('⭐ Seçilmiş')} tone="yellow" /> : null}
                 {isNew(p) ? <Badge text={tr('🆕 Yeni partnyor')} tone="teal" /> : null}
-                {n > 0 && n === topPop ? <Badge text={tr('🏆 Ən çox seçilən')} tone="green" /> : n >= 5 ? <Badge text={`👥 ${n} dəfə bu ay`} tone="gray" /> : null}
+                {n > 0 && n === topPop ? <Badge text={tr('🏆 Ən çox seçilən')} tone="green" /> : n >= 5 ? <Badge text={`👥 ${n} ${tr('dəfə bu ay')}`} tone="gray" /> : null}
                 {shipOn(p) ? <Badge text={tr('🛍 Sifariş ver')} tone="teal" /> : null}
-                {p.card_on !== false && Number(p.bonus_per_azn) > 0 ? <Badge text={`1 ₼ = ${Number(p.bonus_per_azn)} bonus`} tone="teal" /> : null}
+                {p.card_on !== false && Number(p.bonus_per_azn) > 0 ? <Badge text={`1 ₼ = ${Number(p.bonus_per_azn)} ${tr('bonus')}`} tone="teal" /> : null}
                 {p.card_on !== false && p.bonus_accept ? <Badge text={tr('Bonusla ödəniş')} tone="green" /> : null}
               </Row2>
             </View>
