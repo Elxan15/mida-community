@@ -7,6 +7,7 @@ import { Thumb } from '@/components/Media';
 import { VoicePlayer } from '@/components/Voice';
 import { PlaceCard, type PlaceMeta } from '@/components/PlaceShare';
 import { ProCard, type ProMeta } from '@/components/ProShare';
+import { ContactCard, type ContactMeta } from '@/components/ContactShare';
 import { FxCard, fxOf } from '@/components/HallFx';
 import { EventCard, HallLocation, type EventMeta } from '@/components/AttachGrid';
 import { rpc } from '@/lib/api';
@@ -241,7 +242,7 @@ export function HallRow(p: RowProps) {
           </View>
         ) : null}
         <Pressable onLongPress={() => !removed && p.onLong(m)} delayLongPress={280}
-          style={{ backgroundColor: bg, borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, padding: ['photo', 'place', 'pro', 'location', 'event'].includes(m.kind) && !removed ? 6 : 10, gap: 4,
+          style={{ backgroundColor: bg, borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, padding: ['photo', 'place', 'pro', 'contact', 'location', 'event'].includes(m.kind) && !removed ? 6 : 10, gap: 4,
             borderWidth: removed ? 1 : m.official && !mine ? 1.5 : m.mention_me ? 2 : 0, borderColor: removed ? C.line : m.official ? C.green : C.yellow,
             borderLeftWidth: inTopic && !removed ? 4 : undefined, borderLeftColor: inTopic && !removed ? C.purple : undefined }}>
           {m.reply && !removed ? (
@@ -265,6 +266,8 @@ export function HallRow(p: RowProps) {
               </View>
               {m.body ? <View style={{ paddingHorizontal: 6 }}><RichText body={m.body} red={p.red} green={p.green} color={fg} mine={mine} /></View> : null}
             </View>
+          ) : m.kind === 'contact' && m.meta?.phone ? (
+            <ContactCard meta={m.meta as ContactMeta} mine={mine} onLong={() => p.onLong(m)} />
           ) : m.kind === 'pro' && m.meta?.user_id ? (
             <ProCard meta={m.meta as ProMeta} mine={mine} onLong={() => p.onLong(m)} />
           ) : m.kind === 'place' && m.meta?.place_id ? (
@@ -284,7 +287,7 @@ export function HallRow(p: RowProps) {
           )}
           {m.hidden_at && p.admin ? <Text style={{ color: C.red, fontSize: 11, fontWeight: '800' }}>🚩 {tr('Gizlədilib')} · {m.reports || 0} {tr('şikayət')}</Text> : null}
           {m.meta?.best ? <Text style={{ color: mine ? '#FFE08A' : '#9A6B00', fontSize: 12, fontWeight: '900' }}>🏅 {tr('Ən faydalı fikir')}</Text> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', paddingHorizontal: ['photo', 'place', 'pro', 'location', 'event'].includes(m.kind) ? 6 : 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', paddingHorizontal: ['photo', 'place', 'pro', 'contact', 'location', 'event'].includes(m.kind) ? 6 : 0 }}>
             {m.pinned_at ? <Text style={{ fontSize: 10 }}>📌</Text> : null}
             {m._err ? <Ionicons name="alert-circle" size={13} color={C.red} /> : m._temp ? <Ionicons name="time-outline" size={12} color={mine ? 'rgba(255,255,255,.75)' : C.muted} /> : null}
             {mine && m.official ? <Text style={{ color: '#C9F5DC', fontSize: 10, fontWeight: '900' }}>{tr('RƏSMİ')}</Text> : null}

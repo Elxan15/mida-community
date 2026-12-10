@@ -545,7 +545,8 @@ export default function Hall() {
         onPick={(ev) => { setSheet(null); const note = text.trim() || null; send('event', note, { meta: { event_id: ev.id } }).then(() => { if (note) setText(''); }).catch((e) => Alert.alert(tr('Göndərilmədi'), errText((e as Error).message))); }} />
       <PlacePicker visible={sheet === 'place'} onClose={() => setSheet(null)}
         onPick={(pl) => { setSheet(null); send('place', null, { meta: { place_id: pl.id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), errText((e as Error).message))); }}
-        onPickPro={(pr) => { setSheet(null); send('pro', null, { meta: { user_id: pr.user_id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), errText((e as Error).message))); }} />
+        onPickPro={(pr) => { setSheet(null); send('pro', null, { meta: { user_id: pr.user_id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), errText((e as Error).message))); }}
+        onPickPhone={(c) => { setSheet(null); send('contact', null, { meta: { name: c.name, phone: c.phone } }).catch((e) => Alert.alert(tr('Göndərilmədi'), errText((e as Error).message))); }} />
       <FxSheet visible={sheet === 'fx'} hasTopic={!!info?.topic} onClose={() => setSheet(null)} />
       <NeedSheet visible={sheet === 'need'} onClose={() => setSheet(null)} onSend={(b) => send('need', b)} />
       <PollSheet visible={sheet === 'poll'} onClose={() => setSheet(null)} onSend={(q, opts) => send('poll', null, { meta: { q, opts } })} />

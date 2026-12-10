@@ -74,6 +74,16 @@ export default function ProPanel() {
   const cur = availOf(pro);
   const upcoming = (cal.data?.busy || []).filter((b) => b.kind !== 'done' && new Date(b.end).getTime() > Date.now());
 
+  // profil doluluğu: müştəri dolu profilə daha çox güvənir
+  const checks: [boolean, string][] = [
+    [!!pro.title?.trim(), tr('peşə')],
+    [(pro.bio || '').trim().length >= 30, tr('haqqımda')],
+    [(pro.portfolio || []).length > 0, tr('işlərin şəkli')],
+    [!!profile?.avatar_url, tr('profil şəkli')],
+    [!!pro.experience?.trim(), tr('təcrübə')],
+    [(data?.cats || []).some((c) => c.is_active !== false), tr('xidmət növü')],
+  ];
+  const fill = { pct: Math.round((checks.filter((c) => c[0]).length / checks.length) * 100), missing: checks.filter((c) => !c[0]).map((c) => c[1]) };
   return (
     <Screen onRefresh={() => { reload(); cal.reload(); }}>
       <Stack.Screen options={{ title: tr('Xidmət panelim') }} />
@@ -85,7 +95,16 @@ export default function ProPanel() {
         <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="create" size={21} color={C.teal} /></View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }}>{tr('Profil məlumatlarını düzəlt')}</Text>
-          <Text style={s.muted} numberOfLines={2}>{tr('Peşə, haqqımda, təcrübə, işlərin şəkilləri, Instagram, xidmətlər')}</Text>
+          {fill.pct < 100 ? (
+            <>
+              <Text style={s.muted} numberOfLines={2}>{tr('Profil')} {fill.pct}% {tr('doludur')} · {tr('əlavə edin')}: {fill.missing.join(', ')}</Text>
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: C.line, marginTop: 6 }}>
+                <View style={{ width: `${fill.pct}%`, height: 6, borderRadius: 3, backgroundColor: fill.pct >= 70 ? C.green : C.yellow }} />
+              </View>
+            </>
+          ) : (
+            <Text style={s.muted} numberOfLines={2}>✓ {tr('Profil tam doludur')} · {tr('Peşə, haqqımda, təcrübə, işlərin şəkilləri, Instagram, xidmətlər')}</Text>
+          )}
         </View>
         <Ionicons name="chevron-forward" size={18} color={C.muted} />
       </Pressable>

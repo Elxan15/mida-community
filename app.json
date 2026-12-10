@@ -40,7 +40,8 @@
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
         "RECORD_AUDIO",
-        "MODIFY_AUDIO_SETTINGS"
+        "MODIFY_AUDIO_SETTINGS",
+        "READ_CONTACTS"
       ],
       "blockedPermissions": [
         "android.permission.READ_MEDIA_IMAGES",
@@ -78,7 +79,13 @@
         }
       ],
       "./plugins/withMidaWidget",
-      "./plugins/withMidaIosWidget"
+      "./plugins/withMidaIosWidget",
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Söhbətdə qonşuya və ya ustaya telefon nömrəsi göndərmək üçün kontaktlarınızdan seçmək lazımdır. Kontaktlar heç yerə yüklənmir."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false

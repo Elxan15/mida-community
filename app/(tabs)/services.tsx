@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,6 +7,7 @@ import { Avatar, Badge, Btn, Card, Empty, Note, Row, Stars, Title, s } from '@/c
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
+import { rpc } from '@/lib/api';
 import { C, MAX_W, R, shadow } from '@/lib/theme';
 import { VerifiedTick } from '@/components/Verified';
 import { AVAIL, PRO_STATUS, availOf, ion, requestLabel } from '@/lib/labels';
@@ -44,6 +45,7 @@ export default function Services() {
       supabase.from('pro_categories').select('*'),
       supabase.from('phonebook').select('id, name, phone, description, service_category_id, owner_id').eq('is_active', true).not('service_category_id', 'is', null),
     ]);
+    const links = await supabase.from('service_category_links').select('a, b');
     const proList = (pros.data as Pro[]) || [];
     const ids = proList.map((p) => p.user_id);
     const ppl = ids.length ? await supabase.from('people').select('*').in('id', ids) : { data: [] };
@@ -71,6 +73,7 @@ export default function Services() {
       pc: ((pcs.data as { user_id: string; category_id: number; is_active?: boolean }[]) || []).filter((x) => x.is_active !== false),
       incoming,
       myOffers,
+      links: ((links.data as { a: number; b: number }[]) || []),
       pb: ((pbs.data as { id: number; name: string; phone: string; description: string | null; service_category_id: number; owner_id: string | null }[]) || []),
     };
   }, [pro?.status, isAdmin]);
@@ -264,6 +267,12 @@ export default function Services() {
             myOffers={data?.myOffers || []}
             catName={catName}
             myCats={(data?.pc || []).filter((x) => x.user_id === profile?.id).map((x) => catName(x.category_id))}
+            myCatIds={(() => {
+              // öz növlərim + onlara bağlı növlər (Paltaryuyan ↔ Məişət texnikası təmiri və s.)
+              const mine = new Set((data?.pc || []).filter((x) => x.user_id === profile?.id).map((x) => x.category_id));
+              for (const l of data?.links || []) { if (mine.has(l.a)) mine.add(l.b); else if (mine.has(l.b)) mine.add(l.a); }
+              return [...mine];
+            })()}
             ownsPlace={!!data?.ownsPlace}
           />
           </>
@@ -274,15 +283,17 @@ export default function Services() {
 }
 
 function SellTab({
-  pro, incoming, myOffers, catName, myCats, ownsPlace,
+  pro, incoming, myOffers, catName, myCats, myCatIds, ownsPlace,
 }: {
   pro: Pro | null;
   incoming: ServiceRequest[];
   myOffers: (Offer & { req?: ServiceRequest })[];
   catName: (id: number) => string;
   myCats: string[];
+  myCatIds: number[];
   ownsPlace?: boolean;
 }) {
+  const [reqTab, setReqTab] = useState<'fit' | 'all'>('fit');
   if ((!pro || pro.status === 'left') && ownsPlace) return null;
   if (!pro || pro.status === 'left')
     return (
@@ -305,6 +316,7 @@ function SellTab({
   const av = AVAIL[availOf(pro)];
   const personal = incoming.filter((r) => r.target_pro === pro.user_id);
   const general = incoming.filter((r) => r.target_pro !== pro.user_id);
+  const fit = general.filter((r) => myCatIds.includes(r.category_id));
   const active = myOffers.filter((o) => o.status === 'accepted' && o.req?.status === 'assigned');
   const waiting = myOffers.filter((o) => o.status === 'sent');
   return (
@@ -380,9 +392,26 @@ function SellTab({
             </>
           ) : null}
 
-          <Title>{tr("Yeni sorğular (")}{general.length})</Title>
-          {general.map((r) => <ReqCard key={r.id} r={r} catName={catName} />)}
-          {!general.length ? <Empty icon="notifications-outline" text={tr('Hələlik yeni sorğu yoxdur. Gələn kimi bildiriş alacaqsınız.')} /> : null}
+          {/* «Sizə uyğun» — öz növünüz, təklif verirsiniz; «Bütün sorğular» — başqa növlər, tanışınızı tövsiyə edə bilərsiniz */}
+          <Row style={{ gap: 8 }}>
+            {([['fit', `${tr('Sizə uyğun')} (${fit.length})`], ['all', `${tr('Bütün sorğular')} (${general.length})`]] as const).map(([k, l]) => (
+              <Pressable key={k} onPress={() => setReqTab(k)} style={{ flex: 1, minHeight: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: reqTab === k ? C.teal : '#fff', borderWidth: 1, borderColor: reqTab === k ? C.teal : C.line }} accessibilityRole="button" accessibilityState={{ selected: reqTab === k }}>
+                <Text style={{ fontWeight: '800', color: reqTab === k ? '#fff' : C.ink }}>{l}</Text>
+              </Pressable>
+            ))}
+          </Row>
+          {reqTab === 'fit' ? (
+            <>
+              {fit.map((r) => <ReqCard key={r.id} r={r} catName={catName} />)}
+              {!fit.length ? <Empty icon="notifications-outline" text={tr('Hələlik yeni sorğu yoxdur. Gələn kimi bildiriş alacaqsınız.')} /> : null}
+            </>
+          ) : (
+            <>
+              <Text style={s.muted}>{tr('Başqa növdə sorğu görürsünüz? Tanışınız bu işi görürsə — tövsiyə edin: kontakt kartı və ya telefon nömrəsi sorğu sahibinə gedir.')}</Text>
+              {general.map((r) => <ReqCard key={r.id} r={r} catName={catName} recommend={!myCatIds.includes(r.category_id)} />)}
+              {!general.length ? <Empty icon="notifications-outline" text={tr('Hazırda açıq sorğu yoxdur.')} /> : null}
+            </>
+          )}
 
           {waiting.length ? (
             <>
@@ -406,9 +435,18 @@ function SellTab({
   );
 }
 
-function ReqCard({ r, catName, personal }: { r: ServiceRequest; catName: (id: number) => string; personal?: boolean }) {
+function ReqCard({ r, catName, personal, recommend }: { r: ServiceRequest; catName: (id: number) => string; personal?: boolean; recommend?: boolean }) {
+  // başqa növ: təklif verə bilmir — sorğu sahibinə tanışını (kontakt kartı / nömrə) tövsiyə edir
+  const suggest = async () => {
+    try {
+      const conv = await rpc<number>('start_chat', { p_user: r.customer_id });
+      router.push({ pathname: '/chat/[id]', params: { id: String(conv), share: '1' } });
+    } catch (e) {
+      Alert.alert(tr('Alınmadı'), (e as Error).message);
+    }
+  };
   return (
-    <Card onPress={() => router.push(`/services/request/${r.id}`)} style={personal ? { borderWidth: 2, borderColor: C.teal } : undefined}>
+    <Card onPress={recommend ? suggest : () => router.push(`/services/request/${r.id}`)} style={personal ? { borderWidth: 2, borderColor: C.teal } : undefined}>
       <Row>
         <View style={{ flex: 1 }}>
           <Text style={s.title} numberOfLines={2}>{r.title}</Text>
@@ -418,7 +456,7 @@ function ReqCard({ r, catName, personal }: { r: ServiceRequest; catName: (id: nu
         {r.budget ? <Badge text={r.budget} tone="green" /> : null}
       </Row>
       {r.details ? <Text style={{ color: C.ink2 }} numberOfLines={2}>{r.details}</Text> : null}
-      <Text style={{ color: C.teal, fontWeight: '800' }}>{personal ? tr("Cavab verin →") : tr("Təklif ver →")}</Text>
+      <Text style={{ color: C.teal, fontWeight: '800' }}>{recommend ? tr('Tanış tövsiyə et →') : personal ? tr("Cavab verin →") : tr("Təklif ver →")}</Text>
     </Card>
   );
 }

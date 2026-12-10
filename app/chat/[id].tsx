@@ -23,6 +23,7 @@ import { CardBubble, CardSheet, DEFAULT_REPLIES, scheduleText } from '@/componen
 import { LocationBubble, MeetBubble, MeetSheet, VoiceBubble } from '@/components/ChatExtras';
 import { PlaceCard, PlacePicker, type PlaceMeta } from '@/components/PlaceShare';
 import { ProCard, type ProMeta } from '@/components/ProShare';
+import { ContactCard, type ContactMeta } from '@/components/ContactShare';
 import { ChatHeader } from '@/components/ChatHeader';
 import { SwipeReply } from '@/components/SwipeReply';
 import { VoiceRecorder } from '@/components/Voice';
@@ -42,7 +43,7 @@ const hhmm = (iso: string) => {
 const dayKey = (iso: string) => new Date(iso).toDateString();
 
 export default function ChatScreen() {
-  const { id, name: pName, avatar: pAvatar } = useLocalSearchParams<{ id: string; name?: string; avatar?: string }>();
+  const { id, name: pName, avatar: pAvatar, share: pShare } = useLocalSearchParams<{ id: string; name?: string; avatar?: string; share?: string }>();
   const convId = Number(id);
   // bu söhbət açıq ikən onun bildirişləri ekrana çıxmasın
   useFocusEffect(useCallback(() => { setActiveChat({ screen: 'chat', id: convId }); return () => setActiveChat(null); }, [convId]));
@@ -69,6 +70,8 @@ export default function ChatScreen() {
   const [sheet, setSheet] = useState<'offer' | 'slot' | 'reserve' | null>(null);
   const [meetOpen, setMeetOpen] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
+  // «Tanış tövsiyə et» ilə gəlib: kontakt seçimi dərhal açılsın
+  const sharedOnce = useRef(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [locBusy, setLocBusy] = useState(false);
   const tmp = useRef(-1);
@@ -320,6 +323,10 @@ export default function ChatScreen() {
   const byId = useMemo(() => Object.fromEntries(msgs.map((m) => [m.id, m])), [msgs]);
   const lastMine = msgs.find((m) => m.sender_id === me && !m.deleted_at);
 
+  useEffect(() => {
+    if (pShare && !loading && !sharedOnce.current) { sharedOnce.current = true; setPlaceOpen(true); }
+  }, [pShare, loading]);
+
   if (loading) return (
     <View style={{ flex: 1, backgroundColor: '#EEF2F1' }}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -527,7 +534,9 @@ export default function ChatScreen() {
       <CopySheet text={copyText} onClose={() => setCopyText(null)} />
       <PlacePicker visible={placeOpen} onClose={() => setPlaceOpen(false)}
         onPick={(pl) => { setPlaceOpen(false); send('place', { meta: { place_id: pl.id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); }}
-        onPickPro={(pr) => { setPlaceOpen(false); send('pro', { meta: { user_id: pr.user_id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); }} />
+        onPickPro={(pr) => { setPlaceOpen(false); send('pro', { meta: { user_id: pr.user_id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); }}
+        onPickPhone={(c) => { setPlaceOpen(false); send('contact', { meta: { name: c.name, phone: c.phone } }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); }}
+        initialTab={pShare ? 'pro' : undefined} />
       <MapPicker visible={mapOpen} onClose={() => setMapOpen(false)} onPick={(lat, lng) => send('location', { lat, lng }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message))} />
     </View>
   );
@@ -553,6 +562,7 @@ function preview(m: Msg) {
   if (m.kind === 'meet') return '🤝 Görüş';
   if (m.kind === 'place') return `🏪 ${(m.meta as PlaceMeta | null)?.name || tr('Məkan')}`;
   if (m.kind === 'pro') return `🛠 ${(m.meta as ProMeta | null)?.name || tr('Xidmət göstərən')}`;
+  if (m.kind === 'contact') return `📇 ${(m.meta as ContactMeta | null)?.name || tr('Kontakt')}`;
   return m.body || '';
 }
 
@@ -572,7 +582,7 @@ function Bubble({ m, mine, replied, read, showTick, onLong, onPhoto }: {
   const fg = mine ? '#fff' : C.ink;
   return (
     <View style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}>
-      <Pressable onLongPress={onLong} delayLongPress={300} style={{ maxWidth: '82%', backgroundColor: m.deleted_at ? 'transparent' : bg, borderWidth: m.deleted_at ? 1 : 0, borderColor: C.line, borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, padding: (m.kind === 'photo' || m.kind === 'location' || m.kind === 'place' || m.kind === 'pro') && !m.deleted_at ? 6 : 10, gap: 4 }}>
+      <Pressable onLongPress={onLong} delayLongPress={300} style={{ maxWidth: '82%', backgroundColor: m.deleted_at ? 'transparent' : bg, borderWidth: m.deleted_at ? 1 : 0, borderColor: C.line, borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, padding: (m.kind === 'photo' || m.kind === 'location' || m.kind === 'place' || m.kind === 'pro' || m.kind === 'contact') && !m.deleted_at ? 6 : 10, gap: 4 }}>
         {replied ? (
           <View style={{ borderLeftWidth: 3, borderLeftColor: mine ? '#fff' : C.teal, paddingLeft: 8, opacity: 0.85, marginBottom: 2 }}>
             <Text style={{ color: fg, fontSize: 12 }} numberOfLines={2}>{preview(replied)}</Text>
@@ -598,6 +608,8 @@ function Bubble({ m, mine, replied, read, showTick, onLong, onPhoto }: {
             <LocationBubble lat={m.lat} lng={m.lng} mine={mine} onLong={onLong} />
             {m.body ? <Text style={{ color: fg, fontSize: 14.5, paddingHorizontal: 6 }}>📍 {m.body}</Text> : null}
           </View>
+        ) : m.kind === 'contact' && m.meta ? (
+          <ContactCard meta={m.meta as unknown as ContactMeta} mine={mine} onLong={onLong} />
         ) : m.kind === 'pro' && m.meta ? (
           <ProCard meta={m.meta as unknown as ProMeta} mine={mine} onLong={onLong} />
         ) : m.kind === 'place' && m.meta ? (

@@ -59,18 +59,17 @@ export default function PartnerPanel() {
       <Stack.Screen options={{ title: tr('Partnyor paneli') }} />
       {places.length > 1 ? <Chips>{places.map((p) => <Chip key={p.id} label={p.name} active={place.id === p.id} onPress={() => setSel(p.id)} />)}</Chips> : null}
       <Panel key={place.id} place={place} pkgs={data?.pkgs || []} onSaved={reload} />
-      {place.is_partner ? (
-        <Text
-          onPress={() => setQuit(true)}
-          style={{ color: C.red, fontWeight: '800', textAlign: 'center', paddingVertical: 14 }}
-          accessibilityRole="button"
-        >{tr('Partnyorluğa xitam ver')}</Text>
-      ) : null}
+      {/* partnyorluğu tam dayandırmaq: hər şey silinir, istəsə sonra yenidən qoşulur */}
+      <Pressable onPress={() => setQuit(true)} style={({ pressed }) => [{ marginTop: 8, borderWidth: 1.5, borderColor: C.red, borderRadius: 16, minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+        <Ionicons name="trash-outline" size={18} color={C.red} />
+        <Text style={{ color: C.red, fontWeight: '800', fontSize: 15 }}>{tr('Partnyorluğu dayandır və sil')}</Text>
+      </Pressable>
+      <Text style={[s.muted, { textAlign: 'center', fontSize: 12.5 }]}>{tr('Menyu, işçilər, kuryerlər, paket və endirim silinir. Sifariş tarixçəsi və rəylər qalır. İstəsəniz sonra yenidən partnyor ola bilərsiniz.')}</Text>
       <ReasonModal ask={quit ? {
-        title: tr('Partnyorluğa xitam verilsin?'), danger: tr('Xitam ver'),
-        sub: tr('Endirimləriniz və sifariş qəbulu dayanacaq. Məkanınız xəritədə qalır, istəsəniz yenidən müraciət edə bilərsiniz.'),
+        title: tr('Partnyorluq dayandırılıb silinsin?'), danger: tr('Dayandır və sil'),
+        sub: tr('Menyu, işçilər, kuryerlər, paket və endirim birdəfəlik silinir, məkan panelinizdən çıxır. Məkan xəritədə qalır — istəsəniz «Bu obyekt mənimdir» ilə yenidən qoşulursunuz.'),
         quick: [tr('Biznesi bağlayıram'), tr('Hələlik ehtiyac yoxdur'), tr('Test üçün idi')],
-        onDone: (r) => rpc('partner_quit', { p_place: place.id, p_reason: r || null }).then(() => { Alert.alert(tr('Partnyorluğa xitam verildi')); reload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)),
+        onDone: (r) => rpc('partner_delete', { p_place: place.id, p_reason: r || null }).then(() => { Alert.alert(tr('Partnyorluq silindi'), tr('İstədiyiniz vaxt yenidən partnyor ola bilərsiniz.')); router.replace('/(tabs)/profile'); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)),
       } : null} onClose={() => setQuit(false)} />
     </Screen>
   );

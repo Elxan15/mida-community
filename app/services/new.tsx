@@ -35,6 +35,13 @@ export default function NewRequest() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
+  // seçilən növdə (əlaqəlilər daxil) neçə aktiv usta var — 0-dırsa sakin əvvəlcədən bilsin
+  const [proCount, setProCount] = useState<number | null>(null);
+  useEffect(() => {
+    setProCount(null);
+    if (!cat || target) return;
+    rpc<number>('pros_in_cat', { p_cat: cat }).then(setProCount).catch(() => setProCount(null));
+  }, [cat, target]);
   const onBusy = useCallback((b: boolean) => setUploading(b), []);
 
   const { data } = useLoad(async () => {
@@ -111,6 +118,17 @@ export default function NewRequest() {
       <Text style={s.label}>{tr('Hansı xidmət lazımdır? *')}</Text>
       {target && data && !data.cats.length ? <Text style={{ color: C.red }}>{tr('Bu xidmət göstərən hazırda heç bir xidməti aktiv saxlamır.')}</Text> : null}
       <CategoryPicker cats={data?.cats || []} value={cat ? [cat] : []} onChange={(v) => setCat(v[0] ?? null)} max={1} label={tr('Xidmət növünü seçin')} />
+      {!target && proCount != null ? (
+        proCount > 0 ? (
+          <Text style={{ color: C.teal, fontWeight: '700' }}>✓ {tr('Bu növdə')} {proCount} {tr('aktiv usta var — hamısına bildiriş gedəcək')}</Text>
+        ) : (
+          <Card style={{ backgroundColor: C.yellowSoft, gap: 8 }}>
+            <Text style={{ color: C.ink, fontWeight: '800' }}>{tr('Bu növdə hələ tətbiqdə usta yoxdur')}</Text>
+            <Text style={s.muted}>{tr('Sorğunuz yenə göndəriləcək: admin xəbər tutacaq, başqa ustalar da görüb tanışını tövsiyə edə bilər. Təcilidirsə, telefon kitabçasına baxın.')}</Text>
+            <Btn title={tr('Telefon kitabçası')} kind="soft" icon="book-outline" onPress={() => router.push('/phonebook')} />
+          </Card>
+        )
+      ) : null}
       <Field label={tr('Qısaca nə lazımdır? *')} value={title} onChangeText={setTitle} placeholder={tr('Məs.: Mətbəxdə kran axır / Ad günü fotosessiyası')} maxLength={120} />
       <Field label={tr('Ətraflı təsvir')} value={details} onChangeText={setDetails} placeholder={tr('Problemi və ya istəyinizi təsvir edin')} multiline />
 
