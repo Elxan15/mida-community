@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Text, View } from 'react-native';
 import { AuthProvider, nav, useAuth } from '@/lib/auth';
-import { askNotifEarly, listenNotificationTaps, registerPush } from '@/lib/push';
+import { askNotifEarly, forgetThisDevice, listenNotificationTaps, registerPush } from '@/lib/push';
 import { trackOpens, logSection } from '@/lib/usage';
 import { cleanStorage } from '@/lib/storageClean';
 import { installErrorHandler, setErrorScreen } from '@/lib/errors';
@@ -45,6 +45,11 @@ function Gate() {
     setErrorScreen('/' + segKey);
     if (session) logSection(segments as string[]);
   }, [segKey, !!session]);
+
+  // hesabsız açılış: bu telefonun tokeni serverdən silinsin (çıxılmış hesabın bildirişləri gəlməsin)
+  useEffect(() => {
+    if (!loading && !session) forgetThisDevice();
+  }, [loading, !!session]);
 
   useEffect(() => {
     if (session?.user.id) {
@@ -90,7 +95,8 @@ function Gate() {
           <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{tr('Oflayn rejim — son saxlanmış məlumat')}</Text>
         </View>
       ) : null}
-      {loading ? (
+      {/* yüklənərkən və hesabsız halda giriş ekranına keçənə qədər pərdə — əsas ekran bir anlıq görünməsin */}
+      {loading || (!session && segments[0] !== '(auth)') ? (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.bg }}>
           <Loading />
         </View>

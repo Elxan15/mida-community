@@ -81,7 +81,11 @@ export async function unregisterPush() {
       const projectId = Constants.expoConfig?.extra?.eas?.projectId || Constants.easConfig?.projectId;
       t = (await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
     }
-    if (t) await supabase.rpc('push_token_remove', { p_token: t });
+    if (t) {
+      await supabase.rpc('push_token_remove', { p_token: t }).then(() => null, () => null);
+      // sessiya artıq etibarsız olsa belə token silinsin
+      await supabase.rpc('push_token_forget', { p_token: t }).then(() => null, () => null);
+    }
     myPushToken = null;
     await Notifications.setBadgeCountAsync(0).catch(() => null);
     await Notifications.dismissAllNotificationsAsync().catch(() => null);
@@ -219,4 +223,18 @@ export function listenNotificationTaps() {
   });
   const sub = Notifications.addNotificationResponseReceivedListener(onResponse);
   return () => sub.remove();
+}
+
+/** Telefon hesabsız açılıbsa (çıxılıb, giriş vaxtı keçib) — bu cihazın tokeni serverdə qalmasın, köhnə hesabın bildirişləri gəlməsin.
+ *  İcazə soruşmur: icazə yoxdursa, token da yoxdur. */
+export async function forgetThisDevice() {
+  try {
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') return;
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId || Constants.easConfig?.projectId;
+    const t = (await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
+    if (t) await supabase.rpc('push_token_forget', { p_token: t });
+    myPushToken = null;
+    await Notifications.setBadgeCountAsync(0).catch(() => null);
+  } catch { /* oflayn — növbəti açılışda */ }
 }
