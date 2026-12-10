@@ -4309,4 +4309,7 @@ export const RU: Record<string, string> = {
   "Əlavə olunub": "Добавлен",
   "Google e-poçt siyahısına avtomatik əlavə etməyə icazə vermir — ona görə kopyala/yapışdır. Əlavə olunandan sonra tester bir neçə saata yükləyə bilir.": "Google не позволяет добавлять в список автоматически — поэтому копировать/вставить. После добавления тестер сможет скачать через несколько часов.",
   "Salam! MİDA Sakinləri tətbiqi üçün Android test siyahısına əlavə olundunuz. Bu linkdən «Tester ol» basıb yükləyin: https://play.google.com/apps/testing/com.midacommunity.app": "Здравствуйте! Вы добавлены в тест Android приложения MİDA Sakinləri. Нажмите «Стать тестировщиком» по ссылке и скачайте: https://play.google.com/apps/testing/com.midacommunity.app",
+  "Kontakt paylaş": "Поделиться контактом",
+  "Dükan və ya xidmət göstərəni seçin — kart kimi gedəcək, toxunan profilə keçəcək": "Выберите магазин или специалиста — отправится карточкой, по нажатию откроется профиль",
+  "Ad və ya xidmət axtar…": "Поиск по имени или услуге…",
 };

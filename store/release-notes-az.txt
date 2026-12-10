@@ -1,1 +1,5 @@
+1.31
+• Söhbətdə «Kontakt paylaş»: dükanı və ya xidmət göstərəni axtarıb kart kimi göndərin — toxunan profilə keçir
+• Şəxsi yazışmada yuxarıda qarşı tərəfin adı düzgün görünür
+
 Rus dili tamamlandı. İcmada «Vacib — hamıya bildiriş» düzəldi. Mesaj menyusu yeni dizaynda, şəxsi söhbətdə qarşı tərəfin adı görünür. Partnyor paneli və paketlər yeniləndi, kuryerlər ayrıca ekranda. Xidmətlərdə «mütəxəssis» adı və yeni kateqoriya sırası.

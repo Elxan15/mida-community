@@ -10,6 +10,7 @@ import { tr } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { Sheet } from './Sheet';
 import { Thumb } from './Media';
+import { ProList, type ProLite } from './ProShare';
 
 /** 🏪 Söhbətdə xəritədəki məkanı (dükan, market, aptek...) kart kimi paylaşmaq — şəxsi yazışma və icma üçün ortaq */
 
@@ -46,7 +47,9 @@ function CatIcon({ icon, color, size = 22 }: { icon?: string | null; color?: str
   );
 }
 
-export function PlacePicker({ visible, onClose, onPick }: { visible: boolean; onClose: () => void; onPick: (p: PlaceLite) => void }) {
+/** onPickPro verilsə — yuxarıda «Dükan | Xidmət göstərən» seçimi çıxır (kontakt paylaşmaq) */
+export function PlacePicker({ visible, onClose, onPick, onPickPro }: { visible: boolean; onClose: () => void; onPick: (p: PlaceLite) => void; onPickPro?: (p: ProLite) => void }) {
+  const [tab, setTab] = useState<'shop' | 'pro'>('shop');
   const { placeCats } = useGeo();
   const catOf = useCat();
   const [list, setList] = useState<PlaceLite[] | null>(cache?.list ?? null);
@@ -72,13 +75,28 @@ export function PlacePicker({ visible, onClose, onPick }: { visible: boolean; on
   }, [list, q, cat, catOf]);
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={`🏪 ${tr('Məkan paylaş')}`} sub={tr('Dükan, market, aptek, kafe — xəritədəki yeri kart kimi göndərin')}>
+    <Sheet visible={visible} onClose={onClose} title={onPickPro ? `📇 ${tr('Kontakt paylaş')}` : `🏪 ${tr('Məkan paylaş')}`}
+      sub={onPickPro ? tr('Dükan və ya xidmət göstərəni seçin — kart kimi gedəcək, toxunan profilə keçəcək') : tr('Dükan, market, aptek, kafe — xəritədəki yeri kart kimi göndərin')}>
+      {onPickPro ? (
+        <View style={{ flexDirection: 'row', backgroundColor: C.bg, borderRadius: 14, padding: 4, gap: 4 }}>
+          {([['shop', 'storefront', 'Dükan'], ['pro', 'construct', 'Xidmət göstərən']] as const).map(([k, ic, l]) => {
+            const on = tab === k;
+            return (
+              <Pressable key={k} onPress={() => setTab(k)} style={{ flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', minHeight: 40, borderRadius: 11, backgroundColor: on ? C.teal : 'transparent' }}>
+                <Ionicons name={ic} size={16} color={on ? '#fff' : C.muted} />
+                <Text style={{ color: on ? '#fff' : C.ink, fontWeight: '800', fontSize: 14 }}>{tr(l)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.bg, borderRadius: 14, paddingHorizontal: 12, minHeight: 46 }}>
         <Ionicons name="search" size={18} color={C.muted} />
-        <TextInput value={q} onChangeText={setQ} placeholder={tr('Ad və ya ünvan axtar…')} placeholderTextColor={C.muted} style={{ flex: 1, fontSize: 16, color: C.ink, paddingVertical: 10 }} />
+        <TextInput value={q} onChangeText={setQ} placeholder={tab === 'pro' ? tr('Ad və ya xidmət axtar…') : tr('Ad və ya ünvan axtar…')} placeholderTextColor={C.muted} style={{ flex: 1, fontSize: 16, color: C.ink, paddingVertical: 10 }} />
         {q ? <Pressable onPress={() => setQ('')} hitSlop={8}><Ionicons name="close-circle" size={18} color={C.muted} /></Pressable> : null}
       </View>
-      {own.length && !q ? (
+      {tab === 'pro' && onPickPro ? <ProList q={q} onPick={onPickPro} /> : null}
+      {tab === 'shop' && own.length && !q ? (
         <View style={{ gap: 6 }}>
           <Text style={{ color: C.muted, fontWeight: '900', fontSize: 12 }}>⭐ {tr('MƏNİM MƏKANIM')}</Text>
           {own.map((p) => (
@@ -93,7 +111,7 @@ export function PlacePicker({ visible, onClose, onPick }: { visible: boolean; on
           ))}
         </View>
       ) : null}
-      {used.length > 1 ? (
+      {tab === 'shop' && used.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} keyboardShouldPersistTaps="handled">
           {[{ slug: null as string | null, name: tr('Hamısı'), color: C.teal }, ...used].map((c) => {
             const on = cat === c.slug;
@@ -105,7 +123,7 @@ export function PlacePicker({ visible, onClose, onPick }: { visible: boolean; on
           })}
         </ScrollView>
       ) : null}
-      {err ? <Text style={{ color: C.red, textAlign: 'center', padding: 12 }}>{tr('Yüklənmədi — interneti yoxlayın')}</Text>
+      {tab === 'pro' ? null : err ? <Text style={{ color: C.red, textAlign: 'center', padding: 12 }}>{tr('Yüklənmədi — interneti yoxlayın')}</Text>
         : !list ? <ActivityIndicator color={C.teal} style={{ padding: 24 }} />
         : !shown.length ? <Text style={{ color: C.muted, textAlign: 'center', padding: 16 }}>{tr('Heç nə tapılmadı')}</Text>
         : shown.slice(0, 80).map((p) => {

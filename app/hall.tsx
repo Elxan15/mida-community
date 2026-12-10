@@ -276,7 +276,7 @@ export default function Hall() {
     { icon: 'camera', label: 'Kamera', color: '#D6457A', on: later(() => sendPhoto(true)) },
     { icon: 'navigate', label: 'Mənim yerim', color: '#1E7A4F', on: later(sendMyLoc), busy: locBusy },
     { icon: 'map', label: 'Xəritədən', color: '#2F6FED', on: later(() => setSheet('map')) },
-    { icon: 'storefront', label: 'Dükan / məkan', color: '#E8772E', on: later(() => setSheet('place')) },
+    { icon: 'id-card', label: 'Kontakt paylaş', color: '#E8772E', on: later(() => setSheet('place')) },
     { icon: 'calendar', label: 'Tədbir', color: '#C8372D', on: later(() => setSheet('event')) },
     { icon: 'mic', label: 'Səsli', color: '#0D5C63', on: later(() => setVoiceOpen(true)) },
     { icon: 'hand-left', label: 'Kimdə var?', color: '#B8860B', on: later(() => setSheet('need')) },
@@ -540,7 +540,8 @@ export default function Hall() {
       <EventPicker visible={sheet === 'event'} onClose={() => setSheet(null)}
         onPick={(ev) => { setSheet(null); const note = text.trim() || null; send('event', note, { meta: { event_id: ev.id } }).then(() => { if (note) setText(''); }).catch((e) => Alert.alert(tr('Göndərilmədi'), errText((e as Error).message))); }} />
       <PlacePicker visible={sheet === 'place'} onClose={() => setSheet(null)}
-        onPick={(pl) => { setSheet(null); send('place', null, { meta: { place_id: pl.id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), errText((e as Error).message))); }} />
+        onPick={(pl) => { setSheet(null); send('place', null, { meta: { place_id: pl.id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), errText((e as Error).message))); }}
+        onPickPro={(pr) => { setSheet(null); send('pro', null, { meta: { user_id: pr.user_id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), errText((e as Error).message))); }} />
       <FxSheet visible={sheet === 'fx'} hasTopic={!!info?.topic} onClose={() => setSheet(null)} />
       <NeedSheet visible={sheet === 'need'} onClose={() => setSheet(null)} onSend={(b) => send('need', b)} />
       <PollSheet visible={sheet === 'poll'} onClose={() => setSheet(null)} onSend={(q, opts) => send('poll', null, { meta: { q, opts } })} />

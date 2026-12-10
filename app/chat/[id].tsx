@@ -22,6 +22,7 @@ import { setActiveChat } from '@/lib/push';
 import { CardBubble, CardSheet, DEFAULT_REPLIES, scheduleText } from '@/components/ChatCards';
 import { LocationBubble, MeetBubble, MeetSheet, VoiceBubble } from '@/components/ChatExtras';
 import { PlaceCard, PlacePicker, type PlaceMeta } from '@/components/PlaceShare';
+import { ProCard, type ProMeta } from '@/components/ProShare';
 import { VoiceRecorder } from '@/components/Voice';
 
 type Conv = { id: number; a: string; b: string; a_read_at: string | null; b_read_at: string | null; started_by?: string | null; accepted_at?: string | null; closed_by?: string | null; closed_at?: string | null };
@@ -253,7 +254,7 @@ export default function ChatScreen() {
     { icon: 'images', label: 'Qalereya', color: '#7A4FD1', on: () => addPhotos(false) },
     { icon: 'camera', label: 'Kamera', color: '#D6457A', on: () => addPhotos(true) },
     { icon: 'navigate', label: 'Mənim yerim', color: '#1E7A4F', on: sendMyLocation },
-    { icon: 'storefront', label: 'Dükan / məkan', color: '#E8772E', on: () => setPlaceOpen(true) },
+    { icon: 'id-card', label: 'Kontakt paylaş', color: '#E8772E', on: () => setPlaceOpen(true) },
     { icon: 'map', label: 'Xəritədən', color: '#2F6FED', on: () => setMapOpen(true) },
     { icon: 'mic', label: 'Səsli', color: '#0D5C63', on: () => setVoiceOpen(true) },
     { icon: 'people', label: 'Görüş', color: '#9A6B00', on: () => setMeetOpen(true) },
@@ -324,12 +325,14 @@ export default function ChatScreen() {
     <View style={{ flex: 1, backgroundColor: '#EEF2F1' }}>
       <Stack.Screen
         options={{
+          title: other?.full_name || pName || tr('Yazışma'),
+          headerTitleAlign: 'left',
           headerTitle: () => (
-            <Pressable onPress={() => other && otherPro && router.push(`/services/pro/${other.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 240 }}>
+            <Pressable onPress={() => other && otherPro && router.push(`/services/pro/${other.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, width: 220 }}>
               <Avatar name={other?.full_name || pName} url={other?.avatar_url || pAvatar} size={34} />
-              <View style={{ flexShrink: 1 }}>
+              <View style={{ width: 170 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Text style={{ fontWeight: '900', color: C.ink, flexShrink: 1 }} numberOfLines={1}>{other?.full_name || pName || tr('Yazışma')}</Text>
+                  <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink, maxWidth: 150 }} numberOfLines={1}>{other?.full_name || pName || tr('Yazışma')}</Text>
                   <VerifiedTick on={other?.verified} note={other?.verified_note} name={other?.full_name} size={15} />
                 </View>
                 {otherPro ? <Text style={{ fontSize: 11, color: C.teal, fontWeight: '700' }}>{tr('Xidmət göstərən')}</Text> : null}
@@ -516,7 +519,8 @@ export default function ChatScreen() {
         onReport={(m) => { setAct(null); report(m.id); }} onCopy={(t) => { setAct(null); setTimeout(() => setCopyText(t), 300); }} />
       <CopySheet text={copyText} onClose={() => setCopyText(null)} />
       <PlacePicker visible={placeOpen} onClose={() => setPlaceOpen(false)}
-        onPick={(pl) => { setPlaceOpen(false); send('place', { meta: { place_id: pl.id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); }} />
+        onPick={(pl) => { setPlaceOpen(false); send('place', { meta: { place_id: pl.id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); }}
+        onPickPro={(pr) => { setPlaceOpen(false); send('pro', { meta: { user_id: pr.user_id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); }} />
       <MapPicker visible={mapOpen} onClose={() => setMapOpen(false)} onPick={(lat, lng) => send('location', { lat, lng }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message))} />
     </View>
   );
@@ -541,6 +545,7 @@ function preview(m: Msg) {
   if (m.kind === 'voice') return '🎤 Səsli mesaj';
   if (m.kind === 'meet') return '🤝 Görüş';
   if (m.kind === 'place') return `🏪 ${(m.meta as PlaceMeta | null)?.name || tr('Məkan')}`;
+  if (m.kind === 'pro') return `🛠 ${(m.meta as ProMeta | null)?.name || tr('Xidmət göstərən')}`;
   return m.body || '';
 }
 
@@ -560,7 +565,7 @@ function Bubble({ m, mine, replied, read, showTick, onLong, onPhoto }: {
   const fg = mine ? '#fff' : C.ink;
   return (
     <View style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}>
-      <Pressable onLongPress={onLong} delayLongPress={300} style={{ maxWidth: '82%', backgroundColor: m.deleted_at ? 'transparent' : bg, borderWidth: m.deleted_at ? 1 : 0, borderColor: C.line, borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, padding: (m.kind === 'photo' || m.kind === 'location' || m.kind === 'place') && !m.deleted_at ? 6 : 10, gap: 4 }}>
+      <Pressable onLongPress={onLong} delayLongPress={300} style={{ maxWidth: '82%', backgroundColor: m.deleted_at ? 'transparent' : bg, borderWidth: m.deleted_at ? 1 : 0, borderColor: C.line, borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, padding: (m.kind === 'photo' || m.kind === 'location' || m.kind === 'place' || m.kind === 'pro') && !m.deleted_at ? 6 : 10, gap: 4 }}>
         {replied ? (
           <View style={{ borderLeftWidth: 3, borderLeftColor: mine ? '#fff' : C.teal, paddingLeft: 8, opacity: 0.85, marginBottom: 2 }}>
             <Text style={{ color: fg, fontSize: 12 }} numberOfLines={2}>{preview(replied)}</Text>
@@ -586,6 +591,8 @@ function Bubble({ m, mine, replied, read, showTick, onLong, onPhoto }: {
             <LocationBubble lat={m.lat} lng={m.lng} mine={mine} onLong={onLong} />
             {m.body ? <Text style={{ color: fg, fontSize: 14.5, paddingHorizontal: 6 }}>📍 {m.body}</Text> : null}
           </View>
+        ) : m.kind === 'pro' && m.meta ? (
+          <ProCard meta={m.meta as unknown as ProMeta} mine={mine} onLong={onLong} />
         ) : m.kind === 'place' && m.meta ? (
           <PlaceCard meta={m.meta as unknown as PlaceMeta} lat={m.lat} lng={m.lng} mine={mine} onLong={onLong} />
         ) : m.kind === 'voice' ? (
