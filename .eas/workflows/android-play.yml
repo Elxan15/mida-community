@@ -11,3 +11,15 @@ jobs:
     params:
       platform: android
       profile: production
+
+  # Build bitən kimi AAB avtomatik Google Play-ə: Alpha + «Sakinler - acik qrup», yoxlamaya göndərilir.
+  # Açar Expo → Environment variables → GOOGLE_PLAY_KEY (fayl, production). Yoxdursa bu addım sadəcə xəta verir, build-ə toxunmur.
+  publish_play:
+    name: Google Play-ə göndər
+    needs: [build_android]
+    environment: production
+    env:
+      BUILD_ID: ${{ needs.build_android.outputs.build_id }}
+    steps:
+      - uses: eas/checkout
+      - run: node scripts/play-publish.mjs
