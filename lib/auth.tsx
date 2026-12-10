@@ -172,11 +172,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      await loadProfile(data.session?.user.id).catch(() => null);
-      setLoading(false);
-    });
+    // açılış heç vaxt ilişib qalmasın: zəif internet / sessiya kilidi olsa belə ən çox 8 saniyəyə ekran açılır
+    let done = false;
+    const finish = () => { if (!done) { done = true; setLoading(false); } };
+    const safety = setTimeout(finish, 8000);
+    supabase.auth.getSession()
+      .then(async ({ data }) => {
+        setSession(data.session);
+        // profil 7 saniyəyə gəlmirsə — gözləmədən aç (arxa planda yenə yüklənir)
+        await Promise.race([loadProfile(data.session?.user.id).catch(() => null), new Promise((r) => setTimeout(r, 7000))]);
+      })
+      .catch(() => null)
+      .finally(() => { clearTimeout(safety); finish(); });
     const { data: sub } = supabase.auth.onAuthStateChange((e, s) => {
       setSession(s);
       // Supabase: callback daxilində birbaşa sorğu kilidə düşə bilər — növbəti tikə keçiririk
@@ -187,6 +194,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     return () => sub.subscription.unsubscribe();
   }, [loadProfile]);
+
+  // profil gəlməyibsə (zəif internet) — bir neçə dəfə yenidən cəhd et
+  useEffect(() => {
+    if (loading || !session?.user.id || profile) return;
+    const uid = session.user.id;
+    const ts = [4000, 12000, 30000].map((ms) => setTimeout(() => { loadProfile(uid).catch(() => null); }, ms));
+    return () => ts.forEach(clearTimeout);
+  }, [loading, session?.user.id, !!profile, loadProfile]);
 
   // yeni bildiriş gələndə sayğac canlı yenilənsin
   useEffect(() => {
