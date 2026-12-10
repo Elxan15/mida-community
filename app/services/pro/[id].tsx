@@ -64,6 +64,8 @@ export default function ProProfile() {
       Alert.alert(tr('Alınmadı'), (e as Error).message);
     }
   };
+  // admin hesabatı üçün: kim bu ustaya yazıb / zəng edib
+  const logCall = (k: 'call' | 'whatsapp' | 'chat') => { rpc('log_pro_call', { p_pro: pro.user_id, p_kind: k }).catch(() => null); };
   const boost = (days: number) =>
     adminAct(() => rpc('admin_pro_boost', { p_user: pro.user_id, p_days: days }));
 
@@ -111,7 +113,7 @@ export default function ProProfile() {
           {/* əsas düymə + yaz / zəng / WhatsApp — bir sətirdə */}
           <Row style={{ gap: 8 }}>
             {canRequest ? <Btn title={tr('Sifariş et')} icon="calendar" onPress={() => router.push({ pathname: '/services/new', params: { pro: pro.user_id } })} style={{ flex: 2 }} /> : null}
-            {([['chatbubbles', tr('Mesaj yaz'), () => openChat(pro.user_id)], ...(person?.phone ? [['call', tr('Zəng'), () => call(person.phone)], ['logo-whatsapp', 'WhatsApp', () => whatsapp(person.phone)]] : [])] as [keyof typeof Ionicons.glyphMap, string, () => void][]).map(([ic, l, fn]) => (
+            {([['chatbubbles', tr('Mesaj yaz'), () => { logCall('chat'); openChat(pro.user_id); }], ...(person?.phone ? [['call', tr('Zəng'), () => { logCall('call'); call(person.phone); }], ['logo-whatsapp', 'WhatsApp', () => { logCall('whatsapp'); whatsapp(person.phone); }]] : [])] as [keyof typeof Ionicons.glyphMap, string, () => void][]).map(([ic, l, fn]) => (
               <Pressable key={l} onPress={fn} style={({ pressed }) => [{ flex: 1, minHeight: 50, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityLabel={l}>
                 <Ionicons name={ic} size={21} color={C.teal} />
               </Pressable>
