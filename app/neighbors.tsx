@@ -14,9 +14,9 @@ type Top = { top: Row[]; me: { rank: number; score: number } | null; total: numb
 
 // 1-2-3 yer: qızıl, gümüş, bürünc tac
 const MEDAL = [
-  { crown: '👑', color: '#D4A017', bg: '#FFF4D1', label: '1' },
-  { crown: '👑', color: '#8E9AA6', bg: '#EEF1F4', label: '2' },
-  { crown: '👑', color: '#B87333', bg: '#F8E9DC', label: '3' },
+  { crown: '👑', color: '#C99A2E', bg: '#C99A2E', label: '1' },
+  { crown: '👑', color: '#8A9AA0', bg: '#8A9AA0', label: '2' },
+  { crown: '👑', color: '#A8683B', bg: '#A8683B', label: '3' },
 ];
 
 function why(r: Row) {
@@ -37,7 +37,7 @@ export default function Neighbors() {
     <Screen>
       <Stack.Screen options={{ title: tr('Qonşu reytinqi') }} />
       <View style={{ flexDirection: 'row', backgroundColor: '#fff', borderRadius: 14, padding: 4, gap: 4 }}>
-        {[[7, 'Bu həftə'], [30, 'Bu ay'], [365, 'İl ərzində']].map(([d, l]) => (
+        {[[7, 'Bu həftə'], [30, 'Bu ay'], [365, 'Hamısı']].map(([d, l]) => (
           <Pressable key={d} onPress={() => setDays(d as number)} style={{ flex: 1, minHeight: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: days === d ? C.teal : 'transparent' }}>
             <Text style={{ color: days === d ? '#fff' : C.ink, fontWeight: '800' }}>{tr(l as string)}</Text>
           </Pressable>
@@ -59,9 +59,10 @@ export default function Neighbors() {
                     <Avatar name={r.name} url={r.avatar} size={big ? 72 : 56} />
                   </View>
                   <Text style={{ color: C.ink, fontWeight: '900', fontSize: big ? 15 : 13.5, textAlign: 'center' }} numberOfLines={2}>{r.name}</Text>
-                  <View style={{ width: '100%', height: big ? 64 : r.rank === 2 ? 46 : 34, backgroundColor: m.bg, borderTopLeftRadius: 14, borderTopRightRadius: 14, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: m.color, fontWeight: '900', fontSize: big ? 24 : 18 }}>{m.label}</Text>
-                    <Text style={{ color: C.muted, fontWeight: '800', fontSize: 11 }}>{r.score} {tr('xal')}</Text>
+                  {r.building ? <Text style={{ color: C.muted, fontSize: 11.5, marginTop: -4 }} numberOfLines={1}>{r.building}</Text> : null}
+                  <View style={{ width: '100%', height: big ? 96 : r.rank === 2 ? 74 : 58, backgroundColor: m.bg, borderTopLeftRadius: 14, borderTopRightRadius: 14, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#fff', fontWeight: '900', fontSize: big ? 26 : 20 }}>{m.label}</Text>
+                    <Text style={{ color: 'rgba(255,255,255,.9)', fontWeight: '800', fontSize: 11.5 }}>{r.score} {tr('xal')}</Text>
                   </View>
                 </Pressable>
               );

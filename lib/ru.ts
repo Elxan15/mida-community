@@ -4366,4 +4366,11 @@ export const RU: Record<string, string> = {
   "MİDA Sakinləri tətbiqində təklif verin": "Предложите цену в приложении MİDA Sakinləri",
   "Təklif ver": "Предложить",
   "Tövsiyə et": "Порекомендовать",
+  "Qəbul et →": "Принять →",
+  "Başqa növlər. Bacarırsınızsa qəbul edin, tanışınızı tövsiyə edin və ya sorğunu paylaşın.": "Другие категории. Если умеете — примите, порекомендуйте знакомого или поделитесь запросом.",
+  "GÖZLƏYƏN İŞLƏR": "ОЖИДАЮТ",
+  "Elan yaz": "Написать объявление",
+  "Şəxsi": "Личные",
+  "Adla axtar…": "Поиск по имени…",
+  "Bu bölmədə yazışma yoxdur": "В этом разделе нет переписки",
 };

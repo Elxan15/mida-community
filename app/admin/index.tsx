@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Card, ListRow, Row, Screen, Title, s } from '@/components/ui';
@@ -22,6 +22,7 @@ export default function AdminHome() {
   const { data: st, refresh, refreshing } = useLoad(() => rpc<Record<string, number>>('admin_stats'));
   const { data: c } = useLoad(() => rpc<Counts>('admin_counts').catch(() => null));
   const { data: v17 } = useLoad(() => rpc<{ listings: number; places: number }>('admin_pending_v17').catch(() => null));
+  const { data: testersN } = useLoad(async () => ((await rpc<{ added_at: string | null }[]>('admin_android_testers').catch(() => [])) || []).filter((x) => !x.added_at).length);
   const { data: postsN } = useLoad(async () => (await supabase.from('posts').select('id', { count: 'exact', head: true }).eq('status', 'pending')).count || 0);
   if (!isAdmin) return <Screen><Text>{tr('İcazə yoxdur')}</Text></Screen>;
   const t = L.tile(L.isTablet ? 150 : 100);
@@ -82,35 +83,90 @@ export default function AdminHome() {
       ['settings', 'Parametrlər', 'Əlaqə nömrəsi, paylaşma mətni', '/admin/settings'],
     ]],
   ];
+  // 5 qrup: İnsanlar · Məzmun · Biznes · Ərazi · Sistem (bütün bölmələr qalır, yalnız yerləri dəyişir)
+  const all = sections.flatMap(([, items]) => items);
+  const pick = (...routes: string[]) => routes.map((r) => all.find((x) => x[3] === r)).filter(Boolean) as Item[];
+  const groups: [string, Item[]][] = [
+    ['İnsanlar', pick('/admin/users', '/admin/trust', '/admin/testers', '/admin/activity', '/admin/complaints', '/admin/journal')],
+    ['Məzmun', pick('/admin/hall', '/admin/polls', '/admin/moderation', '/admin/archive', '/admin/phonebook', '/admin/categories', '/events', '/pets', '/admin/announce', '/admin/push')],
+    ['Biznes', pick('/admin/partners', '/admin/places', '/admin/orders', '/admin/shop', '/emlak', '/admin/estate')],
+    ['Ərazi', pick('/admin/complexes', '/admin/areas', '/admin/buildings', '/admin/tour')],
+    ['Sistem', pick('/admin/modules', '/admin/settings', '/admin/automation', '/admin/ai', '/admin/usage', '/admin/errors', '/admin/reports', '/admin/storage')],
+  ];
+  // heç bir bölmə itməsin: qruplara düşməyənlər «Digər»ə
+  const placed = new Set(groups.flatMap(([, it]) => it.map((x) => x[3] + x[1])));
+  const restItems = all.filter((x) => !placed.has(x[3] + x[1]) && x[3] !== '/admin/approvals');
+  if (restItems.length) groups.push(['Digər', restItems]);
+  const approvalsBadge = all.find((x) => x[3] === '/admin/approvals')?.[4] || 0;
+  const pending: [IonName, string, number, string, string][] = [
+    ['checkmark-done', 'Təsdiqlər', approvalsBadge, '/admin/approvals', C.green],
+    ['warning', 'Şikayətlər', (c?.complaints || 0) + (c?.auto_blocked || 0), '/admin/complaints', C.red],
+    ['flag', 'Moderasiya', c?.reports || 0, '/admin/moderation', C.purple],
+    ['logo-android', 'Testerlər', testersN || 0, '/admin/testers', C.blue],
+  ];
   const term = q.trim().toLocaleLowerCase('az');
-  const filtered = sections
+  const filtered = groups
     .map(([h, items]) => [h, items.filter(([, title, sub]) => !term || `${title} ${sub}`.toLocaleLowerCase('az').includes(term))] as [string, Item[]])
     .filter(([, items]) => items.length);
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('Admin paneli') }} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {stats.map(([k, v, sub]) => (
-          <Card key={k} style={{ width: t.w, gap: 2 }}>
-            <Text style={{ fontSize: 24, fontWeight: '900', color: C.ink }}>{v ?? '—'}</Text>
-            <Text style={{ fontWeight: '800', color: C.ink2 }} numberOfLines={1}>{k}</Text>
-            <Text style={s.muted} numberOfLines={1}>{sub}</Text>
-          </Card>
-        ))}
-      </View>
+      {!term ? (
+        <>
+          <Text style={{ fontSize: 12, fontWeight: '800', color: C.muted, letterSpacing: 0.5 }}>{tr('GÖZLƏYƏN İŞLƏR')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {pending.map(([icon, title, n, to, color]) => (
+              <Pressable key={to} onPress={() => router.push(to as never)} style={({ pressed }) => [{ flexBasis: '48%', flexGrow: 1, backgroundColor: '#fff', borderRadius: 18, padding: 12, gap: 8 }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={`${tr(title)} ${n}`}>
+                <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: color + '1F', alignItems: 'center', justifyContent: 'center' }}><Ionicons name={icon} size={18} color={color} /></View>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                  <Text style={{ fontWeight: '800', color: C.ink, fontSize: 14 }}>{tr(title)}</Text>
+                  <Text style={{ fontWeight: '900', color: n ? color : C.muted, fontSize: 21 }}>{n}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable onPress={() => router.push('/admin/announce')} style={{ flex: 1, minHeight: 46, borderRadius: 14, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button"><Text style={{ color: '#fff', fontWeight: '800' }}>{tr('Elan yaz')}</Text></Pressable>
+            <Pressable onPress={() => router.push('/admin/push')} style={{ flex: 1, minHeight: 46, borderRadius: 14, backgroundColor: C.dark, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button"><Text style={{ color: '#fff', fontWeight: '800' }}>{tr('Bildiriş göndər')}</Text></Pressable>
+          </View>
+          {/* statistika — kompakt, 3 sütun */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: '#fff', borderRadius: 18, paddingVertical: 6 }}>
+            {stats.map(([k, v, sub]) => (
+              <View key={k} style={{ width: '33.33%', paddingVertical: 8, paddingHorizontal: 6, alignItems: 'center' }}>
+                <Text style={{ fontSize: 19, fontWeight: '900', color: C.ink }}>{v ?? '—'}</Text>
+                <Text style={{ fontWeight: '700', color: C.ink2, fontSize: 12 }} numberOfLines={1}>{tr(k)}</Text>
+                <Text style={[s.muted, { fontSize: 10.5 }]} numberOfLines={1}>{sub}</Text>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line }}>
         <Ionicons name="search" size={18} color={C.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder={tr('Bölmə axtar')} placeholderTextColor="#98A5A4" style={{ flex: 1, fontSize: 16, paddingVertical: 11, color: C.ink }} />
       </View>
       {filtered.map(([h, items]) => (
-        <View key={h} style={{ gap: 8 }}>
-          <Title>{h}</Title>
-          <Card style={{ gap: 0 }}>
-            {items.map(([icon, title, sub, to, badge]) => (
-              <ListRow key={to + title} icon={icon} title={title} sub={sub} badge={badge || undefined} onPress={() => router.push(to as never)} />
-            ))}
-          </Card>
+        <View key={h} style={{ gap: 6 }}>
+          <Text style={{ fontSize: 12, fontWeight: '800', color: C.muted, letterSpacing: 0.5, marginTop: 4 }}>{tr(h).toLocaleUpperCase('az')}</Text>
+          {/* axtarışda — izahlı sətir; adi baxışda — iki sütun, sürüşmədən */}
+          {term ? (
+            <Card style={{ gap: 0 }}>
+              {items.map(([icon, title, sub, to, badge]) => (
+                <ListRow key={to + title} icon={icon} title={tr(title)} sub={tr(sub)} badge={badge || undefined} onPress={() => router.push(to as never)} />
+              ))}
+            </Card>
+          ) : (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {items.map(([icon, title, , to, badge]) => (
+                <Pressable key={to + title} onPress={() => router.push(to as never)} style={({ pressed }) => [{ flexBasis: '48%', flexGrow: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, borderRadius: 14, backgroundColor: '#fff' }, pressed && { opacity: 0.8 }]} accessibilityRole="button">
+                  <Ionicons name={icon} size={17} color={C.teal} />
+                  <Text style={{ flex: 1, color: C.ink, fontWeight: '700', fontSize: 13 }} numberOfLines={2}>{tr(title)}</Text>
+                  {badge ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '900' }}>{badge}</Text></View> : null}
+                </Pressable>
+              ))}
+            </View>
+          )}
         </View>
       ))}
       <Row><Text style={s.muted}>{tr('Admin hər problemi, yazını, şərhi, elanı redaktə edə və silə bilər — həmin səhifədə admin düymələri görünür. Vacib əməliyyatlar tarixçədə qeyd olunur.')}</Text></Row>

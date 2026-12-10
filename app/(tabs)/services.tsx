@@ -406,7 +406,7 @@ function SellTab({
           ) : null}
           {showAll ? (
             <>
-              <Text style={s.muted}>{tr('Başqa növlər. Bacarırsınızsa təklif verin, tanışınızı tövsiyə edin və ya sorğunu paylaşın.')}</Text>
+              <Text style={s.muted}>{tr('Başqa növlər. Bacarırsınızsa qəbul edin, tanışınızı tövsiyə edin və ya sorğunu paylaşın.')}</Text>
               {others.map((r) => <ReqCard key={r.id} r={r} catName={catName} other />)}
             </>
           ) : null}
@@ -458,7 +458,7 @@ function ReqCard({ r, catName, personal, other }: { r: ServiceRequest; catName: 
       {r.details ? <Text style={{ color: C.ink2 }} numberOfLines={2}>{r.details}</Text> : null}
       {other ? (
         <Row style={{ gap: 6 }}>
-          {([['pricetag-outline', tr('Təklif ver'), open], ['person-add-outline', tr('Tövsiyə et'), suggest], ['share-outline', tr('Paylaş'), share]] as const).map(([ic, l, fn]) => (
+          {([['checkmark-circle-outline', tr('Qəbul et'), open], ['person-add-outline', tr('Tövsiyə et'), suggest], ['share-outline', tr('Paylaş'), share]] as const).map(([ic, l, fn]) => (
             <Pressable key={l} onPress={fn} style={({ pressed }) => [{ flex: 1, minHeight: 40, borderRadius: 12, backgroundColor: C.tealSoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }, pressed && { opacity: 0.75 }]} accessibilityRole="button">
               <Ionicons name={ic} size={15} color={C.teal} />
               <Text style={{ color: C.teal, fontWeight: '800', fontSize: 13 }}>{l}</Text>
@@ -466,7 +466,7 @@ function ReqCard({ r, catName, personal, other }: { r: ServiceRequest; catName: 
           ))}
         </Row>
       ) : (
-        <Text style={{ color: C.teal, fontWeight: '800' }}>{personal ? tr("Cavab verin →") : tr("Təklif ver →")}</Text>
+        <Text style={{ color: C.teal, fontWeight: '800' }}>{personal ? tr("Cavab verin →") : tr('Qəbul et →')}</Text>
       )}
     </Card>
   );

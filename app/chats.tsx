@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { activeInterval } from '@/lib/activeInterval';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Empty, Screen, s } from '@/components/ui';
+import { Avatar, Badge, Empty, Screen, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { rpc } from '@/lib/api';
@@ -38,36 +38,66 @@ export default function Chats() {
   }, [profile, reload, refreshUnread]);
 
   const [showReq, setShowReq] = useState(false);
-  const reqs = (data || []).filter((c) => c.request && !c.blocked);
-  const list = (data || []).filter((c) => !c.request || c.blocked);
+  // süzgəc: Hamısı / Şəxsi / Sifariş / Xidmət (+ adla axtarış)
+  const [f, setF] = useState<'all' | 'personal' | 'order' | 'service'>('all');
+  const [q, setQ] = useState('');
+  const [searchOn, setSearchOn] = useState(false);
+  const match = (c: ChatItem) => (f === 'all' || (c.kind || 'personal') === f) && (!q.trim() || (c.name || '').toLocaleLowerCase('az').includes(q.trim().toLocaleLowerCase('az')));
+  const reqs = (data || []).filter((c) => c.request && !c.blocked && match(c));
+  const list = (data || []).filter((c) => (!c.request || c.blocked) && match(c));
+  const count = (k: typeof f) => (data || []).filter((c) => (k === 'all' || (c.kind || 'personal') === k) && c.unread).length;
+  const KIND: Record<string, { t: string; tone: 'teal' | 'yellow' }> = { order: { t: tr('Sifariş'), tone: 'yellow' }, service: { t: tr('Xidmət'), tone: 'teal' } };
   return (
     <Screen onRefresh={() => { refresh(); hall.reload(); }} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('Mesajlar') }} />
-      {/* İcma müzakirəsi — kompleksin hamısı bir yerdə */}
-      <Pressable onPress={() => router.push('/hall')} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.teal, borderRadius: 18, padding: 12 }, pressed && { opacity: 0.9 }]}>
-        <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,.16)', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontSize: 26 }}>🏘</Text>
-          {hb?.online ? <View style={{ position: 'absolute', right: 1, bottom: 1, width: 13, height: 13, borderRadius: 7, backgroundColor: '#2BB673', borderWidth: 2, borderColor: C.teal }} /> : null}
+      {/* süzgəc — bir sətirdə, sürüşmədən */}
+      <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+        {([['all', tr('Hamısı')], ['personal', tr('Şəxsi')], ['order', tr('Sifariş')], ['service', tr('Xidmət')]] as const).map(([k, l]) => {
+          const on = f === k;
+          const n = count(k);
+          return (
+            <Pressable key={k} onPress={() => setF(k)} style={{ flex: 1, minHeight: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4, backgroundColor: on ? C.teal : '#fff', borderWidth: 1, borderColor: on ? C.teal : C.line }} accessibilityRole="button" accessibilityState={{ selected: on }}>
+              <Text style={{ color: on ? '#fff' : C.ink, fontWeight: on ? '800' : '700', fontSize: 13 }} numberOfLines={1}>{l}</Text>
+              {n && k !== 'all' ? <View style={{ minWidth: 16, height: 16, borderRadius: 8, backgroundColor: on ? '#fff' : C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: on ? C.teal : '#fff', fontSize: 10, fontWeight: '900' }}>{n}</Text></View> : null}
+            </Pressable>
+          );
+        })}
+        <Pressable onPress={() => { setSearchOn(!searchOn); if (searchOn) setQ(''); }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: searchOn ? C.tealSoft : '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line }} accessibilityRole="button" accessibilityLabel={tr('Axtar')}>
+          <Ionicons name={searchOn ? 'close' : 'search'} size={18} color={C.ink} />
+        </Pressable>
+      </View>
+      {searchOn ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, minHeight: 46 }}>
+          <Ionicons name="search" size={17} color={C.muted} />
+          <TextInput value={q} onChangeText={setQ} autoFocus placeholder={tr('Adla axtar…')} placeholderTextColor={C.muted} style={{ flex: 1, fontSize: 16, color: C.ink, paddingVertical: 10 }} />
+        </View>
+      ) : null}
+      {/* İcma müzakirəsi — həmişə yuxarıda sabit */}
+      {f === 'all' || f === 'personal' ? (
+      <Pressable onPress={() => router.push('/hall')} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 20, padding: 12 }, pressed && { opacity: 0.9 }]}>
+        <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="people" size={24} color={C.teal} />
+          {hb?.online ? <View style={{ position: 'absolute', right: 1, bottom: 1, width: 13, height: 13, borderRadius: 7, backgroundColor: '#2BB673', borderWidth: 2, borderColor: '#fff' }} /> : null}
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16, flexShrink: 1 }} numberOfLines={1}>{tr('İcma müzakirəsi')}</Text>
-            {hb?.online ? <Text style={{ color: '#BFF0D6', fontSize: 11.5, fontWeight: '800' }}>🟢 {hb.online} {tr('onlayn')}</Text> : null}
+            <Text style={{ color: C.ink, fontWeight: '900', fontSize: 15.5, flexShrink: 1 }} numberOfLines={1}>{tr('İcma müzakirəsi')}</Text>
             <View style={{ flex: 1 }} />
-            {hb?.last ? <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12 }}>{ago(hb.last.at)}</Text> : null}
+            {hb?.last ? <Text style={s.muted}>{ago(hb.last.at)}</Text> : null}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ flex: 1, color: hb?.alert ? '#FFD3CF' : 'rgba(255,255,255,.85)', fontWeight: hb?.unread || hb?.alert ? '800' : '500' }} numberOfLines={1}>
-              {hb?.alert ? `⚠️ ${tr('Qonşular problem bildirir')}` : hb?.topic ? `💬 ${hb.topic}` : hb?.last ? `${hb.last.name || ''}: ${hb.last.kind === 'voice' ? '🎤' : hb.last.kind === 'photo' ? '📷' : hb.last.body}` : tr('Bütün qonşular bir yerdə — yazın, soruşun')}
+            <Text style={{ flex: 1, color: hb?.alert ? C.red : C.muted, fontWeight: hb?.unread || hb?.alert ? '800' : '500' }} numberOfLines={1}>
+              {hb?.alert ? `⚠️ ${tr('Qonşular problem bildirir')}` : hb?.topic ? `💬 ${hb.topic}` : hb?.last ? `${hb.last.name || ''}: ${hb.last.kind === 'voice' ? '🎤' : hb.last.kind === 'photo' ? '📷' : hb.last.body}` : tr('Bütün qonşular bir yerdə — canlı yazışma')}{hb?.online ? ` · ${hb.online} ${tr('onlayn')}` : ''}
             </Text>
             {hb?.unread ? (
-              <View style={{ minWidth: 24, height: 24, borderRadius: 12, backgroundColor: '#1FA463', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, borderWidth: 1.5, borderColor: '#fff' }}>
+              <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
                 <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12 }}>{hb.unread > 99 ? '99+' : hb.unread}</Text>
               </View>
             ) : null}
           </View>
         </View>
       </Pressable>
+      ) : null}
       {reqs.length ? (
         <Pressable onPress={() => setShowReq(!showReq)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF6DC', borderRadius: 16, padding: 12 }}>
           <Ionicons name="mail-unread-outline" size={22} color="#9A6B00" />
@@ -75,13 +105,14 @@ export default function Chats() {
           <Ionicons name={showReq ? 'chevron-up' : 'chevron-down'} size={18} color="#9A6B00" />
         </Pressable>
       ) : null}
+      <View style={{ marginHorizontal: -4 }}>
       {[...(showReq ? reqs : []), ...list].map((c) => (
-        <Pressable key={c.id} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: String(c.id), name: c.name || '', avatar: c.avatar || '' } })} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 16, padding: 12 }, pressed && { opacity: 0.85 }]}>
+        <Pressable key={c.id} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: String(c.id), name: c.name || '', avatar: c.avatar || '' } })} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 16 }, pressed && { backgroundColor: '#fff' }]}>
           <Avatar name={c.name} url={c.avatar} size={50} />
           <View style={{ flex: 1, gap: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1}>{c.name}</Text>
-              {c.is_pro ? <Ionicons name="briefcase" size={14} color={C.teal} /> : null}
+              {c.kind && KIND[c.kind] ? <Badge text={KIND[c.kind].t} tone={KIND[c.kind].tone} /> : null}
               {c.blocked ? <Ionicons name="ban" size={14} color={C.red} /> : null}
               {c.closed ? <Ionicons name="lock-closed" size={13} color={C.muted} /> : null}
               {c.request ? <Text style={{ fontSize: 11, fontWeight: '800', color: '#9A6B00' }}>{tr('istək')}</Text> : null}
@@ -91,7 +122,7 @@ export default function Chats() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={{ flex: 1, color: c.unread ? C.ink : C.muted, fontWeight: c.unread ? '800' : '400' }} numberOfLines={1}>{c.last_text || ''}</Text>
               {c.unread ? (
-                <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
+                <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
                   <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12 }}>{c.unread > 99 ? '99+' : c.unread}</Text>
                 </View>
               ) : null}
@@ -99,6 +130,8 @@ export default function Chats() {
           </View>
         </Pressable>
       ))}
+      </View>
+      {data && data.length && !reqs.length && !list.length ? <Empty icon="filter-outline" text={tr('Bu bölmədə yazışma yoxdur')} /> : null}
       {data && !data.length ? (
         <Empty icon="chatbubbles-outline" text={tr('Hələ yazışma yoxdur. Xidmət göstərənin profilində və ya sifarişdə “Mesaj yaz” düyməsini basın.')} />
       ) : null}
