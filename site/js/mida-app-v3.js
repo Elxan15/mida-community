@@ -7,6 +7,8 @@
   var OPTIN = 'https://play.google.com/apps/testing/com.midacommunity.app';
   var API = 'https://badlevhydnbrtzjwwjao.supabase.co/rest/v1/rpc/android_tester_join';
   var PKEY = 'sb_publishable_5lf1SoK6PwNuLH1GcGC72g_G3kKxDuL';
+  var OPEN_API = 'https://badlevhydnbrtzjwwjao.supabase.co/rest/v1/rpc/tester_signup_open';
+  var signupOpen = true; // admin paneldən bağlana bilər (app_settings.tester_signup)
   var KEY = 'mida_app_promo';
   // GATE: sayt göstərilmir — yalnız tətbiqi yükləmə ekranı (admin üçün: ?sayt=1)
   var GATE = true;
@@ -153,7 +155,16 @@
   }
 
   // Android: 1) Gmail göndər  2) gözlə  3) «Tester ol və yüklə»
+  function closedView() {
+    return '<div class="mdp-hero sm" style="padding-bottom:18px"><button class="mdp-x" aria-label="Bağla">×</button><span class="mdp-badge">' + DROID.replace('<svg', '<svg style="width:15px;height:15px;fill:#fff"') + ' Android</span>' +
+      '<h3>Tezliklə Play Store-da</h3><p>Android test qeydiyyatı hazırda bağlıdır. Tətbiq tezliklə Google Play-də hamıya açılacaq.</p></div>' +
+      '<div class="mdp-body"><div class="mdp-wait"><div class="mdp-glass">⏳</div><div><b>Artıq qeydiyyatdan keçmisinizsə</b><span>aşağıdakı düymə ilə yükləyə bilərsiniz.</span></div></div>' +
+      '<a class="mdp-btn mdp-gold" href="' + OPTIN + '" target="_blank" rel="noopener">🧪 Tester ol və yüklə</a>' +
+      '<button class="mdp-btn mdp-ghost" data-go="pick">← Geri</button></div>';
+  }
+
   function androidView() {
+    if (!signupOpen && !st.astep) return closedView();
     var s = st.astep || 0, pct = [8, 55, 100][Math.min(s, 2)];
     function step(n, t, d, inner) {
       var cls = s > n ? 'ok' : s === n ? 'on' : '';
@@ -164,6 +175,7 @@
       '<div class="mdp-body"><div class="mdp-prog"><i style="width:' + pct + '%"></i></div><div class="mdp-steps">' +
       step(0, 'Gmail ünvanınızı göndərin', 'Play Store-a <b>hansı Gmail</b> ilə girmisinizsə, həmin ünvanı yazın.',
         '<form id="mdp-f"><input class="mdp-in" id="mdp-email" type="email" inputmode="email" autocapitalize="none" autocorrect="off" placeholder="adiniz@gmail.com" required>' +
+        '<input class="mdp-in" id="mdp-phone" type="tel" inputmode="tel" placeholder="Telefon (WhatsApp): 050 123 45 67" required>' +
         '<input class="mdp-in" id="mdp-name" type="text" placeholder="Adınız, binanız (istəyə bağlı)"><div class="mdp-err" id="mdp-err"></div>' +
         '<button class="mdp-btn mdp-main" id="mdp-send" type="submit">📩 Göndər</button></form>') +
       step(1, 'Gözləyin, sonra «Tester ol» və yükləyin', 'Admin sizi əlavə edir, Google-un tanıması <b>bir neçə saat</b> çəkə bilər.',
@@ -183,10 +195,12 @@
       e.preventDefault();
       var em = document.getElementById('mdp-email').value.trim().toLowerCase();
       var nm = document.getElementById('mdp-name').value.trim();
+      var ph = document.getElementById('mdp-phone').value.replace(/\D/g, '');
       var er = document.getElementById('mdp-err'), b = document.getElementById('mdp-send');
       if (!/^[a-z0-9._%+-]+@(gmail|googlemail)\.com$/.test(em)) { er.textContent = 'Yalnız Gmail ünvanı yazın (məs.: adiniz@gmail.com)'; return; }
+      if (ph.length < 9) { er.textContent = 'Telefon nömrənizi yazın (məs.: 050 123 45 67) — lazım olsa sizinlə əlaqə saxlayaq'; return; }
       er.textContent = ''; b.disabled = true; b.textContent = 'Göndərilir…';
-      fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: PKEY, Authorization: 'Bearer ' + PKEY }, body: JSON.stringify({ p_email: em, p_name: nm || null }) })
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: PKEY, Authorization: 'Bearer ' + PKEY }, body: JSON.stringify({ p_email: em, p_name: nm || null, p_phone: ph }) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.message) || 'Xəta'); return j; }); })
         .then(function () {
           st.astep = 1; st.email = em; st.sentAt = Date.now(); save(); stat('and_email'); track('app_promo_and_email');
@@ -243,6 +257,11 @@
   function init() {
     var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
     window.MidaApp = { open: open, close: close };
+    // admin açarı: qeydiyyat bağlıdırsa Android-də forma göstərilmir
+    try {
+      fetch(OPEN_API, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: PKEY, Authorization: 'Bearer ' + PKEY }, body: '{}' })
+        .then(function (r) { return r.ok ? r.json() : true; }).then(function (v) { signupOpen = v !== false; }).catch(function () {});
+    } catch (e) {}
     if (/^\/(admin|k)(\/|$)/.test(location.pathname)) return;
     if (/[?&]sayt=1\b/.test(location.search)) { st.bypass = true; save(); }
     if (/[?&]sayt=0\b/.test(location.search)) { delete st.bypass; save(); }

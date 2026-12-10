@@ -7,6 +7,8 @@ import { readFileSync, existsSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 
 const PKG = 'com.midacommunity.app';
+// PLAY_STATUS: 'draft' (default) — yüklənir, amma yoxlamaya göndərilmir; Play Console-da özünüz «Yayınla» basırsınız. 'completed' — dərhal göndərilir.
+const STATUS = process.env.PLAY_STATUS || 'draft';
 const TRACKS = (process.env.PLAY_TRACKS || 'alpha|Sakinler - acik qrup').split('|').map((s) => s.trim()).filter(Boolean);
 const BUILD_ID = process.env.BUILD_ID;
 const API = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PKG}`;
@@ -96,7 +98,7 @@ for (const want of TRACKS) {
   const tr = all.find((t) => t.track === want) || all.find((t) => t.track.toLowerCase() === want.toLowerCase());
   if (!tr) { console.warn(`⚠️  trek tapılmadı: ${want}`); continue; }
   await call(tk, 'PUT', `${API}/edits/${edit.id}/tracks/${encodeURIComponent(tr.track)}`, {
-    track: tr.track, releases: [{ versionCodes: [code], status: 'completed', releaseNotes: notes() }],
+    track: tr.track, releases: [{ versionCodes: [code], status: STATUS, releaseNotes: notes() }],
   });
   console.log(`✅ ${tr.track} ← ${code}`);
 }

@@ -154,6 +154,8 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
       return router.push('/reminders');
     case 'notif-settings':
       return router.push('/notif-settings');
+    case 'admin_testers':
+      return router.push('/admin/testers');
     case 'admin_ai':
       return router.push('/admin/ai');
     case 'admin_buildings':
