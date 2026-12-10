@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { Stack, router } from 'expo-router';
-import { Text, View } from 'react-native';
-import { Btn, Card, Chip, Chips, Field, Note, Row, Screen, Title, Toggle, goBack, s } from '@/components/ui';
+import { Pressable, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Avatar, Btn, Card, Chip, Chips, Field, Note, Row, Screen, Title, Toggle, goBack, s } from '@/components/ui';
 import { useGeo } from '@/lib/geo';
 import { BuildingPicker } from '@/components/BuildingPicker';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { tr } from '@/lib/i18n';
-import { rpc } from '@/lib/api';
+import { askPhoto, rpc } from '@/lib/api';
+import { C } from '@/lib/theme';
 
 export default function ProfileEdit() {
   const { profile, refresh } = useAuth();
@@ -59,7 +61,21 @@ export default function ProfileEdit() {
 
   return (
     <Screen footer={<Btn title={tr('Yadda saxla')} onPress={save} loading={busy} />}>
-      <Stack.Screen options={{ title: tr('Məlumatlarım') }} />
+      <Stack.Screen options={{ title: tr('Hesab məlumatlarım') }} />
+      {/* profil şəkli — burada da dəyişmək olsun */}
+      <Pressable onPress={() => profile && askPhoto(profile.id, 'avatar', async (url) => {
+          const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', profile.id);
+          if (error) return Alert.alert(tr('Alınmadı'), error.message);
+          refresh();
+        })} style={{ alignSelf: 'center', alignItems: 'center', gap: 6, paddingVertical: 4 }} accessibilityRole="button" accessibilityLabel={tr('Profil şəklini dəyiş')}>
+        <View>
+          <Avatar name={profile?.full_name} url={profile?.avatar_url} size={84} />
+          <View style={{ position: 'absolute', right: -2, bottom: -2, backgroundColor: C.teal, borderRadius: 14, width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' }}>
+            <Ionicons name="camera" size={14} color="#fff" />
+          </View>
+        </View>
+        <Text style={{ color: C.teal, fontWeight: '800' }}>{tr('Profil şəklini dəyiş')}</Text>
+      </Pressable>
       <Field label={tr('Ad və soyad *')} value={name} onChangeText={setName} />
       <Card>
         <BuildingPicker areaId={areaId} buildingId={buildingId} onChange={(a, b) => { setAreaId(a); setBuildingId(b); }} manual={manual} onManual={setManual} />

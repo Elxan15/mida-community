@@ -97,7 +97,10 @@ export default function ProProfile() {
       </Card>
 
       {mine ? (
-        <Btn title={tr('Xidmət panelimi aç')} icon="speedometer" onPress={() => router.push('/services/panel')} />
+        <Row>
+          <Btn title={tr('Profili düzəlt')} icon="create" onPress={() => router.push('/services/pro-setup')} style={{ flex: 1 }} />
+          <Btn title={tr('Panel')} icon="speedometer" kind="soft" onPress={() => router.push('/services/panel')} style={{ flex: 1 }} />
+        </Row>
       ) : (
         <>
           {canRequest ? <Btn title={tr('Xidmət üçün müraciət et')} icon="calendar" onPress={() => router.push({ pathname: '/services/new', params: { pro: pro.user_id } })} /> : null}

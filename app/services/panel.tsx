@@ -81,6 +81,15 @@ export default function ProPanel() {
         <Note icon="time-outline">Status: {PRO_STATUS[pro.status]?.label}. {pro.status === 'pending' ? tr("Admin təsdiqləyəndən sonra sifariş gələcək.") : pro.admin_note || ''}</Note>
       ) : null}
 
+      <Pressable onPress={() => router.push('/services/pro-setup')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: C.line }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('Profil məlumatlarını düzəlt')}>
+        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="create" size={21} color={C.teal} /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }}>{tr('Profil məlumatlarını düzəlt')}</Text>
+          <Text style={s.muted} numberOfLines={2}>{tr('Peşə, haqqımda, təcrübə, işlərin şəkilləri, Instagram, xidmətlər')}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={C.muted} />
+      </Pressable>
+
       <AvailCard pro={pro} cur={cur} busy={busy} act={act} />
 
       <ProPlaceEditor key={`${pro.work_lat}-${pro.work_lng}`} pro={pro} onSaved={reload} />

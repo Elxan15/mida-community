@@ -96,6 +96,18 @@ export default function Profile() {
               </View>
             </View>
           </Row>
+          <Row style={{ gap: 8 }}>
+            <Pressable onPress={() => router.push('/profile-edit')} style={({ pressed }) => [{ flex: 1, backgroundColor: 'rgba(255,255,255,.16)', borderRadius: 14, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={tr('Hesab məlumatlarını düzəlt')}>
+              <Ionicons name="create-outline" size={18} color="#fff" />
+              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{tr('Məlumatlarımı düzəlt')}</Text>
+            </Pressable>
+            {pro && pro.status !== 'left' ? (
+              <Pressable onPress={() => router.push('/services/pro-setup')} style={({ pressed }) => [{ flex: 1, backgroundColor: 'rgba(255,255,255,.16)', borderRadius: 14, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={tr('Xidmət profilimi düzəlt')}>
+                <Ionicons name="briefcase-outline" size={18} color="#fff" />
+                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{tr('Xidmət profilim')}</Text>
+              </Pressable>
+            ) : null}
+          </Row>
           <Pressable onPress={() => router.push('/card')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 14, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
             <Ionicons name="qr-code" size={22} color={C.teal} />
             <Text style={{ flex: 1, fontWeight: '900', color: C.ink, fontSize: 14.5 }}>{tr('Sakin kartını göstər')}</Text>
@@ -115,7 +127,8 @@ export default function Profile() {
         ) : null}
 
         <View onLayout={(e) => setWY(e.nativeEvent.layout.y)} />
-        <WidgetOffer key={wForce ? 'f' : 'n'} isPro={!!pro && pro.status === 'approved'} force={wForce} onClose={() => setWForce(false)} />
+        {/* widget bloku bağlı durur — yalnız «Ana ekran widgetləri» basılanda açılır */}
+        {wForce ? <WidgetOffer key="f" isPro={!!pro && pro.status === 'approved'} force onClose={() => setWForce(false)} /> : null}
 
         <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={s.title}>🌐 {tr('Dil')} / Язык</Text>
@@ -126,8 +139,8 @@ export default function Profile() {
 
         <Card style={{ gap: 0 }}>
           <ListRow icon="id-card" title={tr('Açıq profilim')} sub={tr('Qonşular sizi necə görür · titullarınız')} onPress={() => router.push(`/user/${profile.id}`)} />
-          <ListRow icon="person" title={tr('Məlumatlarım və gizlilik')} sub={tr('Ad, ünvan, nömrəni gizlət, şifrə')} onPress={() => router.push('/profile-edit')} />
-          {widgetsSupported ? <ListRow icon="apps" iconColor={C.purple} iconBg={C.purpleSoft} title={tr('Ana ekran widgetləri')} sub={tr('Bina, sifarişlər, elanlar — tətbiqi açmadan')} onPress={() => { setWForce(true); scrollRef.current?.scrollTo({ y: Math.max(0, wY - 12), animated: true }); }} /> : null}
+          <ListRow icon="person" title={tr('Hesab məlumatlarım')} sub={tr('Ad, şəkil, ünvan, nömrə, gizlilik, şifrə')} onPress={() => router.push('/profile-edit')} />
+          {widgetsSupported ? <ListRow icon="apps" iconColor={C.purple} iconBg={C.purpleSoft} title={tr('Ana ekran widgetləri')} sub={tr('Bina, sifarişlər, elanlar — tətbiqi açmadan')} onPress={() => { const open = !wForce; setWForce(open); if (open) setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, wY - 12), animated: true }), 50); }} /> : null}
           <ListRow icon="qr-code" title={tr('Sakin kartı')} sub={tr('Canlı QR — endirim və təsdiq üçün')} onPress={() => router.push('/card')} />
           <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Bonuslarım və titulum')} sub={tr('Kömək et, bonus topla, titulunu qaldır')} onPress={() => router.push('/points')} />
           <ListRow icon="trophy" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Qonşu reytinqi')} sub={tr('Ən fəal qonşular · ilk üç yer tacla')} onPress={() => router.push('/neighbors')} />
@@ -144,6 +157,7 @@ export default function Profile() {
 
         <Card style={{ gap: 0 }}>
           <ListRow icon="briefcase" title={pro && pro.status !== 'left' ? tr("Xidmət panelim") : tr("Xidmət göstərirəm")} sub={pro && pro.status !== 'left' ? `${tr(PRO_STATUS[pro.status]?.label || '')} · ${tr('iş rejimi, qrafik, xidmətlər')}` : tr("Usta, fotoqraf, müəllim, dayə... qeydiyyatdan keç")} onPress={() => router.push(pro && pro.status !== 'left' ? '/services/panel' : '/services/pro-setup')} />
+          {pro && pro.status !== 'left' ? <ListRow icon="create" iconColor={C.teal} iconBg={C.tealSoft} title={tr('Xidmət profilimi düzəlt')} sub={tr('Peşə, haqqımda, işlərin şəkilləri, Instagram, xidmətlər')} onPress={() => router.push('/services/pro-setup')} /> : null}
           <ListRow icon="storefront" iconColor="#7A4F00" iconBg={C.yellowSoft} title={ownsPlaces ? tr("Partnyor paneli") : tr("İcma partnyoru ol")} sub={ownsPlaces ? tr("Statistika, qaydalar, kart oxut") : tr("Biznesinizi sakinlərlə birləşdirin")} onPress={() => router.push(ownsPlaces ? '/partner' : '/partner/join')} />
           <ListRow icon="id-card" iconColor={C.teal} iconBg={C.tealSoft} title={tr('İşçi girişi')} sub={tr('Partnyorda işləyirsiniz? Kodla qoşulun — sifarişləri görün')} onPress={() => router.push('/work')} />
           {isAdmin ? <ListRow icon="shield-checkmark" iconColor={C.red} iconBg={C.redSoft} title={tr('Admin paneli')} onPress={() => router.push('/admin')} /> : null}
