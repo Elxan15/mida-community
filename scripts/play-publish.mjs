@@ -1,6 +1,7 @@
 // Android build bitəndən sonra AAB-ni avtomatik Google Play-ə göndərir:
 // hər iki qapalı test trekinə (Alpha + "Sakinler - acik qrup") qoyur və yoxlamaya göndərir.
 // Heç bir paket tələb etmir (yalnız Node 18+). Açar: EAS mühit dəyişəni GOOGLE_PLAY_KEY (fayl).
+import { tmpdir } from 'node:os';
 import { createSign } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -48,10 +49,22 @@ async function call(tk, method, url, body, raw) {
   return t ? JSON.parse(t) : {};
 }
 
-function aabUrl() {
+async function aabUrl() {
   if (process.env.AAB_URL) return process.env.AAB_URL;
   if (!BUILD_ID) die('BUILD_ID yoxdur');
-  const out = execSync(`npx --yes eas-cli@latest build:view ${BUILD_ID} --json`, { encoding: 'utf8', maxBuffer: 20 << 20 });
+  // 1) Expo API (layihə qovluğu lazım deyil)
+  if (process.env.EXPO_TOKEN) {
+    const r = await fetch('https://api.expo.dev/graphql', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.EXPO_TOKEN}` },
+      body: JSON.stringify({ query: 'query($id: ID!) { builds { byId(buildId: $id) { artifacts { applicationArchiveUrl buildUrl } } } }', variables: { id: BUILD_ID } }),
+    }).then((x) => x.json()).catch(() => null);
+    const a = r?.data?.builds?.byId?.artifacts;
+    const u = a?.applicationArchiveUrl || a?.buildUrl;
+    if (u) return u;
+  }
+  // 2) eas-cli — layihədən kənar qovluqda (app config/plugin oxumasın)
+  const out = execSync(`npx --yes eas-cli@latest build:view ${BUILD_ID} --json`, { encoding: 'utf8', maxBuffer: 20 << 20, cwd: tmpdir() });
   const j = JSON.parse(out.slice(out.indexOf('{')));
   const u = j?.artifacts?.applicationArchiveUrl || j?.artifacts?.buildUrl;
   if (!u) die('AAB linki tapılmadı');
@@ -65,7 +78,7 @@ function notes() {
 }
 
 const key = loadKey();
-const url = aabUrl();
+const url = await aabUrl();
 console.log('⬇️  AAB yüklənir…');
 const aab = Buffer.from(await (await fetch(url)).arrayBuffer());
 console.log(`   ${(aab.length / 1048576).toFixed(1)} MB`);
