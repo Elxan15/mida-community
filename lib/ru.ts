@@ -4359,4 +4359,11 @@ export const RU: Record<string, string> = {
   "Kontaktlar oxunmadı": "Не удалось прочитать контакты",
   "Dükan, xidmət göstərən və ya telefonunuzdakı nömrə — kart kimi gedəcək": "Магазин, специалист или номер из телефона — отправится карточкой",
   "Ad və ya nömrə axtar…": "Поиск по имени или номеру…",
+  "Sizə uyğun sorğular": "Подходящие вам запросы",
+  "Bütün sorğuları gizlət": "Скрыть все запросы",
+  "Başqa növlər. Bacarırsınızsa təklif verin, tanışınızı tövsiyə edin və ya sorğunu paylaşın.": "Другие категории. Если умеете — предложите цену, порекомендуйте знакомого или поделитесь запросом.",
+  "Xidmət sorğusu": "Запрос услуги",
+  "MİDA Sakinləri tətbiqində təklif verin": "Предложите цену в приложении MİDA Sakinləri",
+  "Təklif ver": "Предложить",
+  "Tövsiyə et": "Порекомендовать",
 };

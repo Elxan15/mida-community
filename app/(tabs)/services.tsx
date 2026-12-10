@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Alert, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, Share, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -293,7 +293,7 @@ function SellTab({
   myCatIds: number[];
   ownsPlace?: boolean;
 }) {
-  const [reqTab, setReqTab] = useState<'fit' | 'all'>('fit');
+  const [showAll, setShowAll] = useState(false);
   if ((!pro || pro.status === 'left') && ownsPlace) return null;
   if (!pro || pro.status === 'left')
     return (
@@ -317,6 +317,7 @@ function SellTab({
   const personal = incoming.filter((r) => r.target_pro === pro.user_id);
   const general = incoming.filter((r) => r.target_pro !== pro.user_id);
   const fit = general.filter((r) => myCatIds.includes(r.category_id));
+  const others = general.filter((r) => !myCatIds.includes(r.category_id));
   const active = myOffers.filter((o) => o.status === 'accepted' && o.req?.status === 'assigned');
   const waiting = myOffers.filter((o) => o.status === 'sent');
   return (
@@ -392,26 +393,23 @@ function SellTab({
             </>
           ) : null}
 
-          {/* «Sizə uyğun» — öz növünüz, təklif verirsiniz; «Bütün sorğular» — başqa növlər, tanışınızı tövsiyə edə bilərsiniz */}
-          <Row style={{ gap: 8 }}>
-            {([['fit', `${tr('Sizə uyğun')} (${fit.length})`], ['all', `${tr('Bütün sorğular')} (${general.length})`]] as const).map(([k, l]) => (
-              <Pressable key={k} onPress={() => setReqTab(k)} style={{ flex: 1, minHeight: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: reqTab === k ? C.teal : '#fff', borderWidth: 1, borderColor: reqTab === k ? C.teal : C.line }} accessibilityRole="button" accessibilityState={{ selected: reqTab === k }}>
-                <Text style={{ fontWeight: '800', color: reqTab === k ? '#fff' : C.ink }}>{l}</Text>
-              </Pressable>
-            ))}
-          </Row>
-          {reqTab === 'fit' ? (
+          {/* əvvəl öz növüm, aşağıda «Bütün sorğular»: bacardığım işə təklif verim, tanışımı tövsiyə edim və ya paylaşım */}
+          <Title>{tr('Sizə uyğun sorğular')} ({fit.length})</Title>
+          {fit.map((r) => <ReqCard key={r.id} r={r} catName={catName} />)}
+          {!fit.length ? <Empty icon="notifications-outline" text={tr('Hələlik yeni sorğu yoxdur. Gələn kimi bildiriş alacaqsınız.')} /> : null}
+          {others.length ? (
+            <Pressable onPress={() => setShowAll((v) => !v)} style={({ pressed }) => [{ minHeight: 50, borderRadius: 16, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityState={{ expanded: showAll }}>
+              <Ionicons name="albums-outline" size={18} color={C.teal} />
+              <Text style={{ color: C.teal, fontWeight: '800', fontSize: 15 }}>{showAll ? tr('Bütün sorğuları gizlət') : `${tr('Bütün sorğular')} (${others.length})`}</Text>
+              <Ionicons name={showAll ? 'chevron-up' : 'chevron-down'} size={18} color={C.teal} />
+            </Pressable>
+          ) : null}
+          {showAll ? (
             <>
-              {fit.map((r) => <ReqCard key={r.id} r={r} catName={catName} />)}
-              {!fit.length ? <Empty icon="notifications-outline" text={tr('Hələlik yeni sorğu yoxdur. Gələn kimi bildiriş alacaqsınız.')} /> : null}
+              <Text style={s.muted}>{tr('Başqa növlər. Bacarırsınızsa təklif verin, tanışınızı tövsiyə edin və ya sorğunu paylaşın.')}</Text>
+              {others.map((r) => <ReqCard key={r.id} r={r} catName={catName} other />)}
             </>
-          ) : (
-            <>
-              <Text style={s.muted}>{tr('Başqa növdə sorğu görürsünüz? Tanışınız bu işi görürsə — tövsiyə edin: kontakt kartı və ya telefon nömrəsi sorğu sahibinə gedir.')}</Text>
-              {general.map((r) => <ReqCard key={r.id} r={r} catName={catName} recommend={!myCatIds.includes(r.category_id)} />)}
-              {!general.length ? <Empty icon="notifications-outline" text={tr('Hazırda açıq sorğu yoxdur.')} /> : null}
-            </>
-          )}
+          ) : null}
 
           {waiting.length ? (
             <>
@@ -435,8 +433,9 @@ function SellTab({
   );
 }
 
-function ReqCard({ r, catName, personal, recommend }: { r: ServiceRequest; catName: (id: number) => string; personal?: boolean; recommend?: boolean }) {
-  // başqa növ: təklif verə bilmir — sorğu sahibinə tanışını (kontakt kartı / nömrə) tövsiyə edir
+function ReqCard({ r, catName, personal, other }: { r: ServiceRequest; catName: (id: number) => string; personal?: boolean; other?: boolean }) {
+  const open = () => router.push(`/services/request/${r.id}`);
+  // tanışını tövsiyə et: sorğu sahibi ilə yazışma açılır, kontakt seçimi (usta kartı / telefon nömrəsi) dərhal çıxır
   const suggest = async () => {
     try {
       const conv = await rpc<number>('start_chat', { p_user: r.customer_id });
@@ -445,8 +444,9 @@ function ReqCard({ r, catName, personal, recommend }: { r: ServiceRequest; catNa
       Alert.alert(tr('Alınmadı'), (e as Error).message);
     }
   };
+  const share = () => Share.share({ message: `${tr('Xidmət sorğusu')}: ${r.title} (${catName(r.category_id)})${r.details ? `\n${r.details}` : ''}\n${tr('MİDA Sakinləri tətbiqində təklif verin')}: https://midasakinleri.com` }).catch(() => null);
   return (
-    <Card onPress={recommend ? suggest : () => router.push(`/services/request/${r.id}`)} style={personal ? { borderWidth: 2, borderColor: C.teal } : undefined}>
+    <Card onPress={open} style={personal ? { borderWidth: 2, borderColor: C.teal } : undefined}>
       <Row>
         <View style={{ flex: 1 }}>
           <Text style={s.title} numberOfLines={2}>{r.title}</Text>
@@ -456,7 +456,18 @@ function ReqCard({ r, catName, personal, recommend }: { r: ServiceRequest; catNa
         {r.budget ? <Badge text={r.budget} tone="green" /> : null}
       </Row>
       {r.details ? <Text style={{ color: C.ink2 }} numberOfLines={2}>{r.details}</Text> : null}
-      <Text style={{ color: C.teal, fontWeight: '800' }}>{recommend ? tr('Tanış tövsiyə et →') : personal ? tr("Cavab verin →") : tr("Təklif ver →")}</Text>
+      {other ? (
+        <Row style={{ gap: 6 }}>
+          {([['pricetag-outline', tr('Təklif ver'), open], ['person-add-outline', tr('Tövsiyə et'), suggest], ['share-outline', tr('Paylaş'), share]] as const).map(([ic, l, fn]) => (
+            <Pressable key={l} onPress={fn} style={({ pressed }) => [{ flex: 1, minHeight: 40, borderRadius: 12, backgroundColor: C.tealSoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }, pressed && { opacity: 0.75 }]} accessibilityRole="button">
+              <Ionicons name={ic} size={15} color={C.teal} />
+              <Text style={{ color: C.teal, fontWeight: '800', fontSize: 13 }}>{l}</Text>
+            </Pressable>
+          ))}
+        </Row>
+      ) : (
+        <Text style={{ color: C.teal, fontWeight: '800' }}>{personal ? tr("Cavab verin →") : tr("Təklif ver →")}</Text>
+      )}
     </Card>
   );
 }
