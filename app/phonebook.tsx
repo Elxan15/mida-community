@@ -131,7 +131,7 @@ export default function Phonebook() {
                   <Text style={{ color: C.ink2 }}>{prettyPhone(i.phone)}{i.phone2 ? ` · ${prettyPhone(i.phone2)}` : ''}</Text>
                   {i.description ? <Text style={s.muted} numberOfLines={1}>{i.description}</Text> : null}
                 </View>
-                <Pressable onPress={() => toggleFav(i.id)} hitSlop={8} style={[pb.btn, { backgroundColor: fav ? C.yellowSoft : '#F5F3EE' }]} accessibilityLabel={fav ? tr("Seçilmişlərdən çıxar") : tr("Seçilmişlərə əlavə et")}>
+                <Pressable onPress={() => toggleFav(i.id)} hitSlop={8} style={[pb.btn, { backgroundColor: fav ? C.yellowSoft : '#F7F2EA' }]} accessibilityLabel={fav ? tr("Seçilmişlərdən çıxar") : tr("Seçilmişlərə əlavə et")}>
                   <Ionicons name={fav ? 'star' : 'star-outline'} size={18} color={fav ? '#D4A017' : C.muted} />
                 </Pressable>
                 <Pressable onPress={() => { rpc('log_phonebook_call', { p_entry: i.id, p_kind: 'call' }).catch(() => null); call(i.phone); }} style={pb.btn} accessibilityLabel={`${i.name} zəng`}>

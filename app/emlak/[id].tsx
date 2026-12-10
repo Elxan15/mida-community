@@ -148,8 +148,8 @@ export default function ListingScreen() {
         </Row>
       </Card>
       <Pressable onPress={() => setShareOpen(true)} accessibilityLabel={tr('Paylaşım şəkli hazırla')}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: '#10201F' }}>
-        <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: '#FFC83D', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image" size={22} color="#10201F" /></View>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: '#14211F' }}>
+        <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: '#FFC83D', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image" size={22} color="#14211F" /></View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: '#fff', fontWeight: '900', fontSize: 15.5 }}>📸 {tr('Instagram / WhatsApp üçün şəkil')}</Text>
           <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12.5 }}>{tr('Foto, qiymət, məlumat və əlaqə nömrəsi bir şəkildə')}</Text>

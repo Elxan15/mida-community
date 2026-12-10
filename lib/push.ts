@@ -22,7 +22,7 @@ Notifications.setNotificationHandler({
 export async function askNotifEarly() {
   try {
     if (Platform.OS !== 'android' || !Device.isDevice) return;
-    await Notifications.setNotificationChannelAsync('default', { name: 'Bildirişlər', importance: Notifications.AndroidImportance.HIGH, lightColor: '#0D5C63' });
+    await Notifications.setNotificationChannelAsync('default', { name: 'Bildirişlər', importance: Notifications.AndroidImportance.HIGH, lightColor: '#0B4F55' });
     const p = await Notifications.getPermissionsAsync();
     if (p.status !== 'granted' && p.canAskAgain) await Notifications.requestPermissionsAsync();
   } catch { /* boş */ }
@@ -36,13 +36,13 @@ export async function registerPush(userId: string) {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'Bildirişlər',
         importance: Notifications.AndroidImportance.HIGH,
-        lightColor: '#0D5C63',
+        lightColor: '#0B4F55',
       });
       // mesajlar ayrıca kanal: telefonda «Mesajlar» kimi görünür, bildirişlərdən ayrı idarə olunur
       await Notifications.setNotificationChannelAsync('messages', {
         name: 'Mesajlar',
         importance: Notifications.AndroidImportance.HIGH,
-        lightColor: '#0D5C63',
+        lightColor: '#0B4F55',
       });
       // səssiz kateqoriyalar və şəxsi sakit saatlar üçün — bildiriş gəlir, amma səs çıxarmır
       await Notifications.setNotificationChannelAsync('silent', {
@@ -51,7 +51,7 @@ export async function registerPush(userId: string) {
         sound: null,
         vibrationPattern: [0],
         enableVibrate: false,
-        lightColor: '#0D5C63',
+        lightColor: '#0B4F55',
       });
     }
     // «İcma müzakirəsi» bildirişinin üstündə: «Səssiz et» / «Aç»

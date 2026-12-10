@@ -11,7 +11,7 @@ import { speciesOf, type Species } from '@/lib/pets';
 import { supabase } from '@/lib/supabase';
 import { useGeo } from '@/lib/geo';
 import { useLayout } from '@/lib/layout';
-import { C, MAX_W, R } from '@/lib/theme';
+import { C, MAX_W, R, shadow } from '@/lib/theme';
 import { kindOf, downOf, INCIDENT_KINDS, type IonName } from '@/lib/labels';
 import { ago, isFuture } from '@/lib/format';
 import { Avatar, Btn, Card, Row, Title, s } from '@/components/ui';
@@ -95,7 +95,7 @@ export default function Home() {
   const firstDown = myConfirmed[0] ? { key: myConfirmed[0].kind, down: downOf(myConfirmed[0].kind, myConfirmed[0].weak) } : null;
   const firstSignal = mySignals[0] ? { key: mySignals[0].kind, down: downOf(mySignals[0].kind, mySignals[0].weak) } : null;
   const othersFor = (kind?: string) => areaKinds.find((a) => a.kind === kind)?.n || 0;
-  const statusColor = firstDown ? C.red : firstSignal ? '#D9731A' : C.green;
+  const statusColor = firstDown ? C.red : firstSignal ? '#D9731A' : C.teal;
   const statusTitle = firstDown
     ? `${tr('Binanızda')} ${firstDown.down.toLowerCase()}`
     : firstSignal
@@ -132,6 +132,14 @@ export default function Home() {
     ...(modOn(mods, 'bonus') ? [{ icon: 'gift-outline', label: tr('Bonuslarım'), color: '#C08A00', to: '/points' } as Tile] : []),
     ...(modOn(mods, 'ask') ? [{ icon: 'chatbubbles-outline', label: tr('Binamdan soruş'), color: C.blue, to: '/bq' } as Tile] : []),
   ];
+  const bigActs: { icon: Tile['icon']; t: string; s: string; color: string; to: string }[] = [
+    ...(modOn(mods, 'services') ? [{ icon: 'construct-outline' as Tile['icon'], t: tr('Xidmət al'), s: tr('Usta, təmizlik, müəllim — təklif gəlsin'), color: C.teal, to: '/(tabs)/services' }] : []),
+    ...(ordersVisible(mods) ? [{ icon: 'bag-handle-outline' as Tile['icon'], t: tr('Sifariş ver'), s: tr('Market, restoran, aptek — qapınıza'), color: '#D9662B', to: '/order' }] : []),
+    { icon: 'chatbubbles-outline' as Tile['icon'], t: tr('Qonşulara yaz'), s: tr('Sual, kömək, itən əşya'), color: C.purple, to: '/hall' },
+    ...(modOn(mods, 'ann') ? [{ icon: 'megaphone-outline' as Tile['icon'], t: tr('Elan yerləşdir'), s: tr('Sat, hədiyyə et, axtar'), color: C.blue, to: '/elanlar' }] : [{ icon: 'flash-outline' as Tile['icon'], t: tr('Problem bildir'), s: tr('Su, işıq, qaz, lift, qapı'), color: C.red, to: '/problems/new' }]),
+  ];
+  // böyük kartlarda olanlar plitələrdə təkrarlanmır
+  const tilesAll = tiles.filter((x) => !bigActs.some((b) => b.to === x.to));
   const cols = L.isTablet ? 6 : 4;
 
   return (
@@ -174,6 +182,20 @@ export default function Home() {
               <Text style={{ color: 'rgba(255,255,255,.9)', fontSize: 13 }} numberOfLines={2}>{statusSub}</Text>
             </View>
           </Row>
+          {/* su · işıq · qaz · internet — bir baxışda */}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 2 }}>
+            {['su', 'isiq', 'qaz', 'internet'].map((k) => {
+              const bad = myConfirmed.some((i) => i.kind === k) ? 'down' : mySignals.some((i) => i.kind === k) ? 'signal' : null;
+              return (
+                <View key={k} style={{ alignItems: 'center', gap: 5 }}>
+                  <View style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: bad === 'down' ? '#FFD0C9' : bad ? '#FFE2B8' : 'rgba(191,240,214,.9)', backgroundColor: bad ? 'rgba(255,255,255,.18)' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={kindOf(k).icon} size={20} color="#fff" />
+                  </View>
+                  <Text style={{ color: 'rgba(255,255,255,.92)', fontSize: 11.5, fontWeight: '700' }}>{tr(kindOf(k).label)}</Text>
+                </View>
+              );
+            })}
+          </View>
           <Row style={{ gap: 8, flexWrap: 'wrap' }}>
             {areaKinds.filter((a) => a.kind !== firstDown?.key).slice(0, 2).map((a) => (
               <View key={a.kind} style={hs.pill}><Text style={hs.pillT}>{tr('Ərazidə')}: {kindOf(a.kind).down.toLowerCase()} · {a.n} {tr('bina')}</Text></View>
@@ -186,6 +208,49 @@ export default function Home() {
             <Pressable onPress={() => router.push('/problems/new')} hitSlop={6} style={[hs.pill, { backgroundColor: '#fff' }]}><Text style={[hs.pillT, { color: statusColor }]}>{tr('Problem bildir')} +</Text></Pressable>
           </Row>
         </Pressable>
+
+        {/* panellərim — bir sətirdə, sürüşmədən */}
+        {isAdmin || pro?.status === 'approved' || ownsPlaces ? (
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {isAdmin ? (
+              <Pressable onPress={() => router.push('/admin')} style={({ pressed }) => [hs.role, { backgroundColor: C.dark }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('Admin paneli')}>
+                <Ionicons name="shield-checkmark" size={17} color={C.yellow} />
+                <Text style={[hs.roleT, { color: '#fff' }]} numberOfLines={1}>{tr('Admin')}</Text>
+                {data?.stats && (data.stats.incidents_pending + data.stats.pros_pending + data.stats.password_requests) ? <View style={hs.roleBadge}><Text style={hs.roleBadgeT}>{data.stats.incidents_pending + data.stats.pros_pending + data.stats.password_requests}</Text></View> : null}
+              </Pressable>
+            ) : null}
+            {pro?.status === 'approved' ? (
+              <Pressable onPress={() => router.navigate('/(tabs)/services')} style={({ pressed }) => [hs.role, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('Xidmət göstərən paneli — yeni sifarişlər')}>
+                <Ionicons name="briefcase" size={17} color={C.teal} />
+                <Text style={hs.roleT} numberOfLines={1}>{tr('Xidmətim')}</Text>
+              </Pressable>
+            ) : null}
+            {ownsPlaces ? (
+              <Pressable onPress={() => router.push('/partner')} style={({ pressed }) => [hs.role, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('Partnyor paneli — statistika, kart oxut')}>
+                <Ionicons name="storefront" size={17} color="#B5651D" />
+                <Text style={hs.roleT} numberOfLines={1}>{tr('Partnyor')}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
+        {/* nə etmək istəyirsiniz — 4 böyük kart */}
+        {bigActs.length ? (
+          <>
+            <Text style={hs.sec}>{tr('Nə etmək istəyirsiniz?')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              {bigActs.map((a, i) => (
+                <Pressable key={a.to} onPress={() => { Haptics.selectionAsync().catch(() => null); router.push(a.to as never); }} style={({ pressed }) => [hs.big, i === 0 && { backgroundColor: C.teal }, pressed && { opacity: 0.88 }]} accessibilityRole="button" accessibilityLabel={a.t}>
+                  <View style={[hs.bigIcon, { backgroundColor: i === 0 ? 'rgba(255,255,255,.16)' : a.color + '17' }]}><Ionicons name={a.icon} size={22} color={i === 0 ? '#fff' : a.color} /></View>
+                  <View>
+                    <Text style={{ fontSize: 15.5, fontWeight: '800', color: i === 0 ? '#fff' : C.ink }} numberOfLines={1}>{a.t}</Text>
+                    <Text style={{ fontSize: 12, color: i === 0 ? 'rgba(255,255,255,.82)' : C.muted, marginTop: 2 }} numberOfLines={2}>{a.s}</Text>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : null}
 
         {(data?.orders || []).map((o) => {
           const st = ORDER_ST[o.status];
@@ -237,8 +302,9 @@ export default function Home() {
         <PetPrompt enabled={!!profile && modOn(mods, 'pets')} />
         <ProInviteCard />
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
-          {tiles.map((x) => (
+        <Text style={hs.sec}>{tr('Hər şey bir yerdə')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, backgroundColor: '#fff', borderRadius: 24, paddingVertical: 16, paddingHorizontal: 6, ...shadow }}>
+          {tilesAll.map((x) => (
             <Pressable key={x.to} onPress={() => { Haptics.selectionAsync().catch(() => null); router.push(x.to as never); }} style={({ pressed }) => [{ width: `${100 / cols}%`, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityLabel={x.label}>
               <View style={[hs.tileIcon, { backgroundColor: x.color + '1A' }]}>
                 <Ionicons name={x.icon} size={24} color={x.color} />
@@ -248,37 +314,6 @@ export default function Home() {
             </Pressable>
           ))}
         </View>
-
-        {isAdmin && data?.stats ? (
-          <Card onPress={() => router.push('/admin')} style={{ backgroundColor: C.dark }}>
-            <Row>
-              <Ionicons name="shield-checkmark" size={22} color={C.yellow} />
-              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16, flex: 1 }}>{tr('Admin paneli')}</Text>
-              <Ionicons name="chevron-forward" size={18} color="#fff" />
-            </Row>
-            <Text style={{ color: 'rgba(255,255,255,.8)' }}>
-              {data.stats.incidents_pending} problem · {data.stats.pros_pending}{tr(" xidmət göstərən təsdiq gözləyir · ")}{data.stats.password_requests}{tr(" şifrə sorğusu")}</Text>
-          </Card>
-        ) : null}
-
-        {pro?.status === 'approved' ? (
-          <Card onPress={() => router.navigate('/(tabs)/services')} style={{ backgroundColor: C.tealSoft }}>
-            <Row>
-              <Ionicons name="briefcase" size={20} color={C.teal} />
-              <Text style={{ fontWeight: '800', color: C.teal, flex: 1 }}>{tr('Xidmət göstərən paneli — yeni sifarişlər')}</Text>
-              <Ionicons name="chevron-forward" size={18} color={C.teal} />
-            </Row>
-          </Card>
-        ) : null}
-        {ownsPlaces ? (
-          <Card onPress={() => router.push('/partner')} style={{ backgroundColor: C.yellowSoft }}>
-            <Row>
-              <Ionicons name="storefront" size={20} color="#7A4F00" />
-              <Text style={{ fontWeight: '800', color: '#7A4F00', flex: 1 }}>{tr('Partnyor paneli — statistika, kart oxut')}</Text>
-              <Ionicons name="chevron-forward" size={18} color="#7A4F00" />
-            </Row>
-          </Card>
-        ) : null}
 
         {(() => {
           // eyni problem bir neçə binada — tək başlıq (ClusterCard, toxunanda açılır); qalanları növ üzrə açılan sətirlər
@@ -413,10 +448,17 @@ export default function Home() {
 }
 
 const hs = {
+  role: { flex: 1, minHeight: 44, borderRadius: 16, backgroundColor: '#fff', flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6, paddingHorizontal: 8, ...shadow },
+  roleT: { fontSize: 13, fontWeight: '800' as const, color: C.ink, flexShrink: 1 },
+  roleBadge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 5 },
+  roleBadgeT: { color: '#fff', fontSize: 11, fontWeight: '900' as const },
+  sec: { fontSize: 18, fontWeight: '800' as const, color: C.ink, letterSpacing: -0.3, marginTop: 4 },
+  big: { flexBasis: '47%' as const, flexGrow: 1, minHeight: 118, borderRadius: 24, backgroundColor: '#fff', padding: 14, gap: 12, justifyContent: 'space-between' as const, ...shadow },
+  bigIcon: { width: 42, height: 42, borderRadius: 15, alignItems: 'center' as const, justifyContent: 'center' as const },
   round: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'hidden' as const },
   badge: { position: 'absolute' as const, top: 4, right: 4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: C.red, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff' },
   badgeT: { color: '#fff', fontSize: 9, fontWeight: '900' as const },
-  status: { borderRadius: 26, padding: 18, gap: 12 },
+  status: { borderRadius: 30, padding: 18, gap: 14 },
   statusIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,.18)', alignItems: 'center' as const, justifyContent: 'center' as const },
   stRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, padding: 8, borderRadius: 12, backgroundColor: '#F7F5F0' },
   pill: { backgroundColor: 'rgba(255,255,255,.18)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99 },

@@ -93,7 +93,7 @@ export default function ArFinder() {
           ) : (
             <>
               <View style={{ transform: [{ rotate: `${rel}deg` }] }}>
-                <Ionicons name="navigate" size={arrow} color={facing ? '#3DDC97' : '#F2B544'} style={{ transform: [{ rotate: '-45deg' }], textShadowColor: 'rgba(0,0,0,.6)', textShadowRadius: 12 }} />
+                <Ionicons name="navigate" size={arrow} color={facing ? '#3DDC97' : '#F2A93B'} style={{ transform: [{ rotate: '-45deg' }], textShadowColor: 'rgba(0,0,0,.6)', textShadowRadius: 12 }} />
               </View>
               <View style={{ backgroundColor: 'rgba(0,0,0,.55)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999 }}>
                 <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>
@@ -108,7 +108,7 @@ export default function ArFinder() {
           {!cam?.granted ? (
             <Text style={{ color: '#cfe', textAlign: 'center' }} onPress={() => (cam?.canAskAgain ? askCam() : Linking.openSettings())}>{tr("Kamera icazəsi verilməyib — ox yenə də işləyir. Kameranı açmaq üçün toxunun.")}</Text>
           ) : null}
-          {me && me.acc > 30 ? <Text style={{ color: '#F2B544', textAlign: 'center' }}>{tr("GPS dəqiqliyi zəifdir (±")}{Math.round(me.acc)}{tr(" m) — açıq yerə çıxın")}</Text> : null}
+          {me && me.acc > 30 ? <Text style={{ color: '#F2A93B', textAlign: 'center' }}>{tr("GPS dəqiqliyi zəifdir (±")}{Math.round(me.acc)}{tr(" m) — açıq yerə çıxın")}</Text> : null}
           <Btn title={tr('Xəritə tətbiqində aç')} kind="ghost" icon="map-outline" onPress={() => openNavigation(to, 'foot', q.name)} />
         </View>
       </SafeAreaView>

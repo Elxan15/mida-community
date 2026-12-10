@@ -89,7 +89,7 @@ export function ClusterCard({ c, onChanged, compactIfNotMine = false }: { c: Inc
       >
         <Ionicons name={k.icon} size={18} color={myState === 'green' ? STATE.green.bg : '#5B6B6A'} />
         <View style={{ flex: 1 }}>
-          <Text style={{ color: '#10201F', fontWeight: '800', fontSize: 13.5 }} numberOfLines={1}>
+          <Text style={{ color: '#14211F', fontWeight: '800', fontSize: 13.5 }} numberOfLines={1}>
             {myState === 'green' ? `${tr('Sizdə')} ${tr(k.up).toLowerCase()} ✓` : `${tr('Ərazidə')}: ${tr(k.down).toLowerCase()}`}
           </Text>
           <Text style={{ color: '#5B6B6A', fontSize: 12 }} numberOfLines={1}>{subtitle}</Text>
@@ -161,7 +161,7 @@ export function ClusterCard({ c, onChanged, compactIfNotMine = false }: { c: Inc
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: st.bg }} />
-                        <Text style={{ fontWeight: '900', color: '#10201F', fontSize: 13 }} numberOfLines={1}>{shortName(g.buildingName(x.building_id))}</Text>
+                        <Text style={{ fontWeight: '900', color: '#14211F', fontSize: 13 }} numberOfLines={1}>{shortName(g.buildingName(x.building_id))}</Text>
                       </View>
                       <Text style={{ fontSize: 10.5, color: '#5B6B6A', fontWeight: '700' }}>
                         {stateOf(x) === 'yellow' ? `${x.up} ${tr('gəldi deyir')}` : `${x.n} ${tr('nəfər')}`}{me ? ` · ${tr('siz')}` : ''}

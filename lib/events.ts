@@ -53,13 +53,13 @@ export type MidaEvent = {
 
 /** Növlər: ikon, rəng və şablon üçün təxmini dəyərlər */
 export const KINDS: { key: EventKind; label: string; emoji: string; color: string; icon: IonName; title?: string; capacity?: number; hours?: number }[] = [
-  { key: 'sport', label: 'İdman', emoji: '🏐', color: '#0D5C63', icon: 'football-outline', title: 'Voleybol axşamı', capacity: 14, hours: 2 },
+  { key: 'sport', label: 'İdman', emoji: '🏐', color: '#0B4F55', icon: 'football-outline', title: 'Voleybol axşamı', capacity: 14, hours: 2 },
   { key: 'kids', label: 'Uşaqlar', emoji: '🎈', color: '#D9822B', icon: 'happy-outline', title: 'Uşaq əyləncəsi', capacity: 25, hours: 2 },
   { key: 'class', label: 'Ustad dərsi', emoji: '🎨', color: '#6B3FA0', icon: 'color-palette-outline', title: 'Ustad dərsi', capacity: 12, hours: 2 },
   { key: 'party', label: 'Bayram', emoji: '🎉', color: '#C8372D', icon: 'balloon-outline', title: 'Bayram şənliyi', hours: 3 },
   { key: 'movie', label: 'Kino', emoji: '🎬', color: '#2A6BBF', icon: 'film-outline', title: 'Həyətdə kino gecəsi', capacity: 40, hours: 2 },
   { key: 'walk', label: 'Gəzinti', emoji: '🚶', color: '#1E7A4F', icon: 'walk-outline', title: 'Səhər yürüşü', hours: 1 },
-  { key: 'official', label: 'Rəsmi', emoji: '📣', color: '#10201F', icon: 'megaphone-outline', title: 'Sakinlərin yığıncağı', hours: 1 },
+  { key: 'official', label: 'Rəsmi', emoji: '📣', color: '#14211F', icon: 'megaphone-outline', title: 'Sakinlərin yığıncağı', hours: 1 },
   { key: 'other', label: 'Digər', emoji: '✨', color: '#5B6B6A', icon: 'sparkles-outline', hours: 2 },
 ];
 export const kindOfEvent = (k?: string | null) => KINDS.find((x) => x.key === k) || KINDS[KINDS.length - 1];

@@ -1,4 +1,5 @@
-import '@/lib/fontScale'; // ən birinci: böyük şriftdə dizayn dağılmasın
+import { setFontsReady } from '@/lib/fontScale'; // ən birinci: böyük şriftdə dizayn dağılmasın + yeni şrift
+import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
 import { useEffect, useState } from 'react';
 import { Stack, router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -118,7 +119,12 @@ export default function RootLayout() {
   useEffect(() => {
     loadLang().finally(() => setReady(true));
   }, []);
-  if (!ready) return null;
+  // yeni dizayn şrifti — yüklənməsə (xəta, 3 san) sistem şrifti ilə davam edir
+  const [fontsLoaded, fontErr] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
+  const [fontWait, setFontWait] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setFontWait(false), 3000); return () => clearTimeout(t); }, []);
+  if (fontsLoaded) setFontsReady();
+  if (!ready || (!fontsLoaded && !fontErr && fontWait)) return null;
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />

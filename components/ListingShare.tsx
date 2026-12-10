@@ -25,23 +25,23 @@ function draw(im){
  x.fillStyle='#ffffff';x.fillRect(0,0,1080,1350);
  var PH=760;
  if(im){var s=Math.max(1080/im.width,PH/im.height),w=im.width*s,h=im.height*s;x.save();x.beginPath();x.rect(0,0,1080,PH);x.clip();x.drawImage(im,(1080-w)/2,(PH-h)/2,w,h);x.restore();}
- else{x.fillStyle='#0D5C63';x.fillRect(0,0,1080,PH);x.font='220px sans-serif';x.textAlign='center';x.fillText(D.emoji,540,460);x.textAlign='left'}
+ else{x.fillStyle='#0B4F55';x.fillRect(0,0,1080,PH);x.font='220px sans-serif';x.textAlign='center';x.fillText(D.emoji,540,460);x.textAlign='left'}
  // yuxarı etiketlər
  x.font='800 40px -apple-system,Roboto,sans-serif';
- var tag=D.deal;var tw=x.measureText(tag).width+56;x.fillStyle='#0D5C63';rr(40,40,tw,76,38);x.fill();x.fillStyle='#fff';x.fillText(tag,68,93);
- if(D.vip){x.fillStyle='#FFC83D';rr(60+tw,40,140,76,38);x.fill();x.fillStyle='#10201F';x.fillText('VIP',94+tw,93)}
+ var tag=D.deal;var tw=x.measureText(tag).width+56;x.fillStyle='#0B4F55';rr(40,40,tw,76,38);x.fill();x.fillStyle='#fff';x.fillText(tag,68,93);
+ if(D.vip){x.fillStyle='#FFC83D';rr(60+tw,40,140,76,38);x.fill();x.fillStyle='#14211F';x.fillText('VIP',94+tw,93)}
  // qiymət lenti
- x.fillStyle='#10201F';rr(40,PH-70,1000,140,34);x.fill();
+ x.fillStyle='#14211F';rr(40,PH-70,1000,140,34);x.fill();
  x.fillStyle='#FFC83D';x.font='900 78px -apple-system,Roboto,sans-serif';x.fillText(D.price,80,PH+28);
  // başlıq
- x.fillStyle='#10201F';x.font='900 56px -apple-system,Roboto,sans-serif';var y=wrap(D.title,48,PH+150,984,66,2);
+ x.fillStyle='#14211F';x.font='900 56px -apple-system,Roboto,sans-serif';var y=wrap(D.title,48,PH+150,984,66,2);
  // xüsusiyyətlər
  x.font='700 38px -apple-system,Roboto,sans-serif';var X=48;y+=4;
- for(var i=0;i<D.facts.length&&i<4;i++){var t=D.facts[i],w=x.measureText(t).width+44;if(X+w>1032){X=48;y+=74}x.fillStyle='#EEF2F1';rr(X,y-46,w,64,20);x.fill();x.fillStyle='#10201F';x.fillText(t,X+22,y);X+=w+14}
+ for(var i=0;i<D.facts.length&&i<4;i++){var t=D.facts[i],w=x.measureText(t).width+44;if(X+w>1032){X=48;y+=74}x.fillStyle='#EEF2F1';rr(X,y-46,w,64,20);x.fill();x.fillStyle='#14211F';x.fillText(t,X+22,y);X+=w+14}
  if(D.place){y+=70;x.fillStyle='#5B6B6A';x.font='600 36px -apple-system,Roboto,sans-serif';wrap('📍 '+D.place,48,y,984,44,1)}
  // əlaqə
  var cy=1350-200;x.fillStyle='#E5F3F3';rr(40,cy,1000,150,34);x.fill();
- x.fillStyle='#0D5C63';x.font='900 62px -apple-system,Roboto,sans-serif';x.fillText('📞 '+D.phone,80,cy+78);
+ x.fillStyle='#0B4F55';x.font='900 62px -apple-system,Roboto,sans-serif';x.fillText('📞 '+D.phone,80,cy+78);
  x.fillStyle='#3E5352';x.font='600 34px -apple-system,Roboto,sans-serif';x.fillText((D.name?D.name+' · ':'')+'MİDA Sakinləri',80,cy+124);
  window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({ready:true}));
 }

@@ -282,9 +282,9 @@ export default function Hall() {
     { icon: 'map', label: 'Xəritədən', color: '#2F6FED', on: later(() => setSheet('map')) },
     { icon: 'id-card', label: 'Kontakt paylaş', color: '#E8772E', on: later(() => setSheet('place')) },
     { icon: 'calendar', label: 'Tədbir', color: '#C8372D', on: later(() => setSheet('event')) },
-    { icon: 'mic', label: 'Səsli', color: '#0D5C63', on: later(() => setVoiceOpen(true)) },
+    { icon: 'mic', label: 'Səsli', color: '#0B4F55', on: later(() => setVoiceOpen(true)) },
     { icon: 'hand-left', label: 'Kimdə var?', color: '#B8860B', on: later(() => setSheet('need')) },
-    { icon: 'business', label: '@Bina', color: '#10201F', on: () => { setSheet(null); setText((t) => (t ? t + ' @' : '@')); } },
+    { icon: 'business', label: '@Bina', color: '#14211F', on: () => { setSheet(null); setText((t) => (t ? t + ' @' : '@')); } },
   ];
   const adminItems: AttachItem[] = isAdmin ? [
     { icon: 'stats-chart', label: 'Sorğu', color: '#2F6FED', on: later(() => setSheet('poll')) },

@@ -147,7 +147,7 @@ export default function Events() {
         <View style={{ height: canPost ? 70 : 0 }} />
       </Screen>
       {canPost ? (
-        <Pressable onPress={() => router.push('/events/new')} style={({ pressed }) => [{ position: 'absolute', right: 18, bottom: Math.max(ins.bottom, 12) + 12, backgroundColor: C.yellow, borderRadius: 18, paddingHorizontal: 18, height: 54, flexDirection: 'row', alignItems: 'center', gap: 6, shadowColor: '#F2B544', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('Tədbir təklif et')}>
+        <Pressable onPress={() => router.push('/events/new')} style={({ pressed }) => [{ position: 'absolute', right: 18, bottom: Math.max(ins.bottom, 12) + 12, backgroundColor: C.yellow, borderRadius: 18, paddingHorizontal: 18, height: 54, flexDirection: 'row', alignItems: 'center', gap: 6, shadowColor: '#F2A93B', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('Tədbir təklif et')}>
           <Ionicons name="add" size={22} color={C.ink} />
           <Text style={{ fontWeight: '900', fontSize: 15, color: C.ink }}>{tr('Tədbir təklif et')}</Text>
         </Pressable>

@@ -14,13 +14,13 @@ import { tr } from '@/lib/i18n';
  */
 const REC_HTML = (labels: Record<string, string>) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#fff;color:#10201F;display:flex;flex-direction:column;align-items:center;gap:16px;padding:18px 16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#fff;color:#14211F;display:flex;flex-direction:column;align-items:center;gap:16px;padding:18px 16px}
 #t{font-size:42px;font-weight:800;font-variant-numeric:tabular-nums}#h{font-size:14px;color:#5B6B6A;text-align:center;min-height:20px}
 #rec{width:96px;height:96px;border-radius:48px;border:0;background:#C8372D;color:#fff;font-size:15px;font-weight:800;box-shadow:0 6px 18px rgba(200,55,45,.35)}
-#rec.on{background:#10201F;animation:p 1.2s infinite}@keyframes p{50%{transform:scale(1.06)}}
-#wave{display:flex;gap:3px;align-items:center;height:40px}#wave span{width:4px;border-radius:2px;background:#0D5C63;height:6px;transition:height .1s}
+#rec.on{background:#14211F;animation:p 1.2s infinite}@keyframes p{50%{transform:scale(1.06)}}
+#wave{display:flex;gap:3px;align-items:center;height:40px}#wave span{width:4px;border-radius:2px;background:#0B4F55;height:6px;transition:height .1s}
 audio{width:100%;display:none}.row{display:none;gap:10px;width:100%}.row button{flex:1;height:48px;border-radius:14px;border:0;font-size:15px;font-weight:800}
-#del{background:#FDECEA;color:#C8372D}#again{background:#F1EFE9;color:#10201F}#send{background:#0D5C63;color:#fff;flex:1.4}
+#del{background:#FDECEA;color:#C8372D}#again{background:#F1EFE9;color:#14211F}#send{background:#0B4F55;color:#fff;flex:1.4}
 </style></head><body>
 <div id="t">0:00</div><div id="wave"></div><div id="h">${labels.hint}</div>
 <button id="rec">${labels.start}</button><audio id="a" controls></audio>
@@ -127,7 +127,7 @@ export function VoiceRecorder({ visible, userId, onClose, onDone, title }: {
 
 /** Səsi dinləmək — kiçik oynadıcı (WAV, hər iki platformada) */
 export function VoicePlayer({ url, onPlay, dark }: { url: string; onPlay?: () => void; dark?: boolean }) {
-  const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:${dark ? '#10201F' : '#F3F1EA'}}audio{width:100%;height:44px;display:block}</style></head>
+  const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:${dark ? '#14211F' : '#F3F1EA'}}audio{width:100%;height:44px;display:block}</style></head>
 <body><audio controls preload="metadata" src="${url.replace(/"/g, '')}" onplay="window.ReactNativeWebView.postMessage('play')"></audio></body></html>`;
   return (
     <View style={{ height: 48, borderRadius: 14, overflow: 'hidden', backgroundColor: dark ? C.dark : '#F3F1EA' }}>
