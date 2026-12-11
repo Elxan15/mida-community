@@ -274,7 +274,7 @@ export default function Home() {
           );
         })}
 
-        {flags?.ai === false || !modOn(mods, 'assistant') ? null : <HomeAssistant buddy={buddy} />}
+        {flags?.ai === false || !modOn(mods, 'assistant') || profile?.asst_off ? null : <HomeAssistant buddy={buddy} />}
 
         {modOn(mods, 'pets') ? <HomePetAlert /> : null}
         <WhatsNew />

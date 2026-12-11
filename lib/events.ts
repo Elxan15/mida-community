@@ -5,7 +5,7 @@ import { baku, hm, WEEKDAYS_FULL } from '@/lib/format';
 import type { IonName } from '@/lib/labels';
 import { tr } from '@/lib/i18n';
 
-export type EventKind = 'sport' | 'kids' | 'class' | 'party' | 'official' | 'movie' | 'walk' | 'other';
+export type EventKind = 'sport' | 'kids' | 'class' | 'party' | 'official' | 'movie' | 'walk' | 'pets' | 'other';
 export type Face = { id: string; name: string; avatar: string | null; status?: 'going' | 'maybe' | 'wait' };
 export type MidaEvent = {
   id: number;
@@ -59,6 +59,7 @@ export const KINDS: { key: EventKind; label: string; emoji: string; color: strin
   { key: 'party', label: 'Bayram', emoji: '🎉', color: '#C8372D', icon: 'balloon-outline', title: 'Bayram şənliyi', hours: 3 },
   { key: 'movie', label: 'Kino', emoji: '🎬', color: '#2A6BBF', icon: 'film-outline', title: 'Həyətdə kino gecəsi', capacity: 40, hours: 2 },
   { key: 'walk', label: 'Gəzinti', emoji: '🚶', color: '#1E7A4F', icon: 'walk-outline', title: 'Səhər yürüşü', hours: 1 },
+  { key: 'pets', label: 'Heyvanlar', emoji: '🐾', color: '#E8963F', icon: 'paw-outline', title: 'Heyvansevərlərlə görüş', capacity: 20, hours: 2 },
   { key: 'official', label: 'Rəsmi', emoji: '📣', color: '#14211F', icon: 'megaphone-outline', title: 'Sakinlərin yığıncağı', hours: 1 },
   { key: 'other', label: 'Digər', emoji: '✨', color: '#5B6B6A', icon: 'sparkles-outline', hours: 2 },
 ];
@@ -73,6 +74,7 @@ export const TEMPLATES: { kind: EventKind; emoji: string; label: string; title: 
   { kind: 'party', emoji: '🎂', label: 'Doğum günü / ziyafət', title: 'Ziyafət' },
   { kind: 'movie', emoji: '🎬', label: 'Kino gecəsi', title: 'Həyətdə kino gecəsi' },
   { kind: 'walk', emoji: '🚶', label: 'Gəzinti / yürüş', title: 'Səhər yürüşü' },
+  { kind: 'pets', emoji: '🐾', label: 'Heyvansevərlər görüşü', title: 'Heyvansevərlərlə görüş' },
   { kind: 'other', emoji: '✨', label: 'Boş şablon', title: '' },
 ];
 

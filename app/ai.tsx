@@ -13,7 +13,7 @@ import { petAnswer, petQuick, type PetQA } from '@/lib/petKnowledge';
 import { rpc, thumbOf } from '@/lib/api';
 import { call } from '@/lib/phone';
 import { C } from '@/lib/theme';
-import { tr } from '@/lib/i18n';
+import { getLang, tr } from '@/lib/i18n';
 import { DaySummary, type DaySum } from '@/components/DaySummary';
 import { useAuth } from '@/lib/auth';
 import { CHARS, STYLES, charOf, dayGreeting, greet, moodFor, opener, type CharKey, type Mood } from '@/lib/assistant';
@@ -185,7 +185,7 @@ export default function Ai() {
     // söhbət niyyəti (salam, hal-əhval, zarafat, adminə yaz…) — lokal, dərhal
     if (!silent) {
       const petCtx = isPet && (pet || buddy?.mine?.[0]) ? { name: (pet || buddy!.mine[0]).name, species: (pet || buddy!.mine[0]).species } : null;
-      const tk = talk(t, { name: aName || charName(aChar), user: firstName, styles: aStyles, pet: petCtx });
+      const tk = talk(t, { name: aName || charName(aChar), user: firstName, styles: aStyles, pet: petCtx, ru: getLang() === 'ru' });
       if (tk && !(isPet && petAnswer(petSp, t))) {
         Haptics.selectionAsync().catch(() => null);
         react(tk.mood);
@@ -215,7 +215,7 @@ export default function Ai() {
     }
     try {
       const r = await rpc<{ reply: string; cards: Card[]; actions: Action[]; intent?: string; kb_id?: number }>('ai_ask', { p_text: toLatin(t) });
-      if (r.intent === 'unknown' && !silent && !r.cards?.length) r.reply = unknownLine(aStyles);
+      if (r.intent === 'unknown' && !silent && !r.cards?.length) r.reply = unknownLine(aStyles, getLang() === 'ru');
       // serverin emojiləri — səliqəli görünüş üçün təmizlənir (duyğunu üz ifadəsi göstərir)
       r.reply = noEmoji(r.reply);
       r.actions = (r.actions || []).map((x) => ({ ...x, label: noEmoji(x.label) }));
@@ -548,6 +548,12 @@ export default function Ai() {
       <Toggle label={tr('Səhər xülasəsi')} sub={tr('Hər səhər 8-də: binada nə var, bu gün nə tədbir var — öz tərzində')} value={pf.morning} onChange={(v) => setPf({ ...pf, morning: v })} />
       {pf.pet ? <Toggle label={tr('Heyvanımın bildirişləri')} sub={tr('«Acmışam», «gəzməyə çıxar» push kimi gəlsin (gündə ən çoxu 4)')} value={!!buddy?.push} onChange={(v) => chooseBuddy(pf.pet, v)} /> : null}
       <Btn title={tr('Yadda saxla')} icon="checkmark" onPress={savePersona} disabled={!pf.pet && !pf.name.trim()} />
+      <Pressable onPress={() => Alert.alert(tr('Asistan söndürülsün?'), tr('Ana səhifədən gizlənəcək, səhər xülasəsi gəlməyəcək. Profil → MİDA Asistan-dan yenidən yandıra bilərsiniz.'), [
+        { text: tr('Ləğv et') },
+        { text: tr('Söndür'), style: 'destructive', onPress: () => rpc('asst_toggle', { p_off: true }).then(async () => { AsyncStorage.setItem(PERSONA_ASKED, '1').catch(() => null); setPersona(false); await refreshMe(); router.back(); }).catch(() => null) },
+      ])} style={{ alignSelf: 'center', paddingVertical: 6 }} accessibilityRole="button">
+        <Text style={{ color: C.muted, fontWeight: '800' }}>{tr('Asistan lazım deyil — söndür')}</Text>
+      </Pressable>
     </Sheet>
     <Sheet visible={setup} onClose={() => setSetup(false)} title={tr('Heyvan asistanın')} sub={tr('Heyvanını seçsən, asistan onun adı ilə danışacaq və vaxtında qayğı istəyəcək. Suallara cavab verməyə davam edir.')}>
       <Pressable onPress={() => chooseBuddy(null)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14, borderWidth: 2, borderColor: !pet ? C.teal : C.line }, pressed && { opacity: 0.8 }]}>

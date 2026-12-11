@@ -33,6 +33,7 @@ export type Profile = {
   asst_emoji?: string | null;
   asst_styles?: string[] | null;
   asst_char?: string | null;
+  asst_off?: boolean | null;
   asst_morning?: boolean;
   is_pro: boolean;
   is_owner: boolean;

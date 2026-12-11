@@ -149,6 +149,11 @@ export default function Profile() {
           <ListRow icon="people" title={tr('İcma müzakirəsi')} badge={unreadHall} badgeColor="#1FA463" onPress={() => router.push('/hall')} />
           <ListRow icon="notifications" title={tr('Bildirişlər')} badge={unread} onPress={() => router.push('/notifications')} />
           <ListRow icon="alarm-outline" title={tr('Xatırlatmalarım')} sub={tr('«Su gələndə bildir», izlədiyim problemlər, öz xatırlatmalarım')} onPress={() => router.push('/reminders')} />
+          <ListRow icon="sparkles" title={tr('MİDA Asistan')} sub={profile.asst_off ? tr('Söndürülüb — ana səhifədə görünmür. Yandırmaq üçün toxun') : tr('Açıqdır — söndürmək üçün toxun')}
+            onPress={() => Alert.alert(profile.asst_off ? tr('Asistan yandırılsın?') : tr('Asistan söndürülsün?'), profile.asst_off ? tr('Ana səhifədə yenidən görünəcək.') : tr('Ana səhifədən gizlənəcək, səhər xülasəsi gəlməyəcək. Sonra buradan yenidən yandıra bilərsiniz.'), [
+              { text: tr('Ləğv et') },
+              { text: profile.asst_off ? tr('Yandır') : tr('Söndür'), onPress: () => rpc('asst_toggle', { p_off: !profile.asst_off }).then(() => refresh()).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
+            ])} />
           <ListRow icon="options" title={tr('Bildiriş ayarları')} sub={tr('Mövzular, səsli/səssiz, sakit saatlar')} onPress={() => router.push('/notif-settings')} />
           <ListRow icon="people" title={tr('Əlaqələrim')} sub={tr('Nömrə istəkləri və paylaşılan nömrələr')} onPress={() => router.push('/contacts')} />
           <ListRow icon="ban" iconColor={C.red} iconBg={C.redSoft} title={tr('Bloklananlar')} sub={tr('Bloklanan istifadəçilər · blokdan çıxar')} onPress={() => router.push('/blocks')} />

@@ -59,6 +59,11 @@ export async function registerPush(userId: string) {
       { identifier: 'hall_mute', buttonTitle: tr('🔕 Səssiz et'), options: { opensAppToForeground: false } },
       { identifier: 'hall_open', buttonTitle: tr('Aç'), options: { opensAppToForeground: true } },
     ]).catch(() => null);
+    // xatırlatma: «Tamamladım» / «10 dəq sonra» — tətbiqi açmadan
+    await Notifications.setNotificationCategoryAsync('rem', [
+      { identifier: 'rem_done', buttonTitle: tr('Tamamladım'), options: { opensAppToForeground: false } },
+      { identifier: 'rem_snooze', buttonTitle: tr('10 dəq sonra'), options: { opensAppToForeground: false } },
+    ]).catch(() => null);
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
     if (status !== 'granted') return;
@@ -215,6 +220,12 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
 }
 
 function onResponse(r: { actionIdentifier: string; notification: { request: { content: { data: unknown } } } }) {
+  const d = r.notification.request.content.data as Record<string, unknown> | undefined;
+  if ((r.actionIdentifier === 'rem_done' || r.actionIdentifier === 'rem_snooze') && d?.rid != null) {
+    const id = Number(d.rid);
+    (r.actionIdentifier === 'rem_done' ? supabase.rpc('reminder_done', { p_id: id }) : supabase.rpc('reminder_snooze', { p_id: id, p_min: 10 })).then(() => null, () => null);
+    return;
+  }
   if (r.actionIdentifier === 'hall_mute') {
     supabase.rpc('hall_notify_set', { p_on: false }).then(() => null, () => null);
     return;

@@ -17,7 +17,7 @@ const MINS = [0, 15, 30, 45];
 
 /** Tədbir təklif et: 1) şablon 2) məlumatlar. Admin təsdiqindən sonra yayımlanır (admin özü yaradanda dərhal). */
 export default function NewEvent() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, kind: qKind } = useLocalSearchParams<{ id?: string; kind?: string }>();
   const { profile, isAdmin } = useAuth();
   const now = baku(Date.now() + 86400000);
   const [step, setStep] = useState(id ? 2 : 1);
@@ -68,6 +68,14 @@ export default function NewEvent() {
     if (k.capacity) { setLimited(true); setCap(k.capacity); } else setLimited(false);
     if (k.hours) setDur(k.hours * 60);
   };
+
+  // ?kind=pets → şablon dərhal seçilir, 2-ci addıma keçir
+  useEffect(() => {
+    if (id || !qKind) return;
+    const i = TEMPLATES.findIndex((t) => t.kind === qKind);
+    if (i >= 0) { choose(i); setStep(2); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qKind]);
 
   const k = kindOfEvent(kind);
   const startISO = bakuISO(day.y, day.mo, day.d, h, mi);

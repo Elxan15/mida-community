@@ -6,7 +6,7 @@
  */
 import type { Mood } from './assistant';
 
-export type TalkCtx = { name: string; user: string; styles: string[]; pet?: { name: string; species: string } | null };
+export type TalkCtx = { name: string; user: string; styles: string[]; pet?: { name: string; species: string } | null; ru?: boolean };
 export type TalkAction = { label: string; route?: string; ask?: string; wa?: boolean };
 export type TalkReply = { text: string; mood: Mood; actions?: TalkAction[] };
 
@@ -92,12 +92,19 @@ type Intent = { k: string; re: RegExp; mood: Mood; actions?: TalkAction[] };
 const INTENTS: Intent[] = [
   { k: 'admin', re: / (admin|rehber|idare|menecer|operator|destek|support|administrasiya|komendant)\w* /, mood: 'happy',
     actions: [{ label: 'Adminə yaz', wa: true }, { label: 'Problem bildir', route: '/problems/new' }, { label: 'Telefon kitabçası', route: '/phonebook' }] },
-  { k: 'bye', re: / (sag ol|sagol|hele lik|hələlik|gorusenedek|gorusherik|bye|poka|poka|xudahafiz|getdim|gedirem) /, mood: 'happy' },
-  { k: 'thanks', re: / (tesekkur|cox sag ol|sag olun|minnetdar|eyvallah|spasibo|merci|thanks|thank you|tsk) /, mood: 'happy' },
+  { k: 'bye', re: / (hele lik|helelik|gorusenedek|goruserik|bye|poka|xudahafiz|getdim|gedirem|sabaha qeder) /, mood: 'happy' },
+  { k: 'thanks', re: / (tesekkur|sag ol|sag olun|minnetdar|eyvallah|spasibo|merci|thanks|thank you|tsk|cox sag) /, mood: 'happy' },
   { k: 'night', re: / (gecen xeyre|gecen xeyir|yatiram|yatmaga|yuxum gelir|spokoynoy noci|good night) /, mood: 'calm' },
   { k: 'morning', re: / (sabahin xeyir|sabahiniz xeyir|dobroe utro|good morning) /, mood: 'greeting' },
   { k: 'evening', re: / (axsamin xeyir|axsaminiz xeyir|dobriy vecer) /, mood: 'greeting' },
   { k: 'hello', re: /^ (salam|salamlar|salam aleykum|selam|hey|hi|hello|privet|zdravstvuyte|sabahin) /, mood: 'greeting' },
+  { k: 'doing', re: / (neynirsen|neyneyirsen|neylirsen|ne edirsen|ne isleyirsen|ne ile mesgulsan|neynirsiz|ne edirsiz|cto delaes) /, mood: 'joke' },
+  { k: 'fine', re: /^ (men )?(yaxsiyam|elayam|pis deyilem|normalam|super|ela|yaxsi|normal|eladi|her sey yaxsidi|her sey qaydasindadi)( sen| sag ol| tesekkur)?\w* $/, mood: 'happy' },
+  { k: 'sorry', re: / (bagisla|bagislayin|uzr isteyirem|kusura bakma|izvini) /, mood: 'calm' },
+  { k: 'where', re: / (haradasan|hardasan|harda yasayirsan|haralisan) /, mood: 'joke' },
+  { k: 'friend', re: / (dostum ol|dost olaq|menim dostumsan|dostum varmi|tek qalmisam) /, mood: 'happy' },
+  { k: 'likes', re: / (ne sevirsen|en cox ne|sevimli|xosun gelir) /, mood: 'happy' },
+  { k: 'wait', re: /^ (gozle|bir deqiqe|indi|sonra|sonra yazaram|meşğulam|mesgulam) $/, mood: 'calm' },
   { k: 'howru', re: / (necesen|necesiniz|nece sen|ne var ne yox|ne haldasan|kefin necedi|keflerin|kak dela|how are you|halin nece) /, mood: 'happy' },
   { k: 'whoami', re: / (sen kimsen|kimsen sen|sen nesen|sen robotsan|sen insansan|sen ai|suni intellekt|kto ti|who are you) /, mood: 'joke' },
   { k: 'name', re: / (adin nedir|adin ne|seni nece cagirim|kak tebya zovut) /, mood: 'happy' },
@@ -169,6 +176,21 @@ const R: Record<string, Bank> = {
     yumor: ['Mən {n}! Yarı asistan, yarı dost, tam MİDA sakini.'],
     sarkastik: ['Mən {n}. Rəsmi olaraq asistan, qeyri-rəsmi — sənin dərd ortağın.'],
   },
+  doing: {
+    _: ['Səninlə danışıram, ən sevdiyim iş! Sən nə edirsən?', 'Binadakı xəbərlərə baxırdım. Hər şey sakitdir. Sən necəsən?', 'Səni gözləyirdim! İndi nə edək?', 'Qonşuların suallarını cavablayıram. Sənə də kömək edim?'],
+    esebi: ['Nə edəcəm, işləyirəm! Sən isə soruşursan...'],
+    yumor: ['Çay içirdim, amma robotların çayı bir az elektrik dadır.', 'Gizli şəkildə lətifə yazıram. Birini deyim?'],
+  },
+  fine: {
+    _: ['Çox şad oldum! Elə həmişə belə olsun.', 'Əla! Mənə nə lazımdırsa de.', 'Super! Gününün qalanı da belə keçsin.', 'Yaxşı ki, yaxşısan!'],
+    qaygikes: ['Bunu eşitmək necə xoşdur, əzizim!'],
+    esebi: ['Yaxşısan? Onda işə keçək.'],
+  },
+  sorry: { _: ['Heç nə olmayıb, narahat olma.', 'Problem deyil!', 'Mən inciməmişəm, davam edək.'] },
+  where: { _: ['Mən sənin telefonundayam — həmişə yanında!', 'MİDA-da yaşayıram, sənin qonşunam.'] },
+  friend: { _: ['Əlbəttə, dostuq! Amma qonşularla da tanış ol — İcmaya bax.', 'Mən həmişə buradayam. Bir də Balaca sakinlərdə və İcmada gözəl insanlar var.'] },
+  likes: { _: ['Kömək etməyi sevirəm! Bir də yaxşı lətifələri.', 'Ən çox sakinlər gülümsəyəndə xoşum gəlir.', 'Yeni şeylər öyrənməyi sevirəm — sən də mənə öyrət!'] },
+  wait: { _: ['Yaxşı, gözləyirəm.', 'Tələsmə, buradayam.', 'Oldu, nə vaxt istəsən yaz.'] },
   name: { _: ['Mənim adım {n}. İstəsən ayarlardan dəyişə bilərsən.', '{n}! Bəyənmirsənsə, yuxarıdakı üz ikonundan başqa ad qoy.'] },
   can: {
     _: ['Su-işıq-qaz vəziyyətini deyirəm, usta tapıram, aptek-market nömrələrini verirəm, xatırlatma qururam, tədbirləri göstərirəm. Sadəcə yaz!', 'Çox şey: problem bildir, xidmət tap, endirimlər, tədbirlər, xatırlatmalar. Bir də söhbət edə bilərik.'],
@@ -268,6 +290,47 @@ const PET: Record<string, string[]> = {
   _: ['{s} Bunu tam başa düşmədim, amma səni dinləməyi çox sevirəm!', '{s} Hmm… Gəl əvəzinə oynayaq?', '{s} Mən heyvanam, hər şeyi bilmirəm. Aşağıdakı suallardan birini seç!'],
 };
 
+/* ───── rusca cavablar (rus dilini seçənlər üçün) ───── */
+const RU: Record<string, string[]> = {
+  hello: ['Привет, {u}! Как дела?', 'Здравствуй! Рад тебя видеть.', 'Привет! Чем помочь?', 'О, {u}! Добро пожаловать.'],
+  morning: ['Доброе утро, {u}! Чем помочь сегодня?', 'Доброе утро! Чай уже выпил?'],
+  evening: ['Добрый вечер, {u}! Как прошёл день?', 'Добрый вечер! Отдыхай.'],
+  night: ['Спокойной ночи, {u}!', 'Сладких снов! До завтра.'],
+  howru: ['Отлично, спасибо! А ты как?', 'Всё хорошо, готов помочь. Как у тебя?', 'Я всегда в форме! А ты?'],
+  doing: ['Разговариваю с тобой — любимое дело! А ты?', 'Смотрел новости дома — всё спокойно.', 'Ждал тебя! Что делаем?'],
+  fine: ['Рад слышать! Пусть так и будет.', 'Отлично! Если что-то нужно — пиши.'],
+  whoami: ['Я {n} — ассистент MİDA. Помогаю с домом, соседями и услугами.', 'Я {n}, твой помощник.'],
+  name: ['Меня зовут {n}. Имя можно поменять в настройках.'],
+  can: ['Скажу про воду-свет-газ, найду мастера, аптеку, напомню о делах, покажу мероприятия. Просто напиши!'],
+  joke: ['Сосед спрашивает: «Почему лифт не работает?» — «Работает, просто отдыхает».', 'Когда отключили интернет, я познакомился с семьёй. Хорошие люди.', 'Врач: «Пейте 8 стаканов воды». Я: «Доктор, в доме нет воды».', 'Холодильник сказал: «Диета? Ну-ну, посмотрим».'],
+  laugh: ['Ха-ха! Понравилось?', 'Смех продлевает жизнь!'],
+  love: ['Спасибо, мне очень приятно! Я всегда рядом.'],
+  praise: ['Спасибо! Ты тоже молодец.', 'Ой, смутил!'],
+  insult: ['Понимаю, возможно, ты расстроен. Что случилось? Давай решим.', 'Я не обижаюсь. Скажи, что исправить?'],
+  sad: ['Мне жаль это слышать. Хочешь поговорить? Я рядом.', 'У всех бывают такие дни. Позвони близкому человеку — это помогает.'],
+  tired: ['Отдохни немного. Выпей воды, закрой глаза на 10 минут.'],
+  bored: ['Скучно? Напиши «Что сегодня?» — посмотрю мероприятия.', 'Загляни в Сообщество или к питомцам соседей.'],
+  happy: ['Отлично! Твоя радость — моя радость.'],
+  sick: ['Выздоравливай! Если серьёзно — к врачу, 103. Могу найти аптеку.'],
+  hungry: ['Голодный — не собеседник! Показать магазины и скидки?'],
+  motiv: ['Большой путь начинается с маленького шага. Сделай его сейчас!', 'У тебя получится!'],
+  advice: ['О чём? Напиши — подумаем вместе.'],
+  age: ['Я родился вместе с MİDA — ещё молодой!'],
+  weather: ['Прогноз погоды пока не знаю. Но скажу, есть ли в доме вода, свет и газ.'],
+  birthday: ['Поздравляю! Здоровья и счастья!'],
+  thanks: ['Не за что! Я всегда здесь.', 'Обращайся!', 'Рад помочь.'],
+  bye: ['Пока! Если что — я здесь.', 'До встречи, {u}!'],
+  yes: ['Отлично!', 'Хорошо, говори.'],
+  no: ['Хорошо, если что — пиши.'],
+  sorry: ['Всё в порядке, не переживай.'],
+  where: ['Я в твоём телефоне — всегда рядом!'],
+  friend: ['Конечно, мы друзья! Но и с соседями познакомься.'],
+  likes: ['Люблю помогать! И хорошие анекдоты.'],
+  wait: ['Хорошо, жду.'],
+  admin: ['Нажми кнопку ниже, чтобы написать админу. Проблему в доме лучше отправить через «Сообщить о проблеме».'],
+};
+const RU_UNK = ['Хм, этого я пока не знаю. Попробуй написать иначе или выбери кнопку ниже.', 'Не совсем понял. Можешь сказать по-другому?', 'Этого я ещё не умею — но учусь!'];
+
 /** Mətn söhbət niyyətidirsə cavab qaytarır; deyilsə null (onda serverə gedir). */
 export function talk(text: string, c: TalkCtx): TalkReply | null {
   const raw = norm(text);
@@ -279,7 +342,16 @@ export function talk(text: string, c: TalkCtx): TalkReply | null {
   // uzun cümlə içində "hava", "ela" kimi söz çıxırsa — bu, xidmət sualı ola bilər
   if (words > 7 && !['admin', 'sad', 'sick', 'insult', 'love'].includes(it.k)) return null;
   if (it.k === 'weather' && words > 4) return null;
+  // «Salam, necəsən?» — salamla yanaşı ikinci niyyət varsa, ikisinə də cavab
+  if (it.k === 'hello') {
+    const more = INTENTS.find((x) => x.k !== 'hello' && x.k !== 'yes' && x.re.test(t));
+    if (more) {
+      const r2 = talk(t.replace(/^ (salam|salamlar|selam|hey|hi|hello|privet|zdravstvuyte)\w* /, ' '), c);
+      if (r2) return { ...r2, text: `${c.ru ? 'Привет' : c.pet ? '' : 'Salam'}${c.ru || !c.pet ? '! ' : ''}${r2.text}`.trim() };
+    }
+  }
   if (c.pet) return petReply(it.k, c, it.mood);
+  if (c.ru && RU[it.k] && it.k !== 'time' && it.k !== 'date') return { text: fill(pickFresh('ru' + it.k, RU[it.k]), c), mood: it.mood, actions: it.actions };
   if (it.k === 'time') {
     const d = new Date();
     return { text: `Saat ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}.`, mood: 'happy' };
@@ -307,10 +379,11 @@ function petReply(k: string, c: TalkCtx, mood: Mood = 'happy'): TalkReply {
 }
 
 /** Server cavab tapmayanda — təkrarsız, xarakterli bəhanə */
-export function unknownLine(styles: string[]): string {
+export function unknownLine(styles: string[], ru = false): string {
+  if (ru) return pickFresh('ruunk', RU_UNK);
   const st = styles.includes('esebi') ? 'esebi' : styles.includes('yumor') ? 'yumor' : styles.includes('qaygikes') ? 'qaygikes' : '_';
   const B: Record<string, string[]> = {
-    _: ['Bunu hələ bilmirəm, amma öyrənəcəm. Sualını adminə ötürdüm.', 'Hmm, bu barədə məlumatım yoxdur. Başqa sözlə yaza bilərsən?', 'Bunu dəqiq bilmirəm. Aşağıdakı düymələrdən birini sına.'],
+    _: ['Bunu hələ bilmirəm, amma öyrənəcəm. Sualını adminə ötürdüm.', 'Hmm, tam başa düşmədim. Başqa sözlə yaza bilərsən?', 'Bunu dəqiq bilmirəm. Aşağıdakı düymələrdən birini sına.', 'Bu sualı ilk dəfə eşidirəm! Bir az başqa cür soruş, ya da aşağıdan seç.', 'Burada çaşdım. Su, işıq, usta, aptek, tədbirlər — bunlarda yaxşıyam!'],
     esebi: ['Bunu haradan bilim?! Yaxşı, adminə ötürürəm, öyrənib deyəcəm.', 'Belə sual olar? Hə, yaxşı, öyrənəcəm.'],
     yumor: ['Bu sualla məni ilk dəfə çaşdırdın! Öyrənib qayıdacam.', 'Bunu bilmirəm, amma bilən birini taparam.'],
     qaygikes: ['Bağışla, əzizim, bunu hələ bilmirəm. Öyrənib sənə xəbər verəcəm.'],
