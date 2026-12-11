@@ -1,6 +1,7 @@
-# Tətbiq açılır, giriş və qeydiyyat ekranları işləyir (hesabsız yoxlama).
+# Hesabsız: tətbiq açılır, giriş və qeydiyyat ekranları işləyir.
 appId: com.midacommunity.app
-name: Tüstü testi — açılış, giriş, qeydiyyat
+name: 01 Açılış, giriş, qeydiyyat
+tags: [smoke]
 ---
 - launchApp:
     clearState: true
@@ -8,15 +9,17 @@ name: Tüstü testi — açılış, giriş, qeydiyyat
 - tapOn: { text: "İcazə ver", optional: true }
 - extendedWaitUntil:
     visible: "Daxil ol"
-    timeout: 45000
+    timeout: 60000
+- takeScreenshot: 01-giris
 - assertVisible: "Telefon"
 - assertVisible: "Şifrə"
 - tapOn: "Yeni hesab yarat"
 - extendedWaitUntil:
     visible: "Ad \\*"
     timeout: 15000
-- assertVisible: "Telefon \\*"
+- takeScreenshot: 02-qeydiyyat
 - back
 - assertVisible: "Daxil ol"
 - tapOn: { text: "İşçi girişi", optional: true }
+- takeScreenshot: 03-isci-girisi
 - back

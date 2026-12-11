@@ -1,0 +1,24 @@
+# Hər göndərişdə iPhone simulyatorunda eyni avtomatik test.
+name: Avtomatik test (iOS)
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch: {}
+jobs:
+  build_e2e:
+    name: Simulyator üçün build
+    type: build
+    params:
+      platform: ios
+      profile: e2e-test
+  maestro:
+    name: Maestro — iOS
+    needs: [build_e2e]
+    type: maestro
+    environment: preview
+    runs_on: macos-medium
+    params:
+      build_id: ${{ needs.build_e2e.outputs.build_id }}
+      flow_path: ['.maestro/flows']
+      record_screen: true
+      retries: 1
