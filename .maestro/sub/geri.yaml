@@ -1,0 +1,16 @@
+# Geri: Android-da düymə, iOS-da soldan sürüşdürmə
+appId: com.midacommunity.app
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 1%, 45%
+          end: 85%, 45%
+          duration: 400

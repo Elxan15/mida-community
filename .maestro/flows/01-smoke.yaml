@@ -18,8 +18,8 @@ tags: [smoke]
     visible: "Ad \\*"
     timeout: 15000
 - takeScreenshot: 02-qeydiyyat
-- back
+- runFlow: ../sub/geri.yaml
 - assertVisible: "Daxil ol"
 - tapOn: { text: "İşçi girişi", optional: true }
 - takeScreenshot: 03-isci-girisi
-- back
+- runFlow: ../sub/geri.yaml

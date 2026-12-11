@@ -3,6 +3,15 @@ name: Android → Google Play (AAB)
 on:
   push:
     branches: ['main']
+    # yalnız test, baza, skript dəyişəndə mağaza build-i getmir (limit boşa getməsin)
+    paths:
+      - '**'
+      - '!.maestro/**'
+      - '!supabase/**'
+      - '!scripts/**'
+      - '!.github/**'
+      - '!.eas/workflows/**'
+      - '!**/*.md'
 
 jobs:
   build_android:
