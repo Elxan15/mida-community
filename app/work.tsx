@@ -43,6 +43,7 @@ export default function Work() {
             <Btn title={tr('Sifarişlər')} icon="bag-handle" onPress={() => router.push({ pathname: '/partner/orders', params: { place: String(w.id) } })} style={{ flex: 2 }} />
             <Btn title={tr('QR oxut')} icon="scan" kind="soft" onPress={() => router.push({ pathname: '/scan', params: { mode: 'partner', place: String(w.id) } })} style={{ flex: 1 }} />
           </Row>
+          <Btn title={tr('Mənim sifariş hesabatım')} icon="stats-chart-outline" kind="ghost" onPress={() => router.push({ pathname: '/work-report', params: { place: String(w.id) } })} />
           <Text onPress={() => leave(w)} style={{ color: C.red, fontWeight: '800' }}>{tr('İş yerindən çıx')}</Text>
         </Card>
       ))}

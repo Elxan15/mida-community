@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Linking, Share, Text, View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Badge, Btn, Card, Empty, Field, Loading, Note, Row, Screen, Title, s } from '@/components/ui';
 import { useLoad } from '@/lib/hooks';
 import { rpc } from '@/lib/api';
@@ -8,7 +8,7 @@ import { prettyPhone } from '@/lib/phone';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
-type Staff = { id: number; name: string; phone: string; code: string | null; joined: boolean; joined_at: string | null; user_name: string | null };
+type Staff = { id: number; name: string; phone: string; code: string | null; joined: boolean; joined_at: string | null; user_name: string | null; user_id: string | null; orders30?: number };
 
 const msg = (place: string, code: string) =>
   `${tr('Salam! MİDA tətbiqində')} «${place}» ${tr('işçi girişi')}:\n1) ${tr('Tətbiqi yükləyin')}: https://midasakinleri.com\n2) ${tr('Girişdə «İşçi kimi gir» düyməsini basın')}\n3) ${tr('Nömrənizi və kodu yazın')}. ${tr('Kod')}: ${code}\n\n${tr('Tətbiqdə artıq hesabınız varsa: Profil → İşçi girişi → kod.')}`;
@@ -22,6 +22,16 @@ export default function PartnerStaff() {
   const [ph, setPh] = useState('');
   const [busy, setBusy] = useState(false);
   const [fresh, setFresh] = useState<{ name: string; code: string; phone: string } | null>(null);
+  const [ed, setEd] = useState<{ id: number; name: string; phone: string; code: string } | null>(null);
+  const saveEdit = async (newCode: boolean) => {
+    if (!ed) return;
+    setBusy(true);
+    try {
+      const r = await rpc<{ code: string; name: string; phone: string }>('staff_update', { p_id: ed.id, p_name: ed.name, p_phone: ed.phone, p_code: newCode ? null : ed.code, p_new_code: newCode });
+      setEd(null); reload();
+      Alert.alert(tr('Yadda saxlandı ✅'), `${r.name}: ${tr('kod')} ${r.code}`, [{ text: tr('Bağla') }, { text: tr('WhatsApp ilə göndər'), onPress: () => send(r.code, r.phone) }]);
+    } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
+  };
 
   const add = async () => {
     setBusy(true);
@@ -61,7 +71,7 @@ export default function PartnerStaff() {
         <Btn title={tr('Kod yarat')} icon="key" onPress={add} loading={busy} disabled={nm.trim().length < 2 || ph.replace(/\D/g, '').length < 9} />
       </Card>
 
-      <Title>{tr('İşçilərim')} · {data.length}</Title>
+      <Title right={data.length ? <Text onPress={() => router.push({ pathname: '/work-report', params: { place: String(pid) } })} style={{ color: C.teal, fontWeight: '800' }}>{tr('Hesabat')}</Text> : undefined}>{tr('İşçilərim')} · {data.length}</Title>
       {!data.length ? <Empty icon="people-outline" text={tr('Hələ işçi yoxdur')} /> : null}
       {data.map((x) => (
         <Card key={x.id}>
@@ -72,13 +82,30 @@ export default function PartnerStaff() {
             </View>
             {x.joined ? <Badge text={tr('Qoşulub')} tone="green" /> : <Badge text={tr('Gözləyir')} tone="yellow" />}
           </Row>
-          {!x.joined && x.code ? (
+          {x.code ? (
             <Row>
               <Text style={{ flex: 1, fontWeight: '900', fontSize: 20, letterSpacing: 3, color: C.ink }}>{x.code}</Text>
               <Btn title={tr('Göndər')} icon="logo-whatsapp" kind="soft" onPress={() => send(x.code!, x.phone)} />
             </Row>
           ) : null}
-          <Text onPress={() => remove(x)} style={{ color: C.red, fontWeight: '800' }}>{tr('Sil')}</Text>
+          {ed?.id === x.id ? (
+            <View style={{ gap: 8 }}>
+              <Field label={tr('Adı')} value={ed.name} onChangeText={(v) => setEd({ ...ed, name: v })} />
+              <Field label={tr('Nömrəsi')} value={ed.phone} onChangeText={(v) => setEd({ ...ed, phone: v })} keyboardType="phone-pad" hint={tr('Nömrə dəyişsə, işçi yeni nömrə ilə girir')} />
+              <Field label={tr('Kod (6 rəqəm)')} value={ed.code} onChangeText={(v) => setEd({ ...ed, code: v.replace(/\D/g, '').slice(0, 6) })} keyboardType="number-pad" maxLength={6} hint={tr('Kodu dəyişəndə köhnə kodla giriş bağlanır')} />
+              <Row>
+                <Btn title={tr('Ləğv et')} kind="ghost" onPress={() => setEd(null)} style={{ flex: 1 }} />
+                <Btn title={tr('Yadda saxla')} icon="checkmark" loading={busy} onPress={() => saveEdit(false)} disabled={ed.code.length !== 6} style={{ flex: 2 }} />
+              </Row>
+              <Btn title={tr('Yeni kod yarat')} icon="refresh" kind="soft" loading={busy} onPress={() => saveEdit(true)} />
+            </View>
+          ) : (
+            <Row style={{ gap: 18, flexWrap: 'wrap' }}>
+              <Text onPress={() => setEd({ id: x.id, name: x.name, phone: '0' + x.phone, code: x.code || '' })} style={{ color: C.teal, fontWeight: '800' }}>{tr('Düzəlt / kodu dəyiş')}</Text>
+              {x.user_id ? <Text onPress={() => router.push({ pathname: '/work-report', params: { place: String(pid), user: x.user_id!, name: x.name } })} style={{ color: C.teal, fontWeight: '800' }}>{tr('Hesabat')}{x.orders30 ? ` · ${x.orders30}` : ''}</Text> : null}
+              <Text onPress={() => remove(x)} style={{ color: C.red, fontWeight: '800' }}>{tr('Sil')}</Text>
+            </Row>
+          )}
         </Card>
       ))}
     </Screen>
