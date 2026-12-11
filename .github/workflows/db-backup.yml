@@ -1,0 +1,32 @@
+# Hər gecə bazanın şifrəli ehtiyat nüsxəsi (14 gün saxlanır).
+# Lazımdır: SUPABASE_DB_URL və BACKUP_PASSPHRASE secret-ləri. Açmaq: gpg -d backup.sql.gz.gpg | gunzip > backup.sql
+name: Baza — gecə ehtiyat nüsxəsi
+on:
+  schedule:
+    - cron: '17 23 * * *'   # Bakı vaxtı 03:17
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: pg_dump 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+      - name: Nüsxə + şifrələ
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          : "${BACKUP_PASSPHRASE:?BACKUP_PASSPHRASE secret yoxdur}"
+          /usr/lib/postgresql/17/bin/pg_dump "$SUPABASE_DB_URL" --schema=public --no-owner --no-privileges | gzip -9 \
+            | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" -o backup.sql.gz.gpg
+          ls -lh backup.sql.gz.gpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mida-db-${{ github.run_id }}
+          path: backup.sql.gz.gpg
+          retention-days: 14

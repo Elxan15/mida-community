@@ -1,0 +1,21 @@
+# Hər GitHub göndərişində Android emulyatorda avtomatik test (Maestro): tətbiq açılır, əsas ekranlar işləyir.
+# Test uğursuz olsa — Expo-da qırmızı görünür, buraxmazdan əvvəl baxırıq.
+name: Avtomatik test (Android)
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch: {}
+jobs:
+  build_e2e:
+    name: Test üçün APK
+    type: build
+    params:
+      platform: android
+      profile: e2e-test
+  maestro:
+    name: Maestro testləri
+    needs: [build_e2e]
+    type: maestro
+    params:
+      build_id: ${{ needs.build_e2e.outputs.build_id }}
+      flow_path: ['.maestro/smoke.yaml']

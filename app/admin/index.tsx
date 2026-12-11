@@ -74,6 +74,7 @@ export default function AdminHome() {
     ['Məzmun və ayarlar', [
       ['pricetags', 'Kateqoriyalar', 'Xidmət, obyekt, kitabça — sıra və görünmə', '/admin/categories'],
       ['book', 'Telefon kitabçası', 'Nömrələr, xidmətə bağlama', '/admin/phonebook'],
+      ['checkmark-done', 'Kitabçanın keyfiyyəti', 'Xidmət növü, izah, təkrar nömrə — asistan düz tapsın', '/admin/pb-quality'],
       ['home', 'Əmlak elanları', 'Bütün elanlar, əlavə et', '/emlak'],
       ['business', 'Əmlak idarəsi', 'Sakinlərə aç/bağla, əmlakçı partnyorlar, limit', '/admin/estate'],
       ['bag-handle', 'Onlayn sifariş', 'Hamısında aç/bağla, səs, çatdırılma, partnyor açarları, gecikən sifarişlər', '/admin/orders'],
@@ -93,7 +94,7 @@ export default function AdminHome() {
   const pick = (...routes: string[]) => routes.map((r) => all.find((x) => x[3] === r)).filter(Boolean) as Item[];
   const groups: [string, Item[]][] = [
     ['İnsanlar', pick('/admin/users', '/admin/trust', '/admin/testers', '/admin/activity', '/admin/complaints', '/admin/journal')],
-    ['Məzmun', pick('/admin/hall', '/admin/polls', '/admin/moderation', '/admin/archive', '/admin/phonebook', '/admin/services-report?tab=pb', '/admin/categories', '/events', '/pets', '/admin/announce', '/admin/push', '/admin/features')],
+    ['Məzmun', pick('/admin/hall', '/admin/polls', '/admin/moderation', '/admin/archive', '/admin/phonebook', '/admin/pb-quality', '/admin/services-report?tab=pb', '/admin/categories', '/events', '/pets', '/admin/announce', '/admin/push', '/admin/features')],
     ['Biznes', pick('/admin/services-report', '/admin/partners', '/admin/places', '/admin/orders', '/admin/shop', '/emlak', '/admin/estate')],
     ['Ərazi', pick('/admin/complexes', '/admin/areas', '/admin/buildings', '/admin/tour')],
     ['Sistem', pick('/admin/modules', '/admin/settings', '/admin/automation', '/admin/ai', '/admin/teach', '/admin/usage', '/admin/errors', '/admin/reports', '/admin/storage')],

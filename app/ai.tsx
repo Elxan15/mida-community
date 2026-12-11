@@ -18,7 +18,7 @@ import { DaySummary, type DaySum } from '@/components/DaySummary';
 import { useAuth } from '@/lib/auth';
 import { CHARS, STYLES, charOf, dayGreeting, greet, moodFor, opener, type CharKey, type Mood } from '@/lib/assistant';
 import { AsstAvatar, PreloadAvatar } from '@/components/AsstAvatar';
-import { talk, toLatin, unknownLine, type TalkAction } from '@/lib/talk';
+import { srvText, talk, toLatin, unknownLine, type TalkAction } from '@/lib/talk';
 import { openChat } from '@/lib/chat';
 import { followUp, loadMemory, recall, rememberUse, setCards, setTopic } from '@/lib/asstMemory';
 import { NODES, choicesFromKeys, countChoice, followFor, learnedAsk, loadLearn, nodeChoices, remember, syncLearn, type Choice } from '@/lib/choices';
@@ -240,14 +240,14 @@ export default function Ai() {
       const r = await rpc<{ reply: string; cards: Card[]; actions: Action[]; intent?: string; kb_id?: number }>('ai_ask', { p_text: toLatin(q) });
       if (!silent && r.intent !== 'unknown') { setTopic(q, r.intent); setCards(r.cards); }
       // səni tanıyır: bu mövzuda əvvəl kiminləsə işləmisənsə
-      const rc = !silent && r.cards?.length ? recall(q) : null;
+      const rc = !silent && r.cards?.length ? recall(q, getLang() === 'ru') : null;
       const lost = r.intent === 'unknown' && !silent && !r.cards?.length;
       if (lost) { r.reply = `${unknownLine(aStyles, getLang() === 'ru')}`; pendingQ.current = typed; }
       // serverin emojiləri — səliqəli görünüş üçün təmizlənir (duyğunu üz ifadəsi göstərir)
-      r.reply = noEmoji(r.reply);
+      r.reply = srvText(noEmoji(r.reply), getLang() === 'ru');
       r.actions = (r.actions || []).map((x) => ({ ...x, label: noEmoji(x.label) }));
       Haptics.selectionAsync().catch(() => null);
-      const op = aName && !silent ? opener(aStyles) : '';
+      const op = aName && !silent && getLang() !== 'ru' ? opener(aStyles) : '';
       react(silent ? 'greeting' : r.intent === 'unknown' ? 'worried' : moodFor(r.reply, aStyles));
       setMsgs((m) => [...m, { id: seq.current++, me: false, text: (rc ? `${rc.text}\n\n` : '') + (op ? `${op} ${r.reply}` : r.reply), cards: r.cards, actions: lost ? [] : r.actions,
         q: silent || r.intent === 'unknown' ? undefined : q, kb: r.kb_id,
@@ -255,8 +255,9 @@ export default function Ai() {
         choices: silent ? undefined : lost ? nodeChoices('clarify')
           : rc ? [{ k: 'recall', label: rc.card.type === 'phone' ? 'Yenə zəng et' : 'Yenə ona', icon: rc.card.type === 'phone' ? 'call-outline' : 'person-outline', card: rc.card }, ...followFor('_')]
           : followFor('_') }]);
-    } catch {
-      setMsgs((m) => [...m, { id: seq.current++, me: false, text: tr('Bağlantı alınmadı. İnterneti yoxlayıb yenidən yazın.') }]);
+    } catch (e) {
+      const em = (e as Error)?.message || '';
+      setMsgs((m) => [...m, { id: seq.current++, me: false, text: /tez-tez/.test(em) ? tr('Çox tez-tez yazırsan. Bir dəqiqə nəfəs al, sonra davam edək.') : tr('Bağlantı alınmadı. İnterneti yoxlayıb yenidən yazın.') }]);
       react('worried');
     } finally {
       setBusy(false);
@@ -276,7 +277,7 @@ export default function Ai() {
       if (!b?.pet) rpc<{ kind: string; body: string; route: string | null }[]>('asst_inbox_take').then((xs) => {
         if (!xs?.length) return;
         react('surprise');
-        setMsgs((m) => [...m, ...xs.map((x, i) => ({ id: seq.current++, me: false, text: x.body,
+        setMsgs((m) => [...m, ...xs.map((x, i) => ({ id: seq.current++, me: false, text: srvText(x.body, getLang() === 'ru'),
           choices: i === xs.length - 1 ? [...xs.filter((y) => y.route).map((y, j) => ({ k: 'inb' + j, label: y.kind === 'vax' ? 'Heyvanıma bax' : y.kind === 'event' ? 'Tədbirə bax' : 'Problemə bax', icon: 'arrow-forward-outline', route: y.route! })).slice(0, 3), ...followFor('_')] : undefined }))]);
       }).catch(() => null);
     });

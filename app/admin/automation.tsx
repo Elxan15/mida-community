@@ -52,6 +52,18 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
     ],
   },
   {
+    title: tr('Etibarlı sakinlər — avtomatik dərc'), icon: '🛡',
+    items: [
+      { key: 'trusted_auto', type: 'bool', label: tr('Etibarlı sakinlər admin gözləmədən dərc etsin'), sub: tr('Hesabı 30 gündən köhnə, əvvəlki paylaşımları təsdiqlənmiş və son 90 gündə rədd almamış sakin') },
+      { key: 'trusted_min', type: 'num', label: tr('Neçə təsdiqlənmiş işi olsun'), sub: tr('Paylaşım, elan, tədbir, heyvan elanı — cəmi'), min: 1, max: 20, unit: 'iş', dep: 'trusted_auto' },
+      { key: 'trusted_posts', type: 'bool', label: tr('İcma paylaşımları'), sub: tr('Etibarlı sakinin paylaşımı dərhal dərc olunur') },
+      { key: 'trusted_listings', type: 'bool', label: tr('Alqı-satqı elanları'), sub: tr('30 günlük dərc olunur') },
+      { key: 'trusted_events', type: 'bool', label: tr('Tədbirlər'), sub: tr('Rəsmi tədbirlər yenə də admin təsdiqi ilə') },
+      { key: 'trusted_pets', type: 'bool', label: tr('İtən/tapılan heyvan'), sub: tr('Təcilidir — dərhal bütün kompleksə bildiriş gedir') },
+      { key: 'trusted_help', type: 'bool', label: tr('Heyvanlar üçün kömək istəyi'), sub: tr('«Yardım et» bölməsində dərhal görünür') },
+    ],
+  },
+  {
     title: tr('Hesablar'), icon: '🔑',
     items: [
       { key: 'password_auto', type: 'bool', label: tr('Şifrə bərpası avtomatik'), sub: tr('Sakinin telefonunda tətbiq varsa yeni şifrə ona bildiriş kimi gedir. Adminlərə aid deyil. Hamısı jurnalda görünür') },
@@ -76,6 +88,8 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
 const RULE: Record<string, string> = {
   incident_activate: '⚡ Problem avtomatik təsdiqləndi', incident_mass: '🔴 Problem kütləvi oldu', incident_cluster: '🔴 Binalar üzrə kütləvi',
   incident_restored: '✅ Qonşular həll olunduğunu dedi', incident_merge: '🔗 Təkrar problemlər birləşdirildi', incident_still_ask: '❓ "Hələ də var?" soruşuldu', incident_archive_old: '🗄 Köhnə problemlər arxivləndi', incident_close: '🕒 Köhnə problemlər bağlandı', incident_expire: '💤 Siqnallar söndü', incident_reopen: '🔴 Bina yenidən qırmızı oldu',
+  trusted_post: '🛡 Etibarlı sakinin paylaşımı dərc olundu', trusted_listing: '🛡 Etibarlı sakinin elanı dərc olundu', trusted_event: '🛡 Etibarlı sakinin tədbiri yayımlandı',
+  trusted_pet: '🛡 Heyvan elanı dərhal yayımlandı', trusted_help: '🛡 Kömək istəyi açıldı',
   phonebook_merge: '📒 Nömrə birləşdirildi', password_auto: '🔑 Şifrə avtomatik göndərildi', phonebook_vote: '👥 Nömrəyə səs əlavə olundu', phonebook_approve: '✅ Nömrə avtomatik əlavə olundu',
 };
 
@@ -84,8 +98,11 @@ export default function Automation() {
   const [cfg, setCfg] = useState<Cfg | null>(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [showLog, setShowLog] = useState(false);
   const { data: log, refresh, refreshing } = useLoad(async () => ((await supabase.from('automation_log').select('*').order('created_at', { ascending: false }).limit(40)).data as Log[]) || []);
-  useEffect(() => { rpc<Cfg>('auto_cfg').then(setCfg).catch((e) => Alert.alert(tr('Yüklənmədi'), e.message)); }, []);
+  // yeni qaydaların susmaya görə dəyərləri (server də eyni cür oxuyur)
+  const DEF: Cfg = { trusted_auto: false, trusted_min: 3, trusted_posts: true, trusted_listings: true, trusted_events: true, trusted_pets: true, trusted_help: true };
+  useEffect(() => { rpc<Cfg>('auto_cfg').then((c) => setCfg({ ...DEF, ...c })).catch((e) => Alert.alert(tr('Yüklənmədi'), e.message)); }, []);
   if (!isAdmin) return <Screen><Text>{tr('İcazə yoxdur')}</Text></Screen>;
 
   const set = (k: string, v: boolean | number) => { setCfg((c) => ({ ...(c || {}), [k]: v })); setDirty(true); };
@@ -130,8 +147,11 @@ export default function Automation() {
           </Card>
         </View>
       ))}
-      <Title>{tr('Son avtomatik əməliyyatlar')}</Title>
-      <Card style={{ gap: 6 }}>
+      <Pressable onPress={() => setShowLog(!showLog)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 }} accessibilityRole="button">
+        <Title>{tr('Son avtomatik əməliyyatlar')} {log?.length ? `(${log.length})` : ''}</Title>
+        <Text style={{ color: C.teal, fontWeight: '800' }}>{showLog ? tr('Gizlət') : tr('Göstər')}</Text>
+      </Pressable>
+      {showLog ? <Card style={{ gap: 6 }}>
         {(log || []).map((l) => (
           <View key={l.id} style={{ gap: 1 }}>
             <Text style={{ fontWeight: '700', color: C.ink }}>{RULE[l.rule] || l.rule}</Text>
@@ -139,7 +159,7 @@ export default function Automation() {
           </View>
         ))}
         {log && !log.length ? <Text style={s.muted}>{tr('Hələ avtomatik əməliyyat olmayıb')}</Text> : null}
-      </Card>
+      </Card> : null}
     </Screen>
   );
 }

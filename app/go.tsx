@@ -26,7 +26,7 @@ export default function Go() {
   const name = q.name || tr('Məkan');
   const g = useGeo();
   const ins = useSafeAreaInsets();
-  const map = useRef<MapHandle>(null);
+  const map = useRef<MapHandle | null>(null);
   const [mode, setMode] = useState<'foot' | 'car'>('foot');
   const [me, setMe] = useState<Pt | null>(null);
   const [info, setInfo] = useState<RouteInfo | null>(null);

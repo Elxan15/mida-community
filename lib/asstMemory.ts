@@ -79,7 +79,7 @@ export function rememberUse(q: string, c: MemCard) {
 
 export type Recall = { text: string; card: MemCard };
 /** eyni mövzuda əvvəl kiminləsə işləmisənsə — «Keçən dəfə …» */
-export function recall(q: string): Recall | null {
+export function recall(q: string, ru = false): Recall | null {
   const s = stems(q);
   if (!s.length) return null;
   const match = (hay: string) => s.some((w) => nrm(hay).split(' ').some((h) => h.startsWith(w)));
@@ -88,13 +88,18 @@ export function recall(q: string): Recall | null {
   // serverdəki real iş (usta işləyib) telefondakı zəngdən üstündür
   if (p && (!u || new Date(p.at).getTime() > u.at - 86400e3 * 3)) {
     const ago = when(new Date(p.at).getTime());
-    return { text: `${p.how === 'hired' ? 'Keçən dəfə' : 'Əvvəl'} ${p.name}${p.title ? ` (${p.title})` : ''} ilə ${p.how === 'hired' ? 'işləmişdin' : 'əlaqə saxlamışdın'}${ago}. Yenə ona müraciət edək?`,
+    return { text: ru ? `${p.how === 'hired' ? 'В прошлый раз ты работал' : 'Ты уже связывался'} с ${p.name}${p.title ? ` (${p.title})` : ''}${agoRu(new Date(p.at).getTime())}. Снова к нему?`
+      : `${p.how === 'hired' ? 'Keçən dəfə' : 'Əvvəl'} ${p.name}${p.title ? ` (${p.title})` : ''} ilə ${p.how === 'hired' ? 'işləmişdin' : 'əlaqə saxlamışdın'}${ago}. Yenə ona müraciət edək?`,
       card: { type: 'pro', id: p.id, title: p.name, sub: p.title } };
   }
-  if (u) return { text: `Keçən dəfə ${u.title}${u.type === 'phone' ? '-ə zəng etmişdin' : '-ə baxmışdın'}${when(u.at)}. Yenə ona?`, card: u };
+  if (u) return { text: ru ? `В прошлый раз ты ${u.type === 'phone' ? 'звонил' : 'смотрел'}: ${u.title}${agoRu(u.at)}. Снова?` : `Keçən dəfə ${u.title}${u.type === 'phone' ? '-ə zəng etmişdin' : '-ə baxmışdın'}${when(u.at)}. Yenə ona?`, card: u };
   return null;
 }
 function when(ms: number): string {
   const d = Math.floor((Date.now() - ms) / 86400e3);
   return d <= 0 ? ' (bu gün)' : d === 1 ? ' (dünən)' : d < 31 ? ` (${d} gün əvvəl)` : d < 365 ? ` (${Math.floor(d / 30)} ay əvvəl)` : '';
+}
+function agoRu(ms: number): string {
+  const d = Math.floor((Date.now() - ms) / 86400e3);
+  return d <= 0 ? ' (сегодня)' : d === 1 ? ' (вчера)' : d < 31 ? ` (${d} дн. назад)` : d < 365 ? ` (${Math.floor(d / 30)} мес. назад)` : '';
 }

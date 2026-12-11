@@ -22,7 +22,7 @@ import { alertTitle, seenText, speciesOf, type PetAlert } from '@/lib/pets';
 
 type PwReq = { id: number; phone: string; full_name: string | null; note: string | null; created_at: string; temp_password?: string | null; handled_at?: string | null };
 type Match = { user_id: string; name: string; phone: string; building_id: number | null; pb_id: number; pb_name: string; pb_desc: string | null; cat_name: string | null; invited: string | null };
-type Sec = 'posts' | 'listings' | 'pros' | 'events' | 'pets' | 'match' | 'incidents' | 'places' | 'pw' | 'other';
+type Sec = 'posts' | 'listings' | 'pros' | 'events' | 'pets' | 'match' | 'incidents' | 'places' | 'pw' | 'partners' | 'other';
 
 export default function Approvals() {
   const g = useGeo();
@@ -41,7 +41,7 @@ export default function Approvals() {
     const auto = await supabase.from('password_requests').select('*').eq('status', 'auto')
       .gt('handled_at', new Date(Date.now() - 3 * 86400000).toISOString()).order('handled_at', { ascending: false });
     const [pa, ps, pcl, ls, pl, mt] = await Promise.all([
-      supabase.from('partner_applications').select('id, name, status, created_at').in('status', ['pending', 'reviewing', 'info_requested']).order('created_at'),
+      supabase.from('partner_applications').select('id, name, category, phone, address, description, photo, offer, discount_percent, status, info_request, reply, created_at').in('status', ['pending', 'reviewing', 'info_requested']).order('created_at'),
       supabase.from('phonebook_submissions').select('id, name, phone, votes, created_at').eq('status', 'pending').order('created_at'),
       supabase.from('phonebook_claims').select('id, created_at').eq('status', 'pending'),
       supabase.from('listings').select('id, title, kind, deal, brand, model, year, rooms, property_type, price, currency, photos, created_at, owner_id').eq('status', 'pending').order('created_at'),
@@ -62,7 +62,7 @@ export default function Approvals() {
       pwAuto: (auto.data as PwReq[]) || [],
       people: Object.fromEntries(((ppl.data as Person[]) || []).map((x) => [x.id, x])),
       cats: (pc.data as unknown as { user_id: string; service_categories: { name: string } | null }[]) || [],
-      partnerApps: (pa.data as { id: number; name: string | null; status: string; created_at: string }[]) || [],
+      partnerApps: (pa.data as { id: number; name: string | null; category: string | null; phone: string | null; address: string | null; description: string | null; photo: string | null; offer: string | null; discount_percent: number | null; status: string; info_request: string | null; reply: string | null; created_at: string }[]) || [],
       phoneSubs: (ps.data as { id: number; name: string; phone: string; votes?: number; created_at: string }[]) || [],
       claims: ((pcl.data as { id: number }[]) || []).length,
       listings: (ls.data as (Pick<Listing, 'id' | 'title' | 'kind' | 'deal' | 'brand' | 'model' | 'year' | 'rooms' | 'property_type' | 'price' | 'currency' | 'photos' | 'created_at'>)[]) || [],
@@ -182,7 +182,11 @@ export default function Approvals() {
   }));
   // partnyor müraciəti, kitabça nömrəsi, problem — bunlar da «Hamısı»-na düşür və buradan həll olunur
   (data?.partnerApps || []).forEach((a) => items.push({
-    key: `a${a.id}`, sec: 'other', tag: tr('PARTNYOR'), color: '#B8860B', at: a.created_at, title: a.name || `#${a.id}`, who: tr('Partnyorluq müraciəti'),
+    key: `a${a.id}`, sec: 'partners', tag: a.status === 'info_requested' ? tr('PARTNYOR · MƏLUMAT GÖZLƏYİR') : tr('PARTNYOR'), color: '#B8860B', at: a.created_at,
+    title: a.name || `#${a.id}`, thumb: a.photo,
+    who: [a.category, prettyPhone(a.phone), a.address].filter(Boolean).join(' · ') || tr('Partnyorluq müraciəti'),
+    body: [a.description, a.offer || a.discount_percent ? `${tr('Sakinlərə təklif')}: ${a.offer || ''}${a.discount_percent ? ` ${a.discount_percent}%` : ''}`.trim() : '',
+      a.info_request ? `${tr('Soruşulub')}: ${a.info_request}` : '', a.reply ? `${tr('Cavab')}: ${a.reply}` : ''].filter(Boolean).join('\n') || null,
     approve: () => act(async () => { await rpc('admin_decide_partner', { p_id: a.id, p_approve: true, p_note: null, p_months: 1 }); }), approveLabel: tr('Təsdiqlə · 1 ay'),
     open: () => router.push('/admin/partners'),
     reject: () => setReason({ title: tr('Müraciət rədd edilsin?'), danger: tr('Rədd et'), onDone: (r) => act(() => rpc('admin_decide_partner', { p_id: a.id, p_approve: false, p_note: r || tr('Rədd edildi'), p_months: 1 })) }),
@@ -209,10 +213,11 @@ export default function Approvals() {
     { key: 'events', label: tr('Tədbir'), n: data?.events.length || 0 },
     { key: 'pets', label: tr('Heyvan'), n: data?.pets.length || 0 },
     { key: 'places', label: tr('Xəritə'), n: data?.places.length || 0 },
+    { key: 'partners', label: tr('Partnyor'), n: data?.partnerApps.length || 0 },
     { key: 'pw', label: tr('Şifrə'), n: data?.pw.length || 0 },
     { key: 'incidents', label: tr('Problem'), n: data?.incidents.length || 0 },
     { key: 'match', label: tr('Kitabça uyğunluğu'), n: matchN },
-    { key: 'other', label: tr('Digər'), n: other - (data?.claims || 0) },
+    { key: 'other', label: tr('Digər'), n: (data?.phoneSubs.length || 0) },
   ];
   const total = items.length + matchN + (data?.claims || 0);
   const cur = (sec || 'all') as Sec | 'all';
@@ -244,7 +249,7 @@ export default function Approvals() {
       </View>
       {data && !total ? <Empty icon="checkmark-done-outline" text={tr('Hamısı yoxlanılıb ✓ Gözləyən iş yoxdur')} /> : null}
 
-      {(cur === 'all' || ['posts', 'listings', 'pros', 'places', 'pw', 'other', 'incidents'].includes(cur)) ? shown.map((it) => (
+      {(cur === 'all' || ['posts', 'listings', 'pros', 'places', 'pw', 'partners', 'other', 'incidents', 'events', 'pets'].includes(cur)) ? shown.map((it) => (
         <Card key={it.key} onPress={it.open} style={{ gap: 9 }}>
           <Row style={{ alignItems: 'flex-start' }}>
             {it.thumb ? <Thumb uri={it.thumb} size={56} /> : null}

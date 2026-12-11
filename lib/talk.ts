@@ -430,3 +430,17 @@ export function toLatin(text: string): string {
   if (!/[әғҹһјүөҝ]/i.test(text)) return text;
   return text.split('').map((ch) => { const lo = ch.toLowerCase(); const r = AZ[lo]; return r === undefined ? ch : ch === lo ? r : r.toUpperCase(); }).join('');
 }
+
+/** Serverin özü yazdığı asistan xəbərləri (azərbaycanca saxlanır) — rus dilində göstər */
+export function srvText(t: string, ru: boolean): string {
+  if (!ru || !t) return t;
+  const R: [RegExp, string][] = [
+    [/^(.+) üçün illik peyvəndə 7 gün qalıb \((.+)\)\.$/, 'Через 7 дней ежегодная прививка: $1 ($2).'],
+    [/^(.+) üçün illik peyvənd vaxtı bu gündür\.$/, 'Сегодня ежегодная прививка: $1.'],
+    [/^Bu gün (\d\d:\d\d)-də «(.+)» var\. Unutma!$/, 'Сегодня в $1 — «$2». Не забудь!'],
+    [/^Binanda problem var: (.+)\. Yeniləmə olanda xəbər verəcəm\.$/, 'Проблема в доме: $1. Сообщу, когда будут новости.'],
+    [/^Bunları tapdım:?$/, 'Вот что нашёл:'],
+  ];
+  for (const [re, to] of R) if (re.test(t)) return t.replace(re, to);
+  return t;
+}

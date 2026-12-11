@@ -5,7 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth';
 import { rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
-import { tr } from '@/lib/i18n';
+import { getLang, tr } from '@/lib/i18n';
+import { srvText } from '@/lib/talk';
 import { CHARS, charOf, dayGreeting, type Mood } from '@/lib/assistant';
 import { AsstAvatar } from './AsstAvatar';
 
@@ -84,6 +85,7 @@ function iconOf(x: Item): keyof typeof Ionicons.glyphMap {
 
 // serverdən gələn sabit cümlələr — RU üçün
 function trLine(t: string) {
+  if (getLang() === 'ru') { const s = srvText(t, true); if (s !== t) return s; }
   const m = t.match(/^(\d+) (oxunmamış bildiriş|yeni elan)$/);
   if (m) return `${m[1]} ${tr(m[2])}`;
   if (t.startsWith('Bu gün: ')) return `${tr('Bu gün')}: ${t.slice(8)}`;

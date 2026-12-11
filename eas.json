@@ -20,6 +20,19 @@
         "EXPO_PUBLIC_SUPABASE_URL": "https://badlevhydnbrtzjwwjao.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_5lf1SoK6PwNuLH1GcGC72g_G3kKxDuL"
       }
+    },
+    "e2e-test": {
+      "withoutCredentials": true,
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "simulator": true
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://badlevhydnbrtzjwwjao.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_5lf1SoK6PwNuLH1GcGC72g_G3kKxDuL"
+      }
     }
   },
   "submit": {

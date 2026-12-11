@@ -1,0 +1,20 @@
+# Migrasiya GitHub-a gələndə canlı bazaya avtomatik yazılır.
+# Lazımdır: repo → Settings → Secrets → Actions → SUPABASE_DB_URL (Supabase → Connect → Session pooler URI).
+name: Baza — migrasiyalar
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**']
+  workflow_dispatch:
+concurrency: db-migrate
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: psql
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Yeni migrasiyaları yaz
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: bash scripts/db-migrate.sh
