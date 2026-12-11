@@ -127,6 +127,8 @@ export default function ProPanel() {
         ))}
         {!upcoming.length ? <Text style={s.muted}>{tr('Yaxın 30 gündə təsdiqlənmiş sifariş yoxdur.')}</Text> : null}
         <Btn title={tr('QR ilə işi təsdiqlət')} kind="soft" icon="qr-code" onPress={() => router.push({ pathname: '/scan', params: { mode: 'job' } })} />
+        <Btn title={tr('Qiymət cədvəlim')} kind="soft" icon="pricetags-outline" onPress={() => router.push('/services/prices')} />
+        <Btn title={tr('Ağıllı avto-cavab: suallar və cavablar')} kind="soft" icon="sparkles-outline" onPress={() => router.push('/services/faq')} />
         <Btn title={tr('Mesaj asistanı: hazır cavablar, avto-cavab')} kind="soft" icon="chatbubbles-outline" onPress={() => router.push('/services/replies')} />
       </Card>
 

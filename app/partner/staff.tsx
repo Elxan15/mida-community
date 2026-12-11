@@ -11,7 +11,7 @@ import { tr } from '@/lib/i18n';
 type Staff = { id: number; name: string; phone: string; code: string | null; joined: boolean; joined_at: string | null; user_name: string | null };
 
 const msg = (place: string, code: string) =>
-  `${tr('Salam! MİDA tətbiqində')} «${place}» ${tr('işçi girişi')}:\n1) ${tr('Tətbiqə öz nömrənizlə daxil olun')}\n2) ${tr('Profil → İşçi girişi')}\n3) ${tr('Kod')}: ${code}\n\n${tr('Tətbiq')}: https://midasakinleri.com`;
+  `${tr('Salam! MİDA tətbiqində')} «${place}» ${tr('işçi girişi')}:\n1) ${tr('Tətbiqi yükləyin')}: https://midasakinleri.com\n2) ${tr('Girişdə «İşçi kimi gir» düyməsini basın')}\n3) ${tr('Nömrənizi və kodu yazın')}. ${tr('Kod')}: ${code}\n\n${tr('Tətbiqdə artıq hesabınız varsa: Profil → İşçi girişi → kod.')}`;
 
 /** Partnyor: işçilər — nömrə yaz, kod al, işçiyə göndər. İşçi yalnız sifarişləri görür. */
 export default function PartnerStaff() {
@@ -49,7 +49,7 @@ export default function PartnerStaff() {
         <View style={{ backgroundColor: C.teal, borderRadius: 20, padding: 16, gap: 8, alignItems: 'center' }}>
           <Text style={{ color: 'rgba(255,255,255,.85)', fontWeight: '800' }}>{fresh.name} {tr('üçün giriş kodu')}</Text>
           <Text style={{ color: '#fff', fontSize: 40, fontWeight: '900', letterSpacing: 6 }}>{fresh.code}</Text>
-          <Text style={{ color: 'rgba(255,255,255,.85)', textAlign: 'center' }}>{tr('İşçi tətbiqə öz nömrəsi ilə daxil olur → Profil → İşçi girişi → bu kodu yazır.')}</Text>
+          <Text style={{ color: 'rgba(255,255,255,.85)', textAlign: 'center' }}>{tr('İşçi tətbiqi açır → «İşçi kimi gir» → nömrəsi və bu kod. Qeydiyyat lazım deyil.')}</Text>
           <Btn title={tr('WhatsApp ilə göndər')} icon="logo-whatsapp" kind="yellow" onPress={() => send(fresh.code, fresh.phone)} style={{ alignSelf: 'stretch' }} />
         </View>
       ) : null}

@@ -9,6 +9,7 @@ import { SlotPicker } from '@/components/SlotPicker';
 import { useAuth } from '@/lib/auth';
 import { openChat } from '@/lib/chat';
 import { useLoad } from '@/lib/hooks';
+import { priceLabel, type PriceRow } from '@/lib/prices';
 import { supabase } from '@/lib/supabase';
 import { confirm, rpc, shareItem } from '@/lib/api';
 import { call, whatsapp } from '@/lib/phone';
@@ -26,11 +27,12 @@ export default function ProProfile() {
   const [complain, setComplain] = useState<ReasonAsk>(null);
   const [showCal, setShowCal] = useState(false);
   const { data, loading, reload } = useLoad(async () => {
-    const [p, person, pcs, revs] = await Promise.all([
+    const [p, person, pcs, revs, prices] = await Promise.all([
       supabase.from('pros').select('*').eq('user_id', id).maybeSingle(),
       supabase.from('people').select('*').eq('id', id).maybeSingle(),
       supabase.from('pro_categories').select('category_id, is_active, price_from, service_categories(id, name)').eq('user_id', id),
       supabase.from('service_reviews').select('*').eq('pro_id', id).eq('status', 'published').order('created_at', { ascending: false }).limit(50),
+      supabase.from('pro_prices').select('*').eq('user_id', id).order('sort_order').order('id'),
     ]);
     const rv = (revs.data as Review[]) || [];
     const authors = rv.length ? await supabase.from('people').select('id, full_name').in('id', rv.map((r) => r.customer_id)) : { data: [] };
@@ -40,6 +42,7 @@ export default function ProProfile() {
       pro: p.data as Pro | null,
       person: person.data as Person | null,
       services,
+      prices: (prices.data as PriceRow[]) || [],
       reviews: rv,
       authors: Object.fromEntries(((authors.data as { id: string; full_name: string }[]) || []).map((a) => [a.id, a.full_name])),
     };
@@ -135,6 +138,36 @@ export default function ProProfile() {
         {pro.bio ? <Text style={[s.body, { marginTop: 6 }]}>{pro.bio}</Text> : null}
         {pro.experience ? <Text style={s.muted}>{tr("Təcrübə: ")}{pro.experience}</Text> : null}
       </Card>
+
+      {data.prices.length ? (
+        <Card style={{ gap: 0 }}>
+          <Row style={{ paddingBottom: 6 }}>
+            <Text style={[s.title, { flex: 1 }]}>{tr('Xidmətlər və qiymətlər')}</Text>
+            {mine ? <Text onPress={() => router.push('/services/prices')} style={{ color: C.teal, fontWeight: '800' }}>{tr('Düzəlt')}</Text> : null}
+          </Row>
+          {data.prices.map((x, i) => (
+            <Pressable key={x.id} disabled={!canRequest} onPress={() => router.push({ pathname: '/services/new', params: { pro: pro.user_id, title: x.title, budget: x.price != null ? String(Number(x.price)) : '' } })}
+              style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, borderTopWidth: 1, borderTopColor: C.line }, pressed && { opacity: 0.7 }]}
+              accessibilityRole="button" accessibilityLabel={`${x.title}, ${priceLabel(x)}`}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '700', color: C.ink }}>{x.title}</Text>
+                {x.note ? <Text style={[s.muted, { fontSize: 12.5 }]} numberOfLines={2}>{x.note}</Text> : null}
+              </View>
+              <Text style={{ fontWeight: '800', color: C.teal }}>{priceLabel(x)}</Text>
+              {canRequest ? <Ionicons name="chevron-forward" size={16} color={C.muted} /> : null}
+            </Pressable>
+          ))}
+          {canRequest ? <Text style={[s.muted, { fontSize: 12, paddingTop: 6 }]}>{tr('Birinə toxunun — sifariş hazır gəlir')}</Text> : null}
+        </Card>
+      ) : mine ? (
+        <Card onPress={() => router.push('/services/prices')} style={{ backgroundColor: C.yellowSoft }}>
+          <Row>
+            <Ionicons name="pricetags" size={20} color="#7A4F00" />
+            <Text style={{ flex: 1, fontWeight: '800', color: '#7A4F00' }}>{tr('Qiymət cədvəli əlavə edin — müştəri dərhal görsün')}</Text>
+            <Ionicons name="chevron-forward" size={18} color="#7A4F00" />
+          </Row>
+        </Card>
+      ) : null}
 
       {pro.portfolio?.length || pro.instagram ? (
         <Card>

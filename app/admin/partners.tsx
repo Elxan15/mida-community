@@ -130,7 +130,7 @@ export default function AdminPartners() {
               ))}
             </Card>
           ) : null}
-          {partners.map((p) => <PartnerCard key={p.id} p={p} pkg={data!.pkgs.find((x) => x.id === p.package_id)} onDone={reload} />)}
+          {partners.map((p) => <PartnerCard key={p.id} p={p} pkg={data!.pkgs.find((x) => x.id === p.package_id)} pkgs={data!.pkgs} onDone={reload} />)}
           {data && !partners.length ? <Empty icon="storefront-outline" text={tr('Bu statusda partnyor yoxdur')} /> : null}
         </>
       ) : (
@@ -212,7 +212,7 @@ function AppCard({ a, pkg, person, place, catName, onDone }: { a: App; pkg?: Pac
         {a.phone ? <Text style={s.body}>Obyekt telefonu: {prettyPhone(a.phone)}</Text> : null}
         {a.address ? <Text style={s.body}>{tr("Ünvan: ")}{a.address}</Text> : null}
         {a.description ? <Text style={s.body}>{a.description}</Text> : null}
-        <Text style={s.body}>Paket: <Text style={{ fontWeight: '800' }}>{pkg?.name || '—'}</Text>{pkg && Number(pkg.price) ? ` · ${pkg.price} ₼/ay` : tr(" · pulsuz")}</Text>
+        <Text style={s.body}>Paket: <Text style={{ fontWeight: '800' }}>{pkg?.name || '—'}</Text></Text>
         {a.offer || a.discount_percent ? <Text style={{ color: C.green, fontWeight: '700' }}>{tr("🎁 Sakinlərə: ")}{a.offer || `${a.discount_percent}% endirim`}</Text> : null}
         {a.lat != null && a.lng != null ? (
           <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => openNavigation({ lat: a.lat!, lng: a.lng! }, 'car', a.name || '')}>{tr("📍 Xəritədə yerə bax →")}</Text>
@@ -244,7 +244,7 @@ function AppCard({ a, pkg, person, place, catName, onDone }: { a: App; pkg?: Pac
   );
 }
 
-function PartnerCard({ p, pkg, onDone }: { p: PPlace; pkg?: Package; onDone: () => void }) {
+function PartnerCard({ p, pkg, pkgs, onDone }: { p: PPlace; pkg?: Package; pkgs: Package[]; onDone: () => void }) {
   const [note, setNote] = useState('');
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -290,6 +290,13 @@ function PartnerCard({ p, pkg, onDone }: { p: PPlace; pkg?: Package; onDone: () 
             {status === 'active' ? <Btn title={tr('Dayandır')} kind="ghost" icon="pause" loading={busy} onPress={() => act('suspend')} style={{ flexGrow: 1 }} /> : null}
             {status !== 'active' ? <Btn title={tr('Bərpa et')} icon="play" loading={busy} onPress={() => act('resume')} style={{ flexGrow: 1 }} /> : null}
             {status !== 'cancelled' ? <Btn title={tr('Ləğv et')} kind="danger" icon="close" loading={busy} onPress={() => note.trim() ? confirm(tr('Partnyorluq ləğv edilsin?'), note, () => act('cancel')) : act('cancel')} style={{ flexGrow: 1 }} /> : null}
+          </Row>
+          <Text style={s.label}>{tr('Paket')}</Text>
+          <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+            {pkgs.filter((k) => k.is_active).map((k) => (
+              <Chip key={k.id} label={k.name} active={k.id === p.package_id} onPress={() => k.id !== p.package_id && confirm(`${tr('Paket dəyişsin?')} → ${k.name}`, p.name, () =>
+                rpc('admin_partner_set_package', { p_place: p.id, p_package: k.id }).then(onDone).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)))} />
+            ))}
           </Row>
           <Text style={s.label}>{tr('Bitmə tarixi')}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 6 }}>

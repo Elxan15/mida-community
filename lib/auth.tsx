@@ -28,6 +28,7 @@ export type Profile = {
   hide_phone: boolean;
   hide_address: boolean;
   is_resident: boolean;
+  staff_only?: boolean;
   is_pro: boolean;
   is_owner: boolean;
   avatar_url: string | null;

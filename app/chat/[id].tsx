@@ -76,6 +76,7 @@ export default function ChatScreen() {
   const [locBusy, setLocBusy] = useState(false);
   const tmp = useRef(-1);
   const [replies, setReplies] = useState<string[]>([]);
+  const [tplOpen, setTplOpen] = useState(false);
   const iAmPro = pro?.status === 'approved';
   // xidmət göstərənin hazır cavabları (panelindən idarə olunur)
   useEffect(() => {
@@ -458,6 +459,19 @@ export default function ChatScreen() {
             ) : null}
             {waiting ? <Text style={{ color: C.muted, fontSize: 12, paddingHorizontal: 14, paddingTop: 8 }}>📩 {tr('Mesaj istəyi göndərildi — qəbul edənə qədər 3 mesaj yaza bilərsiniz')}</Text> : null}
             {/* müştəri tərəfi: ilk mesaj üçün hazır mətnlər (xidmət göstərənə yazanda) */}
+            {!editing && otherPro && !iAmPro && msgs.some((m) => m.sender_id === me) ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingTop: 8 }}>
+                <QuickChip icon={tplOpen ? 'chevron-down' : 'flash-outline'} label={tr('Hazır mətnlər')} onPress={() => setTplOpen(!tplOpen)} strong />
+                {tplOpen ? [
+                  tr('Qiymət cədvəlinizi göndərə bilərsiniz?'),
+                  tr('Nə vaxt gələ bilərsiniz?'),
+                  tr('Ünvanı göndərirəm.'),
+                  tr('Razıyam, gözləyirəm.'),
+                  tr('Gecikirsiniz? Nə vaxt çatırsınız?'),
+                  tr('Təşəkkür edirəm, hər şey əladır!'),
+                ].map((r) => <QuickChip key={r} label={r} onPress={() => { setText(r); setTplOpen(false); }} />) : null}
+              </View>
+            ) : null}
             {!editing && otherPro && !msgs.some((m) => m.sender_id === me) ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingTop: 8 }}>
                 {[
@@ -474,6 +488,7 @@ export default function ChatScreen() {
                 <QuickChip icon="cash-outline" label={tr('Təklif')} onPress={() => setSheet('offer')} strong />
                 <QuickChip icon="time-outline" label={tr('Vaxt')} onPress={() => setSheet('slot')} strong />
                 <QuickChip icon="calendar-outline" label={tr('Boş vaxtlarım')} onPress={() => setText(scheduleText(pro?.weekly))} strong />
+                <QuickChip icon="pricetags-outline" label={tr('Qiymətlərim')} onPress={() => rpc<string | null>('pro_price_text', { p_user: me }).then((t) => t ? setText(t) : router.push('/services/prices')).catch(() => null)} strong />
                 {(replies.length ? replies : DEFAULT_REPLIES.map((x) => tr(x))).map((r) => (
                   <QuickChip key={r} label={r} onPress={() => setText(r)} />
                 ))}

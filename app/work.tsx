@@ -6,11 +6,14 @@ import { useLoad } from '@/lib/hooks';
 import { rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
 
 type W = { id: number; name: string; staff: boolean };
 
 /** İşçi girişi: partnyorun verdiyi kodla qoşul, sonra yalnız sifarişlər */
 export default function Work() {
+  const { profile, signOut } = useAuth();
+  const staffOnly = !!profile?.staff_only;
   const { data, reload } = useLoad(() => rpc<W[]>('my_work_places'), []);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -31,7 +34,8 @@ export default function Work() {
   const mine = data.filter((w) => w.staff);
   return (
     <Screen onRefresh={reload}>
-      <Stack.Screen options={{ title: tr('İşçi girişi') }} />
+      <Stack.Screen options={{ title: staffOnly ? tr('İş yerim') : tr('İşçi girişi'), headerBackVisible: !staffOnly }} />
+      {staffOnly ? <Text style={s.muted}>👋 {profile?.full_name}</Text> : null}
       {mine.map((w) => (
         <Card key={w.id}>
           <Text style={s.title}>🏪 {w.name}</Text>
@@ -52,6 +56,14 @@ export default function Work() {
         <Btn title={tr('Qoşul')} icon="log-in" onPress={join} loading={busy} disabled={code.length !== 6} />
       </Card>
       <Note icon="shield-checkmark-outline">{tr('Kod yalnız partnyorun yazdığı nömrə ilə işləyir. Başqası kodu bilsə də girə bilməz.')}</Note>
+      {staffOnly ? (
+        <>
+          {!mine.length ? <Note icon="alert-circle-outline">{tr('Hazırda heç bir iş yerinə bağlı deyilsiniz. Partnyordan yeni kod istəyin.')}</Note> : null}
+          <Btn title={tr('Bildirişlər')} icon="notifications-outline" kind="ghost" onPress={() => router.push('/notifications')} />
+          <Btn title={tr('Çıxış')} icon="log-out-outline" kind="ghost" onPress={() => Alert.alert(tr('Çıxılsın?'), tr('Yenidən girmək üçün nömrə və kod lazım olacaq.'), [
+            { text: tr('Xeyr'), style: 'cancel' }, { text: tr('Çıx'), style: 'destructive', onPress: () => signOut() }])} />
+        </>
+      ) : null}
     </Screen>
   );
 }

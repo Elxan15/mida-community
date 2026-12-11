@@ -61,6 +61,9 @@ export default function Login() {
             <Link href="/(auth)/forgot" style={{ alignSelf: 'center', padding: 8 }}>
               <Text style={{ color: C.teal, fontWeight: '700' }}>{tr('Şifrəni unutmusunuz?')}</Text>
             </Link>
+            <Link href="/(auth)/staff" asChild>
+              <Btn title={tr('İşçi kimi gir (nömrə + kod)')} kind="soft" icon="id-card-outline" />
+            </Link>
             </View>
           </View>
         </ScrollView>

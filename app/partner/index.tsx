@@ -88,6 +88,8 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
   }, [place.id, days]);
 
   const expired = place.package_until && !isFuture(place.package_until);
+  // ətraflı statistika yalnız Plus / Premium-da (paket yoxdursa və ya bitibsə — sadə)
+  const full = !!pkg?.stats_full && !expired;
 
   return (
     <>
@@ -112,7 +114,7 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Quick icon="storefront-outline" label={tr('Menyu')} onPress={() => router.push({ pathname: '/partner/shop', params: { place: String(place.id) } })} />
           <Quick icon="eye-outline" label={tr('Səhifəm')} onPress={() => router.push(`/place/${place.id}`)} />
-          <Quick icon="megaphone-outline" label={`Push (${st?.push_left ?? 0})`} onPress={() => setPush(true)} />
+          <Quick icon={pkg?.push_quota ? 'megaphone-outline' : 'lock-closed-outline'} label={pkg?.push_quota ? `Push (${st?.push_left ?? 0})` : 'Push · Plus'} onPress={() => setPush(true)} />
           <Quick icon="options-outline" label={tr('Quraşdırma')} onPress={() => router.push({ pathname: '/partner/setup', params: { place: String(place.id) } })} />
         </View>
       </View>
@@ -132,7 +134,7 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
           {!st ? <Loading /> : (
             <>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                {[
+                {(full ? [
                   ['scan-outline', 'Kart oxutma', st.scans],
                   ['people-outline', 'Müştəri', st.customers],
                   ['repeat-outline', 'Təkrar gələn', st.returning],
@@ -143,7 +145,12 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
                   ['eye-outline', 'Səhifəyə baxış', st.views],
                   ['navigate-outline', 'Yol tapan', st.routes],
                   ['call-outline', 'Zəng / WhatsApp', st.calls],
-                ].map(([icon, label, v]) => (
+                ] : [
+                  ['eye-outline', 'Səhifəyə baxış', st.views],
+                  ['call-outline', 'Zəng / WhatsApp', st.calls],
+                  ['navigate-outline', 'Yol tapan', st.routes],
+                  ['scan-outline', 'Kart oxutma', st.scans],
+                ]).map(([icon, label, v]) => (
                   <View key={String(label)} style={{ width: (Math.min(L.width, MAX_W) - 42) / (L.isTablet ? 4 : 2), backgroundColor: '#fff', borderRadius: 16, padding: 12, gap: 4 }}>
                     <Ionicons name={icon as IonName} size={18} color={C.teal} />
                     <Text style={{ fontSize: 20, fontWeight: '900', color: C.ink }} numberOfLines={1} adjustsFontSizeToFit>{String(v)}</Text>
@@ -151,6 +158,18 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
                   </View>
                 ))}
               </View>
+              {!full ? (
+                <Card onPress={() => setTab('package')} style={{ backgroundColor: C.yellowSoft }}>
+                  <Row>
+                    <Ionicons name="lock-closed" size={20} color="#7A4F00" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontWeight: '800', color: '#7A4F00' }}>{tr('Ətraflı statistika — Plus və Premium paketlərində')}</Text>
+                      <Text style={{ color: '#7A4F00', fontSize: 13 }}>{tr('Günlər üzrə qrafik, müştərilər haradandır, təkrar gələnlər, son alışlar')}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color="#7A4F00" />
+                  </Row>
+                </Card>
+              ) : <>
               <Card>
                 <Text style={s.title}>{tr('Son 14 gün — kart oxutma')}</Text>
                 <Bars data={st.daily} />
@@ -179,6 +198,7 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
                 )) : <Text style={s.muted}>{tr('Hələ alış yoxdur. Sakin kartını oxutmağa başlayın!')}</Text>}
               </Card>
               <Text style={[s.muted, { textAlign: 'center' }]}>{tr("Bütün dövr ərzində: ")}{st.all_time_scans} kart oxutma</Text>
+              </>}
             </>
           )}
         </>

@@ -22,13 +22,13 @@ import { tr } from '@/lib/i18n';
 export default function NewRequest() {
   const { profile } = useAuth();
   const g = useGeo();
-  const params = useLocalSearchParams<{ cat?: string; pro?: string; slot?: string }>();
+  const params = useLocalSearchParams<{ cat?: string; pro?: string; slot?: string; title?: string; budget?: string }>();
   const [target, setTarget] = useState<string | null>(params.pro || null);
   const [cat, setCat] = useState<number | null>(params.cat ? Number(params.cat) : null);
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(params.title || '');
   const [details, setDetails] = useState('');
   const [slot, setSlot] = useState<string | null>(params.slot || null);
-  const [budget, setBudget] = useState('');
+  const [budget, setBudget] = useState(params.budget || '');
   const [address, setAddress] = useState('');
   const [pt, setPt] = useState<{ lat: number; lng: number } | null>(null);
   const [mapOpen, setMapOpen] = useState(false);

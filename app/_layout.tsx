@@ -40,6 +40,13 @@ function Gate() {
     }
   }, [session, loading, segments]);
 
+  // yalnız işçi hesabı (qeydiyyatsız, nömrə + kod): sakin bölmələri bağlı — yalnız iş yeri, sifarişlər, QR
+  useEffect(() => {
+    if (loading || !session || !profile?.staff_only) return;
+    const ok = ['work', 'partner', 'scan', 'order', 'chat', 'notifications', 'notif-settings'];
+    if (!ok.includes(String(segments[0] || ''))) router.replace('/work');
+  }, [loading, !!session, profile?.staff_only, segments.join('/')]);
+
   // hansı bölməyə girirlər (admin statistikası) + xəta qeydində ekran adı
   const segKey = segments.join('/');
   useEffect(() => {

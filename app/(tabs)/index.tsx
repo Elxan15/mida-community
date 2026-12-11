@@ -49,6 +49,7 @@ export default function Home() {
   }, [profile?.id]);
   // heyvan asistan olubsa — ana səhifədə onun adı və şəkli
   const { data: buddy } = useLoad(() => rpc<{ id: number; name: string; species: Species; photo: string | null; last: string | null; left: number } | null>('buddy_brief').catch(() => null), [profile?.id]);
+  const { data: wp } = useLoad(() => rpc<{ id: number; name: string; category: string | null; img: string | null; discount_text: string | null; flash_text: string | null; orders_on: boolean } | null>('week_partner').catch(() => null), [profile?.id]);
   const { data: bs } = useLoad(() => rpc<{ residents: number; building: string | null; area?: string | null; area_residents?: number }>('my_building_stats').catch(() => null), [profile?.id]);
   const { data, refresh, refreshing } = useLoad(async () => {
     const [inc, ann, deals, polls, adm, myo] = await Promise.all([
@@ -314,6 +315,19 @@ export default function Home() {
             </Pressable>
           ))}
         </View>
+
+        {wp && modOn(mods, 'discounts') ? (
+          <Pressable onPress={() => router.push(`/place/${wp.id}`)} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 24, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, ...shadow }, pressed && { opacity: 0.88 }]} accessibilityRole="button" accessibilityLabel={`${tr('Həftənin partnyoru')}: ${wp.name}`}>
+            {wp.img ? <Image source={{ uri: thumbOf(wp.img) }} style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: C.sand }} />
+              : <View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: C.yellowSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="storefront" size={28} color="#B5651D" /></View>}
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#B5651D', letterSpacing: 0.6 }}>⭐ {tr('HƏFTƏNİN PARTNYORU')}</Text>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }} numberOfLines={1}>{wp.name}</Text>
+              {wp.flash_text || wp.discount_text ? <Text style={{ color: C.green, fontWeight: '700', fontSize: 13 }} numberOfLines={1}>{wp.flash_text || wp.discount_text}</Text> : null}
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={C.muted} />
+          </Pressable>
+        ) : null}
 
         {(() => {
           // eyni problem bir neçə binada — tək başlıq (ClusterCard, toxunanda açılır); qalanları növ üzrə açılan sətirlər

@@ -15,7 +15,7 @@ export type Place = {
 };
 export type Package = {
   id: number; code: string; name: string; price: number; price_text?: string | null; tagline: string | null; color: string; features: string[];
-  push_quota: number; photo_limit: number; featured: boolean; home_banner: boolean; targeted_push: boolean; sort_order: number; is_active: boolean;
+  push_quota: number; photo_limit: number; featured: boolean; home_banner: boolean; targeted_push: boolean; sort_order: number; is_active: boolean; stats_full?: boolean; order_limit?: number | null;
 };
 export type Complex = { id: number; name: string; slug: string; city: string; center_lat: number | null; center_lng: number | null; is_active: boolean; sort_order: number; description?: string | null; color?: string };
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge, Empty, Loading, Screen, Stars, s } from '@/components/ui';
 import { useLoad } from '@/lib/hooks';
@@ -40,7 +40,8 @@ const Name = ({ id, name, color = C.teal }: { id?: string | null; name?: string 
 
 export default function ServicesReport() {
   const [days, setDays] = useState(30);
-  const [tab, setTab] = useState<'jobs' | 'calls' | 'pros' | 'pb'>('jobs');
+  const qp = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<'jobs' | 'calls' | 'pros' | 'pb'>(qp.tab === 'pb' ? 'pb' : 'jobs');
   const [st, setSt] = useState<'all' | 'done' | 'active' | 'cancelled'>('all');
   const { data, loading, refresh, refreshing } = useLoad(() => rpc<Rep>('admin_service_report', { p_days: days }), [days]);
   const pb = useLoad(() => rpc<PB>('admin_phonebook_report', { p_days: days }), [days]);
