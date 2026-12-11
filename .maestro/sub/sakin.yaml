@@ -48,13 +48,12 @@ appId: com.midacommunity.app
 # balaca sakinlər
 - scrollUntilVisible: { element: "Balaca sakinlər", direction: DOWN }
 - tapOn: "Balaca sakinlər"
-- extendedWaitUntil: { visible: "Heyvanlarım", timeout: 15000 }
-- takeScreenshot: 30-balaca-heyvanlarim
-- tapOn: "İcma"
-- extendedWaitUntil: { visible: "Yuva", timeout: 10000 }
-- takeScreenshot: 31-balaca-icma
-- tapOn: "Qalereya"
-- takeScreenshot: 32-balaca-qalereya
+- extendedWaitUntil: { visible: "Qalereya", timeout: 15000 }
+- takeScreenshot: 30-balaca-qalereya
+- tapOn: "Yuva"
+- takeScreenshot: 31-balaca-yuva
+- tapOn: "Heyvanlarım"
+- takeScreenshot: 32-balaca-heyvanlarim
 - runFlow: geri.yaml
 
 # problemlər

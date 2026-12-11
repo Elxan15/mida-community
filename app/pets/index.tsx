@@ -7,6 +7,7 @@ import { Empty, Screen } from '@/components/ui';
 import { PetCard } from '@/components/PetBits';
 import { AdoptTab, AskTab, MateTab, WalkTab } from '@/components/PetTabs';
 import { HelpTab } from '@/components/PetHelp';
+import { PetCounts } from '@/components/PetSocial';
 import type { MidaEvent } from '@/lib/events';
 import { useLoad } from '@/lib/hooks';
 import { rpc, thumbOf } from '@/lib/api';
@@ -37,8 +38,9 @@ const TABS: { key: Tab; label: string; icon: Ion; on: Ion }[] = [
 export default function Pets() {
   const q = useLocalSearchParams<{ tab?: string }>();
   const startTab = (['home', 'gallery', 'ask', 'walks', 'mate', 'adopt', 'help'] as Tab[]).find((x) => x === q.tab);
-  const [seg, setSeg] = useState<Seg>(startTab ? 'icma' : 'mine');
-  const [tab, setTab] = useState<Tab>(startTab || 'home');
+  // ilk açılışda: İcma → Qalereya
+  const [seg, setSeg] = useState<Seg>(q.tab === 'mine' ? 'mine' : 'icma');
+  const [tab, setTab] = useState<Tab>(startTab || 'gallery');
   const L = useLayout();
   const [sp, setSp] = useState<Species | null>(null);
   const all = useLoad(() => rpc<List>('pets_list', { p_species: null, p_building: null }), []);
@@ -129,6 +131,7 @@ export default function Pets() {
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }} numberOfLines={1}>{p.name}</Text>
                       <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>{[p.breed || tr(speciesOf(p.species).label), ageText(p.born)].filter(Boolean).join(' · ')}</Text>
+                      <View style={{ marginTop: 4 }}><PetCounts p={p} small /></View>
                     </View>
                   </Pressable>
                   <Pressable onPress={() => router.push(`/pets/care?id=${p.id}`)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: PET_ORANGE, paddingHorizontal: 12, height: 36, borderRadius: 18 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">

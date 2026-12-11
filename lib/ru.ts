@@ -4876,4 +4876,12 @@ export const RU: Record<string, string> = {
   "Başqa xidmət növü seç": "Выбрать другой вид услуги",
   "Qısa izah: məs. kombi təmiri, qaz sobası": "Кратко: напр. ремонт котла, газовая плита",
   "Çox tez-tez yazırsan. Bir dəqiqə nəfəs al, sonra davam edək.": "Ты пишешь слишком часто. Передохни минутку, потом продолжим.",
+  "Qonşular necə qarşılayıb": "Как встретили соседи",
+  "Şərhlər açıqdır": "Комментарии открыты",
+  "Bağlasan, qonşular şərh yaza bilməz": "Если закрыть, соседи не смогут комментировать",
+  "Bəyənənlər": "Кому понравилось",
+  "bağlıdır": "закрыты",
+  "Hələ şərh yoxdur. İlk sən yaz!": "Пока нет комментариев. Напиши первым!",
+  "Şərh yaz…": "Напиши комментарий…",
+  "Sahibi şərhləri bağlayıb": "Владелец закрыл комментарии",
 };

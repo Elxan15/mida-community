@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { MAX_W, C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { ageText, sexText, speciesOf, type Pet } from '@/lib/pets';
+import { PetComments, PetCounts, PetOwnerStats, usePetView } from '@/components/PetSocial';
 
 /** Heyvanın profili: şəkillər, ad, cins, yaş, xarakter, hekayə, sahibi */
 export default function PetProfile() {
@@ -23,6 +24,7 @@ export default function PetProfile() {
   const { data: p, reload } = useLoad(() => rpc<Pet>('pet_get', { p_id: Number(id) }), [id]);
   const [view, setView] = useState<number | null>(null);
   const [page, setPage] = useState(0);
+  usePetView(Number(id) || null);
   if (!p) return <Screen><Stack.Screen options={{ title: tr('Balaca sakin') }} /><Loading /></Screen>;
   const sp = speciesOf(p.species);
   const like = () => {
@@ -66,6 +68,7 @@ export default function PetProfile() {
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 28, fontWeight: '900', color: C.ink, letterSpacing: -0.5 }}>{p.name}</Text>
               <Text style={{ color: C.muted }}>{[p.breed || tr(sp.label), ageText(p.born), p.building].filter(Boolean).join(' · ')}</Text>
+              <View style={{ marginTop: 6 }}><PetCounts p={p} /></View>
             </View>
             <Pressable onPress={like} disabled={p.mine} style={({ pressed }) => [{ alignItems: 'center', justifyContent: 'center', width: 64, height: 56, borderRadius: 18, backgroundColor: p.liked ? C.redSoft : '#fff', borderWidth: 1, borderColor: p.liked ? '#F3C9C3' : C.line }, pressed && { opacity: 0.8 }]} accessibilityLabel={tr('Bəyən')}>
               <Ionicons name={p.liked || (p.mine && p.likes) ? 'heart' : 'heart-outline'} size={24} color={C.red} />
@@ -78,6 +81,8 @@ export default function PetProfile() {
               {p.traits.map((t) => <View key={t} style={{ backgroundColor: '#FFF1E2', borderRadius: 20, paddingHorizontal: 11, paddingVertical: 6 }}><Text style={{ color: '#A55C12', fontWeight: '800', fontSize: 12.5 }}>{tr(t)}</Text></View>)}
             </View>
           ) : null}
+
+          {p.mine ? <PetOwnerStats p={p} onChanged={reload} /> : null}
 
           <Card>
             {facts.map(([k, v]) => (
@@ -123,6 +128,8 @@ export default function PetProfile() {
               {!p.mine ? <Btn title={tr('Yaz')} icon="chatbubble" kind="soft" onPress={() => openChat(p.owner.id)} /> : null}
             </Row>
           </Card>
+
+          <PetComments p={p} onChanged={reload} />
 
           {p.mine ? (
             <Btn title={p.buddy ? `✓ ${p.name} ${tr('asistanınızdır — söhbətə keç')}` : `🐾 ${p.name} ${tr('asistanım olsun')}`} kind={p.buddy ? 'ghost' : 'soft'}

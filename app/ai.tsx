@@ -328,7 +328,8 @@ export default function Ai() {
   };
   const today = buddy?.today || [];
   // seçimlər yalnız son cavabda görünür — köhnələri ekranı doldurmasın
-  const lastBotId = [...msgs].reverse().find((x) => !x.me)?.id;
+  const lastBot = [...msgs].reverse().find((x) => !x.me);
+  const lastBotId = lastBot?.id;
   const greetNow = dayGreeting();
   const firstName = (profile?.full_name || '').trim().split(/\s+/)[0];
   const showTiles = !isPet && msgs.filter((m) => m.me).length === 0 && !busy;
@@ -347,7 +348,7 @@ export default function Ai() {
           title: isPet && pet ? pet.name : aName || charName(aChar),
           headerTitle: () => (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <AsstAvatar char={aChar} photo={isPet ? pet?.photo : null} mood="idle" size={28} radius={14} bg={isPet ? '#FFE3C2' : '#FBF5EC'} />
+              <AsstAvatar char={aChar} photo={isPet ? pet?.photo : null} mood="idle" live={false} size={28} radius={14} bg={isPet ? '#FFE3C2' : '#FBF5EC'} />
               <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }} numberOfLines={1}>{isPet && pet ? pet.name : aName || charName(aChar)}</Text>
             </View>
           ),
@@ -372,7 +373,7 @@ export default function Ai() {
 
       {/* asistanın üzü + salam balonu (sürüşmür) */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingTop: 10, paddingBottom: buddy?.mine?.length ? 0 : 8, backgroundColor: C.bg }}>
-        <AsstAvatar char={aChar} photo={isPet ? pet?.photo : null} mood={mood} tick={mtick} size={68} radius={isPet ? 34 : 22} bg={isPet ? '#FFE3C2' : '#FBF5EC'} />
+        <AsstAvatar char={aChar} photo={isPet ? pet?.photo : null} mood={mood} tick={mtick} say={lastBot?.text} sayKey={lastBot?.id ?? null} size={68} radius={isPet ? 34 : 22} bg={isPet ? '#FFE3C2' : '#FBF5EC'} />
         <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 16, borderTopLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 9 }}>
           <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={2}>
             {busy ? tr('Fikirləşirəm…') : `${greetNow.t}${firstName ? `, ${firstName}` : ''}!`}
@@ -555,7 +556,7 @@ export default function Ai() {
             <Pressable key={c.k} onPress={() => { Haptics.selectionAsync().catch(() => null); const auto = !pf.name || CHARS.some((x) => tr(x.name) === pf.name);
               setPf({ ...pf, char: c.k, pet: null, ...(auto ? { name: tr(c.name) } : {}) }); }} accessibilityRole="button" accessibilityState={{ selected: on }}
               style={{ flex: 1, alignItems: 'center', gap: 4, padding: 6, borderRadius: 20, borderWidth: 2, borderColor: on ? C.teal : C.line, backgroundColor: on ? C.tealSoft : '#fff' }}>
-              <AsstAvatar char={c.k} mood={on ? 'greeting' : 'idle'} tick={on ? 1 : 0} size={84} radius={18} />
+              <AsstAvatar char={c.k} mood={on ? 'greeting' : 'idle'} tick={on ? 1 : 0} live={false} size={84} radius={18} />
               <Text style={{ fontWeight: '900', color: C.ink, fontSize: 13, textAlign: 'center' }} numberOfLines={1}>{tr(c.name)}</Text>
               <Text style={{ color: C.muted, fontSize: 10.5, textAlign: 'center' }} numberOfLines={2}>{tr(c.sub)}</Text>
             </Pressable>

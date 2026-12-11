@@ -23,6 +23,9 @@ export type Pet = {
   mine: boolean;
   likes: number;
   liked: boolean;
+  views?: number;
+  comments?: number;
+  comments_off?: boolean;
   alert: number | null;
   star?: boolean;
   buddy?: boolean;
