@@ -327,6 +327,9 @@ export default function Home() {
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 11.5, fontWeight: '900', color: '#B35C00' }}>{tr('SON SİQNAL')} · {ago(lastSignal.last_report_at || lastSignal.created_at)}</Text>
                     <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{lastSignal.scope === 'building' ? `${g.buildingName(lastSignal.building_id)} — ` : ''}{downOf(lastSignal.kind, lastSignal.weak)}</Text>
+                    {(lastSignal.title || lastSignal.note || '').trim() && (lastSignal.title || '').trim() !== downOf(lastSignal.kind, lastSignal.weak) ? (
+                      <Text style={{ color: C.ink2, fontSize: 13 }} numberOfLines={2}>«{((lastSignal.title || '').trim() || (lastSignal.note || '').trim()).split('\n')[0]}»</Text>
+                    ) : null}
                   </View>
                   <Ionicons name="chevron-forward" size={16} color={C.muted} />
                 </Pressable>
@@ -339,13 +342,20 @@ export default function Home() {
                 const reports = xs.reduce((n, i) => n + (i.confirm_count || 1), 0);
                 const open = openKind === k;
                 const newest = xs.reduce((m, i) => Math.max(m, new Date(i.last_report_at || i.created_at).getTime()), 0);
+                // nə baş verib — ən son yazılmış başlıq / izah
+                const said = [...xs].sort((a2, b2) => new Date(b2.last_report_at || b2.created_at).getTime() - new Date(a2.last_report_at || a2.created_at).getTime())
+                  .map((i) => ({ t: (i.title || '').trim(), n: (i.note || '').trim() })).find((x) => x.t || x.n);
+                const saidT = said ? (said.t && said.t !== downOf(k, xs[0]?.weak) ? said.t : said.n.split('\n')[0]) : '';
+                const saidN = said && said.t && said.n && said.n !== said.t ? said.n : '';
                 return (
                   <View key={k} style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: open ? col : C.line, overflow: 'hidden' }}>
                     <Pressable onPress={() => { Haptics.selectionAsync().catch(() => null); setOpenKind(open ? null : k); }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
                       <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: anyActive ? C.redSoft : '#FFF1E2', alignItems: 'center', justifyContent: 'center' }}><Ionicons name={kindOf(k).icon} size={20} color={col} /></View>
                       <View style={{ flex: 1 }}>
                         <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{downOf(k, xs[0]?.weak)}{anyActive ? '' : ` · ${tr('siqnal')}`}</Text>
-                        <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>{xs.length} {tr('binada')} · {reports} {tr('nəfər bildirib')} · {ago(new Date(newest).toISOString())}</Text>
+                        {saidT ? <Text style={{ color: C.ink, fontSize: 14, fontWeight: '700', marginTop: 2 }} numberOfLines={2}>«{saidT}»</Text> : null}
+                        {saidN ? <Text style={{ color: C.ink2, fontSize: 13 }} numberOfLines={open ? 6 : 2}>{saidN}</Text> : null}
+                        <Text style={{ color: C.muted, fontSize: 12.5, marginTop: 2 }} numberOfLines={1}>{xs.length} {tr('binada')} · {reports} {tr('nəfər bildirib')} · {ago(new Date(newest).toISOString())}</Text>
                       </View>
                       <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={C.muted} />
                     </Pressable>

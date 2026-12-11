@@ -53,13 +53,13 @@ export function HomeAssistant({ buddy }: { buddy: Buddy }) {
           {list.length ? (
             list.map((x, i) => (
               <Pressable key={i} onPress={() => router.push(x.to_ as never)} hitSlop={4} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={{ fontSize: 15 }}>{x.e}</Text>
+                <Ionicons name={iconOf(x)} size={17} color={x.mood === 'alert' ? '#B3261E' : pc} />
                 <Text style={{ flex: 1, color: x.mood === 'alert' ? '#B3261E' : C.ink, fontWeight: x.mood === 'alert' ? '800' : '700', fontSize: 14 }} numberOfLines={2}>{x.t}</Text>
                 <Ionicons name="chevron-forward" size={15} color="#B9C3C1" />
               </Pressable>
             ))
           ) : (
-            <Text style={{ color: C.ink, fontWeight: '800', fontSize: 15 }}>{g.t}{first ? `, ${first}` : ''}! {g.e}</Text>
+            <Text style={{ color: C.ink, fontWeight: '800', fontSize: 15 }}>{g.t}{first ? `, ${first}` : ''}!</Text>
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
             <Ionicons name="chatbubble-ellipses-outline" size={14} color={pc} />
@@ -69,6 +69,17 @@ export function HomeAssistant({ buddy }: { buddy: Buddy }) {
       </View>
     </Pressable>
   );
+}
+
+// emoji yox — hər xəbərin öz ikonu
+function iconOf(x: Item): keyof typeof Ionicons.glyphMap {
+  if (x.mood === 'alert') return 'alert-circle';
+  if (x.to_.startsWith('/reminders')) return 'alarm-outline';
+  if (x.to_.startsWith('/events')) return 'calendar-outline';
+  if (x.to_.startsWith('/notifications')) return 'notifications-outline';
+  if (x.to_.startsWith('/elanlar')) return 'megaphone-outline';
+  if (x.to_.startsWith('/pets')) return 'paw-outline';
+  return 'ellipse-outline';
 }
 
 // serverdən gələn sabit cümlələr — RU üçün

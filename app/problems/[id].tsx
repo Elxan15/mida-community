@@ -14,6 +14,7 @@ import { C } from '@/lib/theme';
 import { Composer, ThreadView, useThread, type ThreadItem } from '@/components/Thread';
 import type { Comment, Incident, IncidentFeed } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { call } from '@/lib/phone';
 import { askRestored, restoreLabel } from '@/lib/restore';
 
 export default function ProblemScreen() {
@@ -227,7 +228,8 @@ export default function ProblemScreen() {
 
         {isAdmin ? (
           <Card style={{ backgroundColor: C.yellowSoft, borderWidth: 1, borderColor: C.yellow }}>
-            <Text style={{ color: C.ink, fontWeight: '900', fontSize: 16 }}>{tr('🛡 Admin idarəetməsi')}</Text>
+            <Text style={{ color: C.ink, fontWeight: '900', fontSize: 16 }}>{tr('Admin idarəetməsi')}</Text>
+            <Reporter id={i.id} />
             <Field label={tr('Mesaj (sakinlərə)')} value={msg} onChangeText={setMsg} placeholder={tr('Məs.: Təmir gedir')} style={{ backgroundColor: '#fff' }} />
             <Field label={tr('Təxmini vaxt')} value={eta} onChangeText={setEta} placeholder={tr('Məs.: 18:00-a qədər')} style={{ backgroundColor: '#fff' }} />
             <Row style={{ flexWrap: 'wrap', gap: 8 }}>
@@ -285,3 +287,21 @@ const hs = {
   statN: { color: '#fff', fontSize: 21, fontWeight: '900' as const },
   statL: { color: 'rgba(255,255,255,.85)', fontSize: 11.5, fontWeight: '700' as const },
 };
+
+/** admin: problemi kim göndərib — ad, bina/mənzil, telefon */
+function Reporter({ id }: { id: number }) {
+  const { data } = useLoad(() => rpc<{ creator: { id: string; name: string | null; phone: string | null; apartment: string | null; building: string | null } | null; people: unknown[] }>('admin_incident_people', { p_id: id }).catch(() => null), [id]);
+  const p = data?.creator;
+  if (!p) return null;
+  return (
+    <Pressable onPress={() => router.push(`/user/${p.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 14, padding: 10 }}>
+      <Ionicons name="person-circle-outline" size={30} color={C.teal} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 11, fontWeight: '900', color: C.muted }}>{tr('GÖNDƏRƏN')} · {data?.people?.length || 0} {tr('nəfər qoşulub')}</Text>
+        <Text style={{ fontWeight: '900', color: C.ink }}>{p.name || tr('Adsız')}</Text>
+        <Text style={{ color: C.ink2, fontSize: 12.5 }}>{[p.building, p.apartment ? `${tr('mənzil')} ${p.apartment}` : '', p.phone ? `+${p.phone}` : ''].filter(Boolean).join(' · ')}</Text>
+      </View>
+      {p.phone ? <Ionicons name="call" size={20} color={C.teal} onPress={() => call(p.phone)} /> : null}
+    </Pressable>
+  );
+}

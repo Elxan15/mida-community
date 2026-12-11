@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { HeaderHeightContext } from '@react-navigation/elements';
@@ -16,11 +16,14 @@ import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { DaySummary, type DaySum } from '@/components/DaySummary';
 import { useAuth } from '@/lib/auth';
-import { CHARS, EMOJIS, NAMES, STYLES, charOf, dayGreeting, greet, moodFor, opener, type CharKey, type Mood } from '@/lib/assistant';
+import { CHARS, STYLES, charOf, dayGreeting, greet, moodFor, opener, type CharKey, type Mood } from '@/lib/assistant';
 import { AsstAvatar, PreloadAvatar } from '@/components/AsstAvatar';
+import { talk, toLatin, unknownLine, type TalkAction } from '@/lib/talk';
+import { settings } from '@/lib/api';
+import { whatsapp } from '@/lib/phone';
 
 type Card = { type: 'place' | 'phone' | 'pro'; id: string; title: string; sub?: string; emoji?: string };
-type Action = { label: string; route?: string; params?: Record<string, string>; rpc?: string; args?: Record<string, unknown>; ok?: string; ask?: string };
+type Action = { label: string; route?: string; params?: Record<string, string>; rpc?: string; args?: Record<string, unknown>; ok?: string; ask?: string; wa?: boolean };
 type Msg = { id: number; me: boolean; text: string; cards?: Card[]; actions?: Action[]; sum?: DaySum; pet?: boolean; q?: string; kb?: number; fb?: boolean };
 type Buddy = { pet: { id: number; name: string; species: Species; photo: string | null } | null; push: boolean;
   msgs: { id: number; kind: string; body: string; at: string }[]; today?: { kind: string; h: number; m?: number; done: boolean }[]; need?: { id: number; kind: string; body: string } | null; mine: { id: number; name: string; species: Species; photo: string | null }[] };
@@ -50,31 +53,34 @@ const KIND: Record<string, { e: string; t: string }> = {
 };
 
 // Bir toxunuşla hazır suallar — yazmağa ehtiyac yoxdur
-const QUICK: { e: string; t: string; q: string; c: string }[] = [
-  { e: '☀️', t: 'Bu gün nə var?', q: 'xülasə', c: '#FFF4DD' },
-  { e: '💧', t: 'Su var?', q: 'su', c: '#E3F0FD' },
-  { e: '⚡', t: 'İşıq var?', q: 'işıq', c: '#FFF0E0' },
-  { e: '🔥', t: 'Qaz var?', q: 'qaz', c: '#FDE8E8' },
-  { e: '💊', t: 'Aptek', q: 'aptek', c: '#E6F6EF' },
-  { e: '🛒', t: 'Market', q: 'market', c: '#EEF2FF' },
-  { e: '🛠', t: 'Xidmət lazımdır', q: 'usta', c: '#E5F3F3' },
-  { e: '🎁', t: 'Endirimlər', q: 'endirim', c: '#FBEAF3' },
-  { e: '📞', t: 'Təcili nömrələr', q: 'nömrə qəza', c: '#F1F1F1' },
-  { e: '🚗', t: 'Yolüstü', q: 'yolüstü', c: '#E8F0FE' },
+type Ion = keyof typeof Ionicons.glyphMap;
+const QUICK: { i: Ion; t: string; q: string }[] = [
+  { i: 'sunny-outline', t: 'Bu gün nə var?', q: 'xülasə' },
+  { i: 'water-outline', t: 'Su var?', q: 'su' },
+  { i: 'flash-outline', t: 'İşıq var?', q: 'işıq' },
+  { i: 'flame-outline', t: 'Qaz var?', q: 'qaz' },
+  { i: 'medkit-outline', t: 'Aptek', q: 'aptek' },
+  { i: 'cart-outline', t: 'Market', q: 'market' },
+  { i: 'construct-outline', t: 'Xidmət lazımdır', q: 'usta' },
+  { i: 'pricetag-outline', t: 'Endirimlər', q: 'endirim' },
+  { i: 'call-outline', t: 'Təcili nömrələr', q: 'nömrə qəza' },
+  { i: 'car-outline', t: 'Yolüstü', q: 'yolüstü' },
+  { i: 'chatbubbles-outline', t: 'Adminə yaz', q: 'adminə yazmaq istəyirəm' },
 ];
-// boş söhbətdə 8 böyük kafel (ikinci sətir yoxdur, yana sürüşmə yoxdur)
-const TILES: { e: string; t: string; q?: string; to?: string }[] = [
-  { e: '☀️', t: 'Bu gün nə var?', q: 'xülasə' },
-  { e: '🛠', t: 'Xidmət tap', q: 'usta' },
-  { e: '📢', t: 'Son elanlar', to: '/elanlar' },
-  { e: '🎉', t: 'Tədbirlər', to: '/events' },
-  { e: '⚠️', t: 'Problem bildir', to: '/problems/new' },
-  { e: '💊', t: 'Aptek', q: 'aptek' },
-  { e: '📞', t: 'Təcili nömrələr', q: 'nömrə qəza' },
-  { e: '⏰', t: 'Xatırlatma', to: '/reminders' },
+// boş söhbətdə 8 böyük kafel (yana sürüşmə yoxdur)
+const TILES: { i: Ion; c: string; t: string; q?: string; to?: string }[] = [
+  { i: 'sunny-outline', c: '#D9822B', t: 'Bu gün nə var?', q: 'xülasə' },
+  { i: 'construct-outline', c: '#0B4F55', t: 'Xidmət tap', q: 'usta' },
+  { i: 'megaphone-outline', c: '#2A6BBF', t: 'Son elanlar', to: '/elanlar' },
+  { i: 'calendar-outline', c: '#6B3FA0', t: 'Tədbirlər', to: '/events' },
+  { i: 'alert-circle-outline', c: '#C8343F', t: 'Problem bildir', to: '/problems/new' },
+  { i: 'medkit-outline', c: '#2E7D4F', t: 'Aptek', q: 'aptek' },
+  { i: 'call-outline', c: '#14211F', t: 'Təcili nömrələr', q: 'nömrə qəza' },
+  { i: 'alarm-outline', c: '#C2410C', t: 'Xatırlatma', to: '/reminders' },
 ];
 const NEED_SEEN = 'buddy_need_seen';
 const PERSONA_ASKED = 'asst_persona_asked';
+const noEmoji = (x: string) => (x || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{2300}-\u{23FF}\uFE0F\u200D]/gu, '').replace(/\s{2,}/g, ' ').trim();
 const plain = (x: string) => x.toLowerCase().replace(/ə/g, 'e').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u');
 
 /** MİDA Asistan — API-siz ağıllı köməkçi (niyyət + axtarış + bilik bazası).
@@ -85,7 +91,7 @@ export default function Ai() {
   const aName = profile?.asst_name || '';
   const aStyles = profile?.asst_styles || [];
   const [persona, setPersona] = useState(false);
-  const [pf, setPf] = useState({ name: '', emoji: '👩', styles: [] as string[], morning: false, custom: false, char: 'eflatun' as CharKey });
+  const [pf, setPf] = useState({ name: '', styles: [] as string[], morning: false, char: 'eflatun' as CharKey, pet: null as number | null });
   const [mood, setMood] = useState<Mood>('greeting');
   const [mtick, setMtick] = useState(0);
   const react = (m: Mood) => { setMood(m); setMtick((x) => x + 1); };
@@ -94,20 +100,24 @@ export default function Ai() {
   const [popular, setPopular] = useState<string[]>([]);
   const [moreQ, setMoreQ] = useState(false);
   const openPersona = () => {
-    setPf({ name: profile?.asst_name || '', emoji: profile?.asst_emoji || '👩', styles: profile?.asst_styles?.length ? profile.asst_styles : ['dost'], morning: !!profile?.asst_morning,
-      custom: !!profile?.asst_name && !NAMES.some((x) => x.n === profile.asst_name) && !CHARS.some((c) => tr(c.name) === profile.asst_name), char: charOf(profile?.asst_char) });
+    const ck = charOf(profile?.asst_char);
+    setPf({ name: profile?.asst_name || charName(ck), styles: profile?.asst_styles?.length ? profile.asst_styles : ['dost'], morning: !!profile?.asst_morning,
+      char: ck, pet: buddy?.pet?.id ?? null });
     setPersona(true);
   };
   const savePersona = async () => {
-    if (!pf.name.trim()) return Alert.alert(tr('Ad seçin və ya yazın'));
+    if (!pf.pet && !pf.name.trim()) return Alert.alert(tr('Ad yazın'));
     try {
-      await rpc('asst_set', { p_name: pf.name.trim(), p_emoji: pf.emoji, p_styles: pf.styles, p_morning: pf.morning, p_char: pf.char });
+      await rpc('asst_set', { p_name: pf.name.trim(), p_emoji: null, p_styles: pf.styles, p_morning: pf.morning, p_char: pf.char });
       AsyncStorage.setItem(PERSONA_ASKED, '1').catch(() => null);
       setPersona(false);
       await refreshMe();
-      if (buddy?.pet) await rpc('buddy_set', { p_pet: null, p_push: buddy.push }).then((b) => setBuddy(b as Buddy)).catch(() => null);
-      setMode('mida');
-      setMsgs([{ id: seq.current++, me: false, text: greet(pf.name.trim(), (profile?.full_name || '').split(' ')[0], pf.styles) }]);
+      if ((buddy?.pet?.id ?? null) !== pf.pet) {
+        const b = await rpc<Buddy>('buddy_set', { p_pet: pf.pet, p_push: buddy?.push ?? true }).catch(() => null);
+        if (b) setBuddy(b);
+      }
+      setMode(pf.pet ? 'pet' : 'mida');
+      setMsgs([{ id: seq.current++, me: false, text: pf.pet ? `${buddy?.mine?.find((x) => x.id === pf.pet)?.name || ''}: ${tr('Salam! İndi mən sənin asistanınam.')}` : greet(pf.name.trim(), (profile?.full_name || '').split(' ')[0], pf.styles), pet: !!pf.pet }]);
       react('greeting');
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); }
   };
@@ -115,7 +125,7 @@ export default function Ai() {
     Haptics.selectionAsync().catch(() => null);
     setMsgs((xs) => xs.map((x) => (x.id === m.id ? { ...x, fb: true } : x)));
     rpc('ai_feedback_add', { p_question: m.q || '', p_reply: m.text, p_good: good, p_kb: m.kb ?? null }).catch(() => null);
-    if (!good) setMsgs((xs) => [...xs, { id: seq.current++, me: false, text: tr('Bağışla 🙏 Sualını adminə ötürdüm — düzgün cavabı öyrənib sənə bildiriş göndərəcəm.') }]);
+    if (!good) setMsgs((xs) => [...xs, { id: seq.current++, me: false, text: tr('Bağışla. Sualını adminə ötürdüm — düzgün cavabı öyrənib sənə bildiriş göndərəcəm.') }]);
   };
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -124,7 +134,8 @@ export default function Ai() {
   const headerH = Number(useContext(HeaderHeightContext) ?? 0) || 0;
   const [buddy, setBuddy] = useState<Buddy | null>(null);
   const [setup, setSetup] = useState(false);
-  const [mode, setMode] = useState<'mida' | 'pet'>('mida');
+  const qp = useLocalSearchParams<{ mode?: string }>();
+  const [mode, setMode] = useState<'mida' | 'pet'>(qp.mode === 'pet' ? 'pet' : 'mida');
   const [need, setNeed] = useState<Buddy['need']>(null);
   const pet = buddy?.pet || null;
   const petSp: Species | null = pet?.species || buddy?.mine?.[0]?.species || null;
@@ -134,7 +145,7 @@ export default function Ai() {
   // heyvan rejimi: hazır sual → bilik bazasından cavab (offline)
   const petAsk = (x: PetQA) => {
     Haptics.selectionAsync().catch(() => null);
-    setMsgs((m) => [...m, { id: seq.current++, me: true, text: `${x.e} ${tr(x.q)}` }, { id: seq.current++, me: false, text: tr(x.a), pet: true }]);
+    setMsgs((m) => [...m, { id: seq.current++, me: true, text: tr(x.q) }, { id: seq.current++, me: false, text: tr(x.a), pet: true }]);
   };
   const loadBuddy = () => rpc<Buddy>('buddy_state').then((b) => { setBuddy(b); return b; }).catch(() => null);
   // gözləyən ehtiyac — hər iki rejimdə pəncərə kimi (bir dəfə)
@@ -171,12 +182,23 @@ export default function Ai() {
     if (!t || busy) return;
     setText('');
     if (!silent) setMsgs((m) => [...m, { id: seq.current++, me: true, text: t === 'xülasə' ? tr('Bu gün nə var?') : t }]);
+    // söhbət niyyəti (salam, hal-əhval, zarafat, adminə yaz…) — lokal, dərhal
+    if (!silent) {
+      const petCtx = isPet && (pet || buddy?.mine?.[0]) ? { name: (pet || buddy!.mine[0]).name, species: (pet || buddy!.mine[0]).species } : null;
+      const tk = talk(t, { name: aName || charName(aChar), user: firstName, styles: aStyles, pet: petCtx });
+      if (tk && !(isPet && petAnswer(petSp, t))) {
+        Haptics.selectionAsync().catch(() => null);
+        react(tk.mood);
+        setMsgs((m) => [...m, { id: seq.current++, me: false, text: tk.text, pet: !!petCtx, actions: tk.actions?.map((a: TalkAction) => ({ ...a, label: tr(a.label) })) }]);
+        return;
+      }
+    }
     if (isPet && !silent) {
       const x = petAnswer(petSp, t);
       setMsgs((m) => [...m, x
         ? { id: seq.current++, me: false, text: tr(x.a), pet: true }
-        : { id: seq.current++, me: false, pet: true, text: tr('Bu barədə dəqiq cavabım yoxdur 🐾 Aşağıdakı hazır suallara baxın və ya heyvan sahibi olan qonşulardan soruşun.'),
-            actions: [{ label: `🐾 ${tr('Qonşulardan soruş')}`, route: '/pets/ask/new' }] }]);
+        : { id: seq.current++, me: false, pet: true, text: tr('Bu barədə dəqiq cavabım yoxdur. Aşağıdakı hazır suallara baxın və ya heyvan sahibi olan qonşulardan soruşun.'),
+            actions: [{ label: tr('Qonşulardan soruş'), route: '/pets/ask/new' }] }]);
       return;
     }
     setBusy(true);
@@ -192,7 +214,11 @@ export default function Ai() {
       } catch { /* köhnə yol ilə davam */ }
     }
     try {
-      const r = await rpc<{ reply: string; cards: Card[]; actions: Action[]; intent?: string; kb_id?: number }>('ai_ask', { p_text: t });
+      const r = await rpc<{ reply: string; cards: Card[]; actions: Action[]; intent?: string; kb_id?: number }>('ai_ask', { p_text: toLatin(t) });
+      if (r.intent === 'unknown' && !silent && !r.cards?.length) r.reply = unknownLine(aStyles);
+      // serverin emojiləri — səliqəli görünüş üçün təmizlənir (duyğunu üz ifadəsi göstərir)
+      r.reply = noEmoji(r.reply);
+      r.actions = (r.actions || []).map((x) => ({ ...x, label: noEmoji(x.label) }));
       Haptics.selectionAsync().catch(() => null);
       const op = aName && !silent ? opener(aStyles) : '';
       react(silent ? 'greeting' : r.intent === 'unknown' ? 'worried' : moodFor(r.reply, aStyles));
@@ -207,7 +233,7 @@ export default function Ai() {
   };
   useEffect(() => {
     loadBuddy().then((b) => {
-      if (b?.pet) setMode('pet');
+      if (b?.pet || qp.mode === 'pet') setMode(b?.mine?.length ? 'pet' : 'mida');
       if (b?.pet && b.msgs.length) setMsgs(b.msgs.slice(-4).map((x) => ({ id: seq.current++, me: false, text: x.body, pet: true })));
       else if (profile?.asst_name) setMsgs([{ id: seq.current++, me: false, text: greet(profile.asst_name, (profile.full_name || '').split(' ')[0], profile.asst_styles) }]);
       else ask('salam', true);
@@ -221,6 +247,7 @@ export default function Ai() {
   useEffect(() => { setTimeout(() => sv.current?.scrollToEnd({ animated: true }), 80); }, [msgs.length, busy]);
 
   const doAction = (a: Action) => {
+    if (a.wa) return settings().then((st) => whatsapp(st.admin_phone, `${tr('Salam! MİDA tətbiqindən yazıram.')} `)).catch(() => Alert.alert(tr('Alınmadı')));
     if (a.ask) return ask(a.ask);
     if (a.rpc) return rpc(a.rpc, a.args || {}).then(() => Alert.alert(a.ok || 'Hazırdır ✅')).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
     if (a.route) router.push((a.params ? { pathname: a.route, params: a.params } : a.route) as never);
@@ -245,8 +272,9 @@ export default function Ai() {
   const greetNow = dayGreeting();
   const firstName = (profile?.full_name || '').trim().split(/\s+/)[0];
   const showTiles = !isPet && msgs.filter((m) => m.me).length === 0 && !busy;
-  const chip = (key: string, label: string, onPress: () => void, tint: 'pet' | 'mida' = 'mida') => (
-    <Pressable key={key} onPress={onPress} style={({ pressed }) => [{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: tint === 'pet' ? '#F0DCC2' : '#E3E0D7', backgroundColor: pressed ? (tint === 'pet' ? '#FFF1E2' : C.tealSoft) : '#fff' }]} accessibilityRole="button">
+  const chip = (key: string, label: string, onPress: () => void, tint: 'pet' | 'mida' = 'mida', icon?: Ion) => (
+    <Pressable key={key} onPress={onPress} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: tint === 'pet' ? '#F0DCC2' : '#E3E0D7', backgroundColor: pressed ? (tint === 'pet' ? '#FFF1E2' : C.tealSoft) : '#fff' }]} accessibilityRole="button">
+      {icon ? <Ionicons name={icon} size={15} color={tint === 'pet' ? '#C26A12' : C.teal} /> : null}
       <Text style={{ fontWeight: '800', fontSize: 13, color: tint === 'pet' ? '#8A4B0F' : C.ink }}>{label}</Text>
     </Pressable>
   );
@@ -256,20 +284,22 @@ export default function Ai() {
     <KeyboardView offset={headerH}>
       <Stack.Screen
         options={{
-          title: isPet && pet ? `${speciesOf(pet.species).emoji} ${pet.name}` : aName ? `${profile?.asst_emoji || '✨'} ${aName}` : tr('MİDA Asistan'),
+          title: isPet && pet ? pet.name : aName || charName(aChar),
+          headerTitle: () => (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <AsstAvatar char={aChar} photo={isPet ? pet?.photo : null} mood="idle" size={28} radius={14} bg={isPet ? '#FFE3C2' : '#FBF5EC'} />
+              <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }} numberOfLines={1}>{isPet && pet ? pet.name : aName || charName(aChar)}</Text>
+            </View>
+          ),
           headerRight: () => (
             <View style={{ flexDirection: 'row', gap: 4 }}>
               <Pressable onPress={openPersona} hitSlop={10} accessibilityLabel={tr('Asistanımın adı və xarakteri')} style={{ paddingHorizontal: 6 }}>
-                <Ionicons name="happy-outline" size={22} color={C.ink} />
+                <Ionicons name="options-outline" size={22} color={C.ink} />
               </Pressable>
               <Pressable onPress={() => router.push('/reminders')} hitSlop={10} accessibilityLabel={tr('Xatırlatmalar')} style={{ paddingHorizontal: 6 }}>
                 <Ionicons name="alarm-outline" size={22} color={C.ink} />
               </Pressable>
-              {buddy?.mine?.length ? (
-                <Pressable onPress={() => setSetup(true)} hitSlop={10} accessibilityLabel={tr('Asistanı seç')} style={{ paddingHorizontal: 6 }}>
-                  <Ionicons name="paw-outline" size={21} color={C.ink} />
-                </Pressable>
-              ) : null}
+
               {msgs.length ? (
                 <Pressable onPress={clearAll} hitSlop={10} accessibilityLabel={tr('Söhbəti təmizlə')} style={{ paddingHorizontal: 6 }}>
                   <Ionicons name="trash-outline" size={21} color={C.ink} />
@@ -285,7 +315,7 @@ export default function Ai() {
         <AsstAvatar char={aChar} photo={isPet ? pet?.photo : null} mood={mood} tick={mtick} size={68} radius={isPet ? 34 : 22} bg={isPet ? '#FFE3C2' : '#FBF5EC'} />
         <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 16, borderTopLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 9 }}>
           <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={2}>
-            {busy ? tr('Fikirləşirəm…') : `${greetNow.t}${firstName ? `, ${firstName}` : ''}! ${greetNow.e}`}
+            {busy ? tr('Fikirləşirəm…') : `${greetNow.t}${firstName ? `, ${firstName}` : ''}!`}
           </Text>
           <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>{isPet && pet ? `${pet.name} · ${tr('səni dinləyir')}` : `${aName || charName(aChar)} · ${tr('sənin yanındayam')}`}</Text>
         </View>
@@ -298,7 +328,7 @@ export default function Ai() {
           <View style={{ flexDirection: 'row', backgroundColor: '#EFECE4', borderRadius: 12, padding: 3 }}>
             {(['mida', 'pet'] as const).map((k) => (
               <Pressable key={k} onPress={() => { Haptics.selectionAsync().catch(() => null); setMode(k); }} style={{ flex: 1, paddingVertical: 7, borderRadius: 10, alignItems: 'center', backgroundColor: mode === k ? '#fff' : 'transparent' }} accessibilityRole="tab" accessibilityState={{ selected: mode === k }}>
-                <Text style={{ fontWeight: '900', fontSize: 13, color: mode === k ? (k === 'pet' ? '#A55C12' : C.teal) : C.muted }}>{k === 'pet' ? `🐾 ${tr('Heyvan')}` : `✨ ${tr('MİDA')}`}</Text>
+                <Text style={{ fontWeight: '900', fontSize: 13, color: mode === k ? (k === 'pet' ? '#A55C12' : C.teal) : C.muted }}>{k === 'pet' ? tr('Heyvan') : tr('MİDA')}</Text>
               </Pressable>
             ))}
           </View>
@@ -349,7 +379,9 @@ export default function Ai() {
             ) : null}
             {m.cards?.map((c) => (
               <Pressable key={c.type + c.id} onPress={() => openCard(c)} style={{ width: '88%', backgroundColor: '#fff', borderRadius: 14, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'center', borderWidth: 1, borderColor: C.line }}>
-                <Text style={{ fontSize: 22 }}>{c.emoji || '•'}</Text>
+                <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={c.type === 'phone' ? 'call-outline' : c.type === 'pro' ? 'construct-outline' : 'location-outline'} size={19} color={C.teal} />
+                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{c.title}</Text>
                   {c.sub ? <Text style={{ color: C.muted }} numberOfLines={1}>{c.sub}</Text> : null}
@@ -373,7 +405,7 @@ export default function Ai() {
             {TILES.map((x) => (
               <Pressable key={x.t} onPress={() => (x.q ? ask(x.q) : router.push(x.to as never))} accessibilityRole="button" accessibilityLabel={tr(x.t)}
                 style={({ pressed }) => [{ flexBasis: '22%', flexGrow: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 4, alignItems: 'center', gap: 5 }, pressed && { opacity: 0.8 }]}>
-                <Text style={{ fontSize: 24 }}>{x.e}</Text>
+                <Ionicons name={x.i} size={24} color={x.c} />
                 <Text style={{ fontSize: 11.5, fontWeight: '800', color: C.ink, textAlign: 'center' }} numberOfLines={2}>{tr(x.t)}</Text>
               </Pressable>
             ))}
@@ -382,7 +414,7 @@ export default function Ai() {
         {busy ? <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><ActivityIndicator color={C.teal} /><Text style={{ color: C.muted }}>{`${aName || charName(aChar)} ${tr('düşünür…')}`}</Text></View> : null}
         {!isPet && !buddy?.mine?.length && msgs.length < 3 ? (
           <Pressable onPress={() => router.push('/pets/new')} style={{ alignSelf: 'center', marginTop: 4 }}>
-            <Text style={{ color: '#A55C12', fontWeight: '800', fontSize: 12.5 }}>🐾 {tr('Ev heyvanınız var? Onu asistanınız edin')}</Text>
+            <Text style={{ color: '#A55C12', fontWeight: '800', fontSize: 12.5 }}>{tr('Ev heyvanınız var? Onu asistanınız edin')}</Text>
           </Pressable>
         ) : null}
       </ScrollView>
@@ -392,9 +424,9 @@ export default function Ai() {
         {showTiles ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 10, paddingTop: 8 }}>
           {isPet
             ? [
-                ...(!pet && buddy?.mine?.length ? [chip('setup', `🐾 ${buddy.mine[0].name} ${tr('asistanın olsun?')}`, () => setSetup(true), 'pet')] : []),
-                ...petQuick(petSp).map((x) => chip(x.q, `${x.e} ${tr(x.q)}`, () => petAsk(x), 'pet')),
-                chip('askn', `🐾 ${tr('Qonşulardan soruş')}`, () => router.push('/pets/ask/new'), 'pet'),
+                ...(!pet && buddy?.mine?.length ? [chip('setup', `${buddy.mine[0].name} ${tr('asistanın olsun?')}`, () => setSetup(true), 'pet', 'paw-outline')] : []),
+                ...petQuick(petSp).map((x) => chip(x.q, tr(x.q), () => petAsk(x), 'pet')),
+                chip('askn', tr('Qonşulardan soruş'), () => router.push('/pets/ask/new'), 'pet', 'people-outline'),
               ]
             : (() => {
                 // ən çox soruşulanlar önə; 6-dan çoxu «Daha çox» altında — yana sürüşmə yoxdur
@@ -402,9 +434,9 @@ export default function Ai() {
                 const qs = [...QUICK].sort((a, b) => rank(a.q) - rank(b.q));
                 const shown = moreQ ? qs : qs.slice(0, 5);
                 return [
-                  ...shown.map((x) => chip(x.q, `${x.e} ${tr(x.t)}`, () => ask(x.q))),
-                  ...(moreQ ? [chip('rem', `⏰ ${tr('Xatırlatma qur')}`, () => router.push('/reminders'))] : []),
-                  chip('more', moreQ ? `▴ ${tr('Az')}` : `▾ ${tr('Daha çox')}`, () => setMoreQ(!moreQ)),
+                  ...shown.map((x) => chip(x.q, tr(x.t), () => ask(x.q), 'mida', x.i)),
+                  ...(moreQ ? [chip('rem', tr('Xatırlatma qur'), () => router.push('/reminders'), 'mida', 'alarm-outline')] : []),
+                  chip('more', moreQ ? tr('Az') : tr('Daha çox'), () => setMoreQ(!moreQ), 'mida', moreQ ? 'chevron-up' : 'chevron-down'),
                 ];
               })()}
         </View>}
@@ -444,76 +476,80 @@ export default function Ai() {
         ) : null}
       </Pressable>
     </Modal>
-    <Sheet visible={persona} onClose={() => { AsyncStorage.setItem(PERSONA_ASKED, '1').catch(() => null); setPersona(false); }} title={`✨ ${tr('Asistanın kim olsun?')}`} sub={tr('Ad seç, xarakterini qur — səninlə öz tərzində danışacaq.')}>
-      <Text style={{ fontWeight: '800', color: C.ink }}>{tr('Üzü')}</Text>
+    <Sheet visible={persona} onClose={() => { AsyncStorage.setItem(PERSONA_ASKED, '1').catch(() => null); setPersona(false); }} title={tr('Asistanın kim olsun?')} sub={tr('Birini seç — adını da istəsən dəyiş.')}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {CHARS.map((c) => {
-          const on = pf.char === c.k;
+          const on = !pf.pet && pf.char === c.k;
           return (
             <Pressable key={c.k} onPress={() => { Haptics.selectionAsync().catch(() => null); const auto = !pf.name || CHARS.some((x) => tr(x.name) === pf.name);
-              setPf({ ...pf, char: c.k, ...(auto ? { name: tr(c.name), custom: false } : {}) }); }}
-              style={{ flex: 1, alignItems: 'center', gap: 4, padding: 6, borderRadius: 18, borderWidth: 2, borderColor: on ? C.teal : C.line, backgroundColor: on ? C.tealSoft : '#fff' }}>
-              <AsstAvatar char={c.k} mood={on ? 'greeting' : 'idle'} size={76} radius={18} />
-              <Text style={{ fontWeight: '900', color: C.ink, fontSize: 12.5, textAlign: 'center' }} numberOfLines={1}>{tr(c.name)}</Text>
+              setPf({ ...pf, char: c.k, pet: null, ...(auto ? { name: tr(c.name) } : {}) }); }} accessibilityRole="button" accessibilityState={{ selected: on }}
+              style={{ flex: 1, alignItems: 'center', gap: 4, padding: 6, borderRadius: 20, borderWidth: 2, borderColor: on ? C.teal : C.line, backgroundColor: on ? C.tealSoft : '#fff' }}>
+              <AsstAvatar char={c.k} mood={on ? 'greeting' : 'idle'} tick={on ? 1 : 0} size={84} radius={18} />
+              <Text style={{ fontWeight: '900', color: C.ink, fontSize: 13, textAlign: 'center' }} numberOfLines={1}>{tr(c.name)}</Text>
               <Text style={{ color: C.muted, fontSize: 10.5, textAlign: 'center' }} numberOfLines={2}>{tr(c.sub)}</Text>
             </Pressable>
           );
         })}
       </View>
-      <Text style={{ fontWeight: '800', color: C.ink }}>{tr('Adı')}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {[...CHARS.map((c) => ({ n: c.name, e: '' })), ...NAMES].map((x) => (
-          <Pressable key={x.n} onPress={() => { const ck = CHARS.find((c) => c.name === x.n)?.k; setPf({ ...pf, name: tr(x.n), emoji: x.e, custom: false, ...(ck ? { char: ck } : {}) }); }} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 2, borderColor: !pf.custom && pf.name === tr(x.n) ? C.teal : C.line, backgroundColor: '#fff' }}>
-            <Text style={{ fontWeight: '800', color: C.ink }}>{x.e ? `${x.e} ` : ''}{tr(x.n)}</Text>
-          </Pressable>
-        ))}
-        <Pressable onPress={() => setPf({ ...pf, custom: true, name: pf.custom ? pf.name : '' })} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 2, borderColor: pf.custom ? C.teal : C.line, backgroundColor: '#fff' }}>
-          <Text style={{ fontWeight: '800', color: C.teal }}>✏️ {tr('Öz adım')}</Text>
+      {buddy?.mine?.length ? (
+        <View style={{ gap: 6 }}>
+          <Text style={{ fontWeight: '800', color: C.ink }}>{tr('Yoxsa öz heyvanın')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {buddy.mine.map((x) => {
+              const on = pf.pet === x.id;
+              return (
+                <Pressable key={x.id} onPress={() => { Haptics.selectionAsync().catch(() => null); setPf({ ...pf, pet: on ? null : x.id }); }} accessibilityRole="button" accessibilityState={{ selected: on }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, padding: 4, borderRadius: 26, borderWidth: 2, borderColor: on ? '#E8963F' : C.line, backgroundColor: on ? '#FFF6EC' : '#fff' }}>
+                  <Image source={{ uri: thumbOf(x.photo || '') }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFE3C2' }} />
+                  <Text style={{ fontWeight: '900', color: on ? '#8A4B0F' : C.ink }}>{x.name}</Text>
+                  {on ? <Ionicons name="checkmark-circle" size={18} color="#E8963F" /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : (
+        <Pressable onPress={() => { setPersona(false); router.push('/pets/new'); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Ionicons name="paw-outline" size={18} color="#A55C12" />
+          <Text style={{ color: '#A55C12', fontWeight: '800' }}>{tr('Ev heyvanın var? Onu asistan et')}</Text>
         </Pressable>
-      </View>
-      {pf.custom ? (
+      )}
+      {!pf.pet ? (
         <>
+          <Text style={{ fontWeight: '800', color: C.ink, marginTop: 2 }}>{tr('Adı')}</Text>
           <TextInput value={pf.name} onChangeText={(v) => setPf({ ...pf, name: v.slice(0, 24) })} placeholder={tr('Asistanın adı')} placeholderTextColor="#98A5A4"
             style={{ backgroundColor: C.bg, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: C.ink }} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {EMOJIS.map((e) => <Text key={e} onPress={() => setPf({ ...pf, emoji: e })} style={{ fontSize: 26, padding: 4, borderRadius: 10, backgroundColor: pf.emoji === e ? C.tealSoft : 'transparent' }}>{e}</Text>)}
-          </View>
         </>
       ) : null}
-      {buddy?.mine?.length ? (
-        <Pressable onPress={() => { setPersona(false); setSetup(true); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 14, backgroundColor: '#FFF6EC' }}>
-          <Text style={{ fontSize: 20 }}>🐾</Text>
-          <Text style={{ flex: 1, fontWeight: '800', color: '#A55C12' }}>{tr('Yoxsa heyvanım asistanım olsun')} ({buddy.mine.map((x) => x.name).join(', ')})</Text>
-          <Ionicons name="chevron-forward" size={18} color="#A55C12" />
-        </Pressable>
-      ) : (
-        <Text onPress={() => { setPersona(false); router.push('/pets/new'); }} style={{ color: '#A55C12', fontWeight: '800' }}>🐾 {tr('Ev heyvanınız var? Onu asistan edin')}</Text>
-      )}
-      <Text style={{ fontWeight: '800', color: C.ink, marginTop: 4 }}>{tr('Danışıq tərzi (bir neçəsini seçə bilərsən)')}</Text>
+      <Text style={{ fontWeight: '800', color: C.ink, marginTop: 4 }}>{tr('Xasiyyəti (bir neçəsini seçə bilərsən)')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {STYLES.map((x) => {
           const on = pf.styles.includes(x.k);
           return (
-            <Pressable key={x.k} onPress={() => setPf({ ...pf, styles: on ? pf.styles.filter((y) => y !== x.k) : [...pf.styles, x.k] })}
-              style={{ flexBasis: '47%', flexGrow: 1, padding: 10, borderRadius: 14, borderWidth: 2, borderColor: on ? C.teal : C.line, backgroundColor: on ? C.tealSoft : '#fff' }}>
-              <Text style={{ fontWeight: '800', color: C.ink }}>{x.e} {tr(x.t)}</Text>
-              <Text style={{ color: C.muted, fontSize: 12 }}>{tr(x.sub)}</Text>
+            <Pressable key={x.k} onPress={() => setPf({ ...pf, styles: on ? pf.styles.filter((y) => y !== x.k) : [...pf.styles, x.k] })} accessibilityRole="button" accessibilityState={{ selected: on }}
+              style={{ flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 16, borderWidth: 2, borderColor: on ? x.c : C.line, backgroundColor: on ? x.c + '14' : '#fff' }}>
+              <Ionicons name={x.i as Ion} size={20} color={x.c} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800', color: C.ink }}>{tr(x.t)}</Text>
+                <Text style={{ color: C.muted, fontSize: 11.5 }} numberOfLines={1}>{tr(x.sub)}</Text>
+              </View>
             </Pressable>
           );
         })}
       </View>
-      {pf.name.trim() ? (
+      {!pf.pet && pf.name.trim() ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <AsstAvatar char={pf.char} mood={moodFor('', pf.styles)} tick={pf.styles.length} size={52} radius={14} />
           <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: 14, borderTopLeftRadius: 4, padding: 10 }}>
-            <Text style={{ color: C.ink2, fontStyle: 'italic' }}>«{greet(pf.name.trim(), (profile?.full_name || '').split(' ')[0], pf.styles)}»</Text>
+            <Text style={{ color: C.ink2 }}>{greet(pf.name.trim(), (profile?.full_name || '').split(' ')[0], pf.styles)}</Text>
           </View>
         </View>
       ) : null}
       <Toggle label={tr('Səhər xülasəsi')} sub={tr('Hər səhər 8-də: binada nə var, bu gün nə tədbir var — öz tərzində')} value={pf.morning} onChange={(v) => setPf({ ...pf, morning: v })} />
-      <Btn title={tr('Yadda saxla')} icon="checkmark" onPress={savePersona} disabled={!pf.name.trim()} />
+      {pf.pet ? <Toggle label={tr('Heyvanımın bildirişləri')} sub={tr('«Acmışam», «gəzməyə çıxar» push kimi gəlsin (gündə ən çoxu 4)')} value={!!buddy?.push} onChange={(v) => chooseBuddy(pf.pet, v)} /> : null}
+      <Btn title={tr('Yadda saxla')} icon="checkmark" onPress={savePersona} disabled={!pf.pet && !pf.name.trim()} />
     </Sheet>
-    <Sheet visible={setup} onClose={() => setSetup(false)} title={`🐾 ${tr('Asistanın kim olsun?')}`} sub={tr('Heyvanını seçsən, asistan onun adı ilə danışacaq və vaxtında qayğı istəyəcək. Suallara cavab verməyə davam edir.')}>
+    <Sheet visible={setup} onClose={() => setSetup(false)} title={tr('Heyvan asistanın')} sub={tr('Heyvanını seçsən, asistan onun adı ilə danışacaq və vaxtında qayğı istəyəcək. Suallara cavab verməyə davam edir.')}>
       <Pressable onPress={() => chooseBuddy(null)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14, borderWidth: 2, borderColor: !pet ? C.teal : C.line }, pressed && { opacity: 0.8 }]}>
         <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="sparkles" size={20} color={C.yellow} /></View>
         <Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>{tr('MİDA Asistan (heyvansız)')}</Text>

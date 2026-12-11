@@ -43,6 +43,7 @@ export default function AdminHome() {
       ['options', 'İdarə mərkəzi', 'Hər bölməni aç / yalnız admin / bağla: sifariş, əmlak, avto, xidmət, icma, yolüstü…', '/admin/modules'],
     ]],
     ['Gözləyən işlər', [
+      ['alert-circle', 'Problemlər', 'Kim, necə, nə vaxt göndərib — təsdiqlə, həll et, zəng et, yaz', '/admin/problems', c?.incidents ?? st?.incidents_pending],
       ['checkmark-done', 'Təsdiq gözləyənlər', 'Paylaşım, elan, usta, tədbir, kitabça uyğunluğu, problem, obyekt, şifrə', '/admin/approvals', (c?.events || 0) + (c?.pet_alerts || 0) + (postsN || 0) + (v17?.listings || 0) + (v17?.places || 0) + (c?.pros ?? st?.pros_pending ?? 0) + (c?.incidents ?? st?.incidents_pending ?? 0) + (st?.password_requests || 0) + (c?.partners || 0) + (c?.phones || 0) + (c?.claims || 0)],
       ['logo-android', 'Android testerlər', 'Saytdan gələn Gmail-lər: kopyala, Play Console-a əlavə et; qeydiyyatı aç/bağla', '/admin/testers'],
       ['ribbon', 'Partnyorluq müraciətləri', 'Yeni, baxılır, məlumat istənib', '/admin/partners', c?.partners],

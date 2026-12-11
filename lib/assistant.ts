@@ -1,39 +1,40 @@
 import { tr } from '@/lib/i18n';
 
-/** Asistanın xarakteri: ad, emoji, danışıq tərzləri (bir neçəsi birlikdə seçilə bilər) */
-export type Style = 'resmi' | 'dost' | 'qisa' | 'yumor' | 'esebi' | 'relax' | 'qaygikes' | 'mudrik' | 'motiv';
+/** Asistanın xarakteri: ad, personaj, danışıq tərzləri (bir neçəsi birlikdə seçilə bilər) */
+export type Style = 'resmi' | 'dost' | 'qisa' | 'yumor' | 'esebi' | 'relax' | 'qaygikes' | 'mudrik' | 'motiv' | 'sirin' | 'enerji' | 'sarkastik';
 
-export const STYLES: { k: Style; e: string; t: string; sub: string }[] = [
-  { k: 'dost', e: '🤗', t: 'Dost kimi', sub: 'isti, səmimi' },
-  { k: 'yumor', e: '😄', t: 'Zarafatcıl', sub: 'hər cavabda bir az yumor' },
-  { k: 'esebi', e: '😤', t: 'Əsəbi', sub: 'deyinir, amma kömək edir' },
-  { k: 'relax', e: '🌿', t: 'Rahat', sub: 'sakit, tələsməyən' },
-  { k: 'resmi', e: '🎩', t: 'Rəsmi', sub: 'nəzakətli, ciddi' },
-  { k: 'qisa', e: '⚡', t: 'Qısa-konkret', sub: 'artıq söz yoxdur' },
-  { k: 'qaygikes', e: '🤍', t: 'Qayğıkeş', sub: 'nəvaziş, diqqət' },
-  { k: 'mudrik', e: '🦉', t: 'Müdrik', sub: 'atalar sözü, sakit məsləhət' },
-  { k: 'motiv', e: '💪', t: 'Motivasiyaedici', sub: 'ruhlandırır, həvəsləndirir' },
+// emoji yox — səliqəli ikonlar
+export const STYLES: { k: Style; i: string; c: string; t: string; sub: string }[] = [
+  { k: 'dost', i: 'happy-outline', c: '#0B4F55', t: 'Dost kimi', sub: 'isti, səmimi' },
+  { k: 'yumor', i: 'sparkles-outline', c: '#D9822B', t: 'Zarafatcıl', sub: 'lətifə, gülüş' },
+  { k: 'esebi', i: 'flame-outline', c: '#C8343F', t: 'Əsəbi', sub: 'deyinir, amma kömək edir' },
+  { k: 'relax', i: 'leaf-outline', c: '#2E7D4F', t: 'Rahat', sub: 'sakit, tələsməyən' },
+  { k: 'resmi', i: 'briefcase-outline', c: '#14211F', t: 'Rəsmi', sub: 'nəzakətli, ciddi' },
+  { k: 'qisa', i: 'flash-outline', c: '#6B3FA0', t: 'Qısa-konkret', sub: 'artıq söz yoxdur' },
+  { k: 'qaygikes', i: 'heart-outline', c: '#D6457A', t: 'Qayğıkeş', sub: 'nəvaziş, diqqət' },
+  { k: 'mudrik', i: 'book-outline', c: '#7A5A1E', t: 'Müdrik', sub: 'atalar sözü, sakit məsləhət' },
+  { k: 'motiv', i: 'trending-up-outline', c: '#2A6BBF', t: 'Motivasiyaedici', sub: 'ruhlandırır' },
+  { k: 'sirin', i: 'rose-outline', c: '#C2410C', t: 'Şirindil', sub: '«canım, gözəlim» deyir' },
+  { k: 'enerji', i: 'rocket-outline', c: '#0E7490', t: 'Enerjili', sub: 'coşqulu, həvəsli' },
+  { k: 'sarkastik', i: 'glasses-outline', c: '#475569', t: 'İstehzalı', sub: 'incə zarafat, bir az acı' },
 ];
-
-export const NAMES: { n: string; e: string }[] = [
-  { n: 'Leyla', e: '👩' }, { n: 'Akif', e: '👨' }, { n: 'Nərmin', e: '👩‍🦱' }, { n: 'Tural', e: '🧔' },
-  { n: 'Aysu', e: '👧' }, { n: 'Kamran', e: '👨‍🦰' }, { n: 'Robo', e: '🤖' }, { n: 'Nənə', e: '👵' },
-];
-export const EMOJIS = ['👩', '👨', '👩‍🦱', '🧔', '👧', '👨‍🦰', '👵', '👴', '🤖', '🦉', '🐱', '🦊'];
 
 const pick = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
 
 // cavabın əvvəlinə tərzə görə kiçik cümlə (hər dəfə yox — təxminən yarısında)
 const OPEN: Record<Style, string[]> = {
-  dost: ['Əlbəttə, dostum! 😊', 'Baxıram, bir dəqiqə 🙌', 'Sənin üçün tapdım:'],
-  yumor: ['Bax bu asandır 😄', 'Sual əla, cavab daha əla 😎', 'Mən olmasam neylərdin? 😄', 'Hazırdır, alqış gözləyirəm 👏😄'],
-  esebi: ['Ay aman, yenə sən? 😤 Yaxşı, buyur:', 'Hə də, həmişə mən 😤 Al:', 'Bir dəfə də özün axtar da 😤 Neyse, bax:', 'Of... yaxşı 😤'],
-  relax: ['Sakit ol, həll edərik 🌿', 'Tələsmə, hər şey qaydasındadır 🌿', 'Rahat ol, bax:'],
+  dost: ['Əlbəttə, dostum!', 'Baxıram, bir dəqiqə.', 'Sənin üçün tapdım:', 'Bax, bunlar var:'],
+  yumor: ['Bax bu asandır!', 'Sual əla, cavab daha əla.', 'Mən olmasam neylərdin?', 'Hazırdır, alqış gözləyirəm!'],
+  esebi: ['Ay aman, yenə sən? Yaxşı, buyur:', 'Hə də, həmişə mən. Al:', 'Bir dəfə də özün axtar da. Neyse, bax:', 'Of... yaxşı.'],
+  relax: ['Sakit ol, həll edərik.', 'Tələsmə, hər şey qaydasındadır.', 'Rahat ol, bax:'],
   resmi: ['Buyurun.', 'Sorğunuz üzrə məlumat:', 'Xahiş edirəm:'],
   qisa: [''],
-  qaygikes: ['Əzizim, bax tapdım 🤍', 'Narahat olma, buradayam 🤍', 'Sənin üçün baxdım:'],
+  qaygikes: ['Əzizim, bax tapdım.', 'Narahat olma, buradayam.', 'Sənin üçün baxdım:'],
   mudrik: ['Səbr edən muradına çatar. Bax:', 'Bilməmək ayıb deyil, soruşmamaq ayıbdır. Buyur:', 'Hər işin öz vaxtı var. Bax:'],
-  motiv: ['Əla sual! 💪', 'Hadi, birlikdə həll edək 🚀', 'Sən bacararsan, bax:'],
+  motiv: ['Əla sual!', 'Hadi, birlikdə həll edək!', 'Sən bacararsan, bax:'],
+  sirin: ['Canım, bax tapdım:', 'Gözəlim, buyur:', 'Ay şirinim, bunlar var:'],
+  enerji: ['Bomba! Bax:', 'Tapdım-tapdım!', 'Hadi, sürətlə:'],
+  sarkastik: ['Təbii ki, mən tapdım. Yenə.', 'Çox çətin sual idi... zarafat edirəm, bax:', 'Kim olmasa, mən. Buyur:'],
 };
 
 export function opener(styles: string[] | null | undefined): string {
@@ -50,13 +51,16 @@ export function greet(name: string, user: string, styles: string[] | null | unde
   switch (k) {
     case 'resmi': return `${tr('Salam')}${u}. ${tr('Mən')} ${name}, ${tr('sizin asistanınızam. Necə kömək edə bilərəm?')}`;
     case 'qisa': return `${tr('Salam')}${u}! ${tr('Mən')} ${name}. ${tr('Nə lazımdır?')}`;
-    case 'yumor': return `${tr('Salam')}${u}! ${tr('Mən')} ${name} — ${tr('sənin asistanın, həm də ən yaxşı dostun 😄 Nə edək bu gün?')}`;
-    case 'esebi': return `${tr('Hə')}${u}... ${tr('Mən')} ${name}, ${tr('sənin asistanın 😤 Yenə nə lazımdır? Neyse, de görüm.')}`;
-    case 'qaygikes': return `${tr('Salam')}${u} 🤍 ${tr('Mən')} ${name}. ${tr('Necəsən? Nə lazımdırsa, buradayam.')}`;
+    case 'yumor': return `${tr('Salam')}${u}! ${tr('Mən')} ${name} — ${tr('sənin asistanın, həm də ən yaxşı dostun. Nə edək bu gün?')}`;
+    case 'esebi': return `${tr('Hə')}${u}... ${tr('Mən')} ${name}, ${tr('sənin asistanın. Yenə nə lazımdır? Neyse, de görüm.')}`;
+    case 'qaygikes': return `${tr('Salam')}${u}! ${tr('Mən')} ${name}. ${tr('Necəsən? Nə lazımdırsa, buradayam.')}`;
     case 'mudrik': return `${tr('Salam')}${u}. ${tr('Mən')} ${name}. ${tr('Soruş — bildiyimi deyim, bilmədiyimi öyrənim.')}`;
-    case 'motiv': return `${tr('Salam')}${u}! ${tr('Mən')} ${name} 💪 ${tr('Bu gün nəyi həll edirik?')}`;
-    case 'relax': return `${tr('Salam')}${u} 🌿 ${tr('Mən')} ${name}, ${tr('sənin asistanın. Tələsmə, nə lazımdırsa birlikdə tapaq.')}`;
-    default: return `${tr('Salam')}${u}! ${tr('Mən')} ${name}, ${tr('sənin asistanın 😊 Sənə necə kömək edim?')}`;
+    case 'motiv': return `${tr('Salam')}${u}! ${tr('Mən')} ${name}. ${tr('Bu gün nəyi həll edirik?')}`;
+    case 'sirin': return `${tr('Salam')}${u}, ${tr('canım')}! ${tr('Mən')} ${name}. ${tr('Nə lazımdır, gözəlim?')}`;
+    case 'enerji': return `${tr('Salam')}${u}! ${tr('Mən')} ${name}! ${tr('Hazıram, başlayaq!')}`;
+    case 'sarkastik': return `${tr('Salam')}${u}. ${tr('Mən')} ${name}. ${tr('Yenə mənə ehtiyac yarandı, deyəsən.')}`;
+    case 'relax': return `${tr('Salam')}${u}. ${tr('Mən')} ${name}, ${tr('sənin asistanın. Tələsmə, nə lazımdırsa birlikdə tapaq.')}`;
+    default: return `${tr('Salam')}${u}! ${tr('Mən')} ${name}, ${tr('sənin asistanın. Sənə necə kömək edim?')}`;
   }
 }
 
@@ -112,7 +116,7 @@ export function moodFor(reply: string, styles: string[] | null | undefined): Moo
   if (/⚠️|❗|yoxdur|kəsilib|qəza|təcili/i.test(reply)) return 'alert';
   const st = styles?.length ? styles : ['dost'];
   const k = pick(st);
-  return k === 'yumor' ? pick(['laugh', 'joke'] as Mood[]) : k === 'esebi' ? 'angry' : k === 'relax' ? 'calm' : k === 'mudrik' ? 'joke' : k === 'resmi' || k === 'qisa' ? 'idle' : 'happy';
+  return k === 'yumor' || k === 'sarkastik' ? pick(['laugh', 'joke'] as Mood[]) : k === 'enerji' ? 'laugh' : k === 'sirin' ? 'joke' : k === 'esebi' ? 'angry' : k === 'relax' ? 'calm' : k === 'mudrik' ? 'joke' : k === 'resmi' || k === 'qisa' ? 'idle' : 'happy';
 }
 
 /** günün saatına görə salam */

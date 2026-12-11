@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Alert, Image, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { Empty, Screen } from '@/components/ui';
 import { PetCard } from '@/components/PetBits';
@@ -10,172 +11,358 @@ import { rpc, thumbOf } from '@/lib/api';
 import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { baku, hm } from '@/lib/format';
 import { MONTHS_CAP } from '@/lib/events';
-import { PET_ORANGE, SPECIES, seenText, speciesOf, type Pet, type PetAlert, type Species } from '@/lib/pets';
+import { PET_ORANGE, SPECIES, ageText, seenText, speciesOf, type Pet, type PetAlert, type PetWalk, type Species } from '@/lib/pets';
 
 type List = { pets: Pet[]; counts: Record<string, number>; alerts: PetAlert[]; star: Pet | null };
 type Ion = keyof typeof Ionicons.glyphMap;
+type Seg = 'mine' | 'icma';
+type Tab = 'home' | 'gallery' | 'ask' | 'walks' | 'mate' | 'adopt';
 
-/** Balaca sakinlər — sadə, səliqəli: başlıq, 4 əsas düymə, 5 bölmə (ikonlu), qalereya */
-type Tab = 'gallery' | 'ask' | 'walks' | 'mate' | 'adopt';
+const CREAM = '#FFF6EC';
+const ORANGE_INK = '#8A4B0F';
+// icma bölmələri — bir sətir, yana sürüşmə yoxdur
 const TABS: { key: Tab; label: string; icon: Ion; on: Ion }[] = [
+  { key: 'home', label: 'Yuva', icon: 'home-outline', on: 'home' },
   { key: 'gallery', label: 'Qalereya', icon: 'images-outline', on: 'images' },
   { key: 'ask', label: 'Məsləhət', icon: 'chatbubbles-outline', on: 'chatbubbles' },
   { key: 'walks', label: 'Gəzinti', icon: 'walk-outline', on: 'walk' },
   { key: 'mate', label: 'Cüt', icon: 'heart-outline', on: 'heart' },
-  { key: 'adopt', label: 'Yuva', icon: 'home-outline', on: 'home' },
-];
-const ACTIONS: { t: string; icon: Ion; c: string; to: string }[] = [
-  { t: 'Əlavə et', icon: 'add', c: PET_ORANGE, to: '/pets/new' },
-  { t: 'İtib', icon: 'alert', c: C.red, to: '/pets/alert/new' },
-  { t: 'Tapdım', icon: 'search', c: C.purple, to: '/pets/alert/new?kind=found' },
-  { t: 'Asistan', icon: 'sparkles', c: C.teal, to: '/ai' },
 ];
 
+/** Balaca sakinlər — iki hissə: «Heyvanlarım» (öz balacaların + asistan) və «İcma» (qonşuların heyvanları, görüşlər, yuva). */
 export default function Pets() {
   const q = useLocalSearchParams<{ tab?: string }>();
-  const [tab, setTab] = useState<Tab>((TABS.find((x) => x.key === q.tab)?.key) || 'gallery');
+  const startTab = (['home', 'gallery', 'ask', 'walks', 'mate', 'adopt'] as Tab[]).find((x) => x === q.tab);
+  const [seg, setSeg] = useState<Seg>(startTab ? 'icma' : 'mine');
+  const [tab, setTab] = useState<Tab>(startTab || 'home');
   const L = useLayout();
   const [sp, setSp] = useState<Species | null>(null);
-  const [mine, setMine] = useState(false);
-  const { data, refresh, refreshing } = useLoad(() => rpc<List>('pets_list', { p_species: sp, p_building: null }), [sp]);
-  const list = (data?.pets || []).filter((p) => !mine || p.mine);
-  const total = Object.values(data?.counts || {}).reduce((a, b) => a + b, 0);
-  const t = L.tile(L.isTablet ? 170 : 150);
-  const star = data?.star;
-  const myCount = (data?.pets || []).filter((p) => p.mine).length;
-  // öz heyvanlarım süzgəcdən asılı olmasın
-  const { data: allMine } = useLoad(() => rpc<List>('pets_list', { p_species: null, p_building: null }).then((r) => r.pets.filter((p) => p.mine)).catch(() => [] as Pet[]), []);
-  const myPets = allMine || [];
+  const all = useLoad(() => rpc<List>('pets_list', { p_species: null, p_building: null }), []);
+  const filt = useLoad(() => (sp ? rpc<List>('pets_list', { p_species: sp, p_building: null }) : Promise.resolve(null)), [sp]);
+  const walks = useLoad(() => rpc<PetWalk[]>('pet_walks_list').catch(() => [] as PetWalk[]), []);
+  const data = all.data;
+  const pets = data?.pets || [];
+  const mine = pets.filter((p) => p.mine);
+  const others = pets.filter((p) => !p.mine);
+  const owners = [...new Map(pets.map((p) => [p.owner?.id, p.owner])).values()].filter(Boolean);
+  const nextWalks = (walks.data || []).filter((w) => !w.cancelled && new Date(w.at).getTime() > Date.now() - 3600e3).slice(0, 3);
+  const buddy = mine.find((p) => p.buddy) || mine[0];
+  const refresh = () => { all.refresh(); filt.reload(); walks.reload(); };
+  const go = (t: Tab) => { Haptics.selectionAsync().catch(() => null); setSeg('icma'); setTab(t); };
+
+  const SegBtn = ({ k, icon, label, onPress }: { k: Seg | 'ai'; icon: Ion; label: string; onPress: () => void }) => {
+    const on = k === seg;
+    return (
+      <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }}
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 42, borderRadius: 21, backgroundColor: on ? PET_ORANGE : 'transparent' }}>
+        <Ionicons name={icon} size={17} color={on ? '#fff' : C.ink2} />
+        <Text style={{ fontWeight: '900', fontSize: 13.5, color: on ? '#fff' : C.ink2 }} numberOfLines={1}>{label}</Text>
+      </Pressable>
+    );
+  };
 
   return (
     <>
       <Stack.Screen options={{ title: tr('Balaca sakinlər') }} />
-      <Screen refreshing={refreshing} onRefresh={refresh}>
-        {/* başlıq */}
-        <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 14, gap: 14, borderWidth: 1, borderColor: C.line }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: '#FFF1E2', alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="paw" size={26} color={PET_ORANGE} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: C.ink, fontWeight: '900', fontSize: 18 }}>{total} {tr('balaca sakin')}</Text>
-              <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>{total ? tr('kompleksimizdə yaşayır') : tr('İlk balaca sakini siz tanış edin!')}</Text>
-            </View>
-            <View style={{ flexDirection: 'row' }}>
-              {(data?.pets || []).slice(0, 3).map((p, i) => (
-                <Image key={p.id} source={{ uri: thumbOf(p.photos[0]) }} style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: '#fff', marginLeft: i ? -10 : 0, backgroundColor: '#EFE7DA' }} />
-              ))}
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            {ACTIONS.map((x) => (
-              <Pressable key={x.t} onPress={() => router.push(x.to as never)} style={({ pressed }) => [{ alignItems: 'center', gap: 6, width: '24%' }, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel={tr(x.t)}>
-                <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: x.c + '18', alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name={x.icon} size={23} color={x.c} />
-                </View>
-                <Text style={{ fontSize: 12, fontWeight: '800', color: C.ink2 }} numberOfLines={1}>{tr(x.t)}</Text>
-              </Pressable>
-            ))}
-          </View>
+      <Screen refreshing={all.refreshing} onRefresh={refresh}>
+        {/* yuxarı seqment */}
+        <View style={{ flexDirection: 'row', backgroundColor: '#fff', borderRadius: 24, padding: 4, gap: 2 }}>
+          <SegBtn k="ai" icon="sparkles-outline" label={tr('Asistan')} onPress={() => router.push('/ai?mode=pet')} />
+          <SegBtn k="mine" icon="paw" label={tr('Heyvanlarım')} onPress={() => setSeg('mine')} />
+          <SegBtn k="icma" icon="people" label={tr('İcma')} onPress={() => setSeg('icma')} />
         </View>
 
-        {/* mənim balacalarım — bir toxunuşla qayğı */}
-        {myPets.length ? (
-          <View style={{ backgroundColor: '#FFF6EC', borderRadius: 22, padding: 12, gap: 8 }}>
-            <Text style={{ fontWeight: '900', color: '#8A4B0F' }}>🐾 {tr('Mənim balacalarım')}</Text>
-            {myPets.slice(0, 3).map((p) => (
-              <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Pressable onPress={() => router.push(`/pets/${p.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }} accessibilityRole="button" accessibilityLabel={p.name}>
-                  <Image source={{ uri: thumbOf(p.photos[0]) }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFE3C2', borderWidth: 2, borderColor: '#fff' }} />
-                  <Text style={{ flex: 1, fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{speciesOf(p.species).emoji} {p.name}</Text>
-                </Pressable>
-                <Pressable onPress={() => router.push(`/pets/care?id=${p.id}`)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: PET_ORANGE, paddingHorizontal: 12, height: 34, borderRadius: 17 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-                  <Ionicons name="calendar-outline" size={15} color="#fff" />
-                  <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12.5 }}>{tr('Qayğı planı')}</Text>
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        {/* aktiv itən / tapılan */}
-        {(data?.alerts || []).map((a) => {
+        {/* aktiv itən / tapılan — hər iki hissədə, ən vacib xəbər */}
+        {(data?.alerts || []).slice(0, 3).map((a) => {
           const lost = a.kind === 'lost';
           return (
-            <Pressable key={a.id} onPress={() => router.push(`/pets/alert/${a.id}`)} style={({ pressed }) => [{ flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: lost ? C.redSoft : '#FFF8EE', borderRadius: 18, padding: 8, borderWidth: 1, borderColor: lost ? '#F3C9C3' : '#F1D9B5' }, pressed && { opacity: 0.88 }]} accessibilityRole="button">
+            <Pressable key={a.id} onPress={() => router.push(`/pets/alert/${a.id}`)} style={({ pressed }) => [{ flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: lost ? C.redSoft : CREAM, borderRadius: 18, padding: 8 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
               <Image source={{ uri: thumbOf(a.photos[0]) }} style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: '#EFE7DA' }} />
               <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Ionicons name={lost ? 'alert-circle' : 'search'} size={13} color={lost ? C.red : PET_ORANGE} />
-                  <Text style={{ color: lost ? C.red : PET_ORANGE, fontWeight: '900', fontSize: 11.5 }}>{lost ? tr('İTİB — KÖMƏK EDİN') : tr('TAPILIB — SAHİBİ KİMDİR?')}</Text>
-                </View>
+                <Text style={{ color: lost ? C.red : PET_ORANGE, fontWeight: '900', fontSize: 11.5 }}>{lost ? tr('İTİB — KÖMƏK EDİN') : tr('TAPILIB — SAHİBİ KİMDİR?')}</Text>
                 <Text style={{ color: C.ink, fontWeight: '900', fontSize: 15 }} numberOfLines={1}>{a.name || tr(speciesOf(a.species).label)}{a.breed ? ` · ${a.breed}` : ''}</Text>
-                <Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={1}>{a.place_name} · {seenText(a.seen_at)}{a.sightings ? ` · ${a.sightings} ${tr('görən')}` : ''}</Text>
+                <Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={1}>{a.place_name} · {seenText(a.seen_at)}</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={C.muted} />
             </Pressable>
           );
         })}
 
-        {/* bölmələr */}
-        <View style={{ flexDirection: 'row', backgroundColor: '#EFEBE2', borderRadius: 16, padding: 4, gap: 2 }}>
-          {TABS.map((x) => {
-            const on = tab === x.key;
-            return (
-              <Pressable key={x.key} onPress={() => setTab(x.key)} style={{ flex: 1, paddingVertical: 8, borderRadius: 12, alignItems: 'center', gap: 2, backgroundColor: on ? '#fff' : 'transparent' }} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-                <Ionicons name={on ? x.on : x.icon} size={19} color={on ? PET_ORANGE : C.muted} />
-                <Text style={{ fontSize: 11, fontWeight: '900', color: on ? C.ink : C.muted }} numberOfLines={1}>{tr(x.label)}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {tab === 'ask' ? <AskTab /> : tab === 'walks' ? <WalkTab /> : tab === 'mate' ? <MateTab /> : tab === 'adopt' ? <AdoptTab /> : null}
-
-        {tab === 'gallery' ? (
+        {seg === 'mine' ? (
           <>
-            {star && !sp && !mine ? (
-              <Pressable onPress={() => router.push(`/pets/${star.id}`)} style={({ pressed }) => [{ flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: C.yellowSoft, borderRadius: 18, padding: 10 }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
-                <Image source={{ uri: thumbOf(star.photos[0]) }} style={{ width: 56, height: 56, borderRadius: 28, borderWidth: 3, borderColor: C.yellow }} />
-                <View style={{ flex: 1 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <Ionicons name="trophy" size={13} color="#9A6B00" />
-                    <Text style={{ fontSize: 11.5, fontWeight: '900', color: '#9A6B00' }}>{MONTHS_CAP[new Date().getMonth()]} {tr('ayının balaca sakini')}</Text>
-                  </View>
-                  <Text style={{ fontSize: 16, fontWeight: '900', color: C.ink }}>{star.name}</Text>
-                  <Text style={{ color: C.muted, fontSize: 12.5 }}>{star.likes} {tr('bəyənmə')} · {star.owner?.name?.split(' ')[0]}</Text>
+            {/* heyvan asistanı */}
+            <View style={{ backgroundColor: '#fff', borderRadius: 24, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={{ fontWeight: '900', color: C.ink, fontSize: 19 }}>{tr('Heyvan asistanın')}</Text>
+                <Text style={{ color: C.muted, fontSize: 13 }}>{tr('Qidalanma, baxım və gündəlik qayğıda sənə kömək edir.')}</Text>
+                <Pressable onPress={() => router.push('/ai?mode=pet')} style={({ pressed }) => [{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderColor: C.line, borderRadius: 20, paddingHorizontal: 12, height: 38, marginTop: 4 }, pressed && { opacity: 0.8 }]} accessibilityRole="button">
+                  <Ionicons name="chatbubble-outline" size={16} color={C.ink} />
+                  <Text style={{ fontWeight: '900', color: C.ink }}>{tr('Asistana yaz')}</Text>
+                  <Ionicons name="chevron-forward" size={15} color={C.ink} />
+                </Pressable>
+              </View>
+              {buddy?.photos?.[0] ? (
+                <Image source={{ uri: thumbOf(buddy.photos[0]) }} style={{ width: 104, height: 104, borderRadius: 52, backgroundColor: '#FFE3C2', borderWidth: 4, borderColor: CREAM }} />
+              ) : (
+                <View style={{ width: 104, height: 104, borderRadius: 52, backgroundColor: CREAM, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="paw" size={48} color={PET_ORANGE} />
                 </View>
-                <Ionicons name="chevron-forward" size={18} color="#9A6B00" />
-              </Pressable>
+              )}
+            </View>
+
+            {/* mənim balacalarım */}
+            <Text style={{ fontWeight: '900', color: C.ink, fontSize: 17, marginTop: 4 }}>{tr('Mənim balacalarım')}</Text>
+            {mine.length ? (
+              mine.map((p) => (
+                <View key={p.id} style={{ backgroundColor: '#fff', borderRadius: 20, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Pressable onPress={() => router.push(`/pets/${p.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }} accessibilityRole="button" accessibilityLabel={p.name}>
+                    <Image source={{ uri: thumbOf(p.photos[0]) }} style={{ width: 58, height: 58, borderRadius: 18, backgroundColor: '#FFE3C2' }} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }} numberOfLines={1}>{p.name}</Text>
+                      <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>{[p.breed || tr(speciesOf(p.species).label), ageText(p.born)].filter(Boolean).join(' · ')}</Text>
+                    </View>
+                  </Pressable>
+                  <Pressable onPress={() => router.push(`/pets/care?id=${p.id}`)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: PET_ORANGE, paddingHorizontal: 12, height: 36, borderRadius: 18 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+                    <Ionicons name="calendar-outline" size={15} color="#fff" />
+                    <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12.5 }}>{tr('Qayğı')}</Text>
+                  </Pressable>
+                </View>
+              ))
+            ) : all.data ? (
+              <View style={{ backgroundColor: CREAM, borderRadius: 20, padding: 18, alignItems: 'center', gap: 8 }}>
+                <Ionicons name="paw-outline" size={34} color={PET_ORANGE} />
+                <Text style={{ fontWeight: '900', color: ORANGE_INK, textAlign: 'center' }}>{tr('Balaca dostunu əlavə et')}</Text>
+                <Text style={{ color: C.muted, textAlign: 'center', fontSize: 13 }}>{tr('Qayğı planı, xatırlatmalar və asistan — hamısı onun üçün.')}</Text>
+              </View>
             ) : null}
 
-            {/* növ süzgəci — sadə çiplər */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {[{ key: null as Species | null, emoji: '', label: 'Hamısı', n: total }, ...(myCount ? [{ key: 'mine' as const, emoji: '', label: 'Mənimkilər', n: myCount }] : []),
-                ...SPECIES.filter((x) => data?.counts?.[x.key]).map((x) => ({ key: x.key as Species | null, emoji: x.emoji, label: x.label, n: data?.counts?.[x.key] || 0 }))].map((b) => {
-                const on = b.key === 'mine' ? mine : !mine && sp === b.key;
+            {/* üç sadə əməliyyat */}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {([
+                { t: 'Əlavə et', i: 'add-circle-outline', c: PET_ORANGE, to: '/pets/new' },
+                { t: 'İtib', i: 'alert-circle-outline', c: C.red, to: '/pets/alert/new' },
+                { t: 'Tapdım', i: 'search-outline', c: C.purple, to: '/pets/alert/new?kind=found' },
+              ] as { t: string; i: Ion; c: string; to: string }[]).map((x) => (
+                <Pressable key={x.t} onPress={() => router.push(x.to as never)} style={({ pressed }) => [{ flex: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 14, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.8 }]} accessibilityRole="button">
+                  <Ionicons name={x.i} size={26} color={x.c} />
+                  <Text style={{ fontWeight: '800', color: C.ink, fontSize: 13 }}>{tr(x.t)}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <Pressable onPress={() => go('home')} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 20, padding: 14 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+              <Ionicons name="people-outline" size={24} color={PET_ORANGE} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '900', color: C.ink }}>{tr('Qonşuların heyvanları')}</Text>
+                <Text style={{ color: C.muted, fontSize: 12.5 }}>{pets.length} {tr('balaca sakin')} · {owners.length} {tr('heyvansevər')}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={C.muted} />
+            </Pressable>
+          </>
+        ) : (
+          <>
+            {/* icma bölmələri */}
+            <View style={{ flexDirection: 'row', backgroundColor: '#fff', borderRadius: 20, padding: 4 }}>
+              {TABS.map((x) => {
+                const on = tab === x.key;
                 return (
-                  <Pressable key={String(b.key)} onPress={() => { if (b.key === 'mine') { setMine(!mine); setSp(null); } else { setMine(false); setSp(b.key as Species | null); } }}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: on ? PET_ORANGE : '#fff', borderWidth: 1, borderColor: on ? PET_ORANGE : C.line }} accessibilityRole="button" accessibilityState={{ selected: on }}>
-                    {b.key === 'mine' ? <Ionicons name="person" size={13} color={on ? '#fff' : C.ink2} /> : b.emoji ? <Text style={{ fontSize: 15 }}>{b.emoji}</Text> : null}
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: on ? '#fff' : C.ink2 }}>{tr(b.label)}</Text>
-                    {b.n ? <Text style={{ fontSize: 12, fontWeight: '800', color: on ? 'rgba(255,255,255,.8)' : C.muted }}>{b.n}</Text> : null}
+                  <Pressable key={x.key} onPress={() => go(x.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}
+                    style={{ flex: 1, paddingVertical: 9, borderRadius: 16, alignItems: 'center', gap: 3, backgroundColor: on ? CREAM : 'transparent' }}>
+                    <Ionicons name={on ? x.on : x.icon} size={20} color={on ? PET_ORANGE : C.ink2} />
+                    <Text style={{ fontSize: 11, fontWeight: '900', color: on ? ORANGE_INK : C.muted }} numberOfLines={1}>{tr(x.label)}</Text>
                   </Pressable>
                 );
               })}
             </View>
 
-            {list.length ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                {list.map((p) => <PetCard key={p.id} p={p} w={t.w} />)}
-              </View>
-            ) : data ? (
-              <Empty icon="paw-outline" text={mine ? tr('Hələ heyvan əlavə etməmisiniz') : tr('Burada hələ heç kim yoxdur')} />
+            {tab === 'home' ? (
+              <>
+                {/* icmanın başlığı */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 }}>
+                  <Ionicons name="home-outline" size={26} color={C.ink} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontWeight: '900', color: C.ink, fontSize: 19 }}>{tr('Yuva')}</Text>
+                    <Text style={{ color: C.muted, fontSize: 12.5 }}>{tr('Heyvansevərlərin icması')}</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    {owners.slice(0, 4).map((o, i) => (
+                      o?.avatar ? <Image key={o.id} source={{ uri: thumbOf(o.avatar) }} style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: C.bg, marginLeft: i ? -8 : 0, backgroundColor: '#EFE7DA' }} />
+                        : <View key={o?.id || i} style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: C.bg, marginLeft: i ? -8 : 0, backgroundColor: '#FFE3C2', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 11, fontWeight: '900', color: ORANGE_INK }}>{(o?.name || '?')[0]}</Text></View>
+                    ))}
+                    {owners.length ? <Text style={{ marginLeft: 6, fontWeight: '800', color: C.ink2, fontSize: 12.5 }}>{owners.length} {tr('üzv')}</Text> : null}
+                  </View>
+                </View>
+
+                {/* iki böyük kart */}
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Pressable onPress={() => go('gallery')} style={({ pressed }) => [{ flex: 1, backgroundColor: '#EEF5F2', borderRadius: 22, padding: 14, gap: 6, minHeight: 150 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+                    <Ionicons name="people" size={24} color="#2E7D5B" />
+                    <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>{tr('İcma')}</Text>
+                    <Text style={{ color: C.ink2, fontSize: 12.5, flex: 1 }} numberOfLines={3}>{tr('Qonşuların heyvanlarını kəşf et, tanış ol.')}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      {others.slice(0, 3).map((p, i) => <Image key={p.id} source={{ uri: thumbOf(p.photos[0]) }} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: '#EEF5F2', marginLeft: i ? -8 : 0, backgroundColor: '#EFE7DA' }} />)}
+                      {others.length > 3 ? <Text style={{ marginLeft: 6, fontWeight: '800', color: C.ink2, fontSize: 12 }}>+{others.length - 3}</Text> : null}
+                    </View>
+                  </Pressable>
+                  <Pressable onPress={() => go('adopt')} style={({ pressed }) => [{ flex: 1, backgroundColor: CREAM, borderRadius: 22, padding: 14, gap: 6, minHeight: 150 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+                    <Ionicons name="megaphone" size={24} color={PET_ORANGE} />
+                    <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>{tr('Elan və dəstək')}</Text>
+                    <Text style={{ color: C.ink2, fontSize: 12.5, flex: 1 }} numberOfLines={3}>{tr('İtib-tapılıb, sahibləndirmə və yardım.')}</Text>
+                    <Text style={{ fontWeight: '900', color: ORANGE_INK, fontSize: 12.5 }}>{(data?.alerts || []).length} {tr('aktiv elan')}</Text>
+                  </Pressable>
+                </View>
+
+                {/* dörd kiçik kafel */}
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {([
+                    { t: 'Görüşlər', i: 'calendar-outline', k: 'walks' },
+                    { t: 'Məsləhət', i: 'chatbubbles-outline', k: 'ask' },
+                    { t: 'Yuva tap', i: 'home-outline', k: 'adopt' },
+                    { t: 'Cüt tap', i: 'heart-outline', k: 'mate' },
+                  ] as { t: string; i: Ion; k: Tab }[]).map((x) => (
+                    <Pressable key={x.t} onPress={() => go(x.k)} style={({ pressed }) => [{ flex: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 12, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.8 }]} accessibilityRole="button">
+                      <Ionicons name={x.i} size={22} color={PET_ORANGE} />
+                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: C.ink }} numberOfLines={1}>{tr(x.t)}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+
+                {/* yaxın görüşlər — real gəzintilər */}
+                <SectionHead icon="calendar-outline" title={tr('Yaxın görüşlər')} more={() => go('walks')} />
+                {nextWalks.length ? nextWalks.map((w) => <WalkRow key={w.id} w={w} onChanged={walks.reload} />) : (
+                  <Pressable onPress={() => go('walks')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 20, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+                    <Ionicons name="walk-outline" size={26} color="#2E7D5B" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontWeight: '900', color: C.ink }}>{tr('Hələ görüş yoxdur')}</Text>
+                      <Text style={{ color: C.muted, fontSize: 12.5 }}>{tr('İlk birgə gəzintini sən təşkil et')}</Text>
+                    </View>
+                    <Ionicons name="add-circle" size={28} color="#2E7D5B" />
+                  </Pressable>
+                )}
+
+                {/* qonşuların heyvanları */}
+                <SectionHead icon="paw-outline" title={tr('Qonşuların heyvanları')} more={() => go('gallery')} />
+                {others.length ? (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {others.slice(0, L.isTablet ? 8 : 4).map((p) => {
+                      const w = L.tile(L.isTablet ? 150 : 140).w;
+                      return (
+                        <Pressable key={p.id} onPress={() => router.push(`/pets/${p.id}`)} style={({ pressed }) => [{ width: w, backgroundColor: '#fff', borderRadius: 18, overflow: 'hidden' }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={p.name}>
+                          <Image source={{ uri: thumbOf(p.photos[0]) }} style={{ width: w, height: w * 0.8, backgroundColor: '#EFE7DA' }} />
+                          <View style={{ padding: 9 }}>
+                            <Text style={{ fontWeight: '900', color: C.ink }} numberOfLines={1}>{p.name}{p.sex === 'f' ? ' ♀' : p.sex === 'm' ? ' ♂' : ''}</Text>
+                            <Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={1}>{p.owner?.name?.split(' ')[0]}</Text>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : all.data ? <Empty icon="paw-outline" text={tr('Burada hələ heç kim yoxdur')} /> : null}
+
+                <Pressable onPress={() => router.push('/pets/new')} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 20, padding: 14 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+                  <Ionicons name="paw" size={24} color={PET_ORANGE} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontWeight: '900', color: C.ink }}>{tr('Sən də balaca dostunu paylaş')}</Text>
+                    <Text style={{ color: C.muted, fontSize: 12.5 }}>{tr('İcmaya əlavə et, qonşularla tanış et.')}</Text>
+                  </View>
+                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: PET_ORANGE, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={24} color="#fff" /></View>
+                </Pressable>
+              </>
+            ) : null}
+
+            {tab === 'ask' ? <AskTab /> : tab === 'walks' ? <WalkTab /> : tab === 'mate' ? <MateTab /> : null}
+            {tab === 'adopt' ? (
+              <>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Pressable onPress={() => router.push('/pets/alert/new')} style={({ pressed }) => [{ flex: 1, backgroundColor: C.redSoft, borderRadius: 16, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }, pressed && { opacity: 0.85 }]}>
+                    <Ionicons name="alert-circle" size={20} color={C.red} /><Text style={{ fontWeight: '900', color: C.red }}>{tr('İtib')}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => router.push('/pets/alert/new?kind=found')} style={({ pressed }) => [{ flex: 1, backgroundColor: CREAM, borderRadius: 16, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }, pressed && { opacity: 0.85 }]}>
+                    <Ionicons name="search" size={20} color={PET_ORANGE} /><Text style={{ fontWeight: '900', color: ORANGE_INK }}>{tr('Tapdım')}</Text>
+                  </Pressable>
+                </View>
+                <AdoptTab />
+              </>
+            ) : null}
+
+            {tab === 'gallery' ? (
+              <>
+                {data?.star && !sp ? (
+                  <Pressable onPress={() => router.push(`/pets/${data.star!.id}`)} style={({ pressed }) => [{ flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: C.yellowSoft, borderRadius: 18, padding: 10 }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+                    <Image source={{ uri: thumbOf(data.star.photos[0]) }} style={{ width: 56, height: 56, borderRadius: 28, borderWidth: 3, borderColor: C.yellow }} />
+                    <View style={{ flex: 1 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <Ionicons name="trophy" size={13} color="#9A6B00" />
+                        <Text style={{ fontSize: 11.5, fontWeight: '900', color: '#9A6B00' }}>{MONTHS_CAP[new Date().getMonth()]} {tr('ayının balaca sakini')}</Text>
+                      </View>
+                      <Text style={{ fontSize: 16, fontWeight: '900', color: C.ink }}>{data.star.name}</Text>
+                      <Text style={{ color: C.muted, fontSize: 12.5 }}>{data.star.likes} {tr('bəyənmə')} · {data.star.owner?.name?.split(' ')[0]}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color="#9A6B00" />
+                  </Pressable>
+                ) : null}
+                {/* növ süzgəci — sətirlərə düzülür */}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {[{ key: null as Species | null, label: 'Hamısı', n: pets.length }, ...SPECIES.filter((x) => data?.counts?.[x.key]).map((x) => ({ key: x.key as Species | null, label: x.label, n: data?.counts?.[x.key] || 0 }))].map((b) => {
+                    const on = sp === b.key;
+                    return (
+                      <Pressable key={String(b.key)} onPress={() => setSp(b.key)} accessibilityRole="button"
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: on ? PET_ORANGE : '#fff' }}>
+                        <Text style={{ fontSize: 13, fontWeight: '800', color: on ? '#fff' : C.ink2 }}>{tr(b.label)}</Text>
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: on ? 'rgba(255,255,255,.8)' : C.muted }}>{b.n}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {(() => {
+                  const list = sp ? filt.data?.pets || [] : pets;
+                  const t = L.tile(L.isTablet ? 170 : 150);
+                  return list.length ? (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{list.map((p) => <PetCard key={p.id} p={p} w={t.w} />)}</View>
+                  ) : all.data ? <Empty icon="paw-outline" text={tr('Burada hələ heç kim yoxdur')} /> : null;
+                })()}
+              </>
             ) : null}
           </>
-        ) : null}
+        )}
       </Screen>
     </>
+  );
+}
+
+function SectionHead({ icon, title, more }: { icon: Ion; title: string; more: () => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+      <Ionicons name={icon} size={20} color={C.ink} />
+      <Text style={{ flex: 1, fontWeight: '900', color: C.ink, fontSize: 17 }}>{title}</Text>
+      <Text onPress={more} style={{ fontWeight: '800', color: C.ink2, fontSize: 13 }}>{tr('Hamısına bax')} ›</Text>
+    </View>
+  );
+}
+
+function WalkRow({ w, onChanged }: { w: PetWalk; onChanged: () => void }) {
+  const d = baku(w.at);
+  const join = () => {
+    Haptics.selectionAsync().catch(() => null);
+    rpc('pet_walk_join', { p_id: w.id, p_on: !w.joined }).then(onChanged).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
+  };
+  const photo = w.pets.find((p) => p.photo)?.photo;
+  return (
+    <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      {photo ? <Image source={{ uri: thumbOf(photo) }} style={{ width: 72, height: 72, borderRadius: 16, backgroundColor: '#EFE7DA' }} />
+        : <View style={{ width: 72, height: 72, borderRadius: 16, backgroundColor: '#EEF5F2', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="walk" size={30} color="#2E7D5B" /></View>}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontWeight: '900', color: C.ink }} numberOfLines={1}>{w.note || `${tr(speciesOf(w.species).label)} ${tr('gəzintisi')}`}</Text>
+        <Text style={{ color: C.ink2, fontSize: 12.5 }} numberOfLines={1}>{d.d} {MONTHS_CAP[d.mo]}, {hm(d.h, d.mi)}</Text>
+        <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>{w.place_name} · {w.people.length + 1} {tr('iştirakçı')}</Text>
+      </View>
+      {w.mine ? null : (
+        <Pressable onPress={join} style={({ pressed }) => [{ backgroundColor: w.joined ? '#E3F4EA' : '#2E5E4E', paddingHorizontal: 14, height: 36, borderRadius: 18, justifyContent: 'center' }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+          <Text style={{ color: w.joined ? '#2E7D4F' : '#fff', fontWeight: '900', fontSize: 13 }}>{w.joined ? `✓ ${tr('Qoşuldum')}` : tr('Qoşul')}</Text>
+        </Pressable>
+      )}
+    </View>
   );
 }
