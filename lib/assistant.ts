@@ -1,7 +1,7 @@
 import { tr } from '@/lib/i18n';
 
 /** Asistanın xarakteri: ad, emoji, danışıq tərzləri (bir neçəsi birlikdə seçilə bilər) */
-export type Style = 'resmi' | 'dost' | 'qisa' | 'yumor' | 'esebi' | 'relax';
+export type Style = 'resmi' | 'dost' | 'qisa' | 'yumor' | 'esebi' | 'relax' | 'qaygikes' | 'mudrik' | 'motiv';
 
 export const STYLES: { k: Style; e: string; t: string; sub: string }[] = [
   { k: 'dost', e: '🤗', t: 'Dost kimi', sub: 'isti, səmimi' },
@@ -10,6 +10,9 @@ export const STYLES: { k: Style; e: string; t: string; sub: string }[] = [
   { k: 'relax', e: '🌿', t: 'Rahat', sub: 'sakit, tələsməyən' },
   { k: 'resmi', e: '🎩', t: 'Rəsmi', sub: 'nəzakətli, ciddi' },
   { k: 'qisa', e: '⚡', t: 'Qısa-konkret', sub: 'artıq söz yoxdur' },
+  { k: 'qaygikes', e: '🤍', t: 'Qayğıkeş', sub: 'nəvaziş, diqqət' },
+  { k: 'mudrik', e: '🦉', t: 'Müdrik', sub: 'atalar sözü, sakit məsləhət' },
+  { k: 'motiv', e: '💪', t: 'Motivasiyaedici', sub: 'ruhlandırır, həvəsləndirir' },
 ];
 
 export const NAMES: { n: string; e: string }[] = [
@@ -28,6 +31,9 @@ const OPEN: Record<Style, string[]> = {
   relax: ['Sakit ol, həll edərik 🌿', 'Tələsmə, hər şey qaydasındadır 🌿', 'Rahat ol, bax:'],
   resmi: ['Buyurun.', 'Sorğunuz üzrə məlumat:', 'Xahiş edirəm:'],
   qisa: [''],
+  qaygikes: ['Əzizim, bax tapdım 🤍', 'Narahat olma, buradayam 🤍', 'Sənin üçün baxdım:'],
+  mudrik: ['Səbr edən muradına çatar. Bax:', 'Bilməmək ayıb deyil, soruşmamaq ayıbdır. Buyur:', 'Hər işin öz vaxtı var. Bax:'],
+  motiv: ['Əla sual! 💪', 'Hadi, birlikdə həll edək 🚀', 'Sən bacararsan, bax:'],
 };
 
 export function opener(styles: string[] | null | undefined): string {
@@ -46,7 +52,74 @@ export function greet(name: string, user: string, styles: string[] | null | unde
     case 'qisa': return `${tr('Salam')}${u}! ${tr('Mən')} ${name}. ${tr('Nə lazımdır?')}`;
     case 'yumor': return `${tr('Salam')}${u}! ${tr('Mən')} ${name} — ${tr('sənin asistanın, həm də ən yaxşı dostun 😄 Nə edək bu gün?')}`;
     case 'esebi': return `${tr('Hə')}${u}... ${tr('Mən')} ${name}, ${tr('sənin asistanın 😤 Yenə nə lazımdır? Neyse, de görüm.')}`;
+    case 'qaygikes': return `${tr('Salam')}${u} 🤍 ${tr('Mən')} ${name}. ${tr('Necəsən? Nə lazımdırsa, buradayam.')}`;
+    case 'mudrik': return `${tr('Salam')}${u}. ${tr('Mən')} ${name}. ${tr('Soruş — bildiyimi deyim, bilmədiyimi öyrənim.')}`;
+    case 'motiv': return `${tr('Salam')}${u}! ${tr('Mən')} ${name} 💪 ${tr('Bu gün nəyi həll edirik?')}`;
     case 'relax': return `${tr('Salam')}${u} 🌿 ${tr('Mən')} ${name}, ${tr('sənin asistanın. Tələsmə, nə lazımdırsa birlikdə tapaq.')}`;
     default: return `${tr('Salam')}${u}! ${tr('Mən')} ${name}, ${tr('sənin asistanın 😊 Sənə necə kömək edim?')}`;
   }
+}
+
+/* ───── 3D personajlar (lokal fayllar, internetsiz) ───── */
+export type CharKey = 'eflatun' | 'leyla_nene' | 'elxan';
+export type Frame = 'neutral' | 'happy' | 'laugh' | 'surprised' | 'thinking' | 'angry' | 'sleepy' | 'wink';
+declare const require: (p: string) => number;
+export const FRAMES: Record<CharKey, Record<Frame, number>> = {
+  eflatun: {
+    neutral: require('../assets/avatars/eflatun/neutral.webp'), happy: require('../assets/avatars/eflatun/happy.webp'),
+    laugh: require('../assets/avatars/eflatun/laugh.webp'), surprised: require('../assets/avatars/eflatun/surprised.webp'),
+    thinking: require('../assets/avatars/eflatun/thinking.webp'), angry: require('../assets/avatars/eflatun/angry.webp'),
+    sleepy: require('../assets/avatars/eflatun/sleepy.webp'), wink: require('../assets/avatars/eflatun/wink.webp'),
+  },
+  leyla_nene: {
+    neutral: require('../assets/avatars/leyla_nene/neutral.webp'), happy: require('../assets/avatars/leyla_nene/happy.webp'),
+    laugh: require('../assets/avatars/leyla_nene/laugh.webp'), surprised: require('../assets/avatars/leyla_nene/surprised.webp'),
+    thinking: require('../assets/avatars/leyla_nene/thinking.webp'), angry: require('../assets/avatars/leyla_nene/angry.webp'),
+    sleepy: require('../assets/avatars/leyla_nene/sleepy.webp'), wink: require('../assets/avatars/leyla_nene/wink.webp'),
+  },
+  elxan: {
+    neutral: require('../assets/avatars/elxan/neutral.webp'), happy: require('../assets/avatars/elxan/happy.webp'),
+    laugh: require('../assets/avatars/elxan/laugh.webp'), surprised: require('../assets/avatars/elxan/surprised.webp'),
+    thinking: require('../assets/avatars/elxan/thinking.webp'), angry: require('../assets/avatars/elxan/angry.webp'),
+    sleepy: require('../assets/avatars/elxan/sleepy.webp'), wink: require('../assets/avatars/elxan/wink.webp'),
+  },
+};
+export const CHARS: { k: CharKey; name: string; sub: string }[] = [
+  { k: 'eflatun', name: 'Əflatun baba', sub: 'təcrübəli, mehriban' },
+  { k: 'leyla_nene', name: 'Leyla nənə', sub: 'qayğıkeş, hər şeyi bilir' },
+  { k: 'elxan', name: 'Elxan', sub: 'gənc, cəld, konkret' },
+];
+export const charOf = (k?: string | null): CharKey => (k === 'leyla_nene' || k === 'elxan' ? k : 'eflatun');
+
+/** vəziyyət → üz ifadəsi (manifest: actions) + nə qədər qalsın; 0 = davamlı */
+export type Mood = 'idle' | 'greeting' | 'happy' | 'laugh' | 'surprise' | 'alert' | 'thinking' | 'angry' | 'calm' | 'joke' | 'worried';
+export const MOODS: Record<Mood, { f: Frame; hold: number; motion: 'breath' | 'bounce' | 'pop' | 'none' }> = {
+  idle: { f: 'neutral', hold: 0, motion: 'breath' },
+  greeting: { f: 'happy', hold: 1800, motion: 'bounce' },
+  happy: { f: 'happy', hold: 1800, motion: 'none' },
+  laugh: { f: 'laugh', hold: 1800, motion: 'bounce' },
+  surprise: { f: 'surprised', hold: 1500, motion: 'pop' },
+  alert: { f: 'surprised', hold: 1600, motion: 'none' },
+  thinking: { f: 'thinking', hold: 0, motion: 'none' },
+  angry: { f: 'angry', hold: 1400, motion: 'none' },
+  calm: { f: 'sleepy', hold: 1400, motion: 'none' },
+  joke: { f: 'wink', hold: 1000, motion: 'none' },
+  worried: { f: 'thinking', hold: 1500, motion: 'none' },
+};
+
+/** cavabdan sonra üz: xəbərdarlıq → təəccüb; yoxsa seçilmiş tərzə görə */
+export function moodFor(reply: string, styles: string[] | null | undefined): Mood {
+  if (/⚠️|❗|yoxdur|kəsilib|qəza|təcili/i.test(reply)) return 'alert';
+  const st = styles?.length ? styles : ['dost'];
+  const k = pick(st);
+  return k === 'yumor' ? pick(['laugh', 'joke'] as Mood[]) : k === 'esebi' ? 'angry' : k === 'relax' ? 'calm' : k === 'mudrik' ? 'joke' : k === 'resmi' || k === 'qisa' ? 'idle' : 'happy';
+}
+
+/** günün saatına görə salam */
+export function dayGreeting(): { t: string; e: string } {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 12) return { t: tr('Sabahın xeyir'), e: '☀️' };
+  if (h >= 12 && h < 17) return { t: tr('Günortan xeyir'), e: '🌤' };
+  if (h >= 17 && h < 23) return { t: tr('Axşamın xeyir'), e: '🌆' };
+  return { t: tr('Gecən xeyrə'), e: '🌙' };
 }

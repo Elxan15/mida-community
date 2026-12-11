@@ -1,3 +1,4 @@
+import { HomeAssistant } from '@/components/HomeAssistant';
 import { useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -273,27 +274,7 @@ export default function Home() {
           );
         })}
 
-        {flags?.ai === false || !modOn(mods, 'assistant') ? null : (
-          buddy ? (
-            <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [hs.ai, { borderColor: '#F3DFC4', backgroundColor: '#FFFBF5' }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={buddy.name}>
-              <View>
-                <Image source={{ uri: thumbOf(buddy.photo || '') }} style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: '#E8963F', backgroundColor: '#FFE3C2' }} />
-                {buddy.left ? <View style={{ position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 2, borderColor: '#fff' }}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{buddy.left}</Text></View> : null}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '900', color: '#A55C12' }} numberOfLines={1}>{speciesOf(buddy.species).emoji} {buddy.name} · {tr('asistanın')}</Text>
-                <Text style={{ color: C.ink2, fontSize: 13 }} numberOfLines={1}>{buddy.last || tr('Soruş, ya da qayğısına bax 🐾')}</Text>
-              </View>
-              <Ionicons name="arrow-forward" size={18} color="#E8963F" />
-            </Pressable>
-          ) : (
-          <Pressable onPress={() => router.push('/ai')} style={({ pressed }) => [hs.ai, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('MİDA Asistan')}>
-            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="sparkles" size={20} color={C.teal} /></View>
-            <Text style={{ flex: 1, color: C.muted, fontWeight: '700' }} numberOfLines={1}>{tr('MİDA Asistandan soruş')}… {tr('"su yoxdur", "kran axır", "aptek", "endirim"…')}</Text>
-            <Ionicons name="arrow-forward" size={18} color={C.teal} />
-          </Pressable>
-          )
-        )}
+        {flags?.ai === false || !modOn(mods, 'assistant') ? null : <HomeAssistant buddy={buddy} />}
 
         {modOn(mods, 'pets') ? <HomePetAlert /> : null}
         <WhatsNew />

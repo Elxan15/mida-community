@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Empty, Screen } from '@/components/ui';
@@ -44,6 +44,9 @@ export default function Pets() {
   const t = L.tile(L.isTablet ? 170 : 150);
   const star = data?.star;
   const myCount = (data?.pets || []).filter((p) => p.mine).length;
+  // öz heyvanlarım süzgəcdən asılı olmasın
+  const { data: allMine } = useLoad(() => rpc<List>('pets_list', { p_species: null, p_building: null }).then((r) => r.pets.filter((p) => p.mine)).catch(() => [] as Pet[]), []);
+  const myPets = allMine || [];
 
   return (
     <>
@@ -76,6 +79,25 @@ export default function Pets() {
             ))}
           </View>
         </View>
+
+        {/* mənim balacalarım — bir toxunuşla qayğı */}
+        {myPets.length ? (
+          <View style={{ backgroundColor: '#FFF6EC', borderRadius: 22, padding: 12, gap: 8 }}>
+            <Text style={{ fontWeight: '900', color: '#8A4B0F' }}>🐾 {tr('Mənim balacalarım')}</Text>
+            {myPets.slice(0, 3).map((p) => (
+              <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Pressable onPress={() => router.push(`/pets/${p.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }} accessibilityRole="button" accessibilityLabel={p.name}>
+                  <Image source={{ uri: thumbOf(p.photos[0]) }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFE3C2', borderWidth: 2, borderColor: '#fff' }} />
+                  <Text style={{ flex: 1, fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{speciesOf(p.species).emoji} {p.name}</Text>
+                </Pressable>
+                <Pressable onPress={() => router.push(`/pets/care?id=${p.id}`)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: PET_ORANGE, paddingHorizontal: 12, height: 34, borderRadius: 17 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+                  <Ionicons name="calendar-outline" size={15} color="#fff" />
+                  <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12.5 }}>{tr('Qayğı planı')}</Text>
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        ) : null}
 
         {/* aktiv itən / tapılan */}
         {(data?.alerts || []).map((a) => {
@@ -129,7 +151,7 @@ export default function Pets() {
             ) : null}
 
             {/* növ süzgəci — sadə çiplər */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {[{ key: null as Species | null, emoji: '', label: 'Hamısı', n: total }, ...(myCount ? [{ key: 'mine' as const, emoji: '', label: 'Mənimkilər', n: myCount }] : []),
                 ...SPECIES.filter((x) => data?.counts?.[x.key]).map((x) => ({ key: x.key as Species | null, emoji: x.emoji, label: x.label, n: data?.counts?.[x.key] || 0 }))].map((b) => {
                 const on = b.key === 'mine' ? mine : !mine && sp === b.key;
@@ -142,7 +164,7 @@ export default function Pets() {
                   </Pressable>
                 );
               })}
-            </ScrollView>
+            </View>
 
             {list.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
