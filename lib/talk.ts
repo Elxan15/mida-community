@@ -8,7 +8,33 @@ import type { Mood } from './assistant';
 
 export type TalkCtx = { name: string; user: string; styles: string[]; pet?: { name: string; species: string } | null; ru?: boolean };
 export type TalkAction = { label: string; route?: string; ask?: string; wa?: boolean };
-export type TalkReply = { text: string; mood: Mood; actions?: TalkAction[] };
+export type TalkReply = { text: string; mood: Mood; actions?: TalkAction[]; k?: string; ck?: string[] };
+
+/* ───── admin öyrətdiyi söhbət cavabları (serverdən gündə bir dəfə gəlir, telefonda işləyir) ───── */
+export type CustomTalk = { id: number; p: string[]; r: string[]; c: string[]; mood: string };
+let CUSTOM: { ps: string[][]; item: CustomTalk }[] = [];
+export function setCustomTalk(items: CustomTalk[]) {
+  CUSTOM = (items || []).map((it) => ({ ps: (it.p || []).map((x) => norm(x).trim().split(' ').filter(Boolean)), item: it }));
+}
+// söz-söz müqayisə: hər söz eyni və ya 1–2 hərf fərqli olmalıdır (səhv yazı da tutulur)
+function sameWords(a: string[], b: string[]): boolean {
+  if (!a.length || Math.abs(a.length - b.length) > 1) return false;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  let j = 0, miss = 0;
+  for (const w of long) {
+    const x = short[j];
+    if (x != null && (x === w || (Math.min(x.length, w.length) >= 4 && lev(x, w, w.length >= 7 ? 2 : 1) <= (w.length >= 7 ? 2 : 1)))) j++;
+    else miss++;
+  }
+  return j === short.length && miss <= 1;
+}
+function customFor(text: string, c: TalkCtx): TalkReply | null {
+  if (!CUSTOM.length) return null;
+  const w = norm(text).trim().split(' ').filter(Boolean);
+  const hit = CUSTOM.find((x) => x.ps.some((p) => sameWords(p, w)));
+  if (!hit) return null;
+  return { text: fill(pickFresh('cus' + hit.item.id, hit.item.r), c), mood: (hit.item.mood as Mood) || 'happy', k: 'custom', ck: hit.item.c };
+}
 
 // Kiril əlifbası (az + ru) → latın; hərf təkrarları sıxılır («salaaam» → «salam»)
 const CYR: Record<string, string> = {
@@ -105,17 +131,17 @@ const INTENTS: Intent[] = [
   { k: 'friend', re: / (dostum ol|dost olaq|menim dostumsan|dostum varmi|tek qalmisam) /, mood: 'happy' },
   { k: 'likes', re: / (ne sevirsen|en cox ne|sevimli|xosun gelir) /, mood: 'happy' },
   { k: 'wait', re: /^ (gozle|bir deqiqe|indi|sonra|sonra yazaram|meşğulam|mesgulam) $/, mood: 'calm' },
-  { k: 'howru', re: / (necesen|necesiniz|nece sen|ne var ne yox|ne haldasan|kefin necedi|keflerin|kak dela|how are you|halin nece) /, mood: 'happy' },
+  { k: 'howru', re: / (necesen|necesiniz|nece sen|ne var ne yox|ne haldasan|kefin necedi|keflerin|kak dela|how are you|halin nece|halin necedir|halin necedi) /, mood: 'happy' },
   { k: 'whoami', re: / (sen kimsen|kimsen sen|sen nesen|sen robotsan|sen insansan|sen ai|suni intellekt|kto ti|who are you) /, mood: 'joke' },
   { k: 'name', re: / (adin nedir|adin ne|seni nece cagirim|kak tebya zovut) /, mood: 'happy' },
-  { k: 'can', re: / (ne ede bilersen|ne bacarirsan|neye komek|nece komek|ne isleyirsen|cto ti umees) /, mood: 'happy' },
+  { k: 'can', re: / (ne ede bilersen|ne ede bilerik|ne ede bilersiz|ne edek|ne edim|ne bacarirsan|ne bacarirsiz|neye komek|nece komek|komek et|komeyin lazimdir|menyu|menu|baslayaq|basqa ne|ne var bele|ne teklif|teklif et|imkanlarin|cto ti umees|cto mojes|cem pomoc) /, mood: 'happy' },
   { k: 'joke', re: / (zarafat|letife|anekdot|guldur|gulmeli|anekdot|sutk) /, mood: 'laugh' },
   { k: 'laugh', re: / (haha|hehe|hihi|xaxa|ahaha|lol) /, mood: 'laugh' },
   { k: 'love', re: / (seni sevirem|sevirem seni|xosuma gelirsen|en yaxsi dostumsan|lyublyu tebya) /, mood: 'happy' },
   { k: 'praise', re: / (sen elasan|super|ela|afərin|aferin|maladets|molodes|cox yaxsisan|agillisan|klassan) /, mood: 'laugh' },
   { k: 'insult', re: / (axmaq|gic|deli|tupoy|tup|essek|heyvan|bisey bilmirsen|yaramaz|beyinsiz) /, mood: 'worried' },
   { k: 'sad', re: / (kederliyem|qemgin|darixiram|tekem|kefim yoxdur|ehvalim yoxdur|pisem|aglayiram|cetindir|bezmisem|grustno) /, mood: 'worried' },
-  { k: 'tired', re: / (yorulmusam|yorgunam|yoruldum|halsizam|gucum yoxdur|ustal) /, mood: 'calm' },
+  { k: 'tired', re: / (yorulmusam|yorgunam|yoruldum|halsizam|gucum yoxdur) /, mood: 'calm' },
   { k: 'bored', re: / (darixdim|bos vaxtim|ne edim|ne edek|skucno) /, mood: 'joke' },
   { k: 'happy', re: / (xosbextem|sevincliyem|ela kefim|kefim kokdu|super gundu|cox sevinirem) /, mood: 'laugh' },
   { k: 'sick', re: / (xesteyem|qizdirmam|basim agrir|ozumu pis hiss|agriyir) /, mood: 'worried',
@@ -193,7 +219,9 @@ const R: Record<string, Bank> = {
   wait: { _: ['Yaxşı, gözləyirəm.', 'Tələsmə, buradayam.', 'Oldu, nə vaxt istəsən yaz.'] },
   name: { _: ['Mənim adım {n}. İstəsən ayarlardan dəyişə bilərsən.', '{n}! Bəyənmirsənsə, yuxarıdakı üz ikonundan başqa ad qoy.'] },
   can: {
-    _: ['Su-işıq-qaz vəziyyətini deyirəm, usta tapıram, aptek-market nömrələrini verirəm, xatırlatma qururam, tədbirləri göstərirəm. Sadəcə yaz!', 'Çox şey: problem bildir, xidmət tap, endirimlər, tədbirlər, xatırlatmalar. Bir də söhbət edə bilərik.'],
+    _: ['Çox şey edə bilərik! Birini seç:', 'Gəl birlikdə baxaq — nədən başlayaq?', 'Seç, qalanını mən edim:', 'Buyur, bu gün nə edək?'],
+    yumor: ['Mən hər şey bacarıram — yemək bişirməkdən başqa. Seç:'],
+    esebi: ['Hə, yaxşı, seç də birini:'],
   },
   joke: {
     _: [
@@ -301,7 +329,7 @@ const RU: Record<string, string[]> = {
   fine: ['Рад слышать! Пусть так и будет.', 'Отлично! Если что-то нужно — пиши.'],
   whoami: ['Я {n} — ассистент MİDA. Помогаю с домом, соседями и услугами.', 'Я {n}, твой помощник.'],
   name: ['Меня зовут {n}. Имя можно поменять в настройках.'],
-  can: ['Скажу про воду-свет-газ, найду мастера, аптеку, напомню о делах, покажу мероприятия. Просто напиши!'],
+  can: ['Много чего! Выбери:', 'Давай посмотрим — с чего начнём?'],
   joke: ['Сосед спрашивает: «Почему лифт не работает?» — «Работает, просто отдыхает».', 'Когда отключили интернет, я познакомился с семьёй. Хорошие люди.', 'Врач: «Пейте 8 стаканов воды». Я: «Доктор, в доме нет воды».', 'Холодильник сказал: «Диета? Ну-ну, посмотрим».'],
   laugh: ['Ха-ха! Понравилось?', 'Смех продлевает жизнь!'],
   love: ['Спасибо, мне очень приятно! Я всегда рядом.'],
@@ -333,6 +361,8 @@ const RU_UNK = ['Хм, этого я пока не знаю. Попробуй н
 
 /** Mətn söhbət niyyətidirsə cavab qaytarır; deyilsə null (onda serverə gedir). */
 export function talk(text: string, c: TalkCtx): TalkReply | null {
+  const cus = c.pet ? null : customFor(text, c);
+  if (cus) return cus;
   const raw = norm(text);
   const words = raw.trim().split(' ').length;
   let t = raw;
@@ -347,20 +377,20 @@ export function talk(text: string, c: TalkCtx): TalkReply | null {
     const more = INTENTS.find((x) => x.k !== 'hello' && x.k !== 'yes' && x.re.test(t));
     if (more) {
       const r2 = talk(t.replace(/^ (salam|salamlar|selam|hey|hi|hello|privet|zdravstvuyte)\w* /, ' '), c);
-      if (r2) return { ...r2, text: `${c.ru ? 'Привет' : c.pet ? '' : 'Salam'}${c.ru || !c.pet ? '! ' : ''}${r2.text}`.trim() };
+      if (r2) return { ...r2, k: r2.k, text: `${c.ru ? 'Привет' : c.pet ? '' : 'Salam'}${c.ru || !c.pet ? '! ' : ''}${r2.text}`.trim() };
     }
   }
   if (c.pet) return petReply(it.k, c, it.mood);
-  if (c.ru && RU[it.k] && it.k !== 'time' && it.k !== 'date') return { text: fill(pickFresh('ru' + it.k, RU[it.k]), c), mood: it.mood, actions: it.actions };
+  if (c.ru && RU[it.k] && it.k !== 'time' && it.k !== 'date') return { text: fill(pickFresh('ru' + it.k, RU[it.k]), c), mood: it.mood, actions: it.actions, k: it.k };
   if (it.k === 'time') {
     const d = new Date();
-    return { text: `Saat ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}.`, mood: 'happy' };
+    return { text: `Saat ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}.`, mood: 'happy', k: 'time' };
   }
   if (it.k === 'date') {
     const d = new Date();
     const days = ['bazar', 'bazar ertəsi', 'çərşənbə axşamı', 'çərşənbə', 'cümə axşamı', 'cümə', 'şənbə'];
     const mons = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avqust', 'sentyabr', 'oktyabr', 'noyabr', 'dekabr'];
-    return { text: `Bu gün ${d.getDate()} ${mons[d.getMonth()]}, ${days[d.getDay()]}.`, mood: 'happy' };
+    return { text: `Bu gün ${d.getDate()} ${mons[d.getMonth()]}, ${days[d.getDay()]}.`, mood: 'happy', k: 'date' };
   }
   const bank = R[it.k];
   if (!bank) return null;
@@ -369,7 +399,7 @@ export function talk(text: string, c: TalkCtx): TalkReply | null {
   const key = st.length && Math.random() < 0.65 ? st[Math.floor(Math.random() * st.length)] : '_';
   const arr = (bank[key] || bank._) as string[];
   const mood: Mood = key === 'esebi' ? 'angry' : key === 'yumor' || key === 'sarkastik' ? (it.mood === 'worried' ? 'joke' : it.mood) : it.mood;
-  return { text: fill(pickFresh(it.k + key, arr), c), mood, actions: it.actions };
+  return { text: fill(pickFresh(it.k + key, arr), c), mood, actions: it.actions, k: it.k };
 }
 
 function petReply(k: string, c: TalkCtx, mood: Mood = 'happy'): TalkReply {

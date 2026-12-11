@@ -19,12 +19,13 @@ import { useAuth } from '@/lib/auth';
 import { CHARS, STYLES, charOf, dayGreeting, greet, moodFor, opener, type CharKey, type Mood } from '@/lib/assistant';
 import { AsstAvatar, PreloadAvatar } from '@/components/AsstAvatar';
 import { talk, toLatin, unknownLine, type TalkAction } from '@/lib/talk';
+import { NODES, choicesFromKeys, countChoice, followFor, learnedAsk, loadLearn, nodeChoices, remember, syncLearn, type Choice } from '@/lib/choices';
 import { settings } from '@/lib/api';
 import { whatsapp } from '@/lib/phone';
 
 type Card = { type: 'place' | 'phone' | 'pro'; id: string; title: string; sub?: string; emoji?: string };
 type Action = { label: string; route?: string; params?: Record<string, string>; rpc?: string; args?: Record<string, unknown>; ok?: string; ask?: string; wa?: boolean };
-type Msg = { id: number; me: boolean; text: string; cards?: Card[]; actions?: Action[]; sum?: DaySum; pet?: boolean; q?: string; kb?: number; fb?: boolean };
+type Msg = { id: number; me: boolean; text: string; cards?: Card[]; actions?: Action[]; sum?: DaySum; pet?: boolean; q?: string; kb?: number; fb?: boolean; choices?: Choice[] };
 type Buddy = { pet: { id: number; name: string; species: Species; photo: string | null } | null; push: boolean;
   msgs: { id: number; kind: string; body: string; at: string }[]; today?: { kind: string; h: number; m?: number; done: boolean }[]; need?: { id: number; kind: string; body: string } | null; mine: { id: number; name: string; species: Species; photo: string | null }[] };
 
@@ -177,11 +178,14 @@ export default function Ai() {
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); }
   };
 
-  const ask = async (raw: string, silent = false) => {
-    const t = raw.trim();
-    if (!t || busy) return;
+  const ask = async (raw: string, silent = false, shown?: string) => {
+    const typed = raw.trim();
+    if (!typed || busy) return;
     setText('');
-    if (!silent) setMsgs((m) => [...m, { id: seq.current++, me: true, text: t === 'xülasə' ? tr('Bu gün nə var?') : t }]);
+    if (!silent) setMsgs((m) => [...m, { id: seq.current++, me: true, text: shown || (typed === 'xülasə' ? tr('Bu gün nə var?') : typed) }]);
+    // əvvəl öyrənilmiş ifadə: «işıqçı» → «elektrik ustası» (telefonda yadda qalıb)
+    const t = (!silent && !shown && learnedAsk(typed)) || typed;
+    pendingQ.current = null;
     // söhbət niyyəti (salam, hal-əhval, zarafat, adminə yaz…) — lokal, dərhal
     if (!silent) {
       const petCtx = isPet && (pet || buddy?.mine?.[0]) ? { name: (pet || buddy!.mine[0]).name, species: (pet || buddy!.mine[0]).species } : null;
@@ -189,7 +193,8 @@ export default function Ai() {
       if (tk && !(isPet && petAnswer(petSp, t))) {
         Haptics.selectionAsync().catch(() => null);
         react(tk.mood);
-        setMsgs((m) => [...m, { id: seq.current++, me: false, text: tk.text, pet: !!petCtx, actions: tk.actions?.map((a: TalkAction) => ({ ...a, label: tr(a.label) })) }]);
+        setMsgs((m) => [...m, { id: seq.current++, me: false, text: tk.text, pet: !!petCtx, actions: tk.actions?.map((a: TalkAction) => ({ ...a, label: tr(a.label) })),
+          choices: petCtx ? undefined : tk.ck?.length ? choicesFromKeys(tk.ck) : followFor(tk.k) }]);
         return;
       }
     }
@@ -215,15 +220,18 @@ export default function Ai() {
     }
     try {
       const r = await rpc<{ reply: string; cards: Card[]; actions: Action[]; intent?: string; kb_id?: number }>('ai_ask', { p_text: toLatin(t) });
-      if (r.intent === 'unknown' && !silent && !r.cards?.length) r.reply = unknownLine(aStyles, getLang() === 'ru');
+      const lost = r.intent === 'unknown' && !silent && !r.cards?.length;
+      if (lost) { r.reply = `${unknownLine(aStyles, getLang() === 'ru')}`; pendingQ.current = typed; }
       // serverin emojiləri — səliqəli görünüş üçün təmizlənir (duyğunu üz ifadəsi göstərir)
       r.reply = noEmoji(r.reply);
       r.actions = (r.actions || []).map((x) => ({ ...x, label: noEmoji(x.label) }));
       Haptics.selectionAsync().catch(() => null);
       const op = aName && !silent ? opener(aStyles) : '';
       react(silent ? 'greeting' : r.intent === 'unknown' ? 'worried' : moodFor(r.reply, aStyles));
-      setMsgs((m) => [...m, { id: seq.current++, me: false, text: op ? `${op} ${r.reply}` : r.reply, cards: r.cards, actions: r.actions,
-        q: silent || r.intent === 'unknown' ? undefined : t, kb: r.kb_id }]);
+      setMsgs((m) => [...m, { id: seq.current++, me: false, text: op ? `${op} ${r.reply}` : r.reply, cards: r.cards, actions: lost ? [] : r.actions,
+        q: silent || r.intent === 'unknown' ? undefined : t, kb: r.kb_id,
+        // başa düşmədisə — oyundakı kimi seçimlər; tapdısa — «Başqa nə edək?»
+        choices: silent ? undefined : lost ? nodeChoices('clarify') : followFor('_') }]);
     } catch {
       setMsgs((m) => [...m, { id: seq.current++, me: false, text: tr('Bağlantı alınmadı. İnterneti yoxlayıb yenidən yazın.') }]);
       react('worried');
@@ -246,6 +254,23 @@ export default function Ai() {
   }, []);
   useEffect(() => { setTimeout(() => sv.current?.scrollToEnd({ animated: true }), 80); }, [msgs.length, busy]);
 
+  const pendingQ = useRef<string | null>(null);
+  useEffect(() => { loadLearn().then(syncLearn); }, []);
+  // seçim düyməsi: yeni menyu, sual, səhifə və ya adminə yazmaq
+  const pick = (c: Choice) => {
+    Haptics.selectionAsync().catch(() => null);
+    countChoice(c.k);
+    if (pendingQ.current && c.ask) remember(pendingQ.current, c.ask);
+    if (c.node) {
+      const n = NODES[c.node] || NODES.root;
+      react('happy');
+      setMsgs((m) => [...m, { id: seq.current++, me: true, text: tr(c.label) }, { id: seq.current++, me: false, text: getLang() === 'ru' ? n.ru : n.text, choices: nodeChoices(c.node!) }]);
+      return;
+    }
+    pendingQ.current = null;
+    if (c.ask) return ask(c.ask, false, tr(c.label));
+    doAction({ label: c.label, route: c.route, wa: c.wa });
+  };
   const doAction = (a: Action) => {
     if (a.wa) return settings().then((st) => whatsapp(st.admin_phone, `${tr('Salam! MİDA tətbiqindən yazıram.')} `)).catch(() => Alert.alert(tr('Alınmadı')));
     if (a.ask) return ask(a.ask);
@@ -269,6 +294,8 @@ export default function Ai() {
     else if (c.sub) call(c.sub);
   };
   const today = buddy?.today || [];
+  // seçimlər yalnız son cavabda görünür — köhnələri ekranı doldurmasın
+  const lastBotId = [...msgs].reverse().find((x) => !x.me)?.id;
   const greetNow = dayGreeting();
   const firstName = (profile?.full_name || '').trim().split(/\s+/)[0];
   const showTiles = !isPet && msgs.filter((m) => m.me).length === 0 && !busy;
@@ -389,6 +416,17 @@ export default function Ai() {
                 <Ionicons name={c.type === 'phone' ? 'call' : 'chevron-forward'} size={18} color={C.teal} />
               </Pressable>
             ))}
+            {m.choices?.length && m.id === lastBotId ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, maxWidth: '96%' }}>
+                {m.choices.map((c) => (
+                  <Pressable key={c.k} onPress={() => pick(c)} accessibilityRole="button" accessibilityLabel={tr(c.label)}
+                    style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderWidth: 1.5, borderColor: c.k === 'back' ? C.line : C.teal + '55', paddingHorizontal: 12, height: 38, borderRadius: 19 }, pressed && { opacity: 0.7, transform: [{ scale: 0.97 }] }]}>
+                    <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={16} color={c.k === 'back' ? C.muted : C.teal} />
+                    <Text style={{ color: c.k === 'back' ? C.muted : C.ink, fontWeight: '800', fontSize: 13.5 }}>{tr(c.label)}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
             {m.actions?.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, maxWidth: '92%' }}>
                 {m.actions.map((a) => (
@@ -421,7 +459,7 @@ export default function Ai() {
 
       {/* aşağı: hazır suallar (yana sürüşür) + yazı yeri */}
       <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderColor: C.line }}>
-        {showTiles ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 10, paddingTop: 8 }}>
+        {showTiles || (msgs.find((x) => x.id === lastBotId)?.choices?.length && !busy) ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 10, paddingTop: 8 }}>
           {isPet
             ? [
                 ...(!pet && buddy?.mine?.length ? [chip('setup', `${buddy.mine[0].name} ${tr('asistanın olsun?')}`, () => setSetup(true), 'pet', 'paw-outline')] : []),

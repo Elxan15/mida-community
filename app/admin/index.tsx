@@ -83,6 +83,7 @@ export default function AdminHome() {
       ['analytics', 'Hesabatlar', 'QR istifadəsi, bonuslar, reytinq', '/admin/reports'],
       ['images', 'Fayl yaddaşı', 'İstifadəsiz şəkilləri təmizlə', '/admin/storage'],
       ['sparkles', 'MİDA Asistan', 'Köməkçi, bilik bazası, gecə növbətçisi, moderator', '/admin/ai'],
+      ['school', 'Asistanı öyrət', 'Yoxla, sakinlərin təkliflərini təsdiqlə, öz cavablarını yaz', '/admin/teach'],
       ['flash', 'Avtomatlaşdırma', 'Avtomatik qərarlar — aç/bağla, hədlər, jurnal', '/admin/automation', c?.auto_today],
       ['settings', 'Parametrlər', 'Əlaqə nömrəsi, paylaşma mətni', '/admin/settings'],
     ]],
@@ -95,7 +96,7 @@ export default function AdminHome() {
     ['Məzmun', pick('/admin/hall', '/admin/polls', '/admin/moderation', '/admin/archive', '/admin/phonebook', '/admin/services-report?tab=pb', '/admin/categories', '/events', '/pets', '/admin/announce', '/admin/push', '/admin/features')],
     ['Biznes', pick('/admin/services-report', '/admin/partners', '/admin/places', '/admin/orders', '/admin/shop', '/emlak', '/admin/estate')],
     ['Ərazi', pick('/admin/complexes', '/admin/areas', '/admin/buildings', '/admin/tour')],
-    ['Sistem', pick('/admin/modules', '/admin/settings', '/admin/automation', '/admin/ai', '/admin/usage', '/admin/errors', '/admin/reports', '/admin/storage')],
+    ['Sistem', pick('/admin/modules', '/admin/settings', '/admin/automation', '/admin/ai', '/admin/teach', '/admin/usage', '/admin/errors', '/admin/reports', '/admin/storage')],
   ];
   // heç bir bölmə itməsin: qruplara düşməyənlər «Digər»ə
   const placed = new Set(groups.flatMap(([, it]) => it.map((x) => x[3] + x[1])));
