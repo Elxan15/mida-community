@@ -19,6 +19,8 @@ import { useAuth } from '@/lib/auth';
 import { CHARS, STYLES, charOf, dayGreeting, greet, moodFor, opener, type CharKey, type Mood } from '@/lib/assistant';
 import { AsstAvatar, PreloadAvatar } from '@/components/AsstAvatar';
 import { talk, toLatin, unknownLine, type TalkAction } from '@/lib/talk';
+import { openChat } from '@/lib/chat';
+import { followUp, loadMemory, recall, rememberUse, setCards, setTopic } from '@/lib/asstMemory';
 import { NODES, choicesFromKeys, countChoice, followFor, learnedAsk, loadLearn, nodeChoices, remember, syncLearn, type Choice } from '@/lib/choices';
 import { settings } from '@/lib/api';
 import { whatsapp } from '@/lib/phone';
@@ -186,8 +188,24 @@ export default function Ai() {
     // əvvəl öyrənilmiş ifadə: «işıqçı» → «elektrik ustası» (telefonda yadda qalıb)
     const t = (!silent && !shown && learnedAsk(typed)) || typed;
     pendingQ.current = null;
+    // əvvəlki söhbətə bağlı: «birincisinə zəng et», «bəs sabah?»
+    let q = t;
+    if (!silent && !isPet) {
+      const fu = followUp(t);
+      if (fu?.kind === 'card') {
+        const c = fu.card as Card;
+        const verb = fu.act === 'chat' ? tr('Yazıram') : c.type === 'phone' || fu.act === 'call' ? tr('Zəng edirəm') : tr('Açıram');
+        setMsgs((m) => [...m, { id: seq.current++, me: false, text: `${verb}: ${c.title}`, choices: followFor('_') }]);
+        react('happy');
+        if (fu.act === 'chat' && c.type === 'pro') openChat(c.id);
+        else if (fu.act === 'call' && c.type === 'pro') router.push(`/services/pro/${c.id}`);
+        else openCard(c);
+        return;
+      }
+      if (fu?.kind === 'ask') q = fu.q;
+    }
     // söhbət niyyəti (salam, hal-əhval, zarafat, adminə yaz…) — lokal, dərhal
-    if (!silent) {
+    if (!silent && q === t) {
       const petCtx = isPet && (pet || buddy?.mine?.[0]) ? { name: (pet || buddy!.mine[0]).name, species: (pet || buddy!.mine[0]).species } : null;
       const tk = talk(t, { name: aName || charName(aChar), user: firstName, styles: aStyles, pet: petCtx, ru: getLang() === 'ru' });
       if (tk && !(isPet && petAnswer(petSp, t))) {
@@ -219,7 +237,10 @@ export default function Ai() {
       } catch { /* köhnə yol ilə davam */ }
     }
     try {
-      const r = await rpc<{ reply: string; cards: Card[]; actions: Action[]; intent?: string; kb_id?: number }>('ai_ask', { p_text: toLatin(t) });
+      const r = await rpc<{ reply: string; cards: Card[]; actions: Action[]; intent?: string; kb_id?: number }>('ai_ask', { p_text: toLatin(q) });
+      if (!silent && r.intent !== 'unknown') { setTopic(q, r.intent); setCards(r.cards); }
+      // səni tanıyır: bu mövzuda əvvəl kiminləsə işləmisənsə
+      const rc = !silent && r.cards?.length ? recall(q) : null;
       const lost = r.intent === 'unknown' && !silent && !r.cards?.length;
       if (lost) { r.reply = `${unknownLine(aStyles, getLang() === 'ru')}`; pendingQ.current = typed; }
       // serverin emojiləri — səliqəli görünüş üçün təmizlənir (duyğunu üz ifadəsi göstərir)
@@ -228,10 +249,12 @@ export default function Ai() {
       Haptics.selectionAsync().catch(() => null);
       const op = aName && !silent ? opener(aStyles) : '';
       react(silent ? 'greeting' : r.intent === 'unknown' ? 'worried' : moodFor(r.reply, aStyles));
-      setMsgs((m) => [...m, { id: seq.current++, me: false, text: op ? `${op} ${r.reply}` : r.reply, cards: r.cards, actions: lost ? [] : r.actions,
-        q: silent || r.intent === 'unknown' ? undefined : t, kb: r.kb_id,
+      setMsgs((m) => [...m, { id: seq.current++, me: false, text: (rc ? `${rc.text}\n\n` : '') + (op ? `${op} ${r.reply}` : r.reply), cards: r.cards, actions: lost ? [] : r.actions,
+        q: silent || r.intent === 'unknown' ? undefined : q, kb: r.kb_id,
         // başa düşmədisə — oyundakı kimi seçimlər; tapdısa — «Başqa nə edək?»
-        choices: silent ? undefined : lost ? nodeChoices('clarify') : followFor('_') }]);
+        choices: silent ? undefined : lost ? nodeChoices('clarify')
+          : rc ? [{ k: 'recall', label: rc.card.type === 'phone' ? 'Yenə zəng et' : 'Yenə ona', icon: rc.card.type === 'phone' ? 'call-outline' : 'person-outline', card: rc.card }, ...followFor('_')]
+          : followFor('_') }]);
     } catch {
       setMsgs((m) => [...m, { id: seq.current++, me: false, text: tr('Bağlantı alınmadı. İnterneti yoxlayıb yenidən yazın.') }]);
       react('worried');
@@ -249,13 +272,20 @@ export default function Ai() {
       // ilk dəfə: asistanın kim olsun?
       if (!b?.pet && !profile?.asst_name) AsyncStorage.getItem(PERSONA_ASKED).then((v) => { if (!v) setTimeout(openPersona, 500); }).catch(() => null);
       rpc<string[]>('ai_popular').then((x) => setPopular(x || [])).catch(() => null);
+      // asistan özü yazır: peyvənd vaxtı, tədbir, binada problem (real məlumat; bir dəfə göstərilir)
+      if (!b?.pet) rpc<{ kind: string; body: string; route: string | null }[]>('asst_inbox_take').then((xs) => {
+        if (!xs?.length) return;
+        react('surprise');
+        setMsgs((m) => [...m, ...xs.map((x, i) => ({ id: seq.current++, me: false, text: x.body,
+          choices: i === xs.length - 1 ? [...xs.filter((y) => y.route).map((y, j) => ({ k: 'inb' + j, label: y.kind === 'vax' ? 'Heyvanıma bax' : y.kind === 'event' ? 'Tədbirə bax' : 'Problemə bax', icon: 'arrow-forward-outline', route: y.route! })).slice(0, 3), ...followFor('_')] : undefined }))]);
+      }).catch(() => null);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { setTimeout(() => sv.current?.scrollToEnd({ animated: true }), 80); }, [msgs.length, busy]);
 
   const pendingQ = useRef<string | null>(null);
-  useEffect(() => { loadLearn().then(syncLearn); }, []);
+  useEffect(() => { loadLearn().then(syncLearn); loadMemory(); }, []);
   // seçim düyməsi: yeni menyu, sual, səhifə və ya adminə yazmaq
   const pick = (c: Choice) => {
     Haptics.selectionAsync().catch(() => null);
@@ -268,6 +298,7 @@ export default function Ai() {
       return;
     }
     pendingQ.current = null;
+    if (c.card) return openCard(c.card as Card);
     if (c.ask) return ask(c.ask, false, tr(c.label));
     doAction({ label: c.label, route: c.route, wa: c.wa });
   };
@@ -288,7 +319,8 @@ export default function Ai() {
       { text: tr('Ləğv et'), style: 'cancel' },
       { text: tr('Təmizlə'), style: 'destructive', onPress: () => { setMsgs([]); rpc('buddy_clear').catch(() => null); setBuddy((b) => (b ? { ...b, msgs: [] } : b)); } },
     ]);
-  const openCard = (c: Card) => {
+  const openCard = (c: Card, q?: string) => {
+    rememberUse(q || c.title, c);
     if (c.type === 'place') router.push(`/place/${c.id}`);
     else if (c.type === 'pro') router.push(`/services/pro/${c.id}`);
     else if (c.sub) call(c.sub);
@@ -405,7 +437,7 @@ export default function Ai() {
               )
             ) : null}
             {m.cards?.map((c) => (
-              <Pressable key={c.type + c.id} onPress={() => openCard(c)} style={{ width: '88%', backgroundColor: '#fff', borderRadius: 14, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'center', borderWidth: 1, borderColor: C.line }}>
+              <Pressable key={c.type + c.id} onPress={() => openCard(c, m.q)} style={{ width: '88%', backgroundColor: '#fff', borderRadius: 14, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'center', borderWidth: 1, borderColor: C.line }}>
                 <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name={c.type === 'phone' ? 'call-outline' : c.type === 'pro' ? 'construct-outline' : 'location-outline'} size={19} color={C.teal} />
                 </View>

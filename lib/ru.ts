@@ -4841,4 +4841,11 @@ export const RU: Record<string, string> = {
   "Yaxşıyam": "Хорошо",
   "Kefim yoxdur": "Нет настроения",
   "Bir dənə də": "Ещё один",
+  "Yazıram": "Пишу",
+  "Zəng edirəm": "Звоню",
+  "Açıram": "Открываю",
+  "Heyvanıma bax": "Мой питомец",
+  "Tədbirə bax": "К мероприятию",
+  "Yenə zəng et": "Позвонить снова",
+  "Yenə ona": "Снова к нему",
 };

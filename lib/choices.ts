@@ -8,7 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { rpc } from './api';
 import { setCustomTalk, type CustomTalk } from './talk';
 
-export type Choice = { k: string; label: string; icon: string; ask?: string; node?: string; route?: string; wa?: boolean };
+export type Choice = { k: string; label: string; icon: string; ask?: string; node?: string; route?: string; wa?: boolean; card?: { type: 'place' | 'phone' | 'pro'; id: string; title: string; sub?: string } };
 
 // ───── seçim ağacı ─────
 const C: Record<string, Choice> = {
