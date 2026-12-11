@@ -29,6 +29,10 @@ export type Profile = {
   hide_address: boolean;
   is_resident: boolean;
   staff_only?: boolean;
+  asst_name?: string | null;
+  asst_emoji?: string | null;
+  asst_styles?: string[] | null;
+  asst_morning?: boolean;
   is_pro: boolean;
   is_owner: boolean;
   avatar_url: string | null;

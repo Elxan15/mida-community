@@ -97,6 +97,11 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
   if (!data) return;
   const id = data.id != null ? String(data.id) : '';
   switch (data.screen) {
+    case 'go': {
+      // admin «bu imkanı sınayın» — tətbiqdaxili yol
+      const to = String(data.route || '');
+      return to.startsWith('/') ? router.push(to as never) : router.push('/notifications');
+    }
     case 'incident':
       return router.push(data.ask ? `/problems/${id}?ask=${String(data.ask)}` : `/problems/${id}`);
     case 'problems':

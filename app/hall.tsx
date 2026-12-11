@@ -504,6 +504,7 @@ export default function Hall() {
             ]}
             rows={[
               ...(a.sender_id && !isMine ? [{ icon: 'person-circle-outline' as const, label: `${tr('Kimdir')}: ${a.name || ''}`, onPress: () => { close(); router.push(`/user/${a.sender_id}`); } }] : []),
+              ...(a.kind === 'text' && (a.body || '').length >= 3 ? [{ icon: 'bulb-outline' as const, label: tr('💡 Asistana öyrət'), onPress: () => { close(); rpc('ai_teach', { p_msg: a.id }).then(() => Alert.alert(tr('Təşəkkürlər! 💡'), tr('Admin təsdiqləyəndən sonra asistan bunu biləcək.'))).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)); } }] : []),
               ...(isMine ? [{ icon: 'trash-outline' as const, label: tr('Geri al — hamıdan silinsin'), danger: true, onPress: () => doAct(async () => { await rpc('hall_delete', { p_id: a.id }); fetchOne(a.id); }) }] : []),
               ...(!isMine && !a.reported && !isAdmin ? [{ icon: 'flag-outline' as const, label: tr('Şikayət et'), danger: true, onPress: report }] : []),
             ]}

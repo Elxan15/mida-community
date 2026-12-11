@@ -78,6 +78,7 @@ export default function AdminHome() {
       ['bag-handle', 'Onlayn sifariş', 'Hamısında aç/bağla, səs, çatdırılma, partnyor açarları, gecikən sifarişlər', '/admin/orders'],
       ['document-text', 'Xidmət hesabatı', 'Göstərilmiş xidmətlər: kim kimə sorğu göndərib, kim edib, ulduz, qiymət; ustalara və kitabçaya zənglər', '/admin/services-report'],
       ['call', 'Telefon kitabçası hesabatı', 'Kimə ən çox zəng edilir, kim zəng edib — 7 / 30 gün', '/admin/services-report?tab=pb'],
+      ['sparkles', 'İmkanı tanıt', 'Sakinlərə «bu imkanı sınayın» göndər: asistan, heyvan, tanışlıq… — istifadə etməyənlərə, hamıya və ya seçdiklərinə', '/admin/features'],
       ['analytics', 'Hesabatlar', 'QR istifadəsi, bonuslar, reytinq', '/admin/reports'],
       ['images', 'Fayl yaddaşı', 'İstifadəsiz şəkilləri təmizlə', '/admin/storage'],
       ['sparkles', 'MİDA Asistan', 'Köməkçi, bilik bazası, gecə növbətçisi, moderator', '/admin/ai'],
@@ -90,7 +91,7 @@ export default function AdminHome() {
   const pick = (...routes: string[]) => routes.map((r) => all.find((x) => x[3] === r)).filter(Boolean) as Item[];
   const groups: [string, Item[]][] = [
     ['İnsanlar', pick('/admin/users', '/admin/trust', '/admin/testers', '/admin/activity', '/admin/complaints', '/admin/journal')],
-    ['Məzmun', pick('/admin/hall', '/admin/polls', '/admin/moderation', '/admin/archive', '/admin/phonebook', '/admin/services-report?tab=pb', '/admin/categories', '/events', '/pets', '/admin/announce', '/admin/push')],
+    ['Məzmun', pick('/admin/hall', '/admin/polls', '/admin/moderation', '/admin/archive', '/admin/phonebook', '/admin/services-report?tab=pb', '/admin/categories', '/events', '/pets', '/admin/announce', '/admin/push', '/admin/features')],
     ['Biznes', pick('/admin/services-report', '/admin/partners', '/admin/places', '/admin/orders', '/admin/shop', '/emlak', '/admin/estate')],
     ['Ərazi', pick('/admin/complexes', '/admin/areas', '/admin/buildings', '/admin/tour')],
     ['Sistem', pick('/admin/modules', '/admin/settings', '/admin/automation', '/admin/ai', '/admin/usage', '/admin/errors', '/admin/reports', '/admin/storage')],

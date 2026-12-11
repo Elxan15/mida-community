@@ -27,13 +27,14 @@ const MODS: [string, string, string][] = [
   ['weekly_report', '📊 Həftəlik hesabat', 'Bazar axşamı qısa hesabat'],
 ];
 const REASON: Record<string, string> = { bad_word: 'Pis söz', link: 'Link', urgent: 'Təcili' };
-const TABS = ['Suallar', 'Bilik bazası', 'Bacarıqlar', 'Moderasiya', 'Modullar'] as const;
+const TABS = ['Suallar', 'Öyrənmə', 'Bilik bazası', 'Sinonimlər', 'Bacarıqlar', 'Moderasiya', 'Modullar'] as const;
 
 /** MİDA Asistan idarəetməsi: modullar, bacarıqlar, bilik bazası, cavabsız suallar */
 export default function AdminAi() {
   const { data: o, reload, refresh, refreshing } = useLoad(() => rpc<O>('ai_admin_overview'));
   const [tab, setTab] = useState<(typeof TABS)[number]>('Suallar');
   const [ans, setAns] = useState<Record<number, string>>({});
+  const [cards, setCards] = useState<Record<number, AiCard | null>>({});
   const [kq, setKq] = useState(''); const [ka, setKa] = useState(''); const [kk, setKk] = useState('');
   const [edit, setEdit] = useState<Record<number, { kw: string; reply: string }>>({});
   const err = (e: unknown) => Alert.alert(tr('Alınmadı'), (e as Error).message);
@@ -69,8 +70,9 @@ export default function AdminAi() {
               <Text style={s.title}>“{u.text}”</Text>
               <Text style={s.muted}>{u.name || 'Sakin'} · {ago(u.at)}</Text>
               <Field label={tr('Cavab')} value={ans[u.id] || ''} onChangeText={(v) => setAns({ ...ans, [u.id]: v })} multiline />
+              <CardPick value={cards[u.id] || null} onChange={(c) => setCards({ ...cards, [u.id]: c })} seed={u.text} />
               <Row>
-                <Btn title={tr('Cavabla')} onPress={() => rpc('ai_answer', { p_id: u.id, p_answer: ans[u.id] || '', p_to_kb: true }).then(reload).catch(err)} disabled={!ans[u.id]?.trim()} style={{ flex: 2 }} />
+                <Btn title={tr('Cavabla')} onPress={() => rpc('ai_answer2', { p_id: u.id, p_answer: ans[u.id] || '', p_card: cards[u.id] || null, p_keywords: [] }).then(reload).catch(err)} disabled={!ans[u.id]?.trim()} style={{ flex: 2 }} />
                 <Btn title={tr('Keç')} kind="ghost" onPress={() => supabase.from('ai_unanswered').update({ status: 'ignored' }).eq('id', u.id).then(reload)} style={{ flex: 1 }} />
               </Row>
             </Card>
@@ -78,6 +80,9 @@ export default function AdminAi() {
           {!o.unanswered.length ? <Text style={s.muted}>{tr('Cavabsız sual yoxdur 🎉')}</Text> : null}
         </>
       ) : null}
+
+      {tab === 'Öyrənmə' ? <LearnTab /> : null}
+      {tab === 'Sinonimlər' ? <SynTab /> : null}
 
       {tab === 'Bilik bazası' ? (
         <>
@@ -200,5 +205,106 @@ function PhonePick({ ids, onChange }: { ids: number[]; onChange: (ids: number[])
         <Text key={f.id} style={{ color: C.teal, fontWeight: '700', paddingVertical: 4 }} onPress={() => { onChange([...ids, f.id]); setQ(''); }}>＋ {f.name} · {f.phone}</Text>
       ))}
     </View>
+  );
+}
+
+
+type AiCard = { type: 'place' | 'phone' | 'pro'; id: string; title: string; sub?: string; emoji?: string };
+
+/** cavaba kart bağla: kitabça nömrəsi, usta və ya obyekt (asistan cavabla birlikdə göstərir) */
+function CardPick({ value, onChange, seed }: { value: AiCard | null; onChange: (c: AiCard | null) => void; seed: string }) {
+  const [q, setQ] = useState('');
+  const [res, setRes] = useState<AiCard[] | null>(null);
+  const find = (t: string) => rpc<AiCard[]>('ai_smart_search', { p_text: t }).then((r) => setRes(r || [])).catch(() => setRes([]));
+  if (value) {
+    return (
+      <Row style={{ backgroundColor: C.tealSoft, borderRadius: 12, padding: 10 }}>
+        <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{value.emoji} {value.title}{value.sub ? ` · ${value.sub}` : ''}</Text>
+        <Text onPress={() => onChange(null)} style={{ color: C.red, fontWeight: '800' }}>✕</Text>
+      </Row>
+    );
+  }
+  return (
+    <View style={{ gap: 6 }}>
+      {res === null ? (
+        <Text onPress={() => { setQ(seed); find(seed); }} style={{ color: C.teal, fontWeight: '800' }}>📎 {tr('Nömrə, usta və ya obyekt bağla')}</Text>
+      ) : (
+        <>
+          <Field label={tr('Axtar')} value={q} onChangeText={(v) => { setQ(v); if (v.trim().length >= 3) find(v); }} placeholder={tr('Məs.: tibb bacısı')} />
+          {res.map((c) => (
+            <Text key={c.type + c.id} onPress={() => onChange(c)} style={{ paddingVertical: 6, color: C.ink }}>{c.emoji} {c.title}{c.sub ? ` · ${c.sub}` : ''} <Text style={{ color: C.teal, fontWeight: '800' }}>+ {tr('bağla')}</Text></Text>
+          ))}
+          {!res.length ? <Text style={s.muted}>{tr('Tapılmadı — başqa söz yazın')}</Text> : null}
+        </>
+      )}
+    </View>
+  );
+}
+
+type Learn = { id: number; question: string | null; answer: string; source: string; created_at: string };
+/** icmadan öyrənmə: asistan təklif edir, admin təsdiqləyir */
+function LearnTab() {
+  const { data, reload } = useLoad(async () => {
+    const { data } = await supabase.from('ai_learn').select('id, question, answer, source, created_at').eq('status', 'pending').order('created_at', { ascending: false }).limit(50);
+    return (data as Learn[]) || [];
+  }, []);
+  const [ed, setEd] = useState<Record<number, { q: string; a: string }>>({});
+  const decide = (l: Learn, ok: boolean) => {
+    const e = ed[l.id];
+    rpc('ai_learn_decide', { p_id: l.id, p_ok: ok, p_question: e?.q ?? l.question ?? '', p_answer: e?.a ?? l.answer }).then(reload).catch((x) => Alert.alert(tr('Alınmadı'), (x as Error).message));
+  };
+  if (!data) return null;
+  return (
+    <>
+      <Text style={s.muted}>{tr('İcma müzakirəsində sual-cavab yazışmalarından və sakinlərin «💡 Asistana öyrət» düyməsindən gələn bilgilər. Təsdiqləsəniz — asistan bunu bilir. Təsdiqsiz heç nə öyrənmir.')}</Text>
+      {data.map((l) => {
+        const e = ed[l.id] || { q: l.question || '', a: l.answer };
+        return (
+          <Card key={l.id}>
+            <Row><Badge text={l.source === 'teach' ? tr('💡 Sakin öyrətdi') : tr('💬 İcmadan')} tone={l.source === 'teach' ? 'yellow' : 'teal'} /><Text style={[s.muted, { flex: 1, textAlign: 'right' }]}>{ago(l.created_at)}</Text></Row>
+            <Field label={tr('Sual')} value={e.q} onChangeText={(v) => setEd({ ...ed, [l.id]: { ...e, q: v } })} multiline />
+            <Field label={tr('Cavab')} value={e.a} onChangeText={(v) => setEd({ ...ed, [l.id]: { ...e, a: v } })} multiline />
+            <Row>
+              <Btn title={tr('Rədd et')} kind="ghost" onPress={() => decide(l, false)} style={{ flex: 1 }} />
+              <Btn title={tr('Öyrət ✓')} onPress={() => decide(l, true)} disabled={e.q.trim().length < 2} style={{ flex: 2 }} />
+            </Row>
+          </Card>
+        );
+      })}
+      {!data.length ? <Text style={s.muted}>{tr('Yeni bilgi yoxdur')}</Text> : null}
+    </>
+  );
+}
+
+/** sinonimlər: «tibb bacısı» yazılanda «iynə, medsestra» da axtarılsın */
+function SynTab() {
+  const { data, reload } = useLoad(async () => {
+    const { data } = await supabase.from('ai_synonyms').select('id, word, means').order('word');
+    return (data as { id: number; word: string; means: string }[]) || [];
+  }, []);
+  const [w, setW] = useState('');
+  const [m, setM] = useState('');
+  const add = async () => {
+    const { error } = await supabase.from('ai_synonyms').insert({ word: w.trim(), means: m.trim() });
+    if (error) return Alert.alert(tr('Alınmadı'), error.message);
+    setW(''); setM(''); reload();
+  };
+  return (
+    <>
+      <Text style={s.muted}>{tr('Sakin bir söz yazanda asistan onun mənalarını da axtarır. Məs.: «tibb bacısı» → «iynə medsestra».')}</Text>
+      <Card>
+        <Field label={tr('Söz')} value={w} onChangeText={setW} placeholder={tr('tibb bacısı')} />
+        <Field label={tr('Bu da axtarılsın')} value={m} onChangeText={setM} placeholder={tr('iynə medsestra ukol')} />
+        <Btn title={tr('Əlavə et')} icon="add" onPress={add} disabled={!w.trim() || !m.trim()} />
+      </Card>
+      <Card style={{ gap: 0, paddingVertical: 4 }}>
+        {(data || []).map((x, i) => (
+          <Row key={x.id} style={{ paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
+            <Text style={{ flex: 1, color: C.ink }}><Text style={{ fontWeight: '800' }}>{x.word}</Text> → {x.means}</Text>
+            <Text onPress={() => supabase.from('ai_synonyms').delete().eq('id', x.id).then(reload)} style={{ color: C.red, fontWeight: '800' }}>{tr('Sil')}</Text>
+          </Row>
+        ))}
+      </Card>
+    </>
   );
 }

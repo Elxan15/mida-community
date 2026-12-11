@@ -604,19 +604,150 @@ function SHall({ done }: SceneP) {
   );
 }
 
+
+function SAssistant({ done }: SceneP) {
+  const NM = [['👩', 'Leyla'], ['🧔', 'Tural'], ['🤖', 'Robo']] as const;
+  const ST = [['😄', 'Zarafatcıl', 'Sual əla, cavab daha əla 😎 Su var, narahat olma!'], ['😤', 'Əsəbi', 'Ay aman, yenə sən? 😤 Yaxşı... su var, get iç.'], ['🌿', 'Rahat', 'Sakit ol 🌿 Su var, hər şey qaydasındadır.']] as const;
+  const [n, setN] = useState<number | null>(null);
+  const [t, setT] = useState<number | null>(null);
+  return (
+    <View style={{ flex: 1, padding: 14, gap: 10, justifyContent: 'center' }}>
+      <Text style={{ fontWeight: '900', color: C.ink }}>{tr('1. Adını seç')}</Text>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {NM.map(([e, x], i) => (
+          <Pressable key={x} onPress={() => { tap(); setN(i); }} style={{ flex: 1, padding: 8, borderRadius: 14, alignItems: 'center', borderWidth: 2, borderColor: n === i ? C.teal : C.line, backgroundColor: '#fff' }}>
+            <Text style={{ fontSize: 24 }}>{e}</Text><Text style={{ fontWeight: '800', color: C.ink, fontSize: 12.5 }}>{x}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {n === null ? <View style={{ height: 20 }}><Hand style={{ left: 30, top: -46 }} /></View> : null}
+      {n !== null ? (
+        <Pop>
+          <Text style={{ fontWeight: '900', color: C.ink }}>{tr('2. Xarakterini seç')}</Text>
+          <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+            {ST.map(([e, x], i) => (
+              <Pressable key={x} onPress={() => { tap(); setT(i); ok(); done(); }} style={{ flex: 1, padding: 8, borderRadius: 14, alignItems: 'center', borderWidth: 2, borderColor: t === i ? C.teal : C.line, backgroundColor: '#fff' }}>
+                <Text style={{ fontSize: 20 }}>{e}</Text><Text style={{ fontWeight: '800', color: C.ink, fontSize: 11.5 }}>{tr(x)}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </Pop>
+      ) : null}
+      {n !== null && t !== null ? (
+        <Slide>
+          <View style={{ alignSelf: 'flex-start', backgroundColor: '#fff', borderRadius: 16, padding: 10, borderWidth: 1, borderColor: C.line, maxWidth: '92%' }}>
+            <Text style={{ fontWeight: '900', color: C.teal, fontSize: 12 }}>{NM[n][0]} {NM[n][1]}</Text>
+            <Text style={{ color: C.ink }}>{tr(ST[t][2])}</Text>
+          </View>
+          <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginTop: 6 }}>☀️ {tr('Səhər xülasəsi və xatırlatmalar da bu tərzdə gəlir')}</Text>
+        </Slide>
+      ) : null}
+    </View>
+  );
+}
+
+function SOrder({ done }: SceneP) {
+  const [st, setSt] = useState(0);
+  const go = () => { if (st) return; tap(); setSt(1); setTimeout(() => { ok(); setSt(2); done(); }, 900); };
+  return (
+    <View style={{ flex: 1, padding: 14, gap: 10, justifyContent: 'center' }}>
+      <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 12, gap: 6, borderWidth: 1, borderColor: C.line }}>
+        <Text style={{ fontWeight: '900', color: C.ink }}>🛒 {tr('Market · 2-ci bina')}</Text>
+        {[['🥛', 'Süd 1 l', '1.80'], ['🍞', 'Çörək', '0.60'], ['🍎', 'Alma 1 kq', '2.20']].map(([e, x, p]) => (
+          <View key={x} style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: C.ink }}>{e} {tr(x)}</Text><Text style={{ fontWeight: '800', color: C.ink }}>{p} ₼</Text></View>
+        ))}
+        {st === 0 ? <View><Btn2 label={tr('Sifariş ver · 4.60 ₼')} onPress={go} color="#D9662B" /><Hand style={{ right: 24, top: 22 }} /></View> : null}
+      </View>
+      {st >= 1 ? <Pop><View style={{ flexDirection: 'row', gap: 4 }}>{[0, 1, 2, 3].map((i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i <= st ? C.yellow : C.line }} />)}</View></Pop> : null}
+      {st === 2 ? <Pop><View style={{ backgroundColor: C.greenSoft, borderRadius: 12, padding: 10 }}><Text style={{ color: C.green, fontWeight: '900' }}>🛵 {tr('Kuryer yoldadır — təhvil kodu: 4821')}</Text></View></Pop> : null}
+    </View>
+  );
+}
+
+function SMarket({ done }: SceneP) {
+  const [side, setSide] = useState<'sell' | 'buy' | null>(null);
+  const pickS = (k: 'sell' | 'buy') => { tap(); setSide(k); ok(); done(); };
+  return (
+    <View style={{ flex: 1, padding: 14, gap: 10, justifyContent: 'center' }}>
+      <View style={{ flexDirection: 'row', backgroundColor: '#fff', borderRadius: 16, padding: 4, gap: 4 }}>
+        {([['sell', 'Satılır'], ['buy', 'Alır']] as const).map(([k, l]) => (
+          <Pressable key={k} onPress={() => pickS(k)} style={{ flex: 1, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: side === k ? C.teal : 'transparent' }}>
+            <Text style={{ fontWeight: '900', color: side === k ? '#fff' : C.ink2 }}>{tr(l)}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {side === null ? <View style={{ height: 10 }}><Hand style={{ left: 60, top: -40 }} /></View> : null}
+      {side ? (
+        <Slide>
+          {(side === 'sell' ? [['🏠', '2 otaqlı mənzil · 5-ci bina', '95 000 ₼'], ['🚗', 'Prius 2015', '18 500 ₼']] : [['🔎', 'Alıram: 3 otaq, 1-ci ərazi', 'büdcə 120 000 ₼']]).map(([e, t, p]) => (
+            <View key={t} style={{ backgroundColor: '#fff', borderRadius: 14, padding: 10, flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 6 }}>
+              <Text style={{ fontSize: 22 }}>{e}</Text>
+              <View style={{ flex: 1 }}><Text style={{ fontWeight: '800', color: C.ink }}>{tr(t)}</Text><Text style={{ color: C.teal, fontWeight: '800' }}>{p}</Text></View>
+            </View>
+          ))}
+        </Slide>
+      ) : null}
+    </View>
+  );
+}
+
+function SPhone({ done }: SceneP) {
+  const [st, setSt] = useState(0);
+  const go = () => { if (st) return; tap(); setSt(1); setTimeout(() => { ok(); setSt(2); done(); }, 700); };
+  return (
+    <View style={{ flex: 1, padding: 14, gap: 8, justifyContent: 'flex-end' }}>
+      {st >= 1 ? <Slide><View style={{ alignSelf: 'flex-end', backgroundColor: C.dark, borderRadius: 16, padding: 10 }}><Text style={{ color: '#fff' }}>{tr('Tibb bacısı lazımdır')}</Text></View></Slide> : null}
+      {st === 2 ? (
+        <Pop>
+          <View style={{ backgroundColor: '#fff', borderRadius: 14, padding: 10, flexDirection: 'row', gap: 8, alignItems: 'center', borderWidth: 1, borderColor: C.line }}>
+            <Text style={{ fontSize: 20 }}>📞</Text>
+            <View style={{ flex: 1 }}><Text style={{ fontWeight: '800', color: C.ink }}>{tr('Gülnarə — tibb bacısı')}</Text><Text style={{ color: C.muted }}>{tr('Evə gəlir, iynə vurur')}</Text></View>
+            <Text style={{ color: C.teal, fontWeight: '900' }}>{tr('Zəng')}</Text>
+          </View>
+        </Pop>
+      ) : null}
+      {st === 0 ? <View><Btn2 label={`💊 ${tr('Tibb bacısı lazımdır')}`} onPress={go} /><Hand style={{ right: 40, top: 22 }} /></View> : null}
+      <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>{tr('Asistan kitabçadan, ustalardan və dükanlardan özü tapır')}</Text>
+    </View>
+  );
+}
+
+function SPro({ done }: SceneP) {
+  const [st, setSt] = useState(0);
+  const go = () => { if (st) return; tap(); setSt(1); setTimeout(() => { ok(); setSt(2); done(); }, 800); };
+  return (
+    <View style={{ flex: 1, padding: 14, gap: 8, justifyContent: 'center' }}>
+      <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 12, gap: 4, borderWidth: 1, borderColor: C.line }}>
+        <Text style={{ fontWeight: '900', color: C.ink }}>📸 {tr('Fotoqraf Nihad')} · ★4.9</Text>
+        {[['Fotosessiya', '80 ₼ / 1 saat'], ['Toy çəkilişi', '300 ₼-dan']].map(([x, p]) => (
+          <View key={x} style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: C.ink }}>{tr(x)}</Text><Text style={{ fontWeight: '800', color: C.teal }}>{tr(p)}</Text></View>
+        ))}
+      </View>
+      {st === 0 ? <View><Btn2 label={tr('«Hansı ərazilərə gəlirsiz?»')} onPress={go} /><Hand style={{ right: 30, top: 22 }} /></View> : null}
+      {st >= 1 ? <Slide><View style={{ alignSelf: 'flex-end', backgroundColor: C.dark, borderRadius: 16, padding: 10 }}><Text style={{ color: '#fff' }}>{tr('Hansı ərazilərə gəlirsiz?')}</Text></View></Slide> : null}
+      {st === 2 ? <Pop><View style={{ alignSelf: 'flex-start', backgroundColor: '#fff', borderRadius: 16, padding: 10, maxWidth: '90%', borderWidth: 1, borderColor: C.line }}><Text style={{ color: C.ink }}>⚡ {tr('Bütün MİDA ərazilərinə gəlirəm. Ünvanı yazın!')}</Text><Text style={{ color: C.muted, fontSize: 11 }}>{tr('avtomatik cavab · dərhal')}</Text></View></Pop> : null}
+    </View>
+  );
+}
+
 /* ───────── ssenari ───────── */
 type Step = { key: string; title: string; text: string; color: string; Scene: (p: SceneP) => ReactNode; mod?: string; to?: string; cta?: string };
 const STEPS: Step[] = [
   { key: 'hi', title: 'MİDA-ya xoş gəldiniz!', text: 'Kompleksin rəqəmsal həyəti: qonşular, xidmətlər, xəbərlər — hamısı bir yerdə. Gəlin 2 dəqiqədə oynayaraq tanış olaq.', color: C.teal, Scene: SWelcome },
   { key: 'problem', title: 'Su, işıq, qaz — bir toxunuşla', text: 'Problem olanda bildirirsiniz, qonşular təsdiqləyir, hamı dərhal bilir. Zəng-zəng gəzməyə ehtiyac yoxdur.', color: C.red, Scene: SProblem, to: '/problems', cta: 'Problemlərə bax' },
   { key: 'services', title: 'Mütəxəssis 15 dəqiqəyə', text: 'Santexnik, elektrik, təmizlik, müəllim… Sifariş verin, kompleksin yoxlanmış mütəxəssisləri təklif göndərsin — ən yaxşısını seçin.', color: C.teal, Scene: SService, mod: 'services', to: '/(tabs)/services', cta: 'Xidmətlərə bax' },
+  { key: 'order', title: 'Sifariş qapınıza', text: 'Kompleksin marketi, restoranı, apteki — səbətə atın, sifariş verin, kuryeri canlı izləyin. Təhvil kodu ilə təhlükəsiz.', color: '#D9662B', Scene: SOrder, mod: 'orders', to: '/order', cta: 'Sifariş ver' },
+  { key: 'pro', title: 'Usta qiyməti dərhal', text: 'Ustanın profilində qiymət cədvəli var — birini seçin, sifariş hazırdır. Sual verin, ağıllı avto-cavab dərhal cavab versin.', color: C.teal, Scene: SPro, mod: 'services', to: '/(tabs)/services', cta: 'Ustalara bax' },
   { key: 'community', title: 'Qonşu qonşuya', text: 'Nəsə lazımdır, nəsə itib, nəsə paylaşmaq istəyirsiniz? İcmada yazın — kompleksin hamısı görür.', color: C.blue, Scene: SCommunity, mod: 'community', to: '/(tabs)/community', cta: 'İcmaya keç' },
   { key: 'pets', title: 'Balaca sakinlər', text: 'İtinizi, pişiyinizi tanış edin. İtəndə bir düymə ilə şəkli bütün kompleksə gedir, qonşular «Gördüm» basır. Orada məsləhət, gəzinti yoldaşları və yuva axtaran heyvanlar da var.', color: '#E8963F', Scene: SPets, mod: 'pets', to: '/pets/new', cta: 'Heyvanımı əlavə et' },
+  { key: 'assistant', title: 'Öz asistanınız', text: 'Adını seçin — Leyla, Tural və ya öz adınız. Xarakterini qurun: zarafatcıl, əsəbi, rahat… Səhər xülasəsi və xatırlatmalar da onun dili ilə gəlir.', color: C.teal, Scene: SAssistant, mod: 'assistant', to: '/ai', cta: 'Asistanımı qur' },
+  { key: 'phonebook', title: 'Nə lazımdırsa — soruşun', text: '«Tibb bacısı», «santexnik», «karqomat harada?» — asistan kitabçadan, ustalardan və dükanlardan özü tapır. Bilmədiyini öyrənir.', color: C.blue, Scene: SPhone, mod: 'assistant', to: '/ai', cta: 'Asistandan soruş' },
   { key: 'buddy', title: 'Heyvanınız — asistanınız', text: 'Heyvanınızı MİDA Asistan edin: yemək, su, gəzinti vaxtı çatanda real heyvanınızın adından xatırladacaq. «Heyvan rejimi»ndə — nəyi sevir, nə zəhərlidir, hazır cavablar.', color: '#E8963F', Scene: SBuddy, mod: 'pets', to: '/ai', cta: 'Asistanı aç' },
   { key: 'hall', title: 'İcma müzakirəsi', text: 'Bütün qonşular bir söhbətdə: soruşun, xəbər verin, kömək istəyin. Çox adam eyni problemi yazanda tətbiq özü tutur və qırmızı ilə göstərir. Səsli mesaj, @ ilə çağırış, «Kimdə var?» kartı var.', color: C.teal, Scene: SHall, to: '/hall', cta: 'Müzakirəyə qoşul' },
   { key: 'ask', title: 'Binamdan soruş', text: 'Su gəlir? Lift işləyir? Sualınız yalnız öz binanızın sakinlərinə gedir — qonşular bir dəqiqəyə cavab verir.', color: '#2F6FED', Scene: SAsk, mod: 'ask', to: '/bq', cta: 'Binamdan soruş' },
   { key: 'remind', title: 'Su gələndə xəbər verək', text: 'Su, işıq, qaz gələndə və ya kəsiləndə bildiriş alın. Problemi «İzlə» basın — həll olunanda xəbər gəlsin. Öz xatırlatmalarınızı da qurun: dərman, ödəniş, zibil.', color: '#2F80ED', Scene: SRemind, to: '/reminders', cta: 'Xatırlatmalarım' },
-  { key: 'rides', title: 'Yolüstü', text: 'Şəhərə gedən qonşu boş yerlərini paylaşır, siz «Mən də gəlirəm» basırsınız. Həm ucuz, həm də tanış adamla.', color: '#1F5FD6', Scene: SRides, mod: 'rides', to: '/rides', cta: 'Yolüstünə bax' },
+  { key: 'market', title: 'Alqı-satqı', text: 'Mənzil, maşın, əşya — «Satılır» və ya «Alır». Elan yerləşdirin, qonşudan alın, vasitəçisiz.', color: C.green, Scene: SMarket, mod: 'estate', to: '/emlak', cta: 'Elanlara bax' },
+  { key: 'rides', title: 'Yolüstü', text: 'Şəhərə gedən qonşu «Gedirəm» yazır, siz «Məni də aparın» basırsınız. Həm ucuz, həm də tanış adamla.', color: '#1F5FD6', Scene: SRides, mod: 'rides', to: '/rides', cta: 'Yolüstünə bax' },
   { key: 'events', title: 'Tədbir və əyləncə', text: 'Futbol, uşaq bayramı, kino gecəsi… «Gəlirəm» basın, vaxtı yaxınlaşanda xatırladaq.', color: '#D9466F', Scene: SEvents, mod: 'events', to: '/events', cta: 'Tədbirlərə bax' },
   { key: 'card', title: 'Sakin kartı = endirim', text: 'Kompleksin partnyor kafe, aptek və mağazalarında QR-ı göstərin — endirim alın, bonus toplayın.', color: '#B8860B', Scene: SCard, mod: 'discounts', to: '/card', cta: 'Kartıma bax' },
   { key: 'level', title: 'Bonus = etibar', text: 'Kömək etdikcə bonus qazanırsınız və titulunuz qalxır: Yeni qonşu → Etibarlı qonşu → Fəal qonşu → MİDA əfsanəsi. Bonusu dükanda xərcləyin.', color: C.teal, Scene: SLevel, mod: 'bonus', to: '/shop', cta: 'Bonus dükanına bax' },
