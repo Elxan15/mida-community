@@ -41,7 +41,7 @@ export default function Users() {
   }, [params.id, data]);
   useEffect(() => {
     setPc(null);
-    if (sel?.is_pro) rpc<PC>('admin_pro_complaints', { p_user: sel.id }).then(setPc).catch(() => null);
+    if (sel?.is_pro) rpc<PC>('admin_pro_complaints', { p_pro: sel.id }).then(setPc).catch(() => null);
   }, [sel?.id]);
   const term = q.trim().toLowerCase().replace(/\s/g, '');
   const list = (data || [])
@@ -141,7 +141,7 @@ export default function Users() {
                   <View key={`c${c.id}`} style={{ gap: 2, opacity: c.status === 'dismissed' ? 0.5 : 1 }}>
                     <Text style={{ fontWeight: '800', color: C.red }}>⚠️ {c.reason} <Text style={s.muted}>· {c.name} · {dateStr(c.at)}</Text></Text>
                     {c.body ? <Text style={s.body}>{c.body}</Text> : null}
-                    {c.status !== 'dismissed' ? <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => act(async () => { await rpc('admin_complaint_set', { p_id: c.id, p_status: 'dismissed' }); setPc(await rpc<PC>('admin_pro_complaints', { p_user: sel.id })); }, false)}>{tr('Əsassızdır — sayılmasın')}</Text> : <Text style={s.muted}>{tr('Əsassız sayılıb')}</Text>}
+                    {c.status !== 'dismissed' ? <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => act(async () => { await rpc('admin_complaint_set', { p_id: c.id, p_status: 'dismissed' }); setPc(await rpc<PC>('admin_pro_complaints', { p_pro: sel.id })); }, false)}>{tr('Əsassızdır — sayılmasın')}</Text> : <Text style={s.muted}>{tr('Əsassız sayılıb')}</Text>}
                   </View>
                 ))}
                 {pc.bad_reviews.map((r) => (

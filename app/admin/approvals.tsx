@@ -22,7 +22,8 @@ import { alertTitle, seenText, speciesOf, type PetAlert } from '@/lib/pets';
 
 type PwReq = { id: number; phone: string; full_name: string | null; note: string | null; created_at: string; temp_password?: string | null; handled_at?: string | null };
 type Match = { user_id: string; name: string; phone: string; building_id: number | null; pb_id: number; pb_name: string; pb_desc: string | null; cat_name: string | null; invited: string | null };
-type Sec = 'posts' | 'listings' | 'pros' | 'events' | 'pets' | 'match' | 'incidents' | 'places' | 'pw' | 'partners' | 'other';
+type Resident = { id: string; full_name: string | null; phone: string | null; building_id: number | null; apartment: string | null; created_at: string };
+type Sec = 'residents' | 'posts' | 'listings' | 'pros' | 'events' | 'pets' | 'match' | 'incidents' | 'places' | 'pw' | 'partners' | 'other';
 
 export default function Approvals() {
   const g = useGeo();
@@ -50,6 +51,7 @@ export default function Approvals() {
     ]);
     const evs = await rpc<MidaEvent[]>('admin_events_pending').catch(() => [] as MidaEvent[]);
     const pets = await rpc<PetAlert[]>('admin_pet_alerts_pending').catch(() => [] as PetAlert[]);
+    const residents = await rpc<Resident[]>('admin_residents_pending').catch(() => [] as Resident[]);
     const pros = (p.data as Pro[]) || [];
     const posts = (po.data as Post[]) || [];
     const ids = [...new Set([...pros.map((x) => x.user_id), ...posts.map((x) => x.author_id)])];
@@ -70,6 +72,7 @@ export default function Approvals() {
       matches: (mt || []).filter((m) => m.invited !== 'accepted' && m.invited !== 'declined'),
       events: evs || [],
       pets: pets || [],
+      residents: residents || [],
     };
   });
 
@@ -175,6 +178,12 @@ export default function Approvals() {
     edit: () => router.push({ pathname: '/admin/place-edit', params: { id: String(p.id) } }),
     reject: () => setReason({ title: tr('Təklif rədd edilsin?'), danger: tr('Rədd et'), onDone: (r) => act(() => rpc('admin_review_place', { p_id: p.id, p_ok: false, p_note: r || null })) }),
   }));
+  (data?.residents || []).forEach((u) => items.push({
+    key: `r${u.id}`, sec: 'residents', tag: tr('YENİ SAKİN'), color: C.teal, at: u.created_at,
+    title: `${u.full_name || tr('Adsız')}${u.phone ? ` · ${prettyPhone(u.phone)}` : ''}`,
+    who: [u.building_id ? g.buildingName(u.building_id) : tr('Bina seçilməyib'), u.apartment ? `${tr('mənzil')} ${u.apartment}` : ''].filter(Boolean).join(' · '),
+    approve: () => act(() => rpc('admin_resident_approve', { p_ids: [u.id] })), approveLabel: tr('Sakindir, təsdiqlə'),
+  }));
   (data?.pw || []).forEach((r) => items.push({
     key: `w${r.id}`, sec: 'pw', tag: tr('ŞİFRƏ'), color: '#B26A00', at: r.created_at, title: `${r.full_name || tr('Adsız')} · ${prettyPhone(r.phone)}`, who: tr('Şifrəni unudub'), body: r.note,
     approve: () => resetFor(r), approveLabel: tr('Yeni şifrə ver'),
@@ -207,6 +216,7 @@ export default function Approvals() {
   const matchN = data?.matches.filter((m) => !m.invited).length || 0;
   const SECS: { key: Sec | 'all'; label: string; n: number }[] = [
     { key: 'all', label: tr('Hamısı'), n: items.length },
+    { key: 'residents', label: tr('Sakin'), n: data?.residents.length || 0 },
     { key: 'posts', label: tr('Paylaşım'), n: data?.posts.length || 0 },
     { key: 'listings', label: tr('Elan'), n: data?.listings.length || 0 },
     { key: 'pros', label: tr('Xidmət'), n: data?.pros.length || 0 },
@@ -249,7 +259,13 @@ export default function Approvals() {
       </View>
       {data && !total ? <Empty icon="checkmark-done-outline" text={tr('Hamısı yoxlanılıb ✓ Gözləyən iş yoxdur')} /> : null}
 
-      {(cur === 'all' || ['posts', 'listings', 'pros', 'places', 'pw', 'partners', 'other', 'incidents', 'events', 'pets'].includes(cur)) ? shown.map((it) => (
+      {cur === 'residents' && (data?.residents.length || 0) > 1 ? (
+        <Btn title={`${tr('Hamısını təsdiqlə')} (${data!.residents.length})`} icon="checkmark-done" onPress={() => Alert.alert(tr('Hamısı sakin kimi təsdiqlənsin?'), tr('Hər birinə bildiriş gedəcək, kartları aktiv olacaq.'), [
+          { text: tr('Ləğv et'), style: 'cancel' },
+          { text: tr('Təsdiqlə'), onPress: () => act(() => rpc('admin_resident_approve', { p_ids: data!.residents.map((u) => u.id) })) },
+        ])} />
+      ) : null}
+      {(cur === 'all' || ['residents', 'posts', 'listings', 'pros', 'places', 'pw', 'partners', 'other', 'incidents', 'events', 'pets'].includes(cur)) ? shown.map((it) => (
         <Card key={it.key} onPress={it.open} style={{ gap: 9 }}>
           <Row style={{ alignItems: 'flex-start' }}>
             {it.thumb ? <Thumb uri={it.thumb} size={56} /> : null}
@@ -312,7 +328,7 @@ export default function Approvals() {
         <Card style={{ gap: 6 }}>
           <Text style={s.title}>{tr('Avtomatik göndərilənlər (3 gün)')}</Text>
           {data.pwAuto.map((r) => (
-            <Text key={r.id} style={s.muted}>• {r.full_name || tr('Adsız')} · {prettyPhone(r.phone)} · <Text style={{ fontWeight: '900', color: C.ink }}>{r.temp_password}</Text> · {ago(r.handled_at || r.created_at)}</Text>
+            <Text key={r.id} style={s.muted}>• {r.full_name || tr('Adsız')} · {prettyPhone(r.phone)} · {ago(r.handled_at || r.created_at)}</Text>
           ))}
         </Card>
       ) : null}

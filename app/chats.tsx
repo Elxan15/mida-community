@@ -133,7 +133,7 @@ export default function Chats() {
       </View>
       {data && data.length && !reqs.length && !list.length ? <Empty icon="filter-outline" text={tr('Bu bölmədə yazışma yoxdur')} /> : null}
       {data && !data.length ? (
-        <Empty icon="chatbubbles-outline" text={tr('Hələ yazışma yoxdur. Xidmət göstərənin profilində və ya sifarişdə “Mesaj yaz” düyməsini basın.')} />
+        <Empty icon="chatbubbles-outline" text={tr('Şəxsi yazışmanız hələ yoxdur. Usta, satıcı və ya qonşuya onun profilindəki «Mesaj yaz» ilə yaza bilərsiniz.')} />
       ) : null}
     </Screen>
   );

@@ -46,6 +46,7 @@ export type Profile = {
   building_text?: string | null;
   redeem_until?: string | null;
   verified?: boolean;
+  resident_ok?: boolean;
   verified_note?: string | null;
   block_kind?: 'admin' | 'complaints' | null;
   block_note?: string | null;

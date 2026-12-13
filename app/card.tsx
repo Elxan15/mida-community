@@ -46,6 +46,20 @@ export default function Card() {
   }, []);
 
   if (!profile) return null;
+  if (profile.resident_ok === false) {
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: tr('Sakin Kartı') }} />
+        <View style={{ backgroundColor: C.teal, borderRadius: 28, padding: 22, gap: 12, alignItems: 'center' }}>
+          <Text style={{ color: C.yellow, fontWeight: '900', letterSpacing: 2 }}>{tr('İCMA SAKİN KARTI')}</Text>
+          <Text style={{ color: '#fff', fontSize: 22, fontWeight: '900', textAlign: 'center' }}>{profile.full_name}</Text>
+          <Text style={{ fontSize: 44 }}>⏳</Text>
+          <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800', textAlign: 'center' }}>{tr('Hesabınız yoxlanılır')}</Text>
+          <Text style={{ color: 'rgba(255,255,255,.9)', textAlign: 'center', lineHeight: 21 }}>{tr('Admin ünvanınızı təsdiqləyəndən sonra kart aktiv olacaq və partnyorlarda endirimdən istifadə edə biləcəksiniz. Təsdiqlənəndə bildiriş gələcək.')}</Text>
+        </View>
+      </Screen>
+    );
+  }
   const { token, left } = cardToken(profile.id, profile.qr_secret, now);
   const size = Math.min(L.content - 80, 300);
   const rot = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });

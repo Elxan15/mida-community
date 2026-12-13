@@ -66,6 +66,7 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
   {
     title: tr('Hesablar'), icon: '🔑',
     items: [
+      { key: 'resident_review', type: 'bool', label: tr('Yeni sakinləri admin təsdiqləsin'), sub: tr('Yeni qeydiyyatın sakin kartı və bütün kompleksə problem yazması «Təsdiq gözləyir → Sakin»-dən təsdiqlənənə qədər bağlı olur. Mövcud sakinlərə təsir etmir') },
       { key: 'password_auto', type: 'bool', label: tr('Şifrə bərpası avtomatik'), sub: tr('Sakinin telefonunda tətbiq varsa yeni şifrə ona bildiriş kimi gedir. Adminlərə aid deyil. Hamısı jurnalda görünür') },
     ],
   },
