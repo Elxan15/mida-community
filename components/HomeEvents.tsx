@@ -43,17 +43,17 @@ export function HomeEvents() {
         <Text style={{ fontSize: 22 }}>{k.emoji}</Text>
       </View>
       <View style={{ flex: 1, gap: 1 }}>
-        <Text style={{ fontSize: 11.5, fontWeight: '900', color: live ? C.red : k.color }} numberOfLines={1}>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: live ? C.red : k.color }} numberOfLines={1}>
           {live ? '● ' + tr('İNDİ GEDİR') : whenShort(e.starts_at)}{list.length > 1 ? ` · +${list.length - 1} ${tr('tədbir')}` : ''}
         </Text>
-        <Text style={{ fontWeight: '900', color: C.ink, fontSize: 14 }} numberOfLines={1}>{e.title}</Text>
+        <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }} numberOfLines={1}>{e.title}</Text>
         <Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={1}>
           📍 {e.place_name} · {isFree(e) ? tr('Pulsuz') : `${Number(e.price)} ₼`}{e.going ? ` · ${e.going} ${tr('gəlir')}` : ''}{left != null && left <= 3 && left > 0 ? ` · ${left} ${tr('yer qalıb')}` : ''}
         </Text>
       </View>
       <Pressable onPress={join} disabled={busy} hitSlop={6} style={({ pressed }) => [{ height: 34, paddingHorizontal: 12, borderRadius: 11, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4, backgroundColor: going ? C.greenSoft : k.color }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={going ? tr('Gedirəm') : tr('Gəlirəm')}>
         {going ? <Ionicons name="checkmark" size={15} color={C.green} /> : null}
-        <Text style={{ fontWeight: '900', fontSize: 12.5, color: going ? C.green : '#fff' }}>{going ? (e.my === 'wait' ? tr('Növbədə') : tr('Gedirəm')) : tr('Gəlirəm')}</Text>
+        <Text style={{ fontWeight: '700', fontSize: 13, color: going ? C.green : '#fff' }}>{going ? (e.my === 'wait' ? tr('Növbədə') : tr('Gedirəm')) : tr('Gəlirəm')}</Text>
       </Pressable>
     </Pressable>
   );

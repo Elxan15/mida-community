@@ -503,7 +503,7 @@ export function ListRow({
         {sub ? <Text style={s.muted} numberOfLines={2}>{sub}</Text> : null}
       </View>
       {badge ? (
-        <View style={[s.dot, badgeColor ? { backgroundColor: badgeColor } : null]}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '900' }}>{badge > 99 ? '99+' : badge}</Text></View>
+        <View style={[s.dot, badgeColor ? { backgroundColor: badgeColor } : null]}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>{badge > 99 ? '99+' : badge}</Text></View>
       ) : null}
       {right ?? (onPress ? <Ionicons name="chevron-forward" size={18} color="#A9B5B4" /> : null)}
     </Pressable>
@@ -549,8 +549,9 @@ export function Note({ icon = 'shield-checkmark-outline', children }: { icon?: I
 
 export const s = StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: R.l, padding: 16, gap: 8, ...shadow },
-  title: { fontSize: 18, fontWeight: '800', color: C.ink, letterSpacing: -0.3 },
-  h1: { fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.6 },
+  // yazı ölçüləri lib/theme.ts T ilə eyni: başlıqlar 700
+  title: { fontSize: 17, fontWeight: '700', color: C.ink, letterSpacing: -0.2 },
+  h1: { fontSize: 28, fontWeight: '700', color: C.ink, letterSpacing: -0.5 },
   pill: { fontSize: 12.5, fontWeight: '700', color: C.ink, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden' },
   muted: { fontSize: 13, color: C.muted },
   body: { fontSize: 15, color: C.ink, lineHeight: 21 },

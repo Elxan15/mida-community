@@ -61,7 +61,7 @@ function RoleCard({ icon, title, sub, on, onPress }: { icon: IonName; title: str
     >
       <Ionicons name={icon} size={26} color={on ? C.teal : C.muted} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontWeight: '800', fontSize: 16, color: C.ink }}>{title}</Text>
+        <Text style={{ fontWeight: '700', fontSize: 17, color: C.ink }}>{title}</Text>
         <Text style={s.muted}>{sub}</Text>
       </View>
       <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? C.teal : '#A9B5B4'} />
@@ -169,7 +169,7 @@ export default function Register() {
           {steps.map((t, i) => (
             <View key={t} style={{ flex: 1, gap: 4 }}>
               <View style={{ height: 5, borderRadius: 3, backgroundColor: i <= step ? C.teal : C.line }} />
-              <Text style={{ fontSize: 11, fontWeight: '700', color: i <= step ? C.teal : C.muted }}>{t}</Text>
+              <Text style={{ fontSize: 12, fontWeight: '600', color: i <= step ? C.teal : C.muted }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{tr(t)}</Text>
             </View>
           ))}
         </View>
@@ -233,7 +233,7 @@ export default function Register() {
             <Note>{tr("Ad və soyad hamıya görünür. Bu ayarları sonra Profil bölməsindən dəyişə bilərsiniz.")}</Note>
             <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>
               {tr('«Qeydiyyatı bitir» basmaqla')}{' '}
-              <Text onPress={() => Linking.openURL('https://midasakinleri.com/privacy.html').catch(() => null)} style={{ color: C.teal, fontWeight: '800', textDecorationLine: 'underline' }} accessibilityRole="link">{tr('Məxfilik siyasəti')}</Text>
+              <Text onPress={() => Linking.openURL('https://midasakinleri.com/privacy.html').catch(() => null)} style={{ color: C.teal, fontWeight: '700', textDecorationLine: 'underline' }} accessibilityRole="link">{tr('Məxfilik siyasəti')}</Text>
               {' '}{tr('ilə tanış olduğunuzu təsdiq edirsiniz.')}
             </Text>
           </>

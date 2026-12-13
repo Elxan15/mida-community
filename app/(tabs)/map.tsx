@@ -180,7 +180,7 @@ export default function MapTab() {
           {complexes.length > 1 ? (
             <Pressable onPress={pickComplex} style={ms.cx}>
               <Ionicons name="business" size={16} color={C.teal} />
-              <Text style={{ fontWeight: '800', color: C.ink, flex: 1 }} numberOfLines={1}>{complexes.find((c) => c.id === cx)?.name || 'Kompleks'}</Text>
+              <Text style={{ fontWeight: '700', color: C.ink, flex: 1 }} numberOfLines={1}>{complexes.find((c) => c.id === cx)?.name || 'Kompleks'}</Text>
               <Ionicons name="chevron-down" size={16} color={C.muted} />
             </Pressable>
           ) : null}
@@ -189,7 +189,7 @@ export default function MapTab() {
               const on = st.area === a.id;
               return (
                 <Pressable key={String(a.id)} onPress={() => set({ area: a.id })} style={[ms.segItem, on && ms.segOn]}>
-                  <Text style={{ fontWeight: '800', color: on ? '#fff' : C.ink, fontSize: 13 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{a.id === null ? tr(a.name) : a.name}</Text>
+                  <Text style={{ fontWeight: '700', color: on ? '#fff' : C.ink, fontSize: 13 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{a.id === null ? tr(a.name) : a.name}</Text>
                 </Pressable>
               );
             })}
@@ -204,7 +204,7 @@ export default function MapTab() {
             ].map((x) => (
               <Pressable key={x.k} onPress={x.press} style={[ms.layerBtn, x.on && (x.k === 'u' ? { backgroundColor: C.redSoft, borderColor: C.red } : ms.on)]}>
                 <Ionicons name={x.icon} size={18} color={x.on ? (x.k === 'u' ? C.red : C.yellow) : C.muted} />
-                <Text style={[ms.layer, { fontSize: 11 }, x.on && x.k !== 'u' && { color: '#fff' }]} numberOfLines={1}>{x.label}</Text>
+                <Text style={[ms.layer, { fontSize: 12 }, x.on && x.k !== 'u' && { color: '#fff' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15}>{x.label}</Text>
               </Pressable>
             ))}
           </View>
@@ -234,24 +234,24 @@ export default function MapTab() {
         {!st.utility && incidents.length ? (
           <Pressable onPress={() => set({ utility: true })} style={[ms.legend, shadow, { flexDirection: 'row', alignItems: 'center', backgroundColor: C.redSoft }]}>
             <Ionicons name="warning" size={16} color={C.red} />
-            <Text style={{ fontWeight: '800', color: C.redDark }}>{hotCount ? `${hotCount} binada problem` : tr("Ümumi problem var")}</Text>
+            <Text style={{ fontWeight: '700', color: C.redDark }}>{hotCount ? `${hotCount} binada problem` : tr("Ümumi problem var")}</Text>
           </Pressable>
         ) : null}
         {st.utility ? (
           <View style={[ms.legend, shadow]}>
-            <Text style={{ fontWeight: '800', color: C.ink }}>{tr('Kommunal xəritə')}</Text>
+            <Text style={{ fontWeight: '700', color: C.ink }}>{tr('Kommunal xəritə')}</Text>
             <Row style={{ gap: 8 }}>
               <View style={[ms.sw, { backgroundColor: C.green }]} /><Text style={s.muted}>{tr('Hər şey var')}</Text>
               <View style={[ms.sw, { backgroundColor: C.red }]} /><Text style={s.muted}>{tr('Problem var')}</Text>
             </Row>
-            <Text style={[s.muted, { fontSize: 11, maxWidth: 220 }]}>{tr('Bir neçə qonşu bildirəndə bina qırmızı olur. Yeni bildiriş gəlməsə, bir müddət sonra öz-özünə sönür.')}</Text>
+            <Text style={[s.muted, { fontSize: 12, maxWidth: 220 }]}>{tr('Bir neçə qonşu bildirəndə bina qırmızı olur. Yeni bildiriş gəlməsə, bir müddət sonra öz-özünə sönür.')}</Text>
           </View>
         ) : null}
 
         <View style={ms.fabs}>
           <Pressable onPress={() => setList(true)} style={[ms.fab, { backgroundColor: C.teal }]} accessibilityLabel={tr('Siyahı')}>
             <Ionicons name="list" size={22} color="#fff" />
-            <View style={ms.count}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{visible.length}</Text></View>
+            <View style={ms.count}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>{visible.length}</Text></View>
           </Pressable>
           <Pressable
             onPress={() => {
@@ -295,7 +295,7 @@ export default function MapTab() {
                   </View>
                 </Row>
                 {isFuture(place.featured_until) ? <Badge text={tr('⭐ Seçilmiş partnyor')} tone="yellow" /> : null}
-                {place.discount_text ? <Text style={{ color: C.green, fontWeight: '800' }}>🎁 {place.discount_text}</Text> : null}
+                {place.discount_text ? <Text style={{ color: C.green, fontWeight: '700' }}>🎁 {place.discount_text}</Text> : null}
                 <Row>
                   <Btn title={tr('Yol göstər')} icon="navigate" onPress={() => startRoute({ lat: place.lat, lng: place.lng }, place.name)} style={{ flex: 1 }} />
                   {place.phone ? <Btn title={tr('Zəng')} kind="ghost" icon="call" onPress={() => call(place.phone)} style={{ flex: 1 }} /> : null}
@@ -318,7 +318,7 @@ export default function MapTab() {
                         <Text style={{ color: C.redDark, fontWeight: '700' }}>⚠️ {incTitle(i)}{i.eta ? ` · ${i.eta}` : ''}</Text>
                         <Text style={s.muted}>{i.confirm_count}{tr(" nəfər bildirib")}{i.status === 'pending' ? tr(" · yoxlanılır") : ''}</Text>
                       </Pressable>
-                      <Pressable onPress={() => metoo(i.id)} style={ms.metoo}><Text style={{ color: C.red, fontWeight: '800', fontSize: 12 }}>{tr('Məndə də')}</Text></Pressable>
+                      <Pressable onPress={() => metoo(i.id)} style={ms.metoo}><Text style={{ color: C.red, fontWeight: '700', fontSize: 12 }}>{tr('Məndə də')}</Text></Pressable>
                     </Row>
                   ))
                 ) : (
@@ -350,7 +350,7 @@ export default function MapTab() {
                   onPress={() => startRoute(nav.to, nav.label, m)}
                   style={[ms.tab, nav.mode === m && { backgroundColor: C.dark, borderColor: C.dark }]}
                 >
-                  <Text style={{ fontWeight: '800', color: nav.mode === m ? '#fff' : C.ink }}>{m === 'foot' ? tr("🚶 Piyada") : tr("🚗 Maşınla")}</Text>
+                  <Text style={{ fontWeight: '700', color: nav.mode === m ? '#fff' : C.ink }}>{m === 'foot' ? tr("🚶 Piyada") : tr("🚗 Maşınla")}</Text>
                 </Pressable>
               ))}
             </Row>
@@ -359,7 +359,7 @@ export default function MapTab() {
             ) : 'error' in nav.info ? (
               <Text style={{ color: C.red }}>{tr('Yol tapılmadı')}</Text>
             ) : (
-              <Text style={{ fontSize: 20, fontWeight: '900', color: C.teal }}>
+              <Text style={{ fontSize: 22, fontWeight: '800', color: C.teal }}>
                 {fmtDur(nav.info.dur)} · {fmtDist(nav.info.dist)}
                 {nav.info.approx ? <Text style={s.muted}>  {tr('(təxmini, düz xətt)')}</Text> : null}
               </Text>
@@ -395,8 +395,8 @@ export default function MapTab() {
                   <View style={[ms.catIcon, { backgroundColor: on ? c.color : c.color + '1F' }]}>
                     <Ionicons name={ion(c.icon, 'storefront')} size={22} color={on ? '#fff' : c.color} />
                   </View>
-                  <Text style={{ fontWeight: '800', color: C.ink, fontSize: 12, textAlign: 'center' }} numberOfLines={2}>{c.name}</Text>
-                  <Text style={{ color: C.muted, fontSize: 11 }}>{n} yer</Text>
+                  <Text style={{ fontWeight: '700', color: C.ink, fontSize: 12, textAlign: 'center' }} numberOfLines={2}>{c.name}</Text>
+                  <Text style={{ color: C.muted, fontSize: 12 }}>{n} {tr('yer')}</Text>
                   {on ? <Ionicons name="checkmark-circle" size={18} color={c.color} style={{ position: 'absolute', top: 6, right: 6 }} /> : null}
                 </Pressable>
               );
@@ -436,7 +436,7 @@ export default function MapTab() {
                     <Ionicons name={ion(c?.icon, 'storefront')} size={16} color="#fff" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{p.name}</Text>
+                    <Text style={{ fontWeight: '700', color: C.ink }} numberOfLines={1}>{p.name}</Text>
                     <Text style={s.muted} numberOfLines={1}>{c?.name}{p.area_id ? ` · ${g.areaName(p.area_id)}` : ''}</Text>
                     {p.discount_text ? <Text style={{ color: C.green, fontWeight: '700', fontSize: 13 }} numberOfLines={1}>🎁 {p.discount_text}</Text> : null}
                   </View>
@@ -457,7 +457,7 @@ const ms = {
   search: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 12, borderWidth: 1.5, borderColor: C.line },
   tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line },
   on: { backgroundColor: C.dark, borderColor: C.dark },
-  layer: { fontWeight: '800' as const, color: C.ink, fontSize: 13 },
+  layer: { fontWeight: '700' as const, color: C.ink, fontSize: 13 },
   fabs: { position: 'absolute' as const, right: 12, top: 12, gap: 10 },
   fab: { width: 48, height: 48, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const, ...shadow },
   count: { position: 'absolute' as const, top: -5, right: -5, backgroundColor: C.red, borderRadius: 10, minWidth: 22, height: 20, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 4 },

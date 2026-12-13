@@ -59,8 +59,8 @@ export default function Chats() {
           const n = count(k);
           return (
             <Pressable key={k} onPress={() => setF(k)} style={{ flex: 1, minHeight: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4, backgroundColor: on ? C.teal : '#fff', borderWidth: 1, borderColor: on ? C.teal : C.line }} accessibilityRole="button" accessibilityState={{ selected: on }}>
-              <Text style={{ color: on ? '#fff' : C.ink, fontWeight: on ? '800' : '700', fontSize: 13 }} numberOfLines={1}>{l}</Text>
-              {n && k !== 'all' ? <View style={{ minWidth: 16, height: 16, borderRadius: 8, backgroundColor: on ? '#fff' : C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: on ? C.teal : '#fff', fontSize: 10, fontWeight: '900' }}>{n}</Text></View> : null}
+              <Text style={{ color: on ? '#fff' : C.ink, fontWeight: on ? '800' : '700', fontSize: 13 }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{l}</Text>
+              {n && k !== 'all' ? <View style={{ minWidth: 16, height: 16, borderRadius: 8, backgroundColor: on ? '#fff' : C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: on ? C.teal : '#fff', fontSize: 10, fontWeight: '700' }}>{n}</Text></View> : null}
             </Pressable>
           );
         })}
@@ -93,7 +93,7 @@ export default function Chats() {
             </Text>
             {hb?.unread ? (
               <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
-                <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12 }}>{hb.unread > 99 ? '99+' : hb.unread}</Text>
+                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{hb.unread > 99 ? '99+' : hb.unread}</Text>
               </View>
             ) : null}
           </View>
@@ -103,7 +103,7 @@ export default function Chats() {
       {reqs.length ? (
         <Pressable onPress={() => setShowReq(!showReq)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF6DC', borderRadius: 16, padding: 12 }}>
           <Ionicons name="mail-unread-outline" size={22} color="#9A6B00" />
-          <Text style={{ flex: 1, fontWeight: '900', color: C.ink }}>{tr('Mesaj istəkləri')} · {reqs.length}</Text>
+          <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{tr('Mesaj istəkləri')} · {reqs.length}</Text>
           <Ionicons name={showReq ? 'chevron-up' : 'chevron-down'} size={18} color="#9A6B00" />
         </Pressable>
       ) : null}
@@ -117,7 +117,7 @@ export default function Chats() {
               {c.kind && KIND[c.kind] ? <Badge text={KIND[c.kind].t} tone={KIND[c.kind].tone} /> : null}
               {c.blocked ? <Ionicons name="ban" size={14} color={C.red} /> : null}
               {c.closed ? <Ionicons name="lock-closed" size={13} color={C.muted} /> : null}
-              {c.request ? <Text style={{ fontSize: 11, fontWeight: '800', color: '#9A6B00' }}>{tr('istək')}</Text> : null}
+              {c.request ? <Text style={{ fontSize: 11, fontWeight: '700', color: '#9A6B00' }}>{tr('istək')}</Text> : null}
               <View style={{ flex: 1 }} />
               <Text style={s.muted}>{ago(c.last_at)}</Text>
             </View>
@@ -125,7 +125,7 @@ export default function Chats() {
               <Text style={{ flex: 1, color: c.unread ? C.ink : C.muted, fontWeight: c.unread ? '800' : '400' }} numberOfLines={1}>{c.last_text || ''}</Text>
               {c.unread ? (
                 <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
-                  <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12 }}>{c.unread > 99 ? '99+' : c.unread}</Text>
+                  <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{c.unread > 99 ? '99+' : c.unread}</Text>
                 </View>
               ) : null}
             </View>

@@ -43,13 +43,13 @@ function CreateSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel={tr('Bağla')} />
         <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 16, paddingBottom: Math.max(insets.bottom, 12) + 8, gap: 9, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
           <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: C.line, alignSelf: 'center', marginBottom: 4 }} />
-          <Text style={{ fontSize: 19, fontWeight: '900', color: C.ink }}>{tr('Nə etmək istəyirsiniz?')}</Text>
+          <Text style={{ fontSize: 17, fontWeight: '700', color: C.ink }}>{tr('Nə etmək istəyirsiniz?')}</Text>
           <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={{ gap: 9 }} bounces={false}>
           {acts.filter((a) => a.show !== false).map((a) => (
             <Pressable key={a.t} onPress={() => go(a.to)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: '#F7F5F0' }, pressed && { opacity: 0.8 }]} accessibilityRole="button">
               <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: a.color + '22', alignItems: 'center', justifyContent: 'center' }}><Ionicons name={a.icon} size={22} color={a.color} /></View>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }}>{a.t}</Text>
+                <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>{a.t}</Text>
                 <Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={1}>{a.sub}</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={C.muted} />
@@ -86,8 +86,8 @@ function MidaTabBar({ state, navigation }: BottomTabBarProps) {
       >
         <View>
           <Ionicons name={(on ? icon : `${icon}-outline`) as IonName} size={23} color={color} />
-          {it.name === 'index' && unread ? <View style={{ position: 'absolute', top: -6, right: -11, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: C.dark }}><Text style={{ color: '#fff', fontSize: 9.5, fontWeight: '900' }} maxFontSizeMultiplier={1}>{unread > 99 ? '99+' : unread}</Text></View> : null}
-          {badge ? <View style={{ position: 'absolute', top: -5, right: -10, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: C.dark }}><Text style={{ color: '#fff', fontSize: 9.5, fontWeight: '900' }} maxFontSizeMultiplier={1}>{badge > 99 ? '99+' : badge}</Text></View> : null}
+          {it.name === 'index' && unread ? <View style={{ position: 'absolute', top: -6, right: -11, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: C.dark }}><Text style={{ color: '#fff', fontSize: 9.5, fontWeight: '700' }} maxFontSizeMultiplier={1}>{unread > 99 ? '99+' : unread}</Text></View> : null}
+          {badge ? <View style={{ position: 'absolute', top: -5, right: -10, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: C.dark }}><Text style={{ color: '#fff', fontSize: 9.5, fontWeight: '700' }} maxFontSizeMultiplier={1}>{badge > 99 ? '99+' : badge}</Text></View> : null}
         </View>
         <Text style={{ color, fontSize: 11, fontWeight: '700' }} numberOfLines={1} maxFontSizeMultiplier={1.15}>{tr(label)}</Text>
       </Pressable>

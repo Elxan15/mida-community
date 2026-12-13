@@ -44,7 +44,7 @@ export function HomeAssistant({ buddy }: { buddy: Buddy }) {
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }, pressed && { opacity: 0.9 }]}>
       <View style={{ alignItems: 'center', gap: 4 }}>
         <AsstAvatar char={ch} photo={pet?.photo} mood={mood} tick={tick} size={84} radius={pet ? 42 : 26} bg={pet ? '#FFE3C2' : '#FBF5EC'} />
-        <Text style={{ fontSize: 11.5, fontWeight: '900', color: pc, maxWidth: 90 }} numberOfLines={1}>{name}</Text>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: pc, maxWidth: 90 }} numberOfLines={1}>{name}</Text>
       </View>
 
       {/* nitq balonu */}
@@ -55,16 +55,16 @@ export function HomeAssistant({ buddy }: { buddy: Buddy }) {
             list.map((x, i) => (
               <Pressable key={i} onPress={() => router.push(x.to_ as never)} hitSlop={4} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Ionicons name={iconOf(x)} size={17} color={x.mood === 'alert' ? '#B3261E' : pc} />
-                <Text style={{ flex: 1, color: x.mood === 'alert' ? '#B3261E' : C.ink, fontWeight: x.mood === 'alert' ? '800' : '700', fontSize: 14 }} numberOfLines={2}>{x.t}</Text>
+                <Text style={{ flex: 1, color: x.mood === 'alert' ? '#B3261E' : C.ink, fontWeight: x.mood === 'alert' ? '800' : '700', fontSize: 15 }} numberOfLines={2}>{x.t}</Text>
                 <Ionicons name="chevron-forward" size={15} color="#B9C3C1" />
               </Pressable>
             ))
           ) : (
-            <Text style={{ color: C.ink, fontWeight: '800', fontSize: 15 }}>{g.t}{first ? `, ${first}` : ''}!</Text>
+            <Text style={{ color: C.ink, fontWeight: '700', fontSize: 15 }}>{g.t}{first ? `, ${first}` : ''}!</Text>
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
             <Ionicons name="chatbubble-ellipses-outline" size={14} color={pc} />
-            <Text style={{ color: C.muted, fontSize: 12.5, fontWeight: '700' }}>{list.length ? tr('Soruş — buradayam') : tr('Nə lazımdır? Soruş')}</Text>
+            <Text style={{ color: C.muted, fontSize: 13, fontWeight: '700' }}>{list.length ? tr('Soruş — buradayam') : tr('Nə lazımdır? Soruş')}</Text>
           </View>
         </View>
       </View>

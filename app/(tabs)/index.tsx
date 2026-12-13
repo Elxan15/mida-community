@@ -329,7 +329,7 @@ export default function Home() {
             <Pressable key={x.to} onPress={() => { Haptics.selectionAsync().catch(() => null); router.push(x.to as never); }} style={({ pressed }) => [{ width: `${100 / cols}%`, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityLabel={x.label}>
               <View style={[hs.tileIcon, { backgroundColor: x.bg || C.iconBg }]}>
                 <Ionicons name={x.icon} size={24} color={x.color} />
-                {x.dot ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, borderWidth: 2, borderColor: C.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: '#fff', fontSize: 10.5, fontWeight: '900' }} maxFontSizeMultiplier={1}>{x.dot > 99 ? '99+' : x.dot}</Text></View> : null}
+                {x.dot ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, borderWidth: 2, borderColor: C.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: '#fff', fontSize: 10.5, fontWeight: '700' }} maxFontSizeMultiplier={1}>{x.dot > 99 ? '99+' : x.dot}</Text></View> : null}
               </View>
               <Text style={hs.tileText} numberOfLines={2} maxFontSizeMultiplier={1.2}>{x.label}</Text>
             </Pressable>
@@ -345,8 +345,8 @@ export default function Home() {
             {wp.img ? <Image source={{ uri: thumbOf(wp.img) }} style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: C.sand }} />
               : <View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: C.yellowSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="storefront" size={28} color="#B5651D" /></View>}
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#B5651D', letterSpacing: 0.6 }}>⭐ {tr('HƏFTƏNİN PARTNYORU')}</Text>
-              <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }} numberOfLines={1}>{wp.name}</Text>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#B5651D', letterSpacing: 0.6 }}>⭐ {tr('HƏFTƏNİN PARTNYORU')}</Text>
+              <Text style={{ fontSize: 17, fontWeight: '700', color: C.ink }} numberOfLines={1}>{wp.name}</Text>
               {wp.flash_text || wp.discount_text ? <Text style={{ color: C.green, fontWeight: '700', fontSize: 13 }} numberOfLines={1}>{wp.flash_text || wp.discount_text}</Text> : null}
             </View>
             <Ionicons name="chevron-forward" size={18} color={C.muted} />
@@ -366,10 +366,10 @@ export default function Home() {
               <Title right={<Text onPress={() => router.push('/problems')} style={hs.link}>{tr('Hamısı')}</Text>}>{tr('Aktiv problemlər')}</Title>
               {lastSignal ? (
                 <Pressable onPress={() => router.push(`/problems/${lastSignal.id}`)} style={({ pressed }) => [hs.stRow, { backgroundColor: '#FFF6EC', borderWidth: 1, borderColor: '#F6DEC2' }, pressed && { opacity: 0.8 }]} accessibilityRole="button">
-                  <Text style={{ fontSize: 16 }}>🔔</Text>
+                  <Text style={{ fontSize: 17 }}>🔔</Text>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 11.5, fontWeight: '900', color: '#B35C00' }}>{tr('SON SİQNAL')} · {ago(lastSignal.last_report_at || lastSignal.created_at)}</Text>
-                    <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{lastSignal.scope === 'building' ? `${g.buildingName(lastSignal.building_id)} — ` : ''}{downOf(lastSignal.kind, lastSignal.weak)}</Text>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#B35C00' }}>{tr('SON SİQNAL')} · {ago(lastSignal.last_report_at || lastSignal.created_at)}</Text>
+                    <Text style={{ fontWeight: '700', color: C.ink }} numberOfLines={1}>{lastSignal.scope === 'building' ? `${g.buildingName(lastSignal.building_id)} — ` : ''}{downOf(lastSignal.kind, lastSignal.weak)}</Text>
                     {(lastSignal.title || lastSignal.note || '').trim() && (lastSignal.title || '').trim() !== downOf(lastSignal.kind, lastSignal.weak) ? (
                       <Text style={{ color: C.ink2, fontSize: 13 }} numberOfLines={2}>«{((lastSignal.title || '').trim() || (lastSignal.note || '').trim()).split('\n')[0]}»</Text>
                     ) : null}
@@ -395,16 +395,16 @@ export default function Home() {
                     <Pressable onPress={() => { Haptics.selectionAsync().catch(() => null); setOpenKind(open ? null : k); }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
                       <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: anyActive ? C.redSoft : '#FFF1E2', alignItems: 'center', justifyContent: 'center' }}><Ionicons name={kindOf(k).icon} size={20} color={col} /></View>
                       <View style={{ flex: 1 }}>
-                        <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{downOf(k, xs[0]?.weak)}{anyActive ? '' : ` · ${tr('siqnal')}`}</Text>
-                        {saidT ? <Text style={{ color: C.ink, fontSize: 14, fontWeight: '700', marginTop: 2 }} numberOfLines={2}>«{saidT}»</Text> : null}
+                        <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }} numberOfLines={1}>{downOf(k, xs[0]?.weak)}{anyActive ? '' : ` · ${tr('siqnal')}`}</Text>
+                        {saidT ? <Text style={{ color: C.ink, fontSize: 15, fontWeight: '700', marginTop: 2 }} numberOfLines={2}>«{saidT}»</Text> : null}
                         {saidN ? <Text style={{ color: C.ink2, fontSize: 13 }} numberOfLines={open ? 6 : 2}>{saidN}</Text> : null}
-                        <Text style={{ color: C.muted, fontSize: 12.5, marginTop: 2 }} numberOfLines={1}>{xs.length} {tr('binada')} · {reports} {tr('nəfər bildirib')} · {ago(new Date(newest).toISOString())}</Text>
+                        <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }} numberOfLines={1}>{xs.length} {tr('binada')} · {reports} {tr('nəfər bildirib')} · {ago(new Date(newest).toISOString())}</Text>
                       </View>
                       <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={C.muted} />
                     </Pressable>
                     {open ? (
                       <View style={{ paddingHorizontal: 12, paddingBottom: 12, gap: 8 }}>
-                        <Text style={{ fontSize: 11.5, fontWeight: '900', color: C.muted }}>{tr('ŞİKAYƏT OLAN BİNALAR')}</Text>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: C.muted }}>{tr('ŞİKAYƏT OLAN BİNALAR')}</Text>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                           {xs.map((i) => {
                             const me = i.building_id === profile?.building_id;
@@ -413,7 +413,7 @@ export default function Home() {
                               <Pressable key={i.id} onPress={() => router.push(`/problems/${i.id}`)} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: i.status === 'active' ? C.redSoft : '#FFF1E2', borderWidth: me ? 2 : 0, borderColor: c2, alignItems: 'center' }}>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                                   <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c2 }} />
-                                  <Text style={{ fontWeight: '900', color: C.ink, fontSize: 12.5 }} numberOfLines={1}>{i.scope === 'building' ? g.buildingName(i.building_id) : i.scope === 'area' ? g.areaName(i.area_id) : tr('Hamısı')}</Text>
+                                  <Text style={{ fontWeight: '700', color: C.ink, fontSize: 13 }} numberOfLines={1}>{i.scope === 'building' ? g.buildingName(i.building_id) : i.scope === 'area' ? g.areaName(i.area_id) : tr('Hamısı')}</Text>
                                 </View>
                                 <Text style={{ fontSize: 10.5, color: C.muted, fontWeight: '700' }}>{i.confirm_count || 1} {tr('nəfər')} · {ago(i.last_report_at || i.created_at)}{me ? ` · ${tr('siz')}` : ''}</Text>
                               </Pressable>
@@ -437,11 +437,11 @@ export default function Home() {
         {data?.star && !wp && modOn(mods, 'discounts') ? (
           <Pressable onPress={() => router.push(`/place/${data.star!.id}`)} style={hs.star} accessibilityRole="button">
             <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: C.yellowSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontWeight: '900', color: '#8A5A00', fontSize: Number(data.star.discount_percent) > 0 ? 13 : 20 }}>{Number(data.star.discount_percent) > 0 ? `−${Number(data.star.discount_percent)}%` : '★'}</Text>
+              <Text style={{ fontWeight: '700', color: '#8A5A00', fontSize: Number(data.star.discount_percent) > 0 ? 13 : 20 }}>{Number(data.star.discount_percent) > 0 ? `−${Number(data.star.discount_percent)}%` : '★'}</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: C.muted, fontWeight: '900', fontSize: 11, letterSpacing: 1 }}>{tr('⭐ HƏFTƏNİN PARTNYORU')}</Text>
-              <Text style={{ color: C.ink, fontWeight: '900', fontSize: 16 }} numberOfLines={1}>{data.star.name}</Text>
+              <Text style={{ color: C.muted, fontWeight: '700', fontSize: 11, letterSpacing: 1 }}>{tr('⭐ HƏFTƏNİN PARTNYORU')}</Text>
+              <Text style={{ color: C.ink, fontWeight: '700', fontSize: 17 }} numberOfLines={1}>{data.star.name}</Text>
               {data.star.discount_text ? <Text style={s.muted} numberOfLines={2}>{data.star.discount_text}</Text> : null}
             </View>
             <Ionicons name="chevron-forward" size={18} color={C.muted} />
@@ -454,11 +454,11 @@ export default function Home() {
             {data.deals.filter((p) => p.id !== data.star?.id).slice(0, 3).map((p) => (
               <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={[hs.deal, isFuture(p.featured_until) && { borderColor: C.yellow, borderWidth: 2 }]}>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{p.name}</Text>
-                  {shipOn(p) ? <Text style={{ color: C.teal, fontWeight: '800' }} numberOfLines={1}>🛵 {tr('Onlayn çatdırılma')}{p.discount_text && p.card_on !== false ? ` · 🎁 ${p.discount_text}` : ''}</Text>
+                  <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }} numberOfLines={1}>{p.name}</Text>
+                  {shipOn(p) ? <Text style={{ color: C.teal, fontWeight: '700' }} numberOfLines={1}>🛵 {tr('Onlayn çatdırılma')}{p.discount_text && p.card_on !== false ? ` · 🎁 ${p.discount_text}` : ''}</Text>
                     : <Text style={{ color: C.green, fontWeight: '700' }} numberOfLines={1}>{p.card_on !== false ? `🎁 ${p.discount_text || tr('Sakin kartı ilə bonus')}` : `🏪 ${tr('İcma partnyoru')}`}</Text>}
                 </View>
-                {Number(p.discount_percent) > 0 && p.card_on !== false ? <Text style={{ fontWeight: '900', color: C.red, fontSize: 16 }}>−{Number(p.discount_percent)}%</Text> : <Ionicons name="chevron-forward" size={18} color={C.muted} />}
+                {Number(p.discount_percent) > 0 && p.card_on !== false ? <Text style={{ fontWeight: '700', color: C.red, fontSize: 17 }}>−{Number(p.discount_percent)}%</Text> : <Ionicons name="chevron-forward" size={18} color={C.muted} />}
               </Pressable>
             ))}
           </>
@@ -483,7 +483,7 @@ export default function Home() {
             <Row>
               <Ionicons name="storefront-outline" size={22} color="#7A4F00" />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '800', color: C.ink }}>{tr('Biznesiniz var? İcma partnyoru olun')}</Text>
+                <Text style={{ fontWeight: '700', color: C.ink }}>{tr('Biznesiniz var? İcma partnyoru olun')}</Text>
                 <Text style={s.muted}>{tr('Onlayn sifariş, çatdırılma və sakin kartı — sizi daha çox qonşu tapsın')}</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color="#7A4F00" />
@@ -497,29 +497,29 @@ export default function Home() {
 
 const hs = {
   role: { flex: 1, minHeight: 44, borderRadius: 16, backgroundColor: '#fff', flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6, paddingHorizontal: 8, ...shadow },
-  roleT: { fontSize: 13, fontWeight: '800' as const, color: C.ink, flexShrink: 1 },
+  roleT: { fontSize: 13, fontWeight: '700' as const, color: C.ink, flexShrink: 1 },
   roleBadge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 5 },
-  roleBadgeT: { color: '#fff', fontSize: 11, fontWeight: '900' as const },
+  roleBadgeT: { color: '#fff', fontSize: 11, fontWeight: '700' as const },
   sec: { fontSize: 17, fontWeight: '700' as const, color: C.ink, letterSpacing: -0.2, marginTop: 4 },
   feed: { backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 12 },
   feedRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingVertical: 11 },
   feedIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const },
   feedN: { minWidth: 24, height: 24, borderRadius: 12, backgroundColor: C.danger, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 6 },
-  feedNT: { color: '#fff', fontSize: 12, fontWeight: '800' as const },
+  feedNT: { color: '#fff', fontSize: 12, fontWeight: '700' as const },
   big: { flexBasis: '47%' as const, flexGrow: 1, minHeight: 118, borderRadius: 24, backgroundColor: '#fff', padding: 14, gap: 12, justifyContent: 'space-between' as const, ...shadow },
   bigIcon: { width: 42, height: 42, borderRadius: 15, alignItems: 'center' as const, justifyContent: 'center' as const },
   round: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'hidden' as const },
   badge: { position: 'absolute' as const, top: 4, right: 4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: C.red, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 3, borderWidth: 1.5, borderColor: '#fff' },
-  badgeT: { color: '#fff', fontSize: 9, fontWeight: '900' as const },
+  badgeT: { color: '#fff', fontSize: 9, fontWeight: '700' as const },
   status: { borderRadius: 30, padding: 18, gap: 14 },
   statusIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,.18)', alignItems: 'center' as const, justifyContent: 'center' as const },
   stRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, padding: 8, borderRadius: 12, backgroundColor: '#F7F5F0' },
   pill: { backgroundColor: 'rgba(255,255,255,.18)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99 },
-  pillT: { color: '#fff', fontSize: 12, fontWeight: '800' as const },
+  pillT: { color: '#fff', fontSize: 12, fontWeight: '700' as const },
   ai: { backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, borderWidth: 1.5, borderColor: C.line },
   tileIcon: { width: 58, height: 58, borderRadius: 20, alignItems: 'center' as const, justifyContent: 'center' as const },
   tileText: { fontSize: 12, fontWeight: '600' as const, color: C.ink, textAlign: 'center' as const, paddingHorizontal: 2 },
-  link: { color: C.teal, fontWeight: '800' as const },
+  link: { color: C.teal, fontWeight: '700' as const },
   deal: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, backgroundColor: '#fff', borderRadius: R.l, padding: 14, borderWidth: 1, borderColor: C.line },
   wn: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 20, padding: 12, flexDirection: 'row' as const, gap: 12, alignItems: 'center' as const },
   star: { backgroundColor: '#fff', borderRadius: 22, padding: 14, flexDirection: 'row' as const, gap: 12, alignItems: 'center' as const, borderWidth: 1.5, borderColor: C.line },

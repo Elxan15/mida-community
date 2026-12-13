@@ -61,7 +61,7 @@ export default function Rides() {
       <View style={{ flexDirection: 'row', backgroundColor: '#EDEAE1', borderRadius: 14, padding: 3 }}>
         {([['all', tr('Hamısı'), all.length], ['offer', tr('Gedirəm'), nOffer], ['need', tr('Aparın'), nNeed]] as const).map(([k, l, n]) => (
           <Pressable key={k} onPress={() => setKind(k)} style={{ flex: 1, minHeight: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: kind === k ? '#fff' : 'transparent' }}>
-            <Text style={{ fontWeight: '800', color: kind === k ? C.ink : C.muted, fontSize: 13 }}>{l} · {n}</Text>
+            <Text style={{ fontWeight: '700', color: kind === k ? C.ink : C.muted, fontSize: 13 }}>{l} · {n}</Text>
           </Pressable>
         ))}
       </View>
@@ -76,8 +76,8 @@ export default function Rides() {
             {/* bilet: vaxt + marşrut */}
             <View style={{ flexDirection: 'row', gap: 12 }}>
               <View style={{ alignItems: 'center', width: 62 }}>
-                <Text style={{ fontSize: 22, fontWeight: '900', color: C.ink }}>{hm(r.depart_at)}</Text>
-                <Text style={{ fontSize: 11.5, fontWeight: '700', color: C.muted }}>{dayLabel(r.depart_at)}</Text>
+                <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{hm(r.depart_at)}</Text>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: C.muted }}>{dayLabel(r.depart_at)}</Text>
               </View>
               <View style={{ alignItems: 'center', paddingTop: 4 }}>
                 <View style={[rs.dot, { borderColor: accent }]} />
@@ -85,12 +85,12 @@ export default function Rides() {
                 <View style={[rs.dot, { backgroundColor: accent, borderColor: accent }]} />
               </View>
               <View style={{ flex: 1, justifyContent: 'space-between', gap: 10 }}>
-                <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15 }} numberOfLines={1}>{r.from_text}</Text>
-                <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }} numberOfLines={1}>{r.to_text}</Text>
+                <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }} numberOfLines={1}>{r.from_text}</Text>
+                <Text style={{ fontWeight: '700', color: C.ink, fontSize: 17 }} numberOfLines={1}>{r.to_text}</Text>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 4 }}>
                 <View style={{ backgroundColor: accent + '1A', borderRadius: 99, paddingHorizontal: 9, paddingVertical: 4 }}>
-                  <Text style={{ color: accent, fontWeight: '900', fontSize: 11.5 }}>{offer ? tr('Aparır') : tr('Axtarır')}</Text>
+                  <Text style={{ color: accent, fontWeight: '700', fontSize: 12 }}>{offer ? tr('Aparır') : tr('Axtarır')}</Text>
                 </View>
                 <Text style={{ fontSize: 13 }}>{offer ? (left > 0 ? '💺'.repeat(Math.min(left, 4)) : tr('dolu')) : '👤'.repeat(Math.min(r.seats, 4))}</Text>
               </View>
@@ -101,7 +101,7 @@ export default function Rides() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Avatar name={r.full_name} url={r.avatar_url} size={34} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{mine ? tr('Siz') : r.full_name || tr('Qonşu')}</Text>
+                <Text style={{ fontWeight: '700', color: C.ink }} numberOfLines={1}>{mine ? tr('Siz') : r.full_name || tr('Qonşu')}</Text>
                 <Text style={s.muted} numberOfLines={1}>{r.building_id ? g.fullName(r.building_id) : ''}{r.note ? `${r.building_id ? ' · ' : ''}${r.note}` : ''}</Text>
               </View>
               {!mine && !r.my_status ? (
@@ -112,7 +112,7 @@ export default function Rides() {
                     onPress={() => run(() => rpc('ride_join', { p_ride: r.id }), tr('Sorğu göndərildi ✅ Cavab gələndə bildiriş alacaqsınız.'))}
                     style={[rs.cta, { backgroundColor: accent, opacity: offer && left <= 0 ? 0.4 : 1 }]}
                   >
-                    <Text style={{ color: '#fff', fontWeight: '900' }}>{offer ? tr('Qoşul') : tr('Aparım')}</Text>
+                    <Text style={{ color: '#fff', fontWeight: '700' }}>{offer ? tr('Qoşul') : tr('Aparım')}</Text>
                   </Pressable>
                 </>
               ) : null}
@@ -122,7 +122,7 @@ export default function Rides() {
               <View style={{ gap: 8 }}>
                 {(r.joins || []).map((j) => (
                   <View key={j.user_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 14, backgroundColor: C.bg }}>
-                    <Text style={{ flex: 1, fontWeight: '800', color: C.ink }} numberOfLines={1}>{j.full_name || tr('Qonşu')}{j.note ? ` — ${j.note}` : ''}</Text>
+                    <Text style={{ flex: 1, fontWeight: '700', color: C.ink }} numberOfLines={1}>{j.full_name || tr('Qonşu')}{j.note ? ` — ${j.note}` : ''}</Text>
                     {j.status === 'pending' ? (
                       <>
                         <Pressable onPress={() => run(() => rpc('ride_answer', { p_ride: r.id, p_user: j.user_id, p_ok: false }))} style={rs.round}><Ionicons name="close" size={18} color={C.red} /></Pressable>
@@ -138,20 +138,20 @@ export default function Rides() {
                   const { error } = await supabase.from('rides').update({ status: 'cancelled' }).eq('id', r.id);
                   if (error) throw error;
                 }))} style={{ alignSelf: 'center', padding: 4 }}>
-                  <Text style={{ color: C.red, fontWeight: '800' }}>{tr('Ləğv et')}</Text>
+                  <Text style={{ color: C.red, fontWeight: '700' }}>{tr('Ləğv et')}</Text>
                 </Pressable>
               </View>
             ) : r.my_status === 'accepted' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#E8F5EE', borderRadius: 14, padding: 10 }}>
-                <Text style={{ flex: 1, color: C.green, fontWeight: '800' }}>✅ {tr('Təsdiqləndi — görüşün')}</Text>
+                <Text style={{ flex: 1, color: C.green, fontWeight: '700' }}>✅ {tr('Təsdiqləndi — görüşün')}</Text>
                 <Pressable onPress={() => openChat(r.user_id)} style={rs.round}><Ionicons name="chatbubble-outline" size={17} color={C.ink} /></Pressable>
                 {r.phone ? <Pressable onPress={() => whatsapp(r.phone, `Salam! Yolüstü: ${r.from_text} → ${r.to_text}`)} style={rs.round}><Ionicons name="logo-whatsapp" size={17} color="#25D366" /></Pressable> : null}
-                <Pressable onPress={() => run(() => rpc('ride_leave', { p_ride: r.id }))} hitSlop={6}><Text style={{ color: C.muted, fontWeight: '800' }}>{tr('İmtina')}</Text></Pressable>
+                <Pressable onPress={() => run(() => rpc('ride_leave', { p_ride: r.id }))} hitSlop={6}><Text style={{ color: C.muted, fontWeight: '700' }}>{tr('İmtina')}</Text></Pressable>
               </View>
             ) : r.my_status === 'pending' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFF6DC', borderRadius: 14, padding: 10 }}>
-                <Text style={{ flex: 1, color: '#9A6B00', fontWeight: '800' }}>⏳ {tr('Cavab gözlənilir')}</Text>
-                <Pressable onPress={() => run(() => rpc('ride_leave', { p_ride: r.id }))} hitSlop={6}><Text style={{ color: C.muted, fontWeight: '800' }}>{tr('Geri götür')}</Text></Pressable>
+                <Text style={{ flex: 1, color: '#9A6B00', fontWeight: '700' }}>⏳ {tr('Cavab gözlənilir')}</Text>
+                <Pressable onPress={() => run(() => rpc('ride_leave', { p_ride: r.id }))} hitSlop={6}><Text style={{ color: C.muted, fontWeight: '700' }}>{tr('Geri götür')}</Text></Pressable>
               </View>
             ) : null}
           </View>
@@ -178,7 +178,7 @@ const dayLabel = (iso: string) => {
 
 const rs = {
   hero: { flex: 1, borderRadius: 22, padding: 14, gap: 2, minHeight: 118, justifyContent: 'flex-end' as const },
-  heroT: { color: '#fff', fontWeight: '900' as const, fontSize: 17 },
+  heroT: { color: '#fff', fontWeight: '700' as const, fontSize: 17 },
   heroS: { color: 'rgba(255,255,255,.88)', fontSize: 12 },
   ticket: { backgroundColor: '#fff', borderRadius: 22, padding: 14, gap: 12, borderWidth: 1, borderColor: '#ECE8DE' },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, backgroundColor: '#fff' },
@@ -223,7 +223,7 @@ function RideForm({ visible, initial, onClose, onDone }: { visible: boolean; ini
       <ModalSafe>
         <KeyboardView>
           <Row style={{ padding: 16, paddingBottom: 0 }}>
-            <Text style={[s.h1, { flex: 1, fontSize: 20 }]}>{tr('Yeni yolüstü')}</Text>
+            <Text style={[s.h1, { flex: 1, fontSize: 22 }]}>{tr('Yeni yolüstü')}</Text>
             <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={tr('Bağla')}><Ionicons name="close" size={26} color={C.ink} /></Pressable>
           </Row>
           <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
@@ -241,7 +241,7 @@ function RideForm({ visible, initial, onClose, onDone }: { visible: boolean; ini
               {hours.map((x) => <Chip key={x} label={`${String(x).padStart(2, '0')}:`} active={h === x} onPress={() => setH(x)} />)}
             </View>
             <Row>{[0, 15, 30, 45].map((x) => <Chip key={x} label={`:${String(x).padStart(2, '0')}`} active={mi === x} onPress={() => setMi(x)} />)}</Row>
-            <Text style={{ fontWeight: '900', color: C.teal }}>🕒 {slotStr(bakuIso(day, h, mi))}</Text>
+            <Text style={{ fontWeight: '700', color: C.teal }}>🕒 {slotStr(bakuIso(day, h, mi))}</Text>
             <Text style={s.label}>{kind === 'offer' ? tr("Neçə boş yer var?") : tr("Neçə nəfərsiniz?")}</Text>
             <Row>{[1, 2, 3, 4].map((x) => <Chip key={x} label={String(x)} active={seats === x} onPress={() => setSeats(x)} />)}</Row>
             <Field label={tr('Qeyd')} value={note} onChangeText={setNote} placeholder={kind === 'offer' ? tr("Məs.: Bina 5-in qabağından çıxıram") : tr("Məs.: yolpulu bölüşərik")} />
