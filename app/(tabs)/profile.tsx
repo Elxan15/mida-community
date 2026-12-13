@@ -12,7 +12,7 @@ import { PRO_STATUS, titleOf } from '@/lib/labels';
 import { useLoad } from '@/lib/hooks';
 import { useGeo } from '@/lib/geo';
 import { C, MAX_W } from '@/lib/theme';
-import { tr } from '@/lib/i18n';
+import { bonusN, getLang, tr } from '@/lib/i18n';
 import { LangSwitch } from '@/components/LangSwitch';
 import { WidgetOffer } from '@/components/WidgetOffer';
 import { widgetsSupported } from '@/lib/widget';
@@ -92,7 +92,7 @@ export default function Profile() {
                 {isSuper ? <View style={ps.pill}><Text style={ps.pillT}>{tr('Baş admin')}</Text></View> : isAdmin ? <View style={ps.pill}><Text style={ps.pillT}>{tr('Admin')}</Text></View> : null}
                 {pro && pro.status !== 'left' ? <View style={ps.pill}><Text style={ps.pillT}>{pro.status === 'approved' ? tr('Xidmət göstərən') : `${tr('Xidmət')} · ${PRO_STATUS[pro.status]?.label}`}</Text></View> : null}
                 {ownsPlaces ? <View style={ps.pill}><Text style={ps.pillT}>{tr('Partnyor')}</Text></View> : null}
-                <View style={[ps.pill, { backgroundColor: C.yellow }]}><Text style={[ps.pillT, { color: C.ink }]}>{profile.points} {tr('bonus')}</Text></View>
+                <View style={[ps.pill, { backgroundColor: C.yellow }]}><Text style={[ps.pillT, { color: C.ink }]}>{bonusN(profile.points)}</Text></View>
               </View>
             </View>
           </Row>
@@ -131,7 +131,7 @@ export default function Profile() {
         {wForce ? <WidgetOffer key="f" isPro={!!pro && pro.status === 'approved'} force onClose={() => setWForce(false)} /> : null}
 
         <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={s.title}>🌐 {tr('Dil')} / Язык</Text>
+          <Text style={s.title}>🌐 {getLang() === 'ru' ? 'Язык / Dil' : 'Dil / Язык'}</Text>
           <LangSwitch />
         </Card>
 

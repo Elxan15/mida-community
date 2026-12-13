@@ -11,6 +11,13 @@ const subs = new Set<(l: Lang) => void>();
 const KEY = 'mida.lang';
 
 export const getLang = () => lang;
+/** «5 bonus» / «5 бонусов» — rus dilində say ilə düzgün söz */
+export function bonusN(n: number): string {
+  if (lang !== 'ru') return `${n} bonus`;
+  const a = Math.abs(n) % 100, b = a % 10;
+  const w = a > 10 && a < 20 ? 'бонусов' : b === 1 ? 'бонус' : b >= 2 && b <= 4 ? 'бонуса' : 'бонусов';
+  return `${n} ${w}`;
+}
 export function tr(s: string): string {
   if (lang === 'az' || !s) return s;
   const hit = RU[s];

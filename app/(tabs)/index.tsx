@@ -154,7 +154,7 @@ export default function Home() {
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 13, fontWeight: '700', color: C.muted }}>{greet()}</Text>
             <Text style={{ fontSize: 22, fontWeight: '900', color: C.ink, letterSpacing: -0.4 }} numberOfLines={1}>
-              {profile?.full_name?.split(' ')[0] || tr('qonşu')}{bs?.building ? `, ${bs.building}` : ''}
+              {(profile?.full_name || '').trim().split(/\s+/)[0] || tr('qonşu')}{bs?.building ? `, ${bs.building}` : ''}
             </Text>
           </View>
           <Pressable onPress={() => router.push('/chats')} style={hs.round} accessibilityLabel={tr('Mesajlar')}>

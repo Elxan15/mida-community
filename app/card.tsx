@@ -11,7 +11,7 @@ import { cardToken, CARD_STEP } from '@/lib/card';
 import { useGeo } from '@/lib/geo';
 import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
-import { tr } from '@/lib/i18n';
+import { bonusN, tr } from '@/lib/i18n';
 
 export default function Card() {
   const { profile, pro, ownsPlaces, refresh } = useAuth();
@@ -94,7 +94,7 @@ export default function Card() {
           <View style={{ width: `${(left / CARD_STEP) * 100}%`, height: 6, backgroundColor: C.yellow, borderRadius: 3 }} />
         </View>
         <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 13 }}>{tr("Kod hər ")}{CARD_STEP}{tr(" saniyədən bir yenilənir · ")}{left} san</Text>
-        <Text style={{ color: C.yellow, fontWeight: '900' }}>⭐ {profile.points} bonus</Text>
+        <Text style={{ color: C.yellow, fontWeight: '900' }}>⭐ {bonusN(profile.points)}</Text>
       </View>
       {profile.points > 0 ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10 }}>
@@ -104,7 +104,7 @@ export default function Card() {
             {[0, 100, 300, 500, profile.points].filter((v, i, a) => v <= profile.points && a.indexOf(v) === i).map((v) => (
               <Chip
                 key={v}
-                label={v === 0 ? tr("İstifadə etmə") : v === profile.points ? `${tr('Hamısı')} (${v})` : `${v} ${tr('bonus')}`}
+                label={v === 0 ? tr("İstifadə etmə") : v === profile.points ? `${tr('Hamısı')} (${v})` : bonusN(v)}
                 active={redeemOn ? profile.redeem_points === v : v === 0}
                 onPress={async () => {
                   if (busy) return;

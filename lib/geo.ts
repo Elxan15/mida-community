@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { cached } from './offline';
+import { getLang, tr } from './i18n';
 import { supabase } from './supabase';
 import type { Area, Building, Complex, PlaceCategory } from './types';
 
@@ -78,7 +79,7 @@ export function useGeo() {
     complexes: g?.complexes || [],
     areaName: (id?: number | null) => areas.find((a) => a.id === id)?.name || '',
     // "3" əvəzinə "Bina 3" — hamı nə olduğunu başa düşsün
-    buildingName: (id?: number | null) => { const n = (buildings.find((b) => b.id === id)?.name || '').trim(); return /^[0-9]/.test(n) ? `Bina ${n}` : n; },
+    buildingName: (id?: number | null) => { const n = (buildings.find((b) => b.id === id)?.name || '').trim(); return /^[0-9]/.test(n) ? `${tr('Bina')} ${n}` : getLang() === 'ru' ? n.replace(/^Bina\b/, tr('Bina')) : n; },
     /** "MİDA 2 · Bina 6" */
     fullName: (bid?: number | null) => {
       const b = buildings.find((x) => x.id === bid);
