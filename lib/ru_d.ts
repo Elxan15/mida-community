@@ -45,4 +45,5 @@ export const RU_D: Record<string, string> = {
   'Bina seçildi': 'Здание выбрано',
   'Telefon nömrəsini düzgün yazın, məs.: +994 50 123 45 67': 'Введите номер правильно, напр.: +994 50 123 45 67',
   'Kimsiniz': 'Кто вы',
+  'İlk bonusunuz: turu bitirin (+20) və ya problem bildirin (+5)': 'Ваш первый бонус: пройдите тур (+20) или сообщите о проблеме (+5)',
 };

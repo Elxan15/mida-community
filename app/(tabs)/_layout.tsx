@@ -28,12 +28,12 @@ function CreateSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const acts: Act[] = [
-    { icon: 'warning', t: tr('Problem bildir'), sub: tr('Su, işıq, qaz, internet, lift, qapı'), color: C.red, to: '/problems/new' },
-    { icon: 'construct', t: tr('Xidmət al'), sub: tr('Usta, santexnik, elektrik, təmizlik, müəllim…'), color: C.purple, to: '/services/new', show: modOn(mods, 'services') },
-    { icon: 'bag-handle', t: tr('Sifariş ver'), sub: tr('Restoran, market, aptek — binanıza gətirsinlər'), color: '#E8963F', to: '/order', show: ordersVisible(mods) },
-    { icon: 'chatbubbles', t: tr('İcmada paylaş'), sub: tr('Sual, itən əşya, kömək, tövsiyə'), color: C.teal, to: '/community/new', show: modOn(mods, 'community') },
-    { icon: 'pricetag', t: tr('Elan yerləşdir'), sub: tr('Əmlak, avto, əşya — alqı-satqı'), color: C.blue, to: '/emlak/edit', show: marketOn(mods) && !!mods?.post_listing },
-    { icon: 'car', t: tr('Yolüstü'), sub: tr('Birgə yol tap və ya təklif et'), color: C.green, to: '/rides', show: modOn(mods, 'rides') },
+    { icon: 'warning', t: tr('Problem bildir'), sub: tr('Su, işıq, qaz, internet, lift, qapı'), color: C.danger, to: '/problems/new' },
+    { icon: 'construct', t: tr('Xidmət al'), sub: tr('Usta, santexnik, elektrik, təmizlik, müəllim…'), color: C.icon, to: '/services/new', show: modOn(mods, 'services') },
+    { icon: 'bag-handle', t: tr('Sifariş ver'), sub: tr('Restoran, market, aptek — binanıza gətirsinlər'), color: C.icon, to: '/order', show: ordersVisible(mods) },
+    { icon: 'chatbubbles', t: tr('İcmada paylaş'), sub: tr('Sual, itən əşya, kömək, tövsiyə'), color: C.icon, to: '/community/new', show: modOn(mods, 'community') },
+    { icon: 'pricetag', t: tr('Elan yerləşdir'), sub: tr('Əmlak, avto, əşya — alqı-satqı'), color: C.icon, to: '/emlak/edit', show: marketOn(mods) && !!mods?.post_listing },
+    { icon: 'car', t: tr('Yolüstü'), sub: tr('Birgə yol tap və ya təklif et'), color: C.icon, to: '/rides', show: modOn(mods, 'rides') },
   ];
   const go = (to: string) => { onClose(); setTimeout(() => router.push(to as never), 120); };
   useEffect(() => { if (visible) loadModules(true); }, [visible]);
@@ -47,7 +47,7 @@ function CreateSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
           <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={{ gap: 9 }} bounces={false}>
           {acts.filter((a) => a.show !== false).map((a) => (
             <Pressable key={a.t} onPress={() => go(a.to)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: '#F7F5F0' }, pressed && { opacity: 0.8 }]} accessibilityRole="button">
-              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: a.color + '22', alignItems: 'center', justifyContent: 'center' }}><Ionicons name={a.icon} size={22} color={a.color} /></View>
+              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: a.color === C.danger ? C.dangerSoft : C.iconBg, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={a.icon} size={22} color={a.color} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>{a.t}</Text>
                 <Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={1}>{a.sub}</Text>

@@ -106,7 +106,7 @@ export default function Profile() {
                 {isSuper ? <View style={ps.pill}><Text style={ps.pillT}>{tr('Baş admin')}</Text></View> : isAdmin ? <View style={ps.pill}><Text style={ps.pillT}>{tr('Admin')}</Text></View> : null}
                 {pro && pro.status !== 'left' ? <View style={ps.pill}><Text style={ps.pillT}>{pro.status === 'approved' ? tr('Xidmət göstərən') : `${tr('Xidmət')} · ${PRO_STATUS[pro.status]?.label}`}</Text></View> : null}
                 {ownsPlaces ? <View style={ps.pill}><Text style={ps.pillT}>{tr('Partnyor')}</Text></View> : null}
-                <View style={[ps.pill, { backgroundColor: C.yellow }]}><Text style={[ps.pillT, { color: C.ink }]}>{bonusN(profile.points)}</Text></View>
+                {profile.points ? <View style={[ps.pill, { backgroundColor: C.yellow }]}><Text style={[ps.pillT, { color: C.ink }]}>{bonusN(profile.points)}</Text></View> : null}
               </View>
             </View>
           </Row>
@@ -122,6 +122,17 @@ export default function Profile() {
               </Pressable>
             ) : null}
           </Row>
+          {/* yeni sakin: boz «0 bonus» əvəzinə ilk bonusa yol */}
+          {!profile.points ? (
+            <Pressable onPress={() => router.push('/points')} style={({ pressed }) => [{ backgroundColor: 'rgba(255,255,255,.12)', borderRadius: 14, padding: 12, gap: 8 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Ionicons name="gift" size={18} color={C.yellow} />
+                <Text style={[T.bodyM, { color: '#fff', flex: 1 }]}>{tr('İlk bonusunuz: turu bitirin (+20) və ya problem bildirin (+5)')}</Text>
+                <Ionicons name="chevron-forward" size={16} color="rgba(255,255,255,.8)" />
+              </View>
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,.2)' }}><View style={{ width: '4%', height: 6, borderRadius: 3, backgroundColor: C.yellow }} /></View>
+            </Pressable>
+          ) : null}
           <Pressable onPress={() => router.push('/card')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 14, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
             <Ionicons name="qr-code" size={22} color={C.teal} />
             <Text style={{ flex: 1, fontWeight: '700', color: C.ink, fontSize: 15 }} numberOfLines={1}>{tr('Sakin kartını göstər')}</Text>
