@@ -1,9 +1,9 @@
 import { forwardRef } from 'react';
 
-/** 1) Telefonda şrift çox böyük seçiləndə yazılar sığmır — böyümə həddi 1.2.
+/** 1) Telefonda böyük şrift seçənlər (yaşlı sakinlər) üçün böyümə həddi 1.4; dar yerlərdə (menyu, nişanlar) ayrıca kiçik hədd verilir.
  *  2) Yeni dizayn şrifti (Plus Jakarta Sans): fontWeight-ə görə uyğun fayl seçilir — hər ekranı ayrıca dəyişmək lazım olmur.
  *  Ayrıca fontFamily və ya maxFontSizeMultiplier verilsə — o keçərlidir. */
-const MAX = 1.2;
+const MAX = 1.4;
 declare const require: (m: string) => unknown;
 
 let fontsReady = false;

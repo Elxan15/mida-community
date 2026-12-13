@@ -12,6 +12,14 @@ const KEY = 'mida.pushnudge';
 const GAP = 4 * 86400000; // 4 gündə bir dəfədən çox göstərmə
 const MAX = 8; // ümumilikdə ən çox 8 dəfə
 
+/** Göstərmək lazımdırmı: icazə bağlıdır, 4 gün keçib, 8 dəfədən az göstərilib (gündəlik növbə üçün) */
+export async function pushNudgeDue() {
+  const p = await Notifications.getPermissionsAsync().catch(() => null);
+  if (!p || p.status === 'granted') return false;
+  const st = JSON.parse((await AsyncStorage.getItem(KEY).catch(() => null)) || '{"at":0,"n":0}');
+  return !(st.n >= MAX || Date.now() - st.at < GAP);
+}
+
 /** Bildiriş icazəsi bağlı olanlara arabir, yumşaq xatırlatma */
 export function PushNudge() {
   const { profile } = useAuth();
@@ -49,17 +57,17 @@ export function PushNudge() {
           <Ionicons name="notifications-off" size={20} color="#B8860B" />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '900', color: C.ink }}>{tr('Bildirişlər bağlıdır')}</Text>
-          <Text style={{ color: C.ink2, fontSize: 12.5 }}>{tr('Su, işıq kəsiləndə, sifarişiniz yola düşəndə və qonşular yazanda xəbəriniz olmayacaq.')}</Text>
+          <Text style={{ fontWeight: '700', color: C.ink }}>{tr('Bildirişlər bağlıdır')}</Text>
+          <Text style={{ color: C.ink2, fontSize: 13 }}>{tr('Su, işıq kəsiləndə, sifarişiniz yola düşəndə və qonşular yazanda xəbəriniz olmayacaq.')}</Text>
         </View>
         <Pressable onPress={later} hitSlop={10} accessibilityLabel={tr('Bağla')}><Ionicons name="close" size={18} color={C.muted} /></Pressable>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Pressable onPress={later} style={{ flex: 1, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' }}>
-          <Text style={{ fontWeight: '800', color: C.muted }}>{tr('Sonra')}</Text>
+          <Text style={{ fontWeight: '700', color: C.muted }}>{tr('Sonra')}</Text>
         </Pressable>
         <Pressable onPress={enable} style={{ flex: 2, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: C.teal }}>
-          <Text style={{ fontWeight: '900', color: '#fff' }}>{canAsk ? tr('Bildirişləri aç') : tr('Ayarlarda aç')}</Text>
+          <Text style={{ fontWeight: '700', color: '#fff' }}>{canAsk ? tr('Bildirişləri aç') : tr('Ayarlarda aç')}</Text>
         </Pressable>
       </View>
     </View>

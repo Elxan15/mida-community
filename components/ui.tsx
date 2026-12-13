@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Keyboard,
   Platform,
   Pressable,
@@ -378,6 +379,65 @@ export function Empty({ icon = 'leaf-outline', text }: { icon?: IonName; text: s
   );
 }
 
+/** Boş vəziyyət: ikon, bir cümlə, bir düymə (istəyə görə) */
+export function EmptyState({ icon = 'leaf-outline', text, action, onAction, compact }: { icon?: IonName; text: string; action?: string; onAction?: () => void; compact?: boolean }) {
+  return (
+    <View style={{ alignItems: 'center', paddingVertical: compact ? 18 : 32, paddingHorizontal: 20, gap: 12 }}>
+      <View style={{ width: 64, height: 64, borderRadius: 22, backgroundColor: C.iconBg, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={30} color={C.muted} />
+      </View>
+      <Text style={{ color: C.ink2, textAlign: 'center', fontSize: 15, lineHeight: 21, maxWidth: 340 }}>{text}</Text>
+      {action && onAction ? <Btn title={action} kind="soft" onPress={onAction} style={{ alignSelf: 'center', minHeight: 46, paddingHorizontal: 20 }} /> : null}
+    </View>
+  );
+}
+
+/** Yüklənəndə boz yer tutucu (fırlanan dairə əvəzinə). Yavaşca «nəfəs alır». */
+export function Skeleton({ w = '100%', h = 14, r = 8, style }: { w?: number | `${number}%`; h?: number; r?: number; style?: StyleProp<ViewStyle> }) {
+  const op = useRef(new Animated.Value(0.55)).current;
+  useEffect(() => {
+    const a = Animated.loop(Animated.sequence([
+      Animated.timing(op, { toValue: 1, duration: 650, useNativeDriver: true }),
+      Animated.timing(op, { toValue: 0.55, duration: 650, useNativeDriver: true }),
+    ]));
+    a.start();
+    return () => a.stop();
+  }, [op]);
+  return <Animated.View style={[{ width: w, height: h, borderRadius: r, backgroundColor: C.skeleton, opacity: op }, style]} />;
+}
+
+/** Hazır skelet: siyahı sətirləri (avatar + iki xətt) */
+export function SkeletonRows({ n = 4, avatar = 46, card = false }: { n?: number; avatar?: number; card?: boolean }) {
+  return (
+    <View style={card ? [s.card, { gap: 14 }] : { gap: 14, paddingVertical: 6 }} accessibilityLabel={tr('Yüklənir…')}>
+      {Array.from({ length: n }).map((_, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          {avatar ? <Skeleton w={avatar} h={avatar} r={avatar / 2} /> : null}
+          <View style={{ flex: 1, gap: 7 }}>
+            <Skeleton w={i % 2 ? '55%' : '70%'} h={14} />
+            <Skeleton w={i % 2 ? '85%' : '40%'} h={11} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Hazır skelet: kartlar (məs. xidmət, icma yazıları) */
+export function SkeletonCards({ n = 3, h = 90 }: { n?: number; h?: number }) {
+  return (
+    <View style={{ gap: 12 }} accessibilityLabel={tr('Yüklənir…')}>
+      {Array.from({ length: n }).map((_, i) => (
+        <View key={i} style={[s.card, { minHeight: h, gap: 10 }]}>
+          <Skeleton w="60%" h={15} />
+          <Skeleton w="90%" h={11} />
+          <Skeleton w="45%" h={11} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function Loading() {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 }}>
@@ -443,7 +503,7 @@ export function ListRow({
         {sub ? <Text style={s.muted} numberOfLines={2}>{sub}</Text> : null}
       </View>
       {badge ? (
-        <View style={[s.dot, badgeColor ? { backgroundColor: badgeColor } : null]}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '900' }}>{badge > 99 ? '99+' : badge}</Text></View>
+        <View style={[s.dot, badgeColor ? { backgroundColor: badgeColor } : null]}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>{badge > 99 ? '99+' : badge}</Text></View>
       ) : null}
       {right ?? (onPress ? <Ionicons name="chevron-forward" size={18} color="#A9B5B4" /> : null)}
     </Pressable>
@@ -489,8 +549,9 @@ export function Note({ icon = 'shield-checkmark-outline', children }: { icon?: I
 
 export const s = StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: R.l, padding: 16, gap: 8, ...shadow },
-  title: { fontSize: 18, fontWeight: '800', color: C.ink, letterSpacing: -0.3 },
-  h1: { fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.6 },
+  // yazı ölçüləri lib/theme.ts T ilə eyni: başlıqlar 700
+  title: { fontSize: 17, fontWeight: '700', color: C.ink, letterSpacing: -0.2 },
+  h1: { fontSize: 28, fontWeight: '700', color: C.ink, letterSpacing: -0.5 },
   pill: { fontSize: 12.5, fontWeight: '700', color: C.ink, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden' },
   muted: { fontSize: 13, color: C.muted },
   body: { fontSize: 15, color: C.ink, lineHeight: 21 },
