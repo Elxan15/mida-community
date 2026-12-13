@@ -28,7 +28,6 @@ import { ProInviteCard } from '@/components/ProInviteCard';
 import { askRestored, restoreLabel } from '@/lib/restore';
 import type { IncidentCluster, Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
 import { tr } from '@/lib/i18n';
-import { MsgBadges } from '@/components/MsgBadge';
 import { syncLive } from '@/lib/live';
 import { ORDER_ST, marketOn, shipOn, minsLeft, modOn, ordersVisible, stepIndex, useModules, type Order } from '@/lib/orders';
 
@@ -157,9 +156,9 @@ export default function Home() {
               {(profile?.full_name || '').trim().split(/\s+/)[0] || tr('qonşu')}{bs?.building ? `, ${bs.building}` : ''}
             </Text>
           </View>
-          <Pressable onPress={() => router.push('/chats')} style={hs.round} accessibilityLabel={tr('Mesajlar')}>
-            <Ionicons name="chatbubble-ellipses-outline" size={21} color={C.ink} />
-            <MsgBadges personal={unreadChats} hall={unreadHall} />
+          {/* Mesajlar alt menyuya keçdi; xəritə — buradan */}
+          <Pressable onPress={() => router.push('/(tabs)/map')} style={hs.round} accessibilityRole="button" accessibilityLabel={tr('Xəritə')}>
+            <Ionicons name="map-outline" size={21} color={C.ink} />
           </Pressable>
           <Pressable onPress={() => router.push('/notifications')} style={hs.round} accessibilityLabel={tr('Bildirişlər')}>
             <Ionicons name="notifications-outline" size={21} color={C.ink} />

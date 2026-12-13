@@ -12,11 +12,12 @@ import { marketOn, modOn, ordersVisible, useModules, loadModules } from '@/lib/o
 
 type BottomTabBarProps = { state: { index: number; routes: { name: string }[] }; navigation: { navigate: (name: never) => void } };
 
+// Xəritə alt menyudan çıxdı — ana səhifədən (başlıqdakı düymə və «Hər şey bir yerdə») açılır
 const ITEMS: { name: string; label: string; icon: IonName }[] = [
   { name: 'index', label: 'Əsas', icon: 'home' },
+  { name: 'community', label: 'İcma', icon: 'people' },
+  { name: 'messages', label: 'Mesajlar', icon: 'chatbubble-ellipses' },
   { name: 'services', label: 'Xidmət', icon: 'construct' },
-  { name: 'community', label: 'İcma', icon: 'chatbubbles' },
-  { name: 'map', label: 'Xəritə', icon: 'map' },
 ];
 
 type Act = { icon: IonName; t: string; sub: string; color: string; to: string; show?: boolean };
@@ -61,10 +62,10 @@ function CreateSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
   );
 }
 
-/** Alt menyu: Əsas · Xidmət · + · İcma · Xəritə. Mesajlar və bildirişlər — yuxarıda, profil — avatardan */
+/** Alt menyu: Əsas · İcma · + · Mesajlar · Xidmət. Bildirişlər — yuxarıda, profil — avatardan, xəritə — ana səhifədən */
 function MidaTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const { unread } = useAuth();
+  const { unread, unreadChats, unreadHall } = useAuth();
   const [sheet, setSheet] = useState(false);
   const current = state.routes[state.index]?.name;
   const tab = (it: (typeof ITEMS)[number]) => {
@@ -72,7 +73,8 @@ function MidaTabBar({ state, navigation }: BottomTabBarProps) {
     const color = on ? C.yellow : '#A9BDBB';
     const label = it.label;
     const icon: IonName = it.icon;
-    const badge = 0;
+    // Mesajlar: oxunmamış şəxsi yazışmalar + icma müzakirəsi
+    const badge = it.name === 'messages' ? unreadChats + unreadHall : 0;
     return (
       <Pressable
         key={it.name}
@@ -84,10 +86,10 @@ function MidaTabBar({ state, navigation }: BottomTabBarProps) {
       >
         <View>
           <Ionicons name={(on ? icon : `${icon}-outline`) as IonName} size={23} color={color} />
-          {it.name === 'index' && unread ? <View style={{ position: 'absolute', top: -6, right: -11, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: C.dark }}><Text style={{ color: '#fff', fontSize: 9.5, fontWeight: '900' }}>{unread > 99 ? '99+' : unread}</Text></View> : null}
-          {badge ? <View style={{ position: 'absolute', top: -5, right: -10, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: C.dark }}><Text style={{ color: '#fff', fontSize: 9.5, fontWeight: '900' }}>{badge > 9 ? '9+' : badge}</Text></View> : null}
+          {it.name === 'index' && unread ? <View style={{ position: 'absolute', top: -6, right: -11, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: C.dark }}><Text style={{ color: '#fff', fontSize: 9.5, fontWeight: '900' }} maxFontSizeMultiplier={1}>{unread > 99 ? '99+' : unread}</Text></View> : null}
+          {badge ? <View style={{ position: 'absolute', top: -5, right: -10, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: C.dark }}><Text style={{ color: '#fff', fontSize: 9.5, fontWeight: '900' }} maxFontSizeMultiplier={1}>{badge > 99 ? '99+' : badge}</Text></View> : null}
         </View>
-        <Text style={{ color, fontSize: 11, fontWeight: '800' }} numberOfLines={1}>{tr(label)}</Text>
+        <Text style={{ color, fontSize: 11, fontWeight: '700' }} numberOfLines={1} maxFontSizeMultiplier={1.15}>{tr(label)}</Text>
       </Pressable>
     );
   };
@@ -125,12 +127,13 @@ function MidaTabBar({ state, navigation }: BottomTabBarProps) {
 
 export default function TabsLayout() {
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(p) => <MidaTabBar {...(p as unknown as BottomTabBarProps)} />}>
+    <Tabs backBehavior="history" screenOptions={{ headerShown: false }} tabBar={(p) => <MidaTabBar {...(p as unknown as BottomTabBarProps)} />}>
       <Tabs.Screen name="index" options={{ title: tr('Əsas') }} />
-      <Tabs.Screen name="services" options={{ title: tr('Xidmət') }} />
       <Tabs.Screen name="community" options={{ title: tr('İcma') }} />
-      <Tabs.Screen name="map" options={{ title: tr('Xəritə') }} />
       <Tabs.Screen name="messages" options={{ title: tr('Mesajlar') }} />
+      <Tabs.Screen name="services" options={{ title: tr('Xidmət') }} />
+      {/* menyuda düyməsi yoxdur, amma /map və /(tabs)/map ünvanları işləyir */}
+      <Tabs.Screen name="map" options={{ title: tr('Xəritə') }} />
       <Tabs.Screen name="profile" options={{ title: tr('Profil') }} />
     </Tabs>
   );

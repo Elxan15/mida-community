@@ -132,7 +132,12 @@ export default function MapTab() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       <View style={{ paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8, gap: 8, backgroundColor: C.bg }}>
         <View style={{ width: '100%', maxWidth: MAX_W + 200, alignSelf: 'center', gap: 8 }}>
-          <View style={ms.search}>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          {/* xəritə alt menyuda deyil — geri düyməsi */}
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.navigate('/(tabs)'))} style={ms.back} accessibilityRole="button" accessibilityLabel={tr('Geri')}>
+            <Ionicons name="chevron-back" size={22} color={C.ink} />
+          </Pressable>
+          <View style={[ms.search, { flex: 1 }]}>
             <Ionicons name="search" size={18} color={C.muted} />
             <TextInput
               value={st.search}
@@ -148,6 +153,7 @@ export default function MapTab() {
                 <Ionicons name="close-circle" size={18} color={C.muted} />
               </Pressable>
             ) : null}
+          </View>
           </View>
           {complexes.length > 1 ? (
             <Pressable onPress={pickComplex} style={ms.cx}>
@@ -423,6 +429,7 @@ export default function MapTab() {
 }
 
 const ms = {
+  back: { width: 46, height: 46, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1.5, borderColor: C.line },
   search: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 12, borderWidth: 1.5, borderColor: C.line },
   tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line },
   on: { backgroundColor: C.dark, borderColor: C.dark },
