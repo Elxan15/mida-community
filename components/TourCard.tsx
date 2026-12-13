@@ -9,16 +9,19 @@ import { tr } from '@/lib/i18n';
 
 const KEY = 'mida.tour.card_hidden';
 
+/** Göstərmək lazımdırmı (gündəlik növbə üçün) */
+export async function tourDue() {
+  if (await AsyncStorage.getItem(KEY).catch(() => null)) return false;
+  const s = await rpc<{ on: boolean; done: boolean; sent: boolean } | null>('tour_state').catch(() => null);
+  return !!(s?.on && s.sent && !s.done);
+}
+
 /** Ana səhifə: turu görməyənlərə (bildiriş göndərilənlərə) kiçik dəvət */
 export function TourCard() {
   const [show, setShow] = useState(false);
   useEffect(() => {
     let alive = true;
-    (async () => {
-      if (await AsyncStorage.getItem(KEY).catch(() => null)) return;
-      const s = await rpc<{ on: boolean; done: boolean; sent: boolean } | null>('tour_state').catch(() => null);
-      if (alive && s?.on && s.sent && !s.done) setShow(true);
-    })();
+    tourDue().then((v) => { if (alive && v) setShow(true); });
     return () => { alive = false; };
   }, []);
   if (!show) return null;

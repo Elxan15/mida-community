@@ -12,6 +12,14 @@ const KEY = 'mida.pushnudge';
 const GAP = 4 * 86400000; // 4 gündə bir dəfədən çox göstərmə
 const MAX = 8; // ümumilikdə ən çox 8 dəfə
 
+/** Göstərmək lazımdırmı: icazə bağlıdır, 4 gün keçib, 8 dəfədən az göstərilib (gündəlik növbə üçün) */
+export async function pushNudgeDue() {
+  const p = await Notifications.getPermissionsAsync().catch(() => null);
+  if (!p || p.status === 'granted') return false;
+  const st = JSON.parse((await AsyncStorage.getItem(KEY).catch(() => null)) || '{"at":0,"n":0}');
+  return !(st.n >= MAX || Date.now() - st.at < GAP);
+}
+
 /** Bildiriş icazəsi bağlı olanlara arabir, yumşaq xatırlatma */
 export function PushNudge() {
   const { profile } = useAuth();

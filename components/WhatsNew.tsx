@@ -12,11 +12,19 @@ const VERSION = '1.35.0';
 const KEY = 'mida.whatsnew';
 // Qısa saxlayın: 3-4 vərəq. Köhnə yeniliklər artıq göstərilmir.
 const SLIDES: { emoji: string; bg: string; title: string; text: string; cta?: string; to?: string }[] = [
+  { emoji: '💬', bg: '#0B4F55', title: 'Mesajlar aşağı menyuda', text: 'Yazışmalar indi bir toxunuşla — aşağıdakı «Mesajlar» düyməsində. Xəritə ana səhifənin yuxarısındadır, profil isə 4 sadə bölməyə ayrıldı.' },
   { emoji: '🏪', bg: '#B8860B', title: 'Partnyorlar — mağaza kimi', text: 'Hər partnyorun öz səhifəsi var: şəkillər, reytinq, çatdırılma vaxtı. 🛵 nişanı olanlardan onlayn sifariş verin, nağd və ya kartla ödəyin.', cta: 'Partnyorlara bax', to: '/partners' },
   { emoji: '🏘', bg: '#0B4F55', title: 'İcma müzakirəsi', text: 'Bütün qonşular bir söhbətdə. «Su yoxdur», «internet getdi» yazanlar çoxalanda tətbiq özü tutur və hamıya göstərir.', cta: 'Müzakirəyə keç', to: '/hall' },
   { emoji: '🔥', bg: '#E8772E', title: '«Yoxdur» və ya «zəifdir»', text: 'Su, qaz, işıq tam kəsilməyib, sadəcə zəifdirsə — bunu ayrıca seçə bilərsiniz. Problemi «İzlə» basın, həll olunanda xəbər gəlsin.', cta: 'Problem bildir', to: '/problems/new' },
-  { emoji: '⌨️', bg: '#2F80ED', title: 'Daha rahat və sürətli', text: 'Klaviatura pəncərələri bağlamır, nömrə yazanda «Bitdi» düyməsi var, zənglər düzgün nömrə ilə açılır. Bir çox kiçik xəta düzəldildi.' },
 ];
+
+/** Göstərmək lazımdırmı (gündəlik növbə üçün). Yeni hesablarda — yox (və bu versiya «görülmüş» sayılır). */
+export async function whatsNewDue(createdAt?: string | null) {
+  const fresh = !!createdAt && Date.now() - new Date(createdAt).getTime() < 3 * 86400000;
+  if (fresh) { AsyncStorage.setItem(KEY, VERSION).catch(() => null); return false; }
+  const v = await AsyncStorage.getItem(KEY).catch(() => null);
+  return v !== VERSION;
+}
 
 /** Yeniləmədən sonra Ana səhifədə kiçik kart: «Yeniliklər». Özü açılmır — sakin basanda açılır.
  *  Yeni hesablarda (3 gündən təzə) göstərilmir: onlar üçün hər şey onsuz da yenidir. */
@@ -28,8 +36,7 @@ export function WhatsNew() {
   const fresh = !!profile?.created_at && Date.now() - new Date(profile.created_at).getTime() < 3 * 86400000;
   useEffect(() => {
     if (!profile) return;
-    if (fresh) { AsyncStorage.setItem(KEY, VERSION).catch(() => null); return; }
-    AsyncStorage.getItem(KEY).then((v) => setShow(v !== VERSION)).catch(() => null);
+    whatsNewDue(profile.created_at).then(setShow).catch(() => null);
   }, [profile?.id, fresh]);
   const close = (to?: string) => {
     setOpen(false);

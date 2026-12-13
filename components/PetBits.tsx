@@ -75,7 +75,19 @@ export function HomePetAlert() {
   );
 }
 
-/** Bir dəfəlik: «Evinizdə balaca sakin var?» — tətbiqi 2-ci dəfə açanda bir dəfə soruşulur */
+/** Göstərmək lazımdırmı (gündəlik növbə üçün): hələ soruşulmayıb, tətbiq 2-ci dəfə açılıb, heyvanı yoxdur */
+export async function petPromptDue() {
+  if (await petsAsked()) return false;
+  // ilk açılışda başqa pəncərələr (Yeniliklər, tur) olur — təklif ikinci açılışdan
+  const n = Number((await AsyncStorage.getItem('mida.pets.opens').catch(() => '0')) || 0);
+  if (n < 2) { AsyncStorage.setItem('mida.pets.opens', String(n + 1)).catch(() => null); if (n + 1 < 2) return false; }
+  const mine = await rpc<Pet[]>('pets_mine').catch(() => null);
+  if (!mine) return false;
+  if (mine.length) { setPetsAsked(); return false; }
+  return true;
+}
+
+/** Bir dəfəlik: «Evinizdə balaca sakin var?» — gündəlik növbə seçəndə (enabled), 4 saniyə sonra açılır */
 export function PetPrompt({ enabled }: { enabled: boolean }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -83,14 +95,7 @@ export function PetPrompt({ enabled }: { enabled: boolean }) {
     let alive = true;
     const t = setTimeout(async () => {
       if (await petsAsked()) return;
-      // ilk açılışda başqa pəncərələr (Yeniliklər, tur) olur — təklif ikinci açılışdan
-      const n = Number((await AsyncStorage.getItem('mida.pets.opens').catch(() => '0')) || 0) + 1;
-      AsyncStorage.setItem('mida.pets.opens', String(n)).catch(() => null);
-      if (n < 2) return;
-      const mine = await rpc<Pet[]>('pets_mine').catch(() => null);
-      if (!alive || !mine) return;
-      if (mine.length) { setPetsAsked(); return; }
-      setOpen(true);
+      if (alive) setOpen(true);
     }, 4000);
     return () => { alive = false; clearTimeout(t); };
   }, [enabled]);
