@@ -3,45 +3,56 @@ import { Pressable, Text, View } from 'react-native';
 import { Modal } from '@/components/SafeModal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '@/lib/auth';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
-const VERSION = '1.29.0';
+const VERSION = '1.35.0';
 const KEY = 'mida.whatsnew';
+// Qısa saxlayın: 3-4 vərəq. Köhnə yeniliklər artıq göstərilmir.
 const SLIDES: { emoji: string; bg: string; title: string; text: string; cta?: string; to?: string }[] = [
-  { emoji: '🏪', bg: '#B8860B', title: 'Partnyorlar — mağaza kimi', text: '«Endirimlər» artıq «Partnyorlar»dır. Hər partnyorun öz mağaza səhifəsi var: şəkillər, reytinq, ən çox sifariş verilənlər, çatdırılma vaxtı və haqqı. 🛵 nişanı olanlardan onlayn sifariş verin, nağd və ya kartla ödəyin.', cta: 'Partnyorlara bax', to: '/partners' },
-  { emoji: '🧑‍🍳', bg: '#0B4F55', title: 'Partnyorlar üçün: sadə quraşdırma və işçilər', text: 'Təsdiqdən sonra mağaza addım-addım qurulur. İşçinizin nömrəsini yazın — kod alır, öz telefonundan yalnız sifarişləri görür. İşçisinizsə: Profil → İşçi girişi.', cta: 'Davam', to: '' },
-  { emoji: '🧭', bg: '#2F6FED', title: 'Tətbiqin içində yol göstərmə', text: 'Görüş yeri, məkan və ya dükan göndəriləndə «Yol göstər» bas — Waze kimi canlı xəritə açılır: piyada və ya maşınla marşrut, məsafə, neçə dəqiqə qaldığı. İstəsən AR ilə, istəsən telefonun xəritəsi ilə davam et.', cta: 'Mesajlara keç', to: '/chats' },
-  { emoji: '🏘', bg: '#0B4F55', title: 'İcma müzakirəsi yeniləndi', text: 'Su, işıq, qaz, internet paneli səliqəli oldu. «+» düyməsi WhatsApp kimidir: şəkil, mənim yerim, xəritədən nöqtə, dükan, səsli mesaj. Tədbirləri də müzakirəyə gətir — qonşular kartdan «Gedirəm» desin.', cta: 'Müzakirəyə keç', to: '/hall' },
-  { emoji: '❤️', bg: '#D6457A', title: 'Mesaja reaksiya', text: 'WhatsApp kimi: mesajı basıb saxla — ❤️ 😂 👍 qoy. Göndər menyusu da yeniləndi: kamera, qalereya, yer, dükan bir baxışda. Söhbətdə olanda həmin söhbətin bildirişi artıq narahat etmir.', cta: 'Mesajlara keç', to: '/chats' },
-  { emoji: '🏪', bg: '#0B4F55', title: 'Dükanı, marketi mesajla göndər', text: 'Söhbətdə «+» → «Dükan / market / məkan paylaş». Xəritədəki istənilən yeri kart kimi göndər — qonşu bir toxunuşla açır və ya yolu görür. Həm şəxsi yazışmada, həm İcma müzakirəsində.', cta: 'Mesajlara keç', to: '/chats' },
-  { emoji: '💞', bg: '#D6457A', title: 'Balaca sakinlərə cüt', text: 'Heyvanınıza cüt axtarırsınız? «Balaca sakinlər» → «Cüt» bölməsində elan qoyun — eyni növdən heyvanı olan qonşular görsün və yazsın. Bölmə də yeniləndi: daha sadə, daha səliqəli.', cta: 'Bax', to: '/pets?tab=mate' },
-  { emoji: '🏘', bg: '#0B4F55', title: 'İcma müzakirəsi', text: 'Bütün qonşular bir söhbətdə. «Su yoxdur», «internet getdi» yazanlar çoxalanda tətbiq özü tutur və hamıya göstərir. @ ilə qonşunu və ya bütöv binanı çağır, «Kimdə var?» deyə kömək istə, səsli yaz.', cta: 'Müzakirəyə qoşul', to: '/hall' },
-  { emoji: '🇷🇺', bg: '#2F6FED', title: 'Tətbiq tam rusca da', text: 'Profil → dil seçimindən rus dilini seçin — bütün bölmələr və düymələr rusca görünəcək.', cta: 'Davam', to: '' },
-  { emoji: '🐾', bg: '#E8963F', title: 'Balaca sakinlər', text: 'İtini, pişiyini, quşunu qonşularla tanış et. İtsə, bir düymə ilə şəkli bütün kompleksə gedir. Məsləhət, gəzinti yoldaşları və «Yuva axtarır» bölməsi də var.', cta: 'Heyvanımı əlavə et', to: '/pets/new' },
-  { emoji: '🛍', bg: '#AD1457', title: 'Bonus dükanı', text: 'Bonuslarını xərclə: çərçivə, 💎 Premium, binaya bildiriş, öz sorğun, yazını yuxarıda saxla. Kömək etdikcə titulun da qalxır.', cta: 'Dükana bax', to: '/shop' },
-  { emoji: '🐶', bg: '#E8963F', title: 'Heyvanın — asistanın', text: 'Heyvanını asistan et: real həyatda yemək, su, gəzinti vaxtını özü xatırladacaq. «Heyvan rejimi»ndə — nəyi sevir, nə zəhərlidir, nə qədər yeməli — hazır cavablar.', cta: 'Asistanı aç', to: '/ai' },
-  { emoji: '⏰', bg: '#2F80ED', title: 'Xatırlatmalar', text: 'Su, qaz, işıq gələndə xəbər verək. Problemi «İzlə» bas — həll olunanda bildiriş gəlsin. Dərman, ödəniş, zibil — öz xatırlatmalarını qur. Bildirişlərdə səssiz mövzular və gecə sakit saatları da var.', cta: 'Xatırlatmalarım', to: '/reminders' },
-  { emoji: '🎤', bg: '#0B4F55', title: 'Səsli mesaj və görüş', text: 'Mesajlarda səs yaz, konumu xəritə ilə göndər. «Görüş» təklif et: yer, vaxt, qiymət — təsdiqlənəndən sonra «Yola çıxdım» və «Çatdım» de. Göndərdiyin mesajı və nömrə istəyini geri ala bilərsən.', cta: 'Mesajlara keç', to: '/chats' },
-  { emoji: '📸', bg: '#14211F', title: 'Elanını şəkil kimi paylaş', text: 'Alqı-satqı elanından bir toxunuşla Instagram və WhatsApp üçün səliqəli şəkil: foto, qiymət, məlumat və əlaqə nömrəsi bir yerdə.', cta: 'Elanlara bax', to: '/emlak' },
-  { emoji: '🎉', bg: '#D9466F', title: 'Tədbir və əyləncə', text: 'Voleybol, uşaq əyləncəsi, kino gecəsi, ustad dərsi — qonşuların tədbirləri bir təqvimdə. «Gəlirəm» bas, saat gələndə xatırladaq.', cta: 'Təqvimə bax', to: '/events' },
-  { emoji: '💬', bg: '#0B4F55', title: 'İcmada nə yazılırsa, xəbərin olur', text: 'Qonşu fikir yazanda, nəsə paylaşanda, kömək istəyəndə bildiriş gəlir. Hər paylaşımın altında neçə nəfərin baxdığını görürsən.', cta: 'İcmaya keç', to: '/(tabs)/community' },
-  { emoji: '🔥', bg: '#E8772E', title: '«Yoxdur» və ya «zəifdir»', text: 'Su, qaz, işıq tam kəsilməyib, sadəcə zəifdirsə — artıq bunu ayrıca seçə bilərsən. Qonşular dəqiq nə baş verdiyini görür.', cta: 'Problem bildir', to: '/problems/new' },
+  { emoji: '🏪', bg: '#B8860B', title: 'Partnyorlar — mağaza kimi', text: 'Hər partnyorun öz səhifəsi var: şəkillər, reytinq, çatdırılma vaxtı. 🛵 nişanı olanlardan onlayn sifariş verin, nağd və ya kartla ödəyin.', cta: 'Partnyorlara bax', to: '/partners' },
+  { emoji: '🏘', bg: '#0B4F55', title: 'İcma müzakirəsi', text: 'Bütün qonşular bir söhbətdə. «Su yoxdur», «internet getdi» yazanlar çoxalanda tətbiq özü tutur və hamıya göstərir.', cta: 'Müzakirəyə keç', to: '/hall' },
+  { emoji: '🔥', bg: '#E8772E', title: '«Yoxdur» və ya «zəifdir»', text: 'Su, qaz, işıq tam kəsilməyib, sadəcə zəifdirsə — bunu ayrıca seçə bilərsiniz. Problemi «İzlə» basın, həll olunanda xəbər gəlsin.', cta: 'Problem bildir', to: '/problems/new' },
+  { emoji: '⌨️', bg: '#2F80ED', title: 'Daha rahat və sürətli', text: 'Klaviatura pəncərələri bağlamır, nömrə yazanda «Bitdi» düyməsi var, zənglər düzgün nömrə ilə açılır. Bir çox kiçik xəta düzəldildi.' },
 ];
 
-/** Yeniləmədən sonra bir dəfə: «Nə yenilik var?» */
+/** Yeniləmədən sonra Ana səhifədə kiçik kart: «Yeniliklər». Özü açılmır — sakin basanda açılır.
+ *  Yeni hesablarda (3 gündən təzə) göstərilmir: onlar üçün hər şey onsuz da yenidir. */
 export function WhatsNew() {
+  const { profile } = useAuth();
+  const [show, setShow] = useState(false);
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(0);
+  const fresh = !!profile?.created_at && Date.now() - new Date(profile.created_at).getTime() < 3 * 86400000;
   useEffect(() => {
-    AsyncStorage.getItem(KEY).then((v) => { if (v !== VERSION) setTimeout(() => setOpen(true), 1200); }).catch(() => null);
-  }, []);
+    if (!profile) return;
+    if (fresh) { AsyncStorage.setItem(KEY, VERSION).catch(() => null); return; }
+    AsyncStorage.getItem(KEY).then((v) => setShow(v !== VERSION)).catch(() => null);
+  }, [profile?.id, fresh]);
   const close = (to?: string) => {
     setOpen(false);
+    setShow(false);
     AsyncStorage.setItem(KEY, VERSION).catch(() => null);
     if (to) setTimeout(() => router.push(to as never), 250);
   };
-  if (!open) return null;
+  if (!show) return null;
+  if (!open) {
+    return (
+      <Pressable onPress={() => { setI(0); setOpen(true); }} accessibilityRole="button" accessibilityLabel={tr('Yeniliklər')}
+        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 20, padding: 14, borderWidth: 1, borderColor: C.line }, pressed && { opacity: 0.85 }]}>
+        <Text style={{ fontSize: 26 }}>✨</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }}>{tr('Yeniliklər')}</Text>
+          <Text style={{ color: C.muted }} numberOfLines={1}>{SLIDES.map((x) => tr(x.title)).join(' · ')}</Text>
+        </View>
+        <Pressable onPress={() => close()} hitSlop={10} accessibilityLabel={tr('Bağla')}>
+          <Ionicons name="close" size={20} color={C.muted} />
+        </Pressable>
+      </Pressable>
+    );
+  }
   const sl = SLIDES[i];
   const last = i === SLIDES.length - 1;
   return (

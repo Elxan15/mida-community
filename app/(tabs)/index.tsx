@@ -281,7 +281,7 @@ export default function Home() {
         <TourCard />
         <PushNudge />
         {modOn(mods, 'events') ? <HomeEvents /> : null}
-        <PetPrompt enabled={!!profile && modOn(mods, 'pets')} />
+        <PetPrompt enabled={!!profile && modOn(mods, 'pets') && Date.now() - new Date(profile.created_at).getTime() > 3 * 86400000} />
         <ProInviteCard />
 
         <Text style={hs.sec}>{tr('Hər şey bir yerdə')}</Text>
