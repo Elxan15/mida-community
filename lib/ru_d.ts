@@ -39,4 +39,9 @@ export const RU_D: Record<string, string> = {
   'Hələ heç kim yol axtarmır. Siz də getmək istəyirsiniz? Yazın — eyni yerə gedən tapılsın': 'Пока никто не ищет попутку. Тоже хотите поехать? Напишите — найдётся тот, кто едет туда же',
   'Hələ yolüstü yoxdur. Sabah işə gedirsiniz? Yer təklif edin': 'Попуток пока нет. Завтра едете на работу? Предложите место',
   'Yer təklif et': 'Предложить место',
+  'Ən azı 8 simvol': 'Не менее 8 символов',
+  'Bina tapılmadı': 'Здание не найдено',
+  'Binanın üstünə toxunun və ya siyahıdan seçin.': 'Нажмите на здание или выберите из списка.',
+  'Bina seçildi': 'Здание выбрано',
+  'Telefon nömrəsini düzgün yazın, məs.: +994 50 123 45 67': 'Введите номер правильно, напр.: +994 50 123 45 67',
 };
