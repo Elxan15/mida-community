@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
-import { Btn, Card, Note, Row, Screen, Title, Toggle, s } from '@/components/ui';
+import { Btn, Card, Field, Note, Row, Screen, Title, Toggle, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -10,12 +10,13 @@ import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
-type Cfg = Record<string, boolean | number>;
+type Cfg = Record<string, boolean | number | string>;
 type Log = { id: number; rule: string; ref: string | null; note: string | null; created_at: string };
 
 type Item =
   | { key: string; type: 'bool'; label: string; sub: string }
-  | { key: string; type: 'num'; label: string; sub: string; min: number; max: number; step?: number; unit: string; dep?: string };
+  | { key: string; type: 'num'; label: string; sub: string; min: number; max: number; step?: number; unit: string; dep?: string }
+  | { key: string; type: 'text'; label: string; sub: string; placeholder?: string; phone?: boolean };
 
 const GROUPS: { title: string; icon: string; items: Item[] }[] = [
   {
@@ -30,6 +31,8 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
       { key: 'incident_cluster_notify_area', type: 'bool', label: tr('Ərazi sakinlərinə xəbər'), sub: tr('Kütləvi klaster yarananda bütün ərazi sakinlərinə bildiriş (12 saatda 1 dəfə)'), },
       { key: 'incident_auto_restore', type: 'bool', label: tr('"Gəldi" deyəndə binanı yaşıllaşdır'), sub: tr('Hər bina ayrıca: kifayət qədər qonşu "gəldi" desə və onlar "hələ yox" deyənlərdən çox olsa — bina yaşıl olur') },
       { key: 'incident_restore_min', type: 'num', label: tr('Yaşıl üçün neçə "gəldi" lazımdır'), sub: tr('Bir binada bu qədər sakin "gəldi" desə bina yaşıllaşır'), min: 1, max: 10, unit: 'nəfər', dep: 'incident_auto_restore' },
+      { key: 'incident_restore_reporter', type: 'bool', label: tr('Bildirən + 1 qonşu kifayətdir'), sub: tr('Problemi bildirən özü "gəldi" desə və daha 1 qonşu təsdiqləsə — bina yaşıllaşır (yuxarıdakı saydan asılı olmayaraq)') },
+      { key: 'incident_resolved_notify', type: 'bool', label: tr('"Gəldi" olanda bildirənlərə xəbər'), sub: tr('Qonşular "gəldi" deyib problem bağlananda "Məndə də" deyən sakinlərə bildiriş gedir') },
       { key: 'incident_restore_solo_min', type: 'num', label: tr('Kiçik bina qaydası'), sub: tr('1 nəfər "gəldi" dedi və bu müddətdə heç kim "hələ yox" demədi — bina yaşıllaşır'), min: 15, max: 240, step: 15, unit: 'dəq', dep: 'incident_auto_restore' },
       { key: 'incident_admin_silence_hours', type: 'num', label: tr('Admin "bərpa olundu" deyəndən sonra'), sub: tr('Sakinlərə "Gəldi?" sualı gedir; bu müddətdə heç kim "yox" deməyən bina avtomatik yaşıl olur'), min: 1, max: 12, step: 1, unit: 'saat', dep: 'incident_auto_restore' },
       { key: 'incident_green_hours', type: 'num', label: tr('Yaşıl bina neçə saat görünsün'), sub: tr('Yaşıllaşan bina kartda bu qədər qalır; bütün binalar yaşıl olanda elan arxivə düşür'), min: 1, max: 24, step: 1, unit: 'saat' },
@@ -43,6 +46,20 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
       { key: 'incident_archive_old', type: 'bool', label: tr('Köhnə problemləri arxivlə'), sub: tr('Arxivdə vaxtı keçən həll olunmuş problemlər avtomatik gizlənir (admin arxivində qalır)') },
       { key: 'incident_archive_days', type: 'num', label: tr('Arxivdə neçə gün görünsün'), sub: tr('Həll olunan problemlər hamıya açıq arxivdə bu qədər gün qalır, sonra gizlənir'), min: 3, max: 365, step: 1, unit: 'gün' },
       { key: 'incident_pending_expire_hours', type: 'num', label: tr('Siqnalın ömrü'), sub: tr('Təsdiq toplamayan tək bildiriş bu müddətdən sonra sönür'), min: 2, max: 72, step: 2, unit: 'saat' },
+    ],
+  },
+  {
+    title: tr('Bildirişlər'), icon: '🔔',
+    items: [
+      { key: 'notif_digest', type: 'bool', label: tr('Gündəlik xülasə və gecə rejimi'), sub: tr('Təcili olmayan bildirişlər (icma, sorğu, aksiya, əmlak elanı) telefona gün ərzində bir dəfə toplu gedir; gecə (sakit saatlarda) yalnız təcili olanlar gəlir. Su/işıq/qaz, mesajlar, sifariş və sorğular həmişə dərhal gedir. Bildirişlər siyahısında hər şey dərhal görünür. Sakin öz ayarlarında söndürə bilər') },
+      { key: 'notif_digest_hour', type: 'num', label: tr('Xülasə saatı'), sub: tr('Bakı vaxtı ilə'), min: 8, max: 22, step: 1, unit: 'saat', dep: 'notif_digest' },
+    ],
+  },
+  {
+    title: tr('İdarəyə müraciət'), icon: '📨',
+    items: [
+      { key: 'office_name', type: 'text', label: tr('İdarənin adı'), sub: tr('Sakinlərin «İdarəyə müraciət» düyməsində görünür'), placeholder: 'MİDA idarəsi' },
+      { key: 'office_phone', type: 'text', label: tr('İdarənin rəsmi nömrəsi'), sub: tr('Boş qalsa, sakin yalnız hazır mətni paylaşa bilir'), placeholder: '+994 12 000 00 00', phone: true },
     ],
   },
   {
@@ -106,7 +123,7 @@ export default function Automation() {
   useEffect(() => { rpc<Cfg>('auto_cfg').then((c) => setCfg({ ...DEF, ...c })).catch((e) => Alert.alert(tr('Yüklənmədi'), e.message)); }, []);
   if (!isAdmin) return <Screen><Text>{tr('İcazə yoxdur')}</Text></Screen>;
 
-  const set = (k: string, v: boolean | number) => { setCfg((c) => ({ ...(c || {}), [k]: v })); setDirty(true); };
+  const set = (k: string, v: boolean | number | string) => { setCfg((c) => ({ ...(c || {}), [k]: v })); setDirty(true); };
   const save = async () => {
     setBusy(true);
     try {
@@ -130,6 +147,11 @@ export default function Automation() {
           <Card style={{ gap: 4 }}>
             {g.items.map((it) => {
               if (it.type === 'bool') return <Toggle key={it.key} label={it.label} sub={it.sub} value={!!cfg[it.key]} onChange={(v) => set(it.key, v)} />;
+              if (it.type === 'text') return (
+                <View key={it.key} style={{ paddingVertical: 6, gap: 2 }}>
+                  <Field label={it.label} hint={it.sub} value={String(cfg[it.key] ?? '')} onChangeText={(v) => set(it.key, v)} placeholder={it.placeholder} keyboardType={it.phone ? 'phone-pad' : 'default'} />
+                </View>
+              );
               const off = it.dep ? !cfg[it.dep] : false;
               const v = Number(cfg[it.key] || it.min);
               const step = it.step || 1;

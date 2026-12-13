@@ -7,9 +7,33 @@ import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { askPhoto } from '@/lib/api';
 import { POST_KINDS, postKind } from '@/lib/labels';
+import { modOn, useModules } from '@/lib/orders';
 import { C } from '@/lib/theme';
 import type { Post } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+
+/** Hazır şablonlar — sakin boş səhifə qarşısında qalmasın */
+const TEMPLATES: { key: string; e: string; label: string; kind: Post['kind']; title: string; body: string }[] = [
+  { key: 'rent', e: '🏠', label: 'Kirayə', kind: 'fikir', title: 'Kirayə verilir: ', body: 'Neçə otaq: \nMərtəbə: \nQiymət (ay): \nNə vaxtdan: \nƏlaqə: ' },
+  { key: 'sale', e: '🏷', label: 'Satış', kind: 'fikir', title: 'Satıram: ', body: 'Nə: \nVəziyyəti: \nQiymət: \nHaradan götürmək olar: ' },
+  { key: 'lost', e: '🔎', label: 'İtən əşya', kind: 'itdi', title: 'İtib: ', body: 'Nə itib: \nHarada və nə vaxt: \nTapan zəng etsin və ya yazsın 🙏' },
+  { key: 'gift', e: '🎁', label: 'Hədiyyə', kind: 'paylas', title: 'Hədiyyə: ', body: 'Nə: \nVəziyyəti: \nHaradan götürmək olar: ' },
+];
+
+const low = (t: string) => t.toLocaleLowerCase('az');
+const has = (t: string, words: string[]) => words.some((w) => t.includes(w));
+/** Mətn alqı-satqıya oxşayırmı: «satıram», «alıram», «kirayə»… → { deal, kind } */
+function marketGuess(text: string): { deal: 'sale' | 'rent' | 'buy'; kind: 'estate' | 'auto' | 'part' | null } | null {
+  const t = low(text);
+  const deal = has(t, ['alıram', 'alırıq', 'alınır', 'almaq istəyirəm']) ? 'buy'
+    : has(t, ['kirayə', 'kiraye', 'icarə', 'icare']) ? 'rent'
+      : has(t, ['satıram', 'satılır', 'satiram', 'satilir', 'satırıq', 'satış']) ? 'sale' : null;
+  if (!deal) return null;
+  const kind = has(t, ['mənzil', 'menzil', 'otaq', 'kirayə', 'kiraye', 'həyət evi', 'torpaq', 'ofis', 'qaraj', 'obyekt', 'ev ']) ? 'estate'
+    : has(t, ['təkər', 'teker', 'disk', 'akkumulyator', 'ehtiyat', 'şin', 'aksesuar']) ? 'part'
+      : has(t, ['maşın', 'masin', 'avtomobil', 'avto', 'sedan', 'motor', 'probeq', ' km']) ? 'auto' : null;
+  return { deal, kind };
+}
 
 export default function NewPost() {
   const { profile, isAdmin } = useAuth();
@@ -20,10 +44,37 @@ export default function NewPost() {
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [noMarket, setNoMarket] = useState(false);
+  const mods = useModules();
   const k = postKind(kind);
 
-  const submit = async () => {
+  const toMarket = (lk: 'estate' | 'auto' | 'part', deal: string) => {
+    const d = lk === 'estate' ? deal : deal === 'rent' ? 'sale' : deal;
+    router.replace({ pathname: '/emlak/edit', params: { kind: lk, deal: d, title: title.trim(), description: body.trim() } });
+  };
+  /** «Bunu Alqı-satqıya qoyaq?» — true qaytarırsa, sual göstərilib, göndərmə dayanır */
+  const askMarket = () => {
+    if (noMarket || kind === 'itdi' || kind === 'tapildi') return false;
+    const g = marketGuess(`${title} ${body} `);
+    if (!g) return false;
+    const kinds = (['estate', 'auto', 'part'] as const).filter((x) => modOn(mods, x));
+    if (!kinds.length) return false;
+    const here = { text: tr('Xeyr, burada paylaş'), style: 'cancel' as const, onPress: () => { setNoMarket(true); setTimeout(() => submit(true), 0); } };
+    const msg = tr('Alqı-satqıda elanı daha çox qonşu görür, qiymətə və binaya görə axtarır. Yazdıqlarınız forma köçürüləcək.');
+    if (g.kind && kinds.includes(g.kind)) {
+      Alert.alert(tr('Bunu Alqı-satqıya qoyaq?'), msg, [here, { text: tr('Bəli, elan aç'), onPress: () => toMarket(g.kind!, g.deal) }]);
+    } else {
+      Alert.alert(tr('Bunu Alqı-satqıya qoyaq?'), msg, [
+        here,
+        ...kinds.filter((x) => x !== 'part').slice(0, 2).map((x) => ({ text: x === 'estate' ? tr('Əmlak elanı') : tr('Avto elanı'), onPress: () => toMarket(x, g.deal) })),
+      ]);
+    }
+    return true;
+  };
+
+  const submit = async (skipAsk = false) => {
     if (title.trim().length < 3) return Alert.alert(tr('Başlıq yazın'));
+    if (!skipAsk && askMarket()) return;
     setBusy(true);
     const { data, error } = await supabase
       .from('posts')
@@ -38,7 +89,7 @@ export default function NewPost() {
   };
 
   return (
-    <Screen footer={<Btn title={tr('Paylaş')} icon="send" onPress={submit} loading={busy} />}>
+    <Screen footer={<Btn title={tr('Paylaş')} icon="send" onPress={() => submit()} loading={busy} />}>
       <Stack.Screen options={{ title: tr('Yeni paylaşım') }} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {POST_KINDS.map((x) => {
@@ -56,6 +107,26 @@ export default function NewPost() {
         })}
       </View>
       <Note icon="information-circle-outline">{k.hint}</Note>
+      <View style={{ gap: 6 }}>
+        <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12, letterSpacing: 0.5 }}>{tr('HAZIR ŞABLONLAR')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {TEMPLATES.map((t) => (
+            <Pressable
+              key={t.key}
+              onPress={() => {
+                const fill = () => { setKind(t.kind); setTitle(tr(t.title)); setBody(tr(t.body)); setNoMarket(false); };
+                if (title.trim() || body.trim()) Alert.alert(tr('Şablon yazılanı əvəz etsin?'), '', [{ text: tr('Xeyr'), style: 'cancel' }, { text: tr('Bəli'), onPress: fill }]);
+                else fill();
+              }}
+              style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 38, borderRadius: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line }, pressed && { opacity: 0.8 }]}
+              accessibilityRole="button"
+            >
+              <Text>{t.e}</Text>
+              <Text style={{ fontWeight: '800', color: C.ink }}>{tr(t.label)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
       <Field label={tr('Başlıq *')} value={title} onChangeText={setTitle} maxLength={120} placeholder={kind === 'komek' ? tr("Məs.: Akkumulyator kabeli lazımdır") : kind === 'paylas' ? tr("Məs.: Uşaq velosipedi hədiyyə") : kind === 'itdi' ? tr("Məs.: Açar dəsti itib") : tr("Məs.: Həyətə skamya qoyulsun")} />
       <Field label={tr('Ətraflı')} value={body} onChangeText={setBody} multiline placeholder={tr('Harada, nə vaxt, necə əlaqə saxlamaq olar...')} />
       <Photo uri={photo} />

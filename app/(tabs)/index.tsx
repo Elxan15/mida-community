@@ -19,6 +19,7 @@ import { Avatar, Btn, Card, Row, Title, s } from '@/components/ui';
 import { initials } from '@/lib/format';
 import { PollCard } from '@/components/cards';
 import { ClusterCard } from '@/components/ClusterCard';
+import { BuildingCard } from '@/components/BuildingCard';
 import { PushNudge } from '@/components/PushNudge';
 import { WhatsNew } from '@/components/WhatsNew';
 import { HomeEvents } from '@/components/HomeEvents';
@@ -170,46 +171,8 @@ export default function Home() {
           </Pressable>
         </Row>
 
-        {/* binanın vəziyyəti — widget kimi */}
-        <Pressable onPress={() => router.push(firstDown || firstSignal ? `/problems/${(myConfirmed[0] || mySignals[0]).id}` : '/problems/new')} style={({ pressed }) => [hs.status, { backgroundColor: statusColor }, pressed && { opacity: 0.92 }]} accessibilityRole="button">
-          {bs?.building ? (
-            <Text style={{ color: 'rgba(255,255,255,.92)', fontWeight: '800', fontSize: 12.5, letterSpacing: 0.3 }} numberOfLines={1}>
-              🏢 {bs.area ? `${bs.area} · ` : ''}{bs.building}{bs.residents ? ` · ${bs.residents} ${tr('sakin tətbiqdə')}` : ''}
-            </Text>
-          ) : null}
-          <Row>
-            <View style={hs.statusIcon}><Ionicons name={firstDown ? 'warning' : firstSignal ? 'alert-circle' : 'checkmark-circle'} size={28} color="#fff" /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 19 }}>{statusTitle}</Text>
-              <Text style={{ color: 'rgba(255,255,255,.9)', fontSize: 13 }} numberOfLines={2}>{statusSub}</Text>
-            </View>
-          </Row>
-          {/* su · işıq · qaz · internet — bir baxışda */}
-          <View style={{ flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 2 }}>
-            {['su', 'isiq', 'qaz', 'internet'].map((k) => {
-              const bad = myConfirmed.some((i) => i.kind === k) ? 'down' : mySignals.some((i) => i.kind === k) ? 'signal' : null;
-              return (
-                <View key={k} style={{ alignItems: 'center', gap: 5 }}>
-                  <View style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: bad === 'down' ? '#FFD0C9' : bad ? '#FFE2B8' : 'rgba(191,240,214,.9)', backgroundColor: bad ? 'rgba(255,255,255,.18)' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name={kindOf(k).icon} size={20} color="#fff" />
-                  </View>
-                  <Text style={{ color: 'rgba(255,255,255,.92)', fontSize: 11.5, fontWeight: '700' }}>{tr(kindOf(k).label)}</Text>
-                </View>
-              );
-            })}
-          </View>
-          <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-            {areaKinds.filter((a) => a.kind !== firstDown?.key).slice(0, 2).map((a) => (
-              <View key={a.kind} style={hs.pill}><Text style={hs.pillT}>{tr('Ərazidə')}: {kindOf(a.kind).down.toLowerCase()} · {a.n} {tr('bina')}</Text></View>
-            ))}
-            {myTop && myTop.kind !== 'diger' && !myTop.mine_up ? (
-              <Pressable onPress={() => askRestored(myTop.kind, myTop.id, () => refresh())} hitSlop={6} style={[hs.pill, { borderWidth: 1, borderColor: 'rgba(255,255,255,.6)' }]} accessibilityRole="button">
-                <Text style={hs.pillT}>✓ {restoreLabel(myTop.kind)}</Text>
-              </Pressable>
-            ) : null}
-            <Pressable onPress={() => router.push('/problems/new')} hitSlop={6} style={[hs.pill, { backgroundColor: '#fff' }]}><Text style={[hs.pillT, { color: statusColor }]}>{tr('Problem bildir')} +</Text></Pressable>
-          </Row>
-        </Pressable>
+        {/* binanın vəziyyəti — canlı kart (components/BuildingCard) */}
+        <BuildingCard stamp={data} onChange={refresh} />
 
         {/* panellərim — bir sətirdə, sürüşmədən */}
         {isAdmin || pro?.status === 'approved' || ownsPlaces ? (

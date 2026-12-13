@@ -36,6 +36,7 @@ export default function AdminHome() {
   ];
   const sections: [string, Item[]][] = [
     ['İdarə', [
+      ['calendar', 'Bu həftə', 'Aktiv sakinlər, cavabsız usta sorğuları və asistan sualları, partnyor müraciətləri, yeni problemlər — bir ekranda', '/admin/week'],
       ['analytics', 'Statistika', 'Bu gün neçə nəfər açıb, neçə dəfə, təkrar gələnlər, bölmələr, bildirişlər', '/admin/usage'],
       ['bug', 'Tətbiq xətaları', 'Çökmələr və açılmayan ekranlar — avtomatik', '/admin/errors'],
       ['game-controller', 'Tanışlıq turu', 'Yeni sakinlərə interaktiv tur: önizlə, söndür/yandır, köhnələrə göndər', '/admin/tour'],
@@ -93,7 +94,7 @@ export default function AdminHome() {
   const all = sections.flatMap(([, items]) => items);
   const pick = (...routes: string[]) => routes.map((r) => all.find((x) => x[3] === r)).filter(Boolean) as Item[];
   const groups: [string, Item[]][] = [
-    ['İnsanlar', pick('/admin/users', '/admin/trust', '/admin/testers', '/admin/activity', '/admin/complaints', '/admin/journal')],
+    ['İnsanlar', pick('/admin/week', '/admin/users', '/admin/trust', '/admin/testers', '/admin/activity', '/admin/complaints', '/admin/journal')],
     ['Məzmun', pick('/admin/hall', '/admin/polls', '/admin/moderation', '/admin/archive', '/admin/phonebook', '/admin/pb-quality', '/admin/services-report?tab=pb', '/admin/categories', '/events', '/pets', '/admin/announce', '/admin/push', '/admin/features')],
     ['Biznes', pick('/admin/services-report', '/admin/partners', '/admin/places', '/admin/orders', '/admin/shop', '/emlak', '/admin/estate')],
     ['Ərazi', pick('/admin/complexes', '/admin/areas', '/admin/buildings', '/admin/tour')],
@@ -132,6 +133,14 @@ export default function AdminHome() {
               </Pressable>
             ))}
           </View>
+          <Pressable onPress={() => router.push('/admin/week')} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.tealSoft, borderRadius: 16, padding: 12 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+            <Ionicons name="calendar" size={20} color={C.teal} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '900', color: C.teal }}>{tr('Bu həftə')}</Text>
+              <Text style={[s.muted, { fontSize: 12 }]} numberOfLines={1}>{tr('Aktiv sakinlər, cavabsız sorğular, gözləyən müraciətlər')}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={C.teal} />
+          </Pressable>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => router.push('/admin/announce')} style={{ flex: 1, minHeight: 46, borderRadius: 14, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button"><Text style={{ color: '#fff', fontWeight: '800' }}>{tr('Elan yaz')}</Text></Pressable>
             <Pressable onPress={() => router.push('/admin/push')} style={{ flex: 1, minHeight: 46, borderRadius: 14, backgroundColor: C.dark, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button"><Text style={{ color: '#fff', fontWeight: '800' }}>{tr('Bildiriş göndər')}</Text></Pressable>

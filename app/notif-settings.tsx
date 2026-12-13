@@ -45,6 +45,13 @@ export default function NotifSettings() {
   const [perm, setPerm] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   useEffect(() => { Notifications.getPermissionsAsync().then((p) => setPerm(p.status)).catch(() => null); }, []);
+  // gündəlik xülasə — admin Avtomatlaşdırmada açanda görünür
+  const [dg, setDg] = useState<{ on: boolean; hour: number; from: number; to: number } | null>(null);
+  useEffect(() => {
+    rpc<Record<string, unknown>>('auto_cfg')
+      .then((c) => setDg({ on: c?.notif_digest === true, hour: Number(c?.notif_digest_hour) || 19, from: Number(c?.quiet_from ?? 23), to: Number(c?.quiet_to ?? 8) }))
+      .catch(() => null);
+  }, []);
 
   const save = async (next: Record<string, unknown>) => {
     setPrefs(next);
@@ -119,6 +126,31 @@ export default function NotifSettings() {
           </Card>
         </View>
       ))}
+
+      {dg?.on ? (
+        <>
+          <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12, letterSpacing: 0.5 }}>{tr('XÜLASƏ VƏ GECƏ REJİMİ')}</Text>
+          <Card style={{ gap: 0, paddingVertical: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }}>
+              <Text style={{ fontSize: 20, width: 26, textAlign: 'center' }}>🗞</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800', color: C.ink }}>{tr('Gündəlik xülasə')}</Text>
+                <Text style={{ color: C.muted, fontSize: 12 }}>{`${tr('İcma, sorğu, aksiya və elan bildirişləri gündə bir dəfə toplu gəlir')} (${pad2(dg.hour)}:00)`}</Text>
+              </View>
+              <Switch value={prefs.digest !== false} onValueChange={(v) => set('digest', v)} trackColor={{ true: C.teal }} />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderColor: '#F1EFE8' }}>
+              <Text style={{ fontSize: 20, width: 26, textAlign: 'center' }}>🌙</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800', color: C.ink }}>{`${tr('Gecə yalnız təcili')} (${pad2(dg.from)}:00–${pad2(dg.to)}:00)`}</Text>
+                <Text style={{ color: C.muted, fontSize: 12 }}>{tr('Qalanları səhər gəlir')}</Text>
+              </View>
+              <Switch value={prefs.night !== false} onValueChange={(v) => set('night', v)} trackColor={{ true: C.teal }} />
+            </View>
+          </Card>
+          <Text style={{ color: C.muted, fontSize: 12 }}>{tr('Su, işıq, qaz kəsintisi, şəxsi mesajlar, öz sifariş və sorğularınız həmişə dərhal gəlir. Bildirişlər siyahısında hər şey dərhal görünür.')}</Text>
+        </>
+      ) : null}
 
       <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12, letterSpacing: 0.5 }}>{tr('SAKİT SAATLAR')}</Text>
       <Card>
