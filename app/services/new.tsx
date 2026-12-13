@@ -45,15 +45,23 @@ export default function NewRequest() {
   const onBusy = useCallback((b: boolean) => setUploading(b), []);
 
   const { data } = useLoad(async () => {
-    const [cats, pr, person, pcs] = await Promise.all([
+    const [cats, pr, person, pcs, allPcs, approved] = await Promise.all([
       supabase.from('service_categories').select('*').eq('is_active', true).order('sort_order'),
       target ? supabase.from('pros').select('*').eq('user_id', target).maybeSingle() : Promise.resolve({ data: null }),
       target ? supabase.from('people').select('*').eq('id', target).maybeSingle() : Promise.resolve({ data: null }),
       target ? supabase.from('pro_categories').select('category_id, is_active').eq('user_id', target) : Promise.resolve({ data: [] }),
+      // hər növdə neçə təsdiqlənmiş usta var — ustası olan növlər siyahıda əvvəl, olmayan üçün əvvəlcədən xəbərdarlıq
+      target ? Promise.resolve({ data: [] }) : supabase.from('pro_categories').select('user_id, category_id, is_active'),
+      target ? Promise.resolve({ data: [] }) : supabase.from('pros').select('user_id').eq('status', 'approved'),
     ]);
+    const ok = new Set(((approved.data as { user_id: string }[]) || []).map((x) => x.user_id));
+    const counts: Record<number, number> = {};
+    for (const x of (allPcs.data as { user_id: string; category_id: number; is_active: boolean | null }[]) || []) {
+      if (x.is_active !== false && ok.has(x.user_id)) counts[x.category_id] = (counts[x.category_id] || 0) + 1;
+    }
     const all = (cats.data as ServiceCategory[]) || [];
     const active = new Set(((pcs.data as { category_id: number; is_active: boolean }[]) || []).filter((x) => x.is_active !== false).map((x) => x.category_id));
-    return { cats: target ? all.filter((c) => active.has(c.id)) : all, pro: pr.data as Pro | null, person: person.data as Person | null };
+    return { cats: target ? all.filter((c) => active.has(c.id)) : all, pro: pr.data as Pro | null, person: person.data as Person | null, counts: target ? undefined : counts };
   }, [target]);
 
   // fərdi sorğuda xidmət göstərənin tək xidməti varsa, avtomatik seç
@@ -117,16 +125,12 @@ export default function NewRequest() {
 
       <Text style={s.label}>{tr('Hansı xidmət lazımdır? *')}</Text>
       {target && data && !data.cats.length ? <Text style={{ color: C.red }}>{tr('Bu xidmət göstərən hazırda heç bir xidməti aktiv saxlamır.')}</Text> : null}
-      <CategoryPicker cats={data?.cats || []} value={cat ? [cat] : []} onChange={(v) => setCat(v[0] ?? null)} max={1} label={tr('Xidmət növünü seçin')} />
+      <CategoryPicker cats={data?.cats || []} value={cat ? [cat] : []} onChange={(v) => setCat(v[0] ?? null)} max={1} label={tr('Xidmət növünü seçin')} counts={data?.counts} />
       {!target && proCount != null ? (
         proCount > 0 ? (
           <Text style={{ color: C.teal, fontWeight: '700' }}>✓ {tr('Bu növdə')} {proCount} {tr('aktiv usta var — hamısına bildiriş gedəcək')}</Text>
         ) : (
-          <Card style={{ backgroundColor: C.yellowSoft, gap: 8 }}>
-            <Text style={{ color: C.ink, fontWeight: '800' }}>{tr('Bu növdə hələ tətbiqdə usta yoxdur')}</Text>
-            <Text style={s.muted}>{tr('Sorğunuz yenə göndəriləcək: admin xəbər tutacaq, başqa ustalar da görüb tanışını tövsiyə edə bilər. Təcilidirsə, telefon kitabçasına baxın.')}</Text>
-            <Btn title={tr('Telefon kitabçası')} kind="soft" icon="book-outline" onPress={() => router.push('/phonebook')} />
-          </Card>
+          <NoPro cat={cat} cats={data?.cats || []} counts={data?.counts || {}} onPick={setCat} />
         )
       ) : null}
       <Field label={tr('Qısaca nə lazımdır? *')} value={title} onChangeText={setTitle} placeholder={tr('Məs.: Mətbəxdə kran axır / Ad günü fotosessiyası')} maxLength={120} />
@@ -157,5 +161,37 @@ export default function NewRequest() {
       </Note>
       <MapPicker visible={mapOpen} initial={pt} onClose={() => setMapOpen(false)} onPick={(lat, lng) => setPt({ lat, lng })} />
     </Screen>
+  );
+}
+
+/** Seçilən növdə usta yoxdur: əvvəlcədən deyirik və alternativ təklif edirik */
+function NoPro({ cat, cats, counts, onPick }: { cat: number | null; cats: ServiceCategory[]; counts: Record<number, number>; onPick: (id: number) => void }) {
+  const me = cats.find((c) => c.id === cat);
+  // oxşar növ: eyni qrupda ustası olanlar
+  const similar = me ? cats.filter((c) => c.id !== me.id && (c.grp || '') === (me.grp || '') && counts[c.id]).slice(0, 4) : [];
+  return (
+    <Card style={{ backgroundColor: C.yellowSoft, gap: 8 }}>
+      <Row>
+        <Ionicons name="alert-circle" size={22} color="#B26A00" />
+        <Text style={{ flex: 1, color: C.ink, fontWeight: '900', fontSize: 16 }}>{tr('Bu kateqoriyada hələ usta yoxdur')}</Text>
+      </Row>
+      <Text style={s.muted}>{tr('Sorğunu yenə göndərə bilərsiniz — admin xəbər tutacaq. Amma tez lazımdırsa, bunlara baxın:')}</Text>
+      {similar.length ? (
+        <>
+          <Text style={s.label}>{tr('Oxşar xidmət (ustası var)')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {similar.map((c) => (
+              <Pressable key={c.id} onPress={() => onPick(c.id)} style={({ pressed }) => ({ paddingHorizontal: 12, paddingVertical: 9, borderRadius: 14, backgroundColor: '#fff', borderWidth: 1.5, borderColor: c.color || C.teal, opacity: pressed ? 0.8 : 1 })}>
+                <Text style={{ fontWeight: '800', color: C.ink }}>{c.name} · {counts[c.id]}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      ) : null}
+      <Row>
+        <Btn title={tr('Telefon kitabçası')} kind="soft" icon="book-outline" onPress={() => router.push('/phonebook')} style={{ flex: 1 }} />
+        <Btn title={tr('Binamdan soruş')} kind="soft" icon="business-outline" onPress={() => router.push('/bq')} style={{ flex: 1 }} />
+      </Row>
+    </Card>
   );
 }

@@ -11,6 +11,8 @@ import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { priceLabel, type PriceRow } from '@/lib/prices';
 
+type Tpl = { id: number; category_id: number; title: string; price: number | null; price_from: boolean; unit: string | null; sort_order: number };
+
 // hazır nümunələr — bir toxunuşla doldurulur, sonra dəyişilir
 const SAMPLES: [string, string, string][] = [
   ['Fotosessiya', '80', '1 saat'], ['Toy çəkilişi', '300', ''], ['Paltaryuyan təmiri', '30', ''], ['Kondisioner təmizliyi', '40', ''],
@@ -27,6 +29,28 @@ export default function Prices() {
     const { data } = await supabase.from('pro_prices').select('*').eq('user_id', profile?.id || '').order('sort_order').order('id');
     return (data as PriceRow[]) || [];
   }, [profile?.id]);
+  // öz xidmət növlərimə uyğun nümunə qiymətlər (admin konfiqi)
+  const { data: tpl } = useLoad(async () => {
+    const { data: pcs } = await supabase.from('pro_categories').select('category_id, is_active').eq('user_id', profile?.id || '');
+    const ids = ((pcs as { category_id: number; is_active: boolean | null }[]) || []).filter((x) => x.is_active !== false).map((x) => x.category_id);
+    if (!ids.length) return [] as Tpl[];
+    const { data: t } = await supabase.from('service_price_templates').select('*').in('category_id', ids).order('category_id').order('sort_order');
+    return (t as Tpl[]) || [];
+  }, [profile?.id]);
+  const have = new Set((data || []).map((x) => x.title.trim().toLocaleLowerCase('az')));
+  const missing = (tpl || []).filter((t) => !have.has(tr(t.title).trim().toLocaleLowerCase('az')));
+  const addAll = async () => {
+    if (!missing.length || !profile) return;
+    setBusy(true);
+    const base = data?.length || 0;
+    const { error } = await supabase.from('pro_prices').insert(missing.map((t, i) => ({
+      user_id: profile.id, title: tr(t.title), price: t.price, price_from: t.price_from, unit: t.unit ? tr(t.unit) : null, note: null, sort_order: base + i + 1,
+    })));
+    setBusy(false);
+    if (error) return err(error);
+    reload();
+    Alert.alert(tr('Əlavə olundu ✅'), tr('Qiymətləri öz qiymətinizə uyğun dəyişin — qələm işarəsinə toxunun.'));
+  };
   const err = (e: unknown) => Alert.alert(tr('Alınmadı'), (e as Error).message);
   const save = async () => {
     if (f.title.trim().length < 2) return Alert.alert(tr('Xidmətin adını yazın'));
@@ -79,6 +103,21 @@ export default function Prices() {
           ))}
         </Card>
       ) : data ? <Note icon="pricetags-outline">{tr('Hələ qiymət yoxdur. Aşağıdan əlavə edin və ya nümunəyə toxunun.')}</Note> : null}
+
+      {missing.length && !f.id ? (
+        <Card style={{ backgroundColor: C.tealSoft }}>
+          <Text style={s.title}>{tr('Hazır qiymət siyahısı')}</Text>
+          <Text style={s.muted}>{tr('Sizin xidmətlərinizə uyğun nümunə qiymətlər. Əlavə edin, sonra öz qiymətinizə dəyişin.')}</Text>
+          {missing.slice(0, 8).map((t) => (
+            <Row key={t.id}>
+              <Text style={[s.body, { flex: 1 }]} numberOfLines={1}>{tr(t.title)}</Text>
+              <Text style={{ fontWeight: '800', color: C.teal }}>{priceLabel({ price: t.price, price_from: t.price_from, unit: t.unit ? tr(t.unit) : null })}</Text>
+            </Row>
+          ))}
+          {missing.length > 8 ? <Text style={s.muted}>+{missing.length - 8}</Text> : null}
+          <Btn title={`${tr('Hamısını əlavə et')} (${missing.length})`} icon="add-circle" loading={busy} onPress={addAll} />
+        </Card>
+      ) : null}
 
       <Title>{f.id ? tr('Qiyməti dəyiş') : tr('Yeni xidmət')}</Title>
       <Card>
