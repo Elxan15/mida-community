@@ -66,8 +66,8 @@ export default function BuildingHistory() {
         <Text style={{ color: 'rgba(255,255,255,.9)', fontWeight: '800', fontSize: 12.5 }}>🏢 {[h.area, h.building].filter(Boolean).join(' · ')}</Text>
         <Text style={{ color: '#fff', fontWeight: '900', fontSize: 20, lineHeight: 26 }}>
           {top
-            ? `${where} ${h.building} ${tr('binada')} ${tr(kindOf(top.kind).label).toLowerCase()} ${top.n} ${tr('dəfə kəsilib')}, ${tr('cəmi')} ${hoursText(top.minutes)}`
-            : `${where} ${tr('binada kəsinti olmayıb')} 🎉`}
+            ? `${where} ${h.building}: ${tr(kindOf(top.kind).label).toLocaleLowerCase('az')} ${top.n} ${tr('dəfə kəsilib')}, ${tr('cəmi')} ${hoursText(top.minutes)}`
+            : `${where} ${h.building}: ${tr('kəsinti olmayıb')} 🎉`}
         </Text>
         {h.total_n && h.kinds.length > 1 ? (
           <Text style={{ color: 'rgba(255,255,255,.92)' }}>{tr('Bütün kəsintilər')}: {h.total_n} · {hoursText(h.total_minutes || 0)}</Text>

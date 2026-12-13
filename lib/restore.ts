@@ -75,10 +75,12 @@ export function appealText(p: { building?: string | null; area?: string | null; 
   const what = p.weak && k.weak ? tr(k.weak) : tr(k.down);
   const where = [p.area, p.building].filter(Boolean).join(', ');
   const since = p.since ? new Date(p.since) : null;
-  const sinceT = since ? `${String(since.getHours()).padStart(2, '0')}:${String(since.getMinutes()).padStart(2, '0')} ${since.toDateString() === new Date().toDateString() ? tr('dən bəri') : `(${since.getDate()}.${String(since.getMonth() + 1).padStart(2, '0')})`}` : '';
+  const sinceT = since
+    ? `${tr('başlayıb')}: ${String(since.getHours()).padStart(2, '0')}:${String(since.getMinutes()).padStart(2, '0')}${since.toDateString() === new Date().toDateString() ? '' : ` (${since.getDate()}.${String(since.getMonth() + 1).padStart(2, '0')})`}`
+    : '';
   return [
     tr('Salam.'),
-    `${where ? `${where}: ` : ''}${what.toLowerCase()}${sinceT ? ` — ${sinceT}` : ''}.`,
+    `${where ? `${where}: ` : ''}${what.toLocaleLowerCase('az')}${sinceT ? ` — ${sinceT}` : ''}.`,
     p.neighbours ? `${p.neighbours} ${tr('qonşu MİDA tətbiqində təsdiqləyib.')}` : '',
     p.monthN && p.monthN > 1 ? `${tr('Bu ay binada')} ${p.monthN} ${tr('dəfə kəsinti olub')}${p.monthMin ? `, ${tr('cəmi')} ${hoursText(p.monthMin)}` : ''}.` : '',
     tr('Xahiş edirik, nə vaxt düzələcəyini bildirəsiniz. Təşəkkür edirik.'),
