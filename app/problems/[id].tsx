@@ -213,6 +213,14 @@ export default function ProblemScreen() {
           </Row>
         ) : null}
         <Btn title={tr('WhatsApp-da paylaş')} kind="soft" icon="logo-whatsapp" onPress={() => shareItem(`⚠️ ${incTitle(i)} — ${where}${i.eta ? `\n⏱ ${i.eta}` : ''}`, `problems/${i.id}`, true)} />
+        {i.kind !== 'diger' && (i.scope !== 'building' || i.building_id) ? (
+          <Btn
+            title={tr('Binanın tarixçəsi · İdarəyə müraciət')}
+            kind="ghost"
+            icon="stats-chart-outline"
+            onPress={() => router.push({ pathname: '/problems/building', params: { inc: String(i.id), ...(i.scope === 'building' && i.building_id !== profile?.building_id ? { b: String(i.building_id) } : {}) } })}
+          />
+        ) : null}
 
         {!isAdmin && i.created_by === profile?.id && (i.status === 'pending' || i.status === 'active') ? (
           <Btn
