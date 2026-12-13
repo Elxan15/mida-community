@@ -33,8 +33,6 @@ const TABS = ['Suallar', 'Öyrənmə', 'Bilik bazası', 'Sinonimlər', 'Bacarıq
 export default function AdminAi() {
   const { data: o, reload, refresh, refreshing } = useLoad(() => rpc<O>('ai_admin_overview'));
   const [tab, setTab] = useState<(typeof TABS)[number]>('Suallar');
-  const [ans, setAns] = useState<Record<number, string>>({});
-  const [cards, setCards] = useState<Record<number, AiCard | null>>({});
   const [kq, setKq] = useState(''); const [ka, setKa] = useState(''); const [kk, setKk] = useState('');
   const [edit, setEdit] = useState<Record<number, { kw: string; reply: string }>>({});
   const err = (e: unknown) => Alert.alert(tr('Alınmadı'), (e as Error).message);
@@ -62,24 +60,7 @@ export default function AdminAi() {
       </Card>
       <Chips>{TABS.map((t) => <Chip key={t} label={t} active={tab === t} onPress={() => setTab(t)} />)}</Chips>
 
-      {tab === 'Suallar' ? (
-        <>
-          <Text style={s.muted}>{tr('MİDA Asistanın bilmədiyi suallar. Cavab yazın — sakinə bildiriş gedəcək, cavab bilik bazasına düşəcək və növbəti dəfə AI özü cavab verəcək.')}</Text>
-          {o.unanswered.map((u) => (
-            <Card key={u.id}>
-              <Text style={s.title}>“{u.text}”</Text>
-              <Text style={s.muted}>{u.name || 'Sakin'} · {ago(u.at)}</Text>
-              <Field label={tr('Cavab')} value={ans[u.id] || ''} onChangeText={(v) => setAns({ ...ans, [u.id]: v })} multiline />
-              <CardPick value={cards[u.id] || null} onChange={(c) => setCards({ ...cards, [u.id]: c })} seed={u.text} />
-              <Row>
-                <Btn title={tr('Cavabla')} onPress={() => rpc('ai_answer2', { p_id: u.id, p_answer: ans[u.id] || '', p_card: cards[u.id] || null, p_keywords: [] }).then(reload).catch(err)} disabled={!ans[u.id]?.trim()} style={{ flex: 2 }} />
-                <Btn title={tr('Keç')} kind="ghost" onPress={() => supabase.from('ai_unanswered').update({ status: 'ignored' }).eq('id', u.id).then(reload)} style={{ flex: 1 }} />
-              </Row>
-            </Card>
-          ))}
-          {!o.unanswered.length ? <Text style={s.muted}>{tr('Cavabsız sual yoxdur 🎉')}</Text> : null}
-        </>
-      ) : null}
+      {tab === 'Suallar' ? <AskTab intents={o.intents} onDone={reload} /> : null}
 
       {tab === 'Öyrənmə' ? <LearnTab /> : null}
       {tab === 'Sinonimlər' ? <SynTab /> : null}
@@ -305,6 +286,72 @@ function SynTab() {
           </Row>
         ))}
       </Card>
+    </>
+  );
+}
+
+// sualdan açar söz təklifi: ümumi sözlər çıxır, ən uzun 3 söz
+const STOP = new Set(['salam', 'menim', 'mene', 'bizim', 'bize', 'harada', 'hardadir', 'haradadir', 'harda', 'nece', 'necedir', 'niye', 'lazim', 'lazimdir',
+  'var', 'varmi', 'yox', 'zehmet', 'olmasa', 'ucun', 'xahis', 'edirem', 'olar', 'kimdir', 'mende', 'sende', 'bir', 'bu', 'gun', 'sabah', 'nedir', 'edim', 'edin', 'yene']);
+const plainAz = (x: string) => x.toLowerCase().replace(/ə/g, 'e').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u');
+const kwSuggest = (t: string) => [...new Set(plainAz(t).replace(/[^a-z0-9а-яё ]+/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w)))]
+  .sort((a, b) => b.length - a.length).slice(0, 3);
+
+type Grp = { text: string; n: number; last_at: string; ids: number[]; sug: { id: number; title: string; emoji: string } | null };
+
+/** Başa düşülməyən suallar: eyni suallar bir yerdə, sayı ilə. Cavab yaz və ya mövzuya bağla — köməkçi növbəti dəfə özü tanıyır */
+function AskTab({ intents, onDone }: { intents: Intent[]; onDone: () => void }) {
+  const [days, setDays] = useState(7);
+  const { data, reload } = useLoad(() => rpc<Grp[]>('ai_unanswered_groups', { p_days: days }), [days]);
+  const [ans, setAns] = useState<Record<string, string>>({});
+  const [kw, setKw] = useState<Record<string, string>>({});
+  const [cards, setCards] = useState<Record<string, AiCard | null>>({});
+  const [pick, setPick] = useState<Record<string, number | null>>({});
+  const [all, setAll] = useState<Record<string, boolean>>({});
+  const err = (e: unknown) => Alert.alert(tr('Alınmadı'), (e as Error).message);
+  const done = () => { reload(); onDone(); };
+  const list = data || [];
+  const total = list.reduce((a, g) => a + g.n, 0);
+  const pickable = intents.filter((i) => i.enabled && !['greet', 'help'].includes(i.key));
+  return (
+    <>
+      <Chips>{[7, 30].map((d) => <Chip key={d} label={d === 7 ? tr('Bu həftə') : tr('30 gün')} active={days === d} onPress={() => setDays(d)} />)}</Chips>
+      <Text style={s.muted}>{list.length
+        ? `${tr('Köməkçi başa düşmədi')}: ${total} ${tr('sual')}. ${tr('Cavab yazın və ya mövzuya bağlayın — növbəti dəfə özü tanıyacaq, soruşana bildiriş gedəcək.')}`
+        : tr('Cavabsız sual yoxdur 🎉')}</Text>
+      {list.map((g) => {
+        const k = String(g.ids[0]);
+        const words = kw[k] ?? kwSuggest(g.text).join(', ');
+        const chosen = pick[k] ?? g.sug?.id ?? null;
+        const shown = all[k] ? pickable : pickable.filter((i) => i.id === chosen || i.id === g.sug?.id).slice(0, 1);
+        return (
+          <Card key={k}>
+            <Row style={{ alignItems: 'center', gap: 8 }}>
+              <Text style={[s.title, { flex: 1 }]}>“{g.text}”</Text>
+              {g.n > 1 ? <Badge text={`×${g.n}`} /> : null}
+            </Row>
+            <Text style={s.muted}>{ago(g.last_at)}</Text>
+            <Field label={tr('Açar sözlər (vergüllə)')} hint={tr('Bu sözlər olan sual növbəti dəfə tanınacaq')} value={words} onChangeText={(v) => setKw({ ...kw, [k]: v })} autoCapitalize="none" />
+
+            <Text style={s.label}>{tr('Mövzuya bağla')}</Text>
+            <Chips>{[
+              ...shown.map((i) => <Chip key={i.id} label={`${i.emoji} ${i.title}`} active={chosen === i.id} onPress={() => setPick({ ...pick, [k]: i.id })} />),
+              <Chip key="all" label={all[k] ? tr('Az') : tr('Başqa mövzu')} onPress={() => setAll({ ...all, [k]: !all[k] })} />,
+            ]}</Chips>
+            <Btn title={tr('Mövzuya əlavə et')} kind="ghost" disabled={!chosen || !words.trim()}
+              onPress={() => rpc('ai_attach', { p_ids: g.ids, p_intent: chosen, p_keyword: words.split(',')[0].trim() }).then(done).catch(err)} />
+
+            <Text style={s.label}>{tr('və ya öz cavabınızı yazın')}</Text>
+            <Field label={tr('Cavab')} value={ans[k] || ''} onChangeText={(v) => setAns({ ...ans, [k]: v })} multiline />
+            <CardPick value={cards[k] || null} onChange={(c) => setCards({ ...cards, [k]: c })} seed={g.text} />
+            <Row>
+              <Btn title={tr('Cavabla')} disabled={!ans[k]?.trim()} style={{ flex: 2 }}
+                onPress={() => rpc('ai_answer2', { p_id: g.ids[0], p_answer: ans[k] || '', p_card: cards[k] || null, p_keywords: words.split(',').map((x) => x.trim()).filter(Boolean) }).then(done).catch(err)} />
+              <Btn title={tr('Keç')} kind="ghost" style={{ flex: 1 }} onPress={() => supabase.from('ai_unanswered').update({ status: 'ignored' }).in('id', g.ids).then(done)} />
+            </Row>
+          </Card>
+        );
+      })}
     </>
   );
 }

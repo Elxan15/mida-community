@@ -71,16 +71,13 @@ const QUICK: { i: Ion; t: string; q: string }[] = [
   { i: 'car-outline', t: 'Yolüstü', q: 'yolüstü' },
   { i: 'chatbubbles-outline', t: 'Adminə yaz', q: 'adminə yazmaq istəyirəm' },
 ];
-// boş söhbətdə 8 böyük kafel (yana sürüşmə yoxdur)
+// salamdan sonra 5 iri düymə (sakinlərin ən çox soruşduğu işlər)
 const TILES: { i: Ion; c: string; t: string; q?: string; to?: string }[] = [
-  { i: 'sunny-outline', c: '#D9822B', t: 'Bu gün nə var?', q: 'xülasə' },
-  { i: 'construct-outline', c: '#0B4F55', t: 'Xidmət tap', q: 'usta' },
-  { i: 'megaphone-outline', c: '#2A6BBF', t: 'Son elanlar', to: '/elanlar' },
-  { i: 'calendar-outline', c: '#6B3FA0', t: 'Tədbirlər', to: '/events' },
+  { i: 'business-outline', c: '#0B4F55', t: 'Binada vəziyyət', q: 'xülasə' },
   { i: 'alert-circle-outline', c: '#C8343F', t: 'Problem bildir', to: '/problems/new' },
-  { i: 'medkit-outline', c: '#2E7D4F', t: 'Aptek', q: 'aptek' },
-  { i: 'call-outline', c: '#14211F', t: 'Təcili nömrələr', q: 'nömrə qəza' },
-  { i: 'alarm-outline', c: '#C2410C', t: 'Xatırlatma', to: '/reminders' },
+  { i: 'construct-outline', c: '#D9822B', t: 'Usta tap', q: 'usta' },
+  { i: 'medkit-outline', c: '#2E7D4F', t: 'Aptek və market', q: 'aptek market' },
+  { i: 'call-outline', c: '#2A6BBF', t: 'Nömrə tap', to: '/phonebook' },
 ];
 const NEED_SEEN = 'buddy_need_seen';
 const PERSONA_ASKED = 'asst_persona_asked';
@@ -480,9 +477,9 @@ export default function Ai() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
             {TILES.map((x) => (
               <Pressable key={x.t} onPress={() => (x.q ? ask(x.q) : router.push(x.to as never))} accessibilityRole="button" accessibilityLabel={tr(x.t)}
-                style={({ pressed }) => [{ flexBasis: '22%', flexGrow: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 4, alignItems: 'center', gap: 5 }, pressed && { opacity: 0.8 }]}>
-                <Ionicons name={x.i} size={24} color={x.c} />
-                <Text style={{ fontSize: 11.5, fontWeight: '800', color: C.ink, textAlign: 'center' }} numberOfLines={2}>{tr(x.t)}</Text>
+                style={({ pressed }) => [{ flexBasis: '30%', flexGrow: 1, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 16, paddingHorizontal: 6, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.8 }]}>
+                <Ionicons name={x.i} size={28} color={x.c} />
+                <Text style={{ fontSize: 13, fontWeight: '800', color: C.ink, textAlign: 'center' }} numberOfLines={2}>{tr(x.t)}</Text>
               </Pressable>
             ))}
           </View>
