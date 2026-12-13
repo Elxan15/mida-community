@@ -11,7 +11,9 @@ import { prettyPhone, whatsapp } from '@/lib/phone';
 import { PRO_STATUS, titleOf } from '@/lib/labels';
 import { useLoad } from '@/lib/hooks';
 import { useGeo } from '@/lib/geo';
-import { C, MAX_W } from '@/lib/theme';
+import { C, MAX_W, T } from '@/lib/theme';
+import { Sheet } from '@/components/Sheet';
+import type { IonName } from '@/lib/labels';
 import { bonusN, getLang, tr } from '@/lib/i18n';
 import { LangSwitch } from '@/components/LangSwitch';
 import { WidgetOffer } from '@/components/WidgetOffer';
@@ -32,7 +34,19 @@ export default function Profile() {
   const [wY, setWY] = useState(0);
   const g = useGeo();
   const { data: bs } = useLoad(() => rpc<{ residents: number; area_residents: number; total?: number; building: string | null; area?: string | null }>('my_building_stats').catch(() => null), [profile?.id]);
+  const [roleSheet, setRoleSheet] = useState(false);
+  // işçi kimi bir yerə qoşulubsa — «İşçi girişi» öz rolları arasında görünür
+  const { data: work } = useLoad(() => rpc<unknown[]>('my_work_places').catch(() => [] as unknown[]), [profile?.id]);
   if (!profile) return null;
+  const isStaff = !!work?.length;
+  const hasPro = !!pro && pro.status !== 'left';
+  const hasRole = isAdmin || hasPro || ownsPlaces || isStaff;
+  // olmayan rollar — bir seçim pəncərəsində
+  const roleOffers: { icon: IonName; t: string; sub: string; to: string; color: string; bg: string }[] = [
+    ...(!hasPro ? [{ icon: 'construct' as IonName, t: tr('Xidmət göstərirəm'), sub: tr('Usta, fotoqraf, müəllim, dayə... qeydiyyatdan keç'), to: '/services/pro-setup', color: C.primary, bg: C.primarySoft }] : []),
+    ...(!ownsPlaces ? [{ icon: 'storefront' as IonName, t: tr('Partnyor ol'), sub: tr('Biznesinizi sakinlərlə birləşdirin'), to: '/partner/join', color: C.bonus, bg: C.bonusSoft }] : []),
+    ...(!isStaff ? [{ icon: 'id-card' as IonName, t: tr('İşçi girişi'), sub: tr('Partnyorda işləyirsiniz? Kodla qoşulun — sifarişləri görün'), to: '/work', color: C.icon, bg: C.iconBg }] : []),
+  ];
   const tt = titleOf((profile as { title?: string | null }).title);
   const uname = (profile as { username?: string | null }).username;
 
@@ -82,11 +96,11 @@ export default function Profile() {
               </View>
             </Pressable>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{profile.full_name}</Text>
+              <Text style={{ color: '#fff', fontSize: 22, fontWeight: '700' }}>{profile.full_name}</Text>
               <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 13 }} numberOfLines={1}>
                 {uname ? `@${uname} · ` : ''}{g.address(profile.building_id, profile.apartment) || tr('Ünvan seçilməyib')}{profile.hide_address ? ` · ${tr('gizli')}` : ''}
               </Text>
-              <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12.5 }}>{prettyPhone(profile.phone)}{profile.hide_phone ? ` · ${tr('gizli')}` : ''}</Text>
+              <Text style={{ color: 'rgba(255,255,255,.75)', fontSize: 13 }}>{prettyPhone(profile.phone)}{profile.hide_phone ? ` · ${tr('gizli')}` : ''}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
                 {tt ? <View style={ps.pill}><Text style={ps.pillT}>{tt.e} {tt.t}</Text></View> : null}
                 {isSuper ? <View style={ps.pill}><Text style={ps.pillT}>{tr('Baş admin')}</Text></View> : isAdmin ? <View style={ps.pill}><Text style={ps.pillT}>{tr('Admin')}</Text></View> : null}
@@ -99,18 +113,18 @@ export default function Profile() {
           <Row style={{ gap: 8 }}>
             <Pressable onPress={() => router.push('/profile-edit')} style={({ pressed }) => [{ flex: 1, backgroundColor: 'rgba(255,255,255,.16)', borderRadius: 14, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={tr('Hesab məlumatlarını düzəlt')}>
               <Ionicons name="create-outline" size={18} color="#fff" />
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{tr('Məlumatlarımı düzəlt')}</Text>
+              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }} numberOfLines={1}>{tr('Məlumatlarımı düzəlt')}</Text>
             </Pressable>
             {pro && pro.status !== 'left' ? (
               <Pressable onPress={() => router.push('/services/pro-setup')} style={({ pressed }) => [{ flex: 1, backgroundColor: 'rgba(255,255,255,.16)', borderRadius: 14, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={tr('Xidmət profilimi düzəlt')}>
                 <Ionicons name="briefcase-outline" size={18} color="#fff" />
-                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{tr('Xidmət profilim')}</Text>
+                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }} numberOfLines={1}>{tr('Xidmət profilim')}</Text>
               </Pressable>
             ) : null}
           </Row>
           <Pressable onPress={() => router.push('/card')} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 14, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
             <Ionicons name="qr-code" size={22} color={C.teal} />
-            <Text style={{ flex: 1, fontWeight: '900', color: C.ink, fontSize: 14.5 }}>{tr('Sakin kartını göstər')}</Text>
+            <Text style={{ flex: 1, fontWeight: '700', color: C.ink, fontSize: 15 }} numberOfLines={1}>{tr('Sakin kartını göstər')}</Text>
             <Text style={s.muted}>{tr('endirim üçün')}</Text>
           </Pressable>
         </View>
@@ -126,56 +140,79 @@ export default function Profile() {
           </View>
         ) : null}
 
+        {/* ── MƏN ── */}
+        <Text style={ps.group}>{tr('MƏN')}</Text>
+        <Card style={{ gap: 0 }}>
+          <ListRow icon="id-card" iconColor={C.icon} iconBg={C.iconBg} title={tr('Açıq profilim')} sub={tr('Qonşular sizi necə görür · titullarınız')} onPress={() => router.push(`/user/${profile.id}`)} />
+          <ListRow icon="person" iconColor={C.icon} iconBg={C.iconBg} title={tr('Hesab məlumatlarım')} sub={tr('Ad, şəkil, ünvan, nömrə, gizlilik, şifrə')} onPress={() => router.push('/profile-edit')} />
+          <ListRow icon="qr-code" iconColor={C.icon} iconBg={C.iconBg} title={tr('Sakin kartı')} sub={tr('Canlı QR — endirim və təsdiq üçün')} onPress={() => router.push('/card')} />
+          <ListRow icon="gift" iconColor={C.bonus} iconBg={C.bonusSoft} title={tr('Bonuslarım və titulum')} sub={tr('Kömək et, bonus topla, titulunu qaldır')} onPress={() => router.push('/points')} />
+          <ListRow icon="trophy" iconColor={C.bonus} iconBg={C.bonusSoft} title={tr('Qonşu reytinqi')} sub={tr('Ən fəal qonşular · ilk üç yer tacla')} onPress={() => router.push('/neighbors')} />
+          <ListRow icon="storefront" iconColor={C.bonus} iconBg={C.bonusSoft} title={tr('Bonus dükanı')} sub={tr('Çərçivə, Premium, binaya bildiriş…')} onPress={() => router.push('/shop')} />
+          <ListRow icon="alarm-outline" iconColor={C.icon} iconBg={C.iconBg} title={tr('Xatırlatmalarım')} sub={tr('«Su gələndə bildir», izlədiyim problemlər, öz xatırlatmalarım')} onPress={() => router.push('/reminders')} />
+          <ListRow icon="warning" iconColor={C.warn} iconBg={C.warnSoft} title={tr('Problemlərim')} onPress={() => router.push('/problems')} />
+          <ListRow icon="people" iconColor={C.icon} iconBg={C.iconBg} title={tr('İcma müzakirəsi')} badge={unreadHall} badgeColor="#1FA463" onPress={() => router.push('/hall')} />
+        </Card>
+        {modOn(mods, 'pets') ? <PetStrip own /> : null}
+
+        {/* ── AYARLAR ── */}
+        <Text style={ps.group}>{tr('AYARLAR')}</Text>
         <View onLayout={(e) => setWY(e.nativeEvent.layout.y)} />
         {/* widget bloku bağlı durur — yalnız «Ana ekran widgetləri» basılanda açılır */}
         {wForce ? <WidgetOffer key="f" isPro={!!pro && pro.status === 'approved'} force onClose={() => setWForce(false)} /> : null}
-
-        <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={s.title}>🌐 {getLang() === 'ru' ? 'Язык / Dil' : 'Dil / Язык'}</Text>
-          <LangSwitch />
-        </Card>
-
-        {modOn(mods, 'pets') ? <PetStrip own /> : null}
-
         <Card style={{ gap: 0 }}>
-          <ListRow icon="id-card" title={tr('Açıq profilim')} sub={tr('Qonşular sizi necə görür · titullarınız')} onPress={() => router.push(`/user/${profile.id}`)} />
-          <ListRow icon="person" title={tr('Hesab məlumatlarım')} sub={tr('Ad, şəkil, ünvan, nömrə, gizlilik, şifrə')} onPress={() => router.push('/profile-edit')} />
-          {widgetsSupported ? <ListRow icon="apps" iconColor={C.purple} iconBg={C.purpleSoft} title={tr('Ana ekran widgetləri')} sub={tr('Bina, sifarişlər, elanlar — tətbiqi açmadan')} onPress={() => { const open = !wForce; setWForce(open); if (open) setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, wY - 12), animated: true }), 50); }} /> : null}
-          <ListRow icon="qr-code" title={tr('Sakin kartı')} sub={tr('Canlı QR — endirim və təsdiq üçün')} onPress={() => router.push('/card')} />
-          <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Bonuslarım və titulum')} sub={tr('Kömək et, bonus topla, titulunu qaldır')} onPress={() => router.push('/points')} />
-          <ListRow icon="trophy" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Qonşu reytinqi')} sub={tr('Ən fəal qonşular · ilk üç yer tacla')} onPress={() => router.push('/neighbors')} />
-          <ListRow icon="storefront" iconColor="#C2185B" iconBg="#FCE4EC" title={tr('Bonus dükanı')} sub={tr('Çərçivə, Premium, binaya bildiriş…')} onPress={() => router.push('/shop')} />
-          <ListRow icon="people" title={tr('İcma müzakirəsi')} badge={unreadHall} badgeColor="#1FA463" onPress={() => router.push('/hall')} />
-          <ListRow icon="alarm-outline" title={tr('Xatırlatmalarım')} sub={tr('«Su gələndə bildir», izlədiyim problemlər, öz xatırlatmalarım')} onPress={() => router.push('/reminders')} />
-          <ListRow icon="sparkles" title={tr('MİDA Asistan')} sub={profile.asst_off ? tr('Söndürülüb — ana səhifədə görünmür. Yandırmaq üçün toxun') : tr('Açıqdır — söndürmək üçün toxun')}
+          <ListRow icon="notifications" iconColor={C.icon} iconBg={C.iconBg} title={tr('Bildiriş ayarları')} sub={tr('Mövzular, səsli/səssiz, sakit saatlar')} onPress={() => router.push('/notif-settings')} />
+          <ListRow icon="language" iconColor={C.icon} iconBg={C.iconBg} title={getLang() === 'ru' ? 'Язык / Dil' : 'Dil / Язык'} right={<LangSwitch />} />
+          <ListRow icon="lock-closed" iconColor={C.icon} iconBg={C.iconBg} title={tr('Gizlilik')} sub={tr('Ünvanı və nömrəni gizlət, şifrə')} onPress={() => router.push('/profile-edit')} />
+          <ListRow icon="call" iconColor={C.icon} iconBg={C.iconBg} title={tr('Əlaqələrim')} sub={tr('Nömrə istəkləri və paylaşılan nömrələr')} onPress={() => router.push('/contacts')} />
+          <ListRow icon="ban" iconColor={C.icon} iconBg={C.iconBg} title={tr('Bloklananlar')} sub={tr('Bloklanan istifadəçilər · blokdan çıxar')} onPress={() => router.push('/blocks')} />
+          <ListRow icon="sparkles" iconColor={C.icon} iconBg={C.iconBg} title={tr('Köməkçi (MİDA Asistan)')} sub={profile.asst_off ? tr('Söndürülüb — ana səhifədə görünmür. Yandırmaq üçün toxun') : tr('Açıqdır — söndürmək üçün toxun')}
             onPress={() => Alert.alert(profile.asst_off ? tr('Asistan yandırılsın?') : tr('Asistan söndürülsün?'), profile.asst_off ? tr('Ana səhifədə yenidən görünəcək.') : tr('Ana səhifədən gizlənəcək, səhər xülasəsi gəlməyəcək. Sonra buradan yenidən yandıra bilərsiniz.'), [
               { text: tr('Ləğv et') },
               { text: profile.asst_off ? tr('Yandır') : tr('Söndür'), onPress: () => rpc('asst_toggle', { p_off: !profile.asst_off }).then(() => refresh()).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
             ])} />
-          <ListRow icon="options" title={tr('Bildiriş ayarları')} sub={tr('Mövzular, səsli/səssiz, sakit saatlar')} onPress={() => router.push('/notif-settings')} />
-          <ListRow icon="people" title={tr('Əlaqələrim')} sub={tr('Nömrə istəkləri və paylaşılan nömrələr')} onPress={() => router.push('/contacts')} />
-          <ListRow icon="ban" iconColor={C.red} iconBg={C.redSoft} title={tr('Bloklananlar')} sub={tr('Bloklanan istifadəçilər · blokdan çıxar')} onPress={() => router.push('/blocks')} />
-          <ListRow icon="warning" iconColor="#E67E22" iconBg={C.yellowSoft} title={tr('Problemlərim')} onPress={() => router.push('/problems')} />
+          {widgetsSupported ? <ListRow icon="apps" iconColor={C.icon} iconBg={C.iconBg} title={tr('Ana ekran widgetləri')} sub={tr('Bina, sifarişlər, elanlar — tətbiqi açmadan')} onPress={() => { const open = !wForce; setWForce(open); if (open) setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, wY - 12), animated: true }), 50); }} /> : null}
+          <ListRow icon="trash-bin" iconColor={C.icon} iconBg={C.iconBg} title={tr('Keşi təmizlə')} sub={tr('Telefonda yer boşaldır, məlumatlarınız qalır')} onPress={async () => { const n = await clearLocalCache().catch(() => 0); Alert.alert(tr('Təmizləndi ✅'), n ? `${n} ${tr('müvəqqəti fayl silindi')}` : tr("Keş artıq təmizdir")); }} />
+          <ListRow icon="person-remove" iconColor={C.danger} iconBg={C.dangerSoft} title={tr('Hesabımı sil')} sub={tr('Bütün məlumatlarınız birdəfəlik silinir')} onPress={deleteAccount} />
         </Card>
 
+        {/* ── ROLUM ── yalnız həqiqi rollar; qalanları bir sətirdə */}
+        <Text style={ps.group}>{tr('ROLUM')}</Text>
         <Card style={{ gap: 0 }}>
-          <ListRow icon="briefcase" title={pro && pro.status !== 'left' ? tr("Xidmət panelim") : tr("Xidmət göstərirəm")} sub={pro && pro.status !== 'left' ? `${tr(PRO_STATUS[pro.status]?.label || '')} · ${tr('iş rejimi, qrafik, xidmətlər')}` : tr("Usta, fotoqraf, müəllim, dayə... qeydiyyatdan keç")} onPress={() => router.push(pro && pro.status !== 'left' ? '/services/panel' : '/services/pro-setup')} />
-          {pro && pro.status !== 'left' ? <ListRow icon="create" iconColor={C.teal} iconBg={C.tealSoft} title={tr('Xidmət profilimi düzəlt')} sub={tr('Peşə, haqqımda, işlərin şəkilləri, Instagram, xidmətlər')} onPress={() => router.push('/services/pro-setup')} /> : null}
-          <ListRow icon="storefront" iconColor="#7A4F00" iconBg={C.yellowSoft} title={ownsPlaces ? tr("Partnyor paneli") : tr("İcma partnyoru ol")} sub={ownsPlaces ? tr("Statistika, qaydalar, kart oxut") : tr("Biznesinizi sakinlərlə birləşdirin")} onPress={() => router.push(ownsPlaces ? '/partner' : '/partner/join')} />
-          <ListRow icon="id-card" iconColor={C.teal} iconBg={C.tealSoft} title={tr('İşçi girişi')} sub={tr('Partnyorda işləyirsiniz? Kodla qoşulun — sifarişləri görün')} onPress={() => router.push('/work')} />
-          {isAdmin ? <ListRow icon="shield-checkmark" iconColor={C.red} iconBg={C.redSoft} title={tr('Admin paneli')} onPress={() => router.push('/admin')} /> : null}
+          {isAdmin ? <ListRow icon="shield-checkmark" iconColor={C.icon} iconBg={C.iconBg} title={tr('Admin paneli')} onPress={() => router.push('/admin')} /> : null}
+          {hasPro ? <ListRow icon="briefcase" iconColor={C.icon} iconBg={C.iconBg} title={tr('Xidmət panelim')} sub={`${tr(PRO_STATUS[pro!.status]?.label || '')} · ${tr('iş rejimi, qrafik, xidmətlər')}`} onPress={() => router.push('/services/panel')} /> : null}
+          {hasPro ? <ListRow icon="create" iconColor={C.icon} iconBg={C.iconBg} title={tr('Xidmət profilimi düzəlt')} sub={tr('Peşə, haqqımda, işlərin şəkilləri, Instagram, xidmətlər')} onPress={() => router.push('/services/pro-setup')} /> : null}
+          {ownsPlaces ? <ListRow icon="storefront" iconColor={C.bonus} iconBg={C.bonusSoft} title={tr('Partnyor paneli')} sub={tr('Statistika, qaydalar, kart oxut')} onPress={() => router.push('/partner')} /> : null}
+          {isStaff ? <ListRow icon="id-card" iconColor={C.icon} iconBg={C.iconBg} title={tr('İşçi girişi')} sub={tr('İşlədiyim yerlər və sifarişlər')} onPress={() => router.push('/work')} /> : null}
+          {roleOffers.length ? (
+            <ListRow icon="add-circle" iconColor={C.icon} iconBg={C.iconBg}
+              title={hasRole ? tr('Başqa rol əlavə et') : tr('Usta və ya biznes sahibisiniz?')}
+              sub={tr('Xidmət göstərin, partnyor olun və ya işçi kimi qoşulun')}
+              onPress={() => setRoleSheet(true)} />
+          ) : null}
         </Card>
 
+        {/* ── KÖMƏK ── */}
+        <Text style={ps.group}>{tr('KÖMƏK')}</Text>
         <Card style={{ gap: 0 }}>
-          <ListRow icon="trash-bin" title={tr('Keşi təmizlə')} sub={tr('Telefonda yer boşaldır, məlumatlarınız qalır')} onPress={async () => { const n = await clearLocalCache().catch(() => 0); Alert.alert(tr('Təmizləndi ✅'), n ? `${n} ${tr('müvəqqəti fayl silindi')}` : tr("Keş artıq təmizdir")); }} />
           <ListRow icon="logo-whatsapp" iconColor="#25D366" iconBg="#E7F8EE" title={tr('Adminlə əlaqə')} onPress={async () => whatsapp((await settings()).admin_phone, 'Salam! MIDA Community tətbiqi haqqında yazıram.')} />
-          <ListRow icon="game-controller" iconColor={C.teal} title={tr('Tətbiqlə tanışlıq')} sub={tr('2 dəqiqəlik interaktiv tur')} onPress={() => router.push('/tour')} />
-          <ListRow icon="document-text" title={tr('Məxfilik siyasəti')} onPress={() => Linking.openURL('https://midasakinleri.com/privacy.html')} />
-          <ListRow icon="log-out" iconColor={C.red} iconBg={C.redSoft} title={tr('Çıxış')} onPress={() => Alert.alert(tr('Çıxmaq istəyirsiniz?'), '', [{ text: tr('Xeyr') }, { text: tr('Çıxış'), style: 'destructive', onPress: signOut }])} />
+          <ListRow icon="game-controller" iconColor={C.icon} iconBg={C.iconBg} title={tr('Tətbiqlə tanışlıq')} sub={tr('2 dəqiqəlik interaktiv tur')} onPress={() => router.push('/tour')} />
+          <ListRow icon="document-text" iconColor={C.icon} iconBg={C.iconBg} title={tr('Məxfilik siyasəti')} onPress={() => Linking.openURL('https://midasakinleri.com/privacy.html')} />
+          <ListRow icon="log-out" iconColor={C.danger} iconBg={C.dangerSoft} title={tr('Çıxış')} onPress={() => Alert.alert(tr('Çıxmaq istəyirsiniz?'), '', [{ text: tr('Xeyr') }, { text: tr('Çıxış'), style: 'destructive', onPress: signOut }])} />
         </Card>
-        <Pressable onPress={deleteAccount} style={{ alignSelf: 'center', padding: 10 }} accessibilityLabel={tr('Hesabı sil')}>
-          <Text style={{ color: C.red, fontWeight: '700' }}>{tr('Hesabımı sil')}</Text>
-        </Pressable>
+
+        <Sheet visible={roleSheet} onClose={() => setRoleSheet(false)} title={tr('Hansı sizə uyğundur?')} sub={tr('Birini seçin — sonra istənilən vaxt dəyişə bilərsiniz')}>
+          {roleOffers.map((o) => (
+            <Pressable key={o.to} onPress={() => { setRoleSheet(false); setTimeout(() => router.push(o.to as never), 200); }} style={({ pressed }) => [ps.choice, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={o.t}>
+              <View style={[ps.choiceIcon, { backgroundColor: o.bg }]}><Ionicons name={o.icon} size={22} color={o.color} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={T.item}>{o.t}</Text>
+                <Text style={T.small}>{o.sub}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={C.muted} />
+            </Pressable>
+          ))}
+        </Sheet>
         <Text style={[s.muted, { textAlign: 'center' }]}>{tr("MİDA İcma · v1.20.0")}</Text>
       </ScrollView>
     </SafeAreaView>
@@ -184,8 +221,11 @@ export default function Profile() {
 
 const ps = {
   pill: { backgroundColor: 'rgba(255,255,255,.16)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 99 },
-  pillT: { color: '#fff', fontSize: 11, fontWeight: '800' as const },
+  pillT: { color: '#fff', fontSize: 12, fontWeight: '700' as const },
+  group: { ...T.group, marginTop: 8, marginBottom: -4, marginLeft: 4 },
+  choice: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, padding: 12, borderRadius: 16, backgroundColor: '#F7F5F0' },
+  choiceIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center' as const, justifyContent: 'center' as const },
   stat: { flex: 1, backgroundColor: '#fff', borderRadius: 18, padding: 12, alignItems: 'center' as const, borderWidth: 1, borderColor: '#EEEAE1' },
-  statN: { fontSize: 22, fontWeight: '900' as const, color: C.teal },
-  statL: { fontSize: 11.5, fontWeight: '700' as const, color: C.muted },
+  statN: { fontSize: 22, fontWeight: '800' as const, color: C.teal },
+  statL: { fontSize: 12, fontWeight: '500' as const, color: C.muted },
 };
