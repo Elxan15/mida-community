@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
+import { useWarmLoad } from '@/lib/warm';
 import { rpc, thumbOf } from '@/lib/api';
 import { speciesOf, type Species } from '@/lib/pets';
 import { supabase } from '@/lib/supabase';
@@ -49,7 +50,8 @@ export default function Home() {
   const { data: buddy } = useLoad(() => rpc<{ id: number; name: string; species: Species; photo: string | null; last: string | null; left: number } | null>('buddy_brief').catch(() => null), [profile?.id]);
   const { data: wp } = useLoad(() => rpc<{ id: number; name: string; category: string | null; img: string | null; discount_text: string | null; flash_text: string | null; orders_on: boolean } | null>('week_partner').catch(() => null), [profile?.id]);
   const { data: bs } = useLoad(() => rpc<{ residents: number; building: string | null; area?: string | null; area_residents?: number }>('my_building_stats').catch(() => null), [profile?.id]);
-  const { data, refresh, refreshing } = useLoad(async () => {
+  // son görülən ana səhifə dərhal göstərilir, təzəsi gələndə yenilənir
+  const { data, refresh, refreshing } = useWarmLoad(profile?.id ? `home:${profile.id}` : null, async () => {
     const [inc, ann, deals, polls, adm, myo] = await Promise.all([
       rpc<IncidentFeed>('incident_feed').then((f) => ({ data: f.items, clusters: f.clusters })).catch(() => supabase.from('incidents').select('*').in('status', ['active', 'pending']).order('created_at', { ascending: false }).limit(20)),
       supabase.from('announcements').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(3),

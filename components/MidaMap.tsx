@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { forwardRef, type ReactNode, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { Area, Building, Incident, Place, PlaceCategory } from '@/lib/types';
@@ -43,6 +43,8 @@ type Props = {
   drawPts?: [number, number][];
   onPoly?: (pts: [number, number][]) => void;
   onLong?: (lat: number, lng: number) => void;
+  /** xəritə yüklənənə qədər fırlanan dairə əvəzinə göstəriləcək (məs. binalar siyahısı) */
+  loadingView?: ReactNode;
 };
 
 const EMOJI: Record<string, string> = {
@@ -97,11 +99,20 @@ window.route=function(a,b,mode){
  tryN(0) };
 var D=null,S=null,gB=L.layerGroup().addTo(map),gA=L.layerGroup().addTo(map),gP=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:38,
  iconCreateFunction:function(c){var n=c.getChildCount();return L.divIcon({html:'<div class="cl" style="width:38px;height:38px">'+n+'</div>',className:'',iconSize:[38,38]})}}).addTo(map);
-var pm={},bm={},pickM=null,meM=null;
+var pm={},bm={},pickM=null,meM=null,labs=[];
+// bina yazıları üst-üstə düşməsin: 16-dan kiçik miqyasda yalnız problemli/öz binası; üst-üstə düşəndə vaciblər qalır
+function declutter(){ var z=map.getZoom(), boxes=[];
+ labs.sort(function(a,b){return b.pri-a.pri});
+ labs.forEach(function(o){ var t=o.l.getTooltip&&o.l.getTooltip(), el=t&&t.getElement&&t.getElement(); if(!el)return;
+  if(z<16&&!o.pri){el.style.visibility='hidden';return}
+  el.style.visibility='visible'; var r=el.getBoundingClientRect(); if(!r.width)return;
+  var hit=boxes.some(function(b){return !(r.right+2<b.left||r.left-2>b.right||r.bottom+1<b.top||r.top-1>b.bottom)});
+  if(hit&&o.pri<2)el.style.visibility='hidden'; else boxes.push(r) }) }
+map.on('zoomend moveend',function(){setTimeout(function(){try{declutter()}catch(e){}},0)});
 function post(o){RN&&RN.postMessage(JSON.stringify(o))}
 function esc(s){return String(s||'').replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
 function draw(fit){
- if(!D||!S)return; gB.clearLayers();gA.clearLayers();gP.clearLayers();pm={};bm={};
+ if(!D||!S)return; gB.clearLayers();gA.clearLayers();gP.clearLayers();pm={};bm={};labs=[];
  var bounds=[], q=(S.search||'').toLowerCase().trim();
  D.areas.forEach(function(a){ if(!a.boundary||!a.is_active)return; if(S.area&&S.area!==a.id)return;
   var l=L.polygon(a.boundary,{color:a.color||'#C8372D',weight:2,dashArray:'7 6',fill:false,interactive:false}).addTo(gA); bounds.push(l.getBounds()); });
@@ -119,7 +130,7 @@ function draw(fit){
   var l=L.polygon(b.polygon,{color:col,weight:(mine||k)?3:1.5,fillColor:col,fillOpacity:(S.utility||k)?0.5:(mine?0.55:0.3),className:k?'hot':''}).addTo(gB);
   l.on('click',function(){post({t:'building',id:b.id})}); bm[b.id]=l;
   var lab=(b.number||b.name.replace('Bina ',''))+(k?' '+k.map(function(x){return{su:'💧',isiq:'⚡',qaz:'🔥'}[x]||'⚠️'}).join(''):'');
-  l.bindTooltip(lab,{permanent:true,direction:'center',className:'lbl'});
+  l.bindTooltip(lab,{permanent:true,direction:'center',className:'lbl'}); labs.push({l:l,pri:(k?2:0)+(mine?1:0)});
  });
  if(S.showPlaces&&!S.utility) D.places.forEach(function(p){
   if(!p.is_active)return; if(S.area&&p.area_id&&S.area!==p.area_id)return;
@@ -133,6 +144,7 @@ function draw(fit){
  });
  if(fit){ var all=bounds.reduce(function(acc,b){return acc?acc.extend(b):L.latLngBounds(b.getSouthWest(),b.getNorthEast())},null);
   if(all)map.fitBounds(all,{padding:[24,24]}); }
+ setTimeout(function(){try{declutter()}catch(e){}},60);
 }
 function safe(f){try{f()}catch(e){post({t:'err',m:String(e&&e.message||e)})}}
 window.setData=function(d){D=d;safe(function(){draw(true)})};
@@ -255,8 +267,8 @@ export const MidaMap = forwardRef<MapHandle, Props>(function MidaMap(p, ref) {
         }}
       />
       {!ready ? (
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-          <Loading />
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: p.loadingView ? '#F7F2EA' : undefined }}>
+          {p.loadingView ?? <Loading />}
         </View>
       ) : null}
     </View>

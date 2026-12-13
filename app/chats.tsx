@@ -3,13 +3,14 @@ import { activeInterval } from '@/lib/activeInterval';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Badge, Empty, Screen, s } from '@/components/ui';
+import { Avatar, Badge, EmptyState, Screen, SkeletonRows, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
+import { useWarmLoad } from '@/lib/warm';
 import { rpc } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { ago } from '@/lib/format';
-import { C } from '@/lib/theme';
+import { C, T } from '@/lib/theme';
 import type { ChatItem } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
@@ -17,7 +18,8 @@ type HallBrief = { unread: number; online: number; topic: string | null; alert: 
 
 export default function Chats() {
   const { profile, refreshUnread } = useAuth();
-  const { data, refresh, refreshing, reload } = useLoad(() => rpc<ChatItem[]>('my_chats'));
+  // son görülən siyahı dərhal; skelet yalnız ilk dəfə
+  const { data, refresh, refreshing, reload } = useWarmLoad(profile?.id ? `chats:${profile.id}` : null, () => rpc<ChatItem[]>('my_chats'));
   const hall = useLoad(() => rpc<HallBrief>('hall_brief').catch(() => null));
   const hb = hall.data;
 
@@ -81,7 +83,7 @@ export default function Chats() {
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ color: C.ink, fontWeight: '900', fontSize: 15.5, flexShrink: 1 }} numberOfLines={1}>{tr('İcma müzakirəsi')}</Text>
+            <Text style={[T.item, { flexShrink: 1 }]} numberOfLines={1}>{tr('İcma müzakirəsi')}</Text>
             <View style={{ flex: 1 }} />
             {hb?.last ? <Text style={s.muted}>{ago(hb.last.at)}</Text> : null}
           </View>
@@ -131,9 +133,16 @@ export default function Chats() {
         </Pressable>
       ))}
       </View>
-      {data && data.length && !reqs.length && !list.length ? <Empty icon="filter-outline" text={tr('Bu bölmədə yazışma yoxdur')} /> : null}
-      {data && !data.length ? (
-        <Empty icon="chatbubbles-outline" text={tr('Şəxsi yazışmanız hələ yoxdur. Usta, satıcı və ya qonşuya onun profilindəki «Mesaj yaz» ilə yaza bilərsiniz.')} />
+      {!data ? <SkeletonRows n={5} avatar={50} /> : null}
+      {/* boş vəziyyət — yalnız həqiqətən heç nə olmayanda (yuxarıdakı icma müzakirəsi altında «yoxdur» yazmırıq) */}
+      {data && f !== 'all' && !reqs.length && !list.length ? (
+        <EmptyState compact icon={f === 'order' ? 'bag-handle-outline' : f === 'service' ? 'construct-outline' : 'chatbubbles-outline'}
+          text={q.trim() ? tr('Bu adla yazışma tapılmadı') : f === 'order' ? tr('Sifarişlə bağlı yazışma yoxdur') : f === 'service' ? tr('Usta ilə yazışma yoxdur') : tr('Şəxsi yazışma yoxdur')}
+          action={f === 'service' && !q.trim() ? tr('Usta tap') : undefined} onAction={() => router.push('/(tabs)/services')} />
+      ) : null}
+      {data && f === 'all' && !list.length && !reqs.length ? (
+        q.trim() ? <EmptyState compact icon="search-outline" text={tr('Bu adla yazışma tapılmadı')} />
+          : <Text style={[T.small, { textAlign: 'center', paddingHorizontal: 20, paddingTop: 8 }]}>{tr('Usta, satıcı və ya qonşuya onun profilindəki «Mesaj yaz» ilə yaza bilərsiniz.')}</Text>
       ) : null}
     </Screen>
   );

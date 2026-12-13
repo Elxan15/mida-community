@@ -1,20 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ModalSafe } from '@/components/Sheet';
-import { Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Modal } from '@/components/SafeModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { MidaMap, type MapHandle, type MapState, type RouteInfo } from '@/components/MidaMap';
 import { centerOf, fmtDist, fmtDur, getMyLocation, openNavigation, type LatLng } from '@/lib/location';
-import { Badge, Btn, Row, s } from '@/components/ui';
+import { Badge, Btn, Row, SkeletonRows, s } from '@/components/ui';
 import { useGeo } from '@/lib/geo';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { cached, must } from '@/lib/offline';
 import { rpc } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
-import { C, MAX_W, shadow } from '@/lib/theme';
+import { C, MAX_W, T, shadow } from '@/lib/theme';
 import { ion, kindOf, incTitle } from '@/lib/labels';
 import { call } from '@/lib/phone';
 import { isFuture } from '@/lib/format';
@@ -127,6 +127,28 @@ export default function MapTab() {
     ? incidents.filter((i) => i.scope === 'global' || (i.scope === 'area' && i.area_id === building.area_id) || (i.scope === 'building' && i.building_id === building.id))
     : [];
   const catOf = (slug?: string | null) => g.placeCats.find((c) => c.slug === slug);
+  // xəritə yüklənənə qədər: binalar siyahısı (öz binanız və problemlilər yuxarıda) — toxunanda seçilir
+  const hot = useMemo(() => new Set(incidents.filter((i) => i.scope === 'building').map((i) => i.building_id)), [incidents]);
+  const bList = useMemo(() => g.buildings
+    .filter((b) => b.is_active !== false && (!st.area || b.area_id === st.area))
+    .sort((a, b) => Number(b.id === profile?.building_id) - Number(a.id === profile?.building_id) || Number(hot.has(b.id)) - Number(hot.has(a.id)) || String(a.name).localeCompare(String(b.name), 'az', { numeric: true })),
+  [g.buildings, st.area, profile?.building_id, hot]);
+  const loadingList = (
+    <ScrollView contentContainerStyle={{ padding: 12, gap: 8, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}>
+      <Text style={[T.caption, { textAlign: 'center' }]}>{tr('Xəritə yüklənir… Binalar:')}</Text>
+      {!g.ready ? <SkeletonRows n={6} avatar={38} /> : bList.slice(0, 60).map((b) => (
+        <Pressable key={b.id} onPress={() => { setSel({ t: 'building', id: b.id }); setTimeout(() => map.current?.focusBuilding(b.id), 300); }} style={({ pressed }) => [ms.item, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+          <View style={[ms.dot, { backgroundColor: hot.has(b.id) ? C.dangerSoft : b.id === profile?.building_id ? C.bonusSoft : C.iconBg }]}>
+            <Ionicons name={hot.has(b.id) ? 'warning' : b.id === profile?.building_id ? 'home' : 'business'} size={17} color={hot.has(b.id) ? C.danger : b.id === profile?.building_id ? C.bonus : C.icon} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={T.item} numberOfLines={1}>{g.fullName(b.id)}</Text>
+            <Text style={T.small} numberOfLines={1}>{hot.has(b.id) ? tr('Problem var') : b.id === profile?.building_id ? tr('Sizin binanız') : g.areaName(b.area_id)}</Text>
+          </View>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
@@ -190,8 +212,10 @@ export default function MapTab() {
       </View>
 
       <View style={{ flex: 1 }}>
+        {!g.ready ? loadingList : null}
         {g.ready ? (
           <MidaMap
+            loadingView={loadingList}
             ref={map}
             areas={g.areas}
             buildings={g.buildings}
