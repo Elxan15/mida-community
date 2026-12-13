@@ -23,23 +23,7 @@ end $$;
 revoke execute on function public.push_token_caps(text, boolean) from public, anon;
 grant execute on function public.push_token_caps(text, boolean) to authenticated;
 
--- push_notification: data.act='job' olan bildirişə categoryId='job' (düymələr) və kanalı olan Android telefona channelId='job'.
--- Funksiyanın qalanına toxunulmur — yalnız iki kiçik əvəzləmə. Mətn tapılmasa (başqa miqrasiya dəyişibsə), xəbərdarlıq verib keçir.
-do $$
-declare d text; n text; a text; b text;
-begin
-  d := pg_get_functiondef('public.push_notification'::regproc);
-  if position('''job''' in d) > 0 then return; end if;
-  a := $x$'channelId', case when v_silent then 'silent' else 'default' end$x$;
-  b := $x$when new.data->>'act' = 'rem' then jsonb_build_object('categoryId', 'rem')$x$;
-  if position(a in d) = 0 or position(b in d) = 0 then
-    raise warning '0082: push_notification gözlənilən mətndə deyil — iş düymələri/kanalı qoşulmadı';
-    return;
-  end if;
-  n := replace(d, a, $x$'channelId', case when v_silent then 'silent' when new.data->>'act' = 'job' and push_tokens.job_ch then 'job' else 'default' end$x$);
-  n := replace(n, b, b || $x$ when new.data->>'act' = 'job' then jsonb_build_object('categoryId', 'job')$x$);
-  execute n;
-end $$;
+-- push_notification düzəlişi 0084-dədir (0083 funksiyanı yenidən yazdığına görə ondan sonra işləməlidir)
 
 -- ===================== sorğu bildirişləri: ustaya gedənlərə act='job' =====================
 create or replace function public.request_service(p_category integer, p_title text, p_details text, p_photos text[], p_slot timestamp with time zone, p_duration integer, p_budget numeric, p_budget_text text, p_address text, p_lat double precision, p_lng double precision, p_target uuid)
