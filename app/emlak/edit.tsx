@@ -20,7 +20,8 @@ const PART_TYPES = ['Təkər / disk', 'Ehtiyat hissə', 'Audio / elektronika', '
 const AUTO_TYPES = ['Sedan', 'Hetçbek', 'Universal', 'SUV / Krossover', 'Miniven', 'Yük maşını', 'Moto'];
 
 export default function EditListing() {
-  const q = useLocalSearchParams<{ id?: string; kind?: string }>();
+  // deal/title/description — İcma paylaşımından «Alqı-satqıya qoyaq?» ilə gələndə forma doldurulur
+  const q = useLocalSearchParams<{ id?: string; kind?: string; deal?: string; title?: string; description?: string }>();
   const id = q.id;
   const { profile, isAdmin } = useAuth();
   const { data: ecfg } = useLoad(() => rpc<{ enabled: boolean; auto_enabled: boolean; resident_post: boolean; auto_resident_post?: boolean; part_resident_post?: boolean; agents: boolean; me: { status: string; vip: number; vip_used: number } | null }>('estate_settings').catch(() => null), []);
@@ -32,8 +33,8 @@ export default function EditListing() {
     isAdmin || (modOn(mods, k as 'estate') && (k === 'estate' ? canEstate : agentMode || (k === 'part' ? !!(ecfg?.part_resident_post ?? ecfg?.auto_resident_post) : !!ecfg?.auto_resident_post)));
   const [f, setF] = useState({
     kind: ((q.kind as ListingKind) || 'auto') as ListingKind,
-    title: '', deal: 'sale', property_type: 'mənzil', rooms: '', area: '', floor: '', floors_total: '', building: '', price: '', currency: 'AZN',
-    description: '', contact_name: profile?.full_name || '', contact_phone: profile?.phone ? prettyPhone(profile.phone) : '',
+    title: (q.title || '').slice(0, 120), deal: DEALS.some((d) => d.key === q.deal) ? (q.deal as string) : 'sale', property_type: q.kind === 'estate' ? 'mənzil' : q.kind === 'part' ? 'Aksesuar' : q.kind === 'auto' ? 'Sedan' : 'mənzil', rooms: '', area: '', floor: '', floors_total: '', building: '', price: '', currency: 'AZN',
+    description: q.description || '', contact_name: profile?.full_name || '', contact_phone: profile?.phone ? prettyPhone(profile.phone) : '',
     is_repaired: true, has_document: true, from_owner: true, status: 'active',
     want_area: '', brand: '', model: '', year: '', mileage: '', fuel: '', gearbox: '',
   });

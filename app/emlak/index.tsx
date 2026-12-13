@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Alert, Image, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Badge, Btn, Chip, Chips, Empty, Note, Row, Screen, s } from '@/components/ui';
+import { Badge, Btn, Chip, Chips, Empty, Field, Note, Row, Screen, s } from '@/components/ui';
+import { Sheet } from '@/components/Sheet';
 import { rpc } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
@@ -34,6 +35,13 @@ export default function Emlak() {
   const [rooms, setRooms] = useState<number | null>(null);
   const [area, setArea] = useState<string | null>(null);
   const [tab, setTab] = useState<'all' | 'fav' | 'mine'>('all');
+  // filtr pəncərəsi: növ, qiymət aralığı, bina/ərazi, sıralama
+  const [sheet, setSheet] = useState(false);
+  const [ptype, setPtype] = useState<string | null>(null);
+  const [pmin, setPmin] = useState('');
+  const [pmax, setPmax] = useState('');
+  const [bld, setBld] = useState('');
+  const [sort, setSort] = useState<'new' | 'cheap' | 'dear' | 'views'>('new');
 
   const { data, refresh, refreshing } = useLoad(async () => {
     const [{ data }, fav] = await Promise.all([
@@ -67,8 +75,22 @@ export default function Emlak() {
     if (deal && l.deal !== deal) return false;
     if (kind === 'estate' && rooms && (rooms === 4 ? (l.rooms || 0) < 4 : l.rooms !== rooms)) return false;
     if (area && !`${l.want_area || ''} ${l.building || ''} ${l.title || ''}`.toLowerCase().includes(area.toLowerCase())) return false;
+    if (ptype && l.property_type !== ptype) return false;
+    const lo = Number(pmin.replace(/\D/g, '')) || 0;
+    const hi = Number(pmax.replace(/\D/g, '')) || 0;
+    if ((lo || hi) && l.price == null) return false;
+    if (lo && (l.price || 0) < lo) return false;
+    if (hi && (l.price || 0) > hi) return false;
+    if (bld.trim() && !`${l.building || ''} ${l.want_area || ''} ${l.title || ''} ${l.description || ''}`.toLocaleLowerCase('az').includes(bld.trim().toLocaleLowerCase('az'))) return false;
     return true;
-  });
+  }).sort((a, b) =>
+    sort === 'cheap' ? (a.price ?? Infinity) - (b.price ?? Infinity)
+      : sort === 'dear' ? (b.price ?? -1) - (a.price ?? -1)
+        : sort === 'views' ? (b.views || 0) - (a.views || 0)
+          : 0);
+  const types = [...new Set(all.map((l) => l.property_type).filter(Boolean))] as string[];
+  const sheetN = (ptype ? 1 : 0) + (pmin || pmax ? 1 : 0) + (bld.trim() || area ? 1 : 0) + (sort !== 'new' ? 1 : 0);
+  const resetAll = () => { setDeal(null); setRooms(null); setArea(null); setPtype(null); setPmin(''); setPmax(''); setBld(''); setSort('new'); };
   const pendingN = isAdmin ? all.filter((l) => l.status === 'pending').length : 0;
   const cols = L.isTablet ? 2 : 1;
   const w = cols === 2 ? (L.content - 12) / 2 : L.content;
@@ -164,11 +186,17 @@ export default function Emlak() {
       {tab === 'all' && data ? (
         <Row style={{ justifyContent: 'space-between' }}>
           <Text style={s.muted}>{list.length} {tr('elan')}</Text>
-          {deal || rooms || area ? (
-            <Pressable onPress={() => { setDeal(null); setRooms(null); setArea(null); }} hitSlop={8}>
-              <Text style={{ color: C.teal, fontWeight: '800' }}>✕ {tr('Filtrləri sıfırla')}</Text>
+          <Row style={{ gap: 12 }}>
+            {deal || rooms || area || sheetN ? (
+              <Pressable onPress={resetAll} hitSlop={8}>
+                <Text style={{ color: C.teal, fontWeight: '800' }}>✕ {tr('Sıfırla')}</Text>
+              </Pressable>
+            ) : null}
+            <Pressable onPress={() => setSheet(true)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: sheetN ? C.teal : '#fff', borderRadius: 99, paddingHorizontal: 12, minHeight: 36, borderWidth: 1, borderColor: sheetN ? C.teal : C.line }} accessibilityRole="button">
+              <Ionicons name="options-outline" size={16} color={sheetN ? '#fff' : C.ink} />
+              <Text style={{ fontWeight: '800', color: sheetN ? '#fff' : C.ink }}>{tr('Filtr')}{sheetN ? ` · ${sheetN}` : ''}</Text>
             </Pressable>
-          ) : null}
+          </Row>
         </Row>
       ) : null}
       {pendingN && tab === 'all' ? <Badge text={`${pendingN} ${tr('elan təsdiq gözləyir — sarı çərçivəlilər')}`} tone="yellow" /> : null}
@@ -224,6 +252,44 @@ export default function Emlak() {
           );
         })}
       </View>
+      <Sheet
+        visible={sheet}
+        onClose={() => setSheet(false)}
+        title={tr('Filtr')}
+        footer={
+          <Row style={{ gap: 8 }}>
+            <Btn title={tr('Sıfırla')} kind="ghost" onPress={resetAll} style={{ flex: 1 }} />
+            <Btn title={`${tr('Göstər')} (${list.length})`} icon="checkmark" onPress={() => setSheet(false)} style={{ flex: 2 }} />
+          </Row>
+        }
+      >
+        <Text style={s.label}>{tr('Sırala')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {([['new', tr('Ən yeni')], ['cheap', tr('Ucuzdan bahaya')], ['dear', tr('Bahadan ucuza')], ['views', tr('Ən çox baxılan')]] as const).map(([k2, t]) => (
+            <Chip key={k2} label={t} active={sort === k2} onPress={() => setSort(k2)} />
+          ))}
+        </View>
+        {types.length > 1 ? (
+          <>
+            <Text style={s.label}>{tr('Kateqoriya')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              <Chip label={tr('Hamısı')} active={!ptype} onPress={() => setPtype(null)} />
+              {types.map((t) => <Chip key={t} label={t} active={ptype === t} onPress={() => setPtype(ptype === t ? null : t)} />)}
+            </View>
+          </>
+        ) : null}
+        <Text style={s.label}>{tr('Qiymət')}</Text>
+        <Row style={{ gap: 8 }}>
+          <View style={{ flex: 1 }}><Field label={tr('Ən az')} value={pmin} onChangeText={setPmin} keyboardType="number-pad" placeholder="0" /></View>
+          <View style={{ flex: 1 }}><Field label={tr('Ən çox')} value={pmax} onChangeText={setPmax} keyboardType="number-pad" placeholder="∞" /></View>
+        </Row>
+        <Text style={s.label}>{tr('Bina və ya ərazi')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {WANT_AREAS.filter((a) => a !== 'Fərqi yoxdur').map((a) => <Chip key={a} label={`📍 ${a}`} active={area === a} onPress={() => setArea(area === a ? null : a)} />)}
+        </View>
+        <Field label={tr('Bina (nömrə və ya ad)')} value={bld} onChangeText={setBld} placeholder={tr('Məs.: 12-ci bina')} />
+      </Sheet>
+
       {data && !list.length ? (
         <Empty
           icon={kind === 'auto' ? 'car-sport-outline' : 'business-outline'}
