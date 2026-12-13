@@ -1,0 +1,18 @@
+name: Google Play — hazır build-i yoxlamaya göndər
+
+# Yalnız əl ilə. Yeni build yığmır: artıq hazır olan AAB-ni (1.36.0, kod 74)
+# Alpha + «Sakinler - acik qrup» treklərinə qoyur və Google yoxlamasına göndərir.
+on:
+  workflow_dispatch: {}
+
+jobs:
+  publish_play:
+    name: Google Play-ə göndər (yoxlamaya)
+    environment: production
+    env:
+      BUILD_ID: 45ebe346-b57b-4e64-a136-7bcecb33ac37
+      AAB_URL: https://expo.dev/artifacts/eas/M7in2LO2EcpomWXrdhdY3a-bexwLHhrcqSRdWhzx8S4.aab
+      PLAY_STATUS: completed
+    steps:
+      - uses: eas/checkout
+      - run: node scripts/play-publish.mjs
