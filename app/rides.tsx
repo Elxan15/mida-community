@@ -5,7 +5,7 @@ import { Modal } from '@/components/SafeModal';
 import { Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar, Badge, Btn, Chip, Empty, Field, KeyboardView, Row, Screen, s } from '@/components/ui';
+import { Avatar, Badge, Btn, Chip, EmptyState, Field, KeyboardView, Row, Screen, SkeletonCards, s } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
 import { useGeo } from '@/lib/geo';
@@ -157,7 +157,12 @@ export default function Rides() {
           </View>
         );
       })}
-      {data && !list.length ? <Empty icon="car-outline" text={tr('Hazırda yolüstü yoxdur. Yuxarıdan ilk siz əlavə edin!')} /> : null}
+      {!data ? <SkeletonCards n={2} h={120} /> : null}
+      {data && !list.length ? (
+        kind === 'need'
+          ? <EmptyState icon="hand-left-outline" text={tr('Hələ heç kim yol axtarmır. Siz də getmək istəyirsiniz? Yazın — eyni yerə gedən tapılsın')} action={tr('Məni də aparın')} onAction={() => setForm('need')} />
+          : <EmptyState icon="car-outline" text={tr('Hələ yolüstü yoxdur. Sabah işə gedirsiniz? Yer təklif edin')} action={tr('Yer təklif et')} onAction={() => setForm('offer')} />
+      ) : null}
       <Text style={[s.muted, { textAlign: 'center', fontSize: 12 }]}>{tr('Vaxtı keçən yolüstülər avtomatik silinir.')}</Text>
       <RideForm visible={!!form} initial={form || 'offer'} onClose={() => setForm(null)} onDone={() => { setForm(null); reload(); }} />
     </Screen>

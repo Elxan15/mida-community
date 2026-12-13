@@ -36,4 +36,7 @@ export const RU_D: Record<string, string> = {
   'Şəxsi yazışma yoxdur': 'Нет личных переписок',
   'Usta tap': 'Найти мастера',
   'Usta, satıcı və ya qonşuya onun profilindəki «Mesaj yaz» ilə yaza bilərsiniz.': 'Мастеру, продавцу или соседу можно написать через «Написать» в его профиле.',
+  'Hələ heç kim yol axtarmır. Siz də getmək istəyirsiniz? Yazın — eyni yerə gedən tapılsın': 'Пока никто не ищет попутку. Тоже хотите поехать? Напишите — найдётся тот, кто едет туда же',
+  'Hələ yolüstü yoxdur. Sabah işə gedirsiniz? Yer təklif edin': 'Попуток пока нет. Завтра едете на работу? Предложите место',
+  'Yer təklif et': 'Предложить место',
 };
