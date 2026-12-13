@@ -203,7 +203,7 @@ export default function Services() {
                     <Pressable onPress={open} style={[sv.cat, { width: t.w, borderStyle: 'dashed', borderColor: C.teal }]}>
                       <View style={[sv.catIcon, { backgroundColor: C.tealSoft }]}><Ionicons name="grid" size={20} color={C.teal} /></View>
                       <Text style={{ fontWeight: '800', color: C.teal, textAlign: 'center', fontSize: 13 }} numberOfLines={2}>{tr('Bütün xidmətlər')}</Text>
-                      <Text style={s.muted}>{data?.cats.length || 0}{tr(" növ · axtar")}</Text>
+                      <Text style={s.muted}>{data ? `${data.cats.length}${tr(" növ · axtar")}` : tr("Yüklənir…")}</Text>
                     </Pressable>
                   )} />
               </View>

@@ -22,7 +22,7 @@ import type { Look } from '@/lib/trust';
 import { modOn, useModules } from '@/lib/orders';
 
 export default function Profile() {
-  const { profile, pro, ownsPlaces, isAdmin, isSuper, unread, unreadChats, unreadHall, signOut, refresh } = useAuth();
+  const { profile, pro, ownsPlaces, isAdmin, isSuper, unreadHall, signOut, refresh } = useAuth();
   const mods = useModules();
   const { data: look, reload: reloadLook } = useLoad(() => (profile?.id ? rpc<Look>('user_look', { p_user: profile.id }).catch(() => null) : Promise.resolve(null)), [profile?.id, profile?.points]);
   // profil açılanda yenilə: admin partnyorluq/rol veribsə «Partnyor paneli» dərhal görünsün
@@ -145,9 +145,7 @@ export default function Profile() {
           <ListRow icon="gift" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Bonuslarım və titulum')} sub={tr('Kömək et, bonus topla, titulunu qaldır')} onPress={() => router.push('/points')} />
           <ListRow icon="trophy" iconColor="#D4A017" iconBg={C.yellowSoft} title={tr('Qonşu reytinqi')} sub={tr('Ən fəal qonşular · ilk üç yer tacla')} onPress={() => router.push('/neighbors')} />
           <ListRow icon="storefront" iconColor="#C2185B" iconBg="#FCE4EC" title={tr('Bonus dükanı')} sub={tr('Çərçivə, Premium, binaya bildiriş…')} onPress={() => router.push('/shop')} />
-          <ListRow icon="chatbubbles" title={tr('Mesajlar')} badge={unreadChats} onPress={() => router.push('/chats')} />
           <ListRow icon="people" title={tr('İcma müzakirəsi')} badge={unreadHall} badgeColor="#1FA463" onPress={() => router.push('/hall')} />
-          <ListRow icon="notifications" title={tr('Bildirişlər')} badge={unread} onPress={() => router.push('/notifications')} />
           <ListRow icon="alarm-outline" title={tr('Xatırlatmalarım')} sub={tr('«Su gələndə bildir», izlədiyim problemlər, öz xatırlatmalarım')} onPress={() => router.push('/reminders')} />
           <ListRow icon="sparkles" title={tr('MİDA Asistan')} sub={profile.asst_off ? tr('Söndürülüb — ana səhifədə görünmür. Yandırmaq üçün toxun') : tr('Açıqdır — söndürmək üçün toxun')}
             onPress={() => Alert.alert(profile.asst_off ? tr('Asistan yandırılsın?') : tr('Asistan söndürülsün?'), profile.asst_off ? tr('Ana səhifədə yenidən görünəcək.') : tr('Ana səhifədən gizlənəcək, səhər xülasəsi gəlməyəcək. Sonra buradan yenidən yandıra bilərsiniz.'), [

@@ -44,13 +44,27 @@ export default function Events() {
   const month = (data?.month || []).filter((e) => kind === 'all' || e.kind === kind);
   const byDay = useMemo(() => {
     const m = new Map<string, MidaEvent[]>();
+    const put = (k: string, e: MidaEvent) => { const l = m.get(k) || []; if (!l.some((x) => x.id === e.id)) m.set(k, [...l, e]); };
     month.forEach((e) => {
       const p = baku(e.starts_at);
-      const k = key(p.y, p.mo, p.d);
-      m.set(k, [...(m.get(k) || []), e]);
+      put(key(p.y, p.mo, p.d), e);
+    });
+    // həftəlik təkrarlanan tədbirlər — ayın hər uyğun gününə (başladığı gündən sonra)
+    const seen = new Set<number>();
+    [...(data?.month || []), ...(data?.up || [])].filter((e) => e.repeat_weekly && (kind === 'all' || e.kind === kind)).forEach((e) => {
+      if (seen.has(e.id)) return;
+      seen.add(e.id);
+      const p = baku(e.starts_at);
+      const startKey = key(p.y, p.mo, p.d);
+      const dow = new Date(Date.UTC(p.y, p.mo, p.d)).getUTCDay();
+      for (let d = 1; d <= days; d++) {
+        if (new Date(Date.UTC(ym.y, ym.mo, d)).getUTCDay() !== dow) continue;
+        const k = key(ym.y, ym.mo, d);
+        if (k >= startKey) put(k, e);
+      }
     });
     return m;
-  }, [month]);
+  }, [month, data, kind, days, ym.y, ym.mo]);
   const todayKey = key(now.y, now.mo, now.d);
   const upcoming = (data?.up || []).filter((e) => (kind === 'all' || e.kind === kind));
   const list = sel ? byDay.get(sel) || [] : upcoming;
@@ -144,7 +158,7 @@ export default function Events() {
             <Text style={{ color: C.muted, textAlign: 'center' }}>{canPost ? tr('Voleybol, uşaq əyləncəsi, kino gecəsi… Birinci siz təklif edin — admin təsdiqləyəndən sonra hamı görəcək.') : tr('Yeni tədbir olanda burada görünəcək.')}</Text>
           </View>
         ) : null}
-        <View style={{ height: canPost ? 70 : 0 }} />
+        <View style={{ height: canPost ? 54 + Math.max(ins.bottom, 12) + 28 : 0 }} />
       </Screen>
       {canPost ? (
         <Pressable onPress={() => router.push('/events/new')} style={({ pressed }) => [{ position: 'absolute', right: 18, bottom: Math.max(ins.bottom, 12) + 12, backgroundColor: C.yellow, borderRadius: 18, paddingHorizontal: 18, height: 54, flexDirection: 'row', alignItems: 'center', gap: 6, shadowColor: '#F2A93B', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={tr('Tədbir təklif et')}>

@@ -109,7 +109,7 @@ export default function Partners() {
 
       <Segmented<Sort> value={sort} onChange={setSort} items={[
         { key: 'best', label: tr('Hamısı') },
-        { key: 'ship', label: `🛵 ${tr('Çatdırılma')}` },
+        { key: 'ship', label: `🛵 ${tr('Evə')}` },
         { key: 'popular', label: tr('Populyar') },
         { key: 'discount', label: tr('Endirim') },
         { key: 'new', label: tr('Yeni') },
@@ -120,7 +120,16 @@ export default function Partners() {
           {cats.map((c) => <Chip key={c.slug} label={c.name} icon={ion(c.icon, 'storefront')} active={cat === c.slug} onPress={() => setCat(c.slug)} />)}
         </Chips>
       ) : null}
-      {!list.length ? <Empty icon="storefront-outline" text={tr('Hələ partnyor yoxdur')} /> : null}
+      {!list.length && data ? (
+        cat || sort === 'ship' || sort === 'discount' ? (
+          <Empty icon="filter-outline" text={tr('Bu seçimdə hələ partnyor yoxdur. «Hamısı»-na baxın.')} />
+        ) : (
+          <View style={{ gap: 10, alignItems: 'center', paddingVertical: 16 }}>
+            <Empty icon="storefront-outline" text={tr('Hələ partnyor yoxdur. Yaxında qonşuluqdakı dükan və xidmətlər burada olacaq.')} />
+            <Btn title={tr('Dükanınız var? Partnyor olun')} icon="storefront-outline" kind="ghost" onPress={() => router.push('/partner/apply')} />
+          </View>
+        )
+      ) : null}
       {list.map((p) => {
         const c = g.placeCats.find((x) => x.slug === p.category);
         const img = p.photos?.[0] || p.image_url;

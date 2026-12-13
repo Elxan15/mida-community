@@ -161,7 +161,7 @@ export default function MapTab() {
               const on = st.area === a.id;
               return (
                 <Pressable key={String(a.id)} onPress={() => set({ area: a.id })} style={[ms.segItem, on && ms.segOn]}>
-                  <Text style={{ fontWeight: '800', color: on ? '#fff' : C.ink, fontSize: 13 }} numberOfLines={1} adjustsFontSizeToFit>{a.name}</Text>
+                  <Text style={{ fontWeight: '800', color: on ? '#fff' : C.ink, fontSize: 13 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{a.id === null ? tr(a.name) : a.name}</Text>
                 </Pressable>
               );
             })}

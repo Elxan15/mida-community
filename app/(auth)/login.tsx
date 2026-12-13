@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Link } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Btn, Field, KeyboardView, s } from '@/components/ui';
@@ -13,6 +13,7 @@ import { LangSwitch } from '@/components/LangSwitch';
 
 export default function Login() {
   const { signIn } = useAuth();
+  const insets = useSafeAreaInsets();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -35,7 +36,7 @@ export default function Login() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.teal }}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: C.teal }}>
       <KeyboardView>
         <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
           <View style={{ padding: 28, paddingTop: 48, gap: 10, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
@@ -48,7 +49,7 @@ export default function Login() {
             <Text style={{ color: '#fff', fontSize: 30, fontWeight: '900', marginTop: 8 }}>{tr('MİDA İcma')}</Text>
             <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 15 }}>{tr('MİDA sakinlərinin tətbiqi: problemlər, xidmətlər, endirimlər, elanlar')}</Text>
           </View>
-          <View style={{ flex: 1, backgroundColor: C.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24 }}>
+          <View style={{ flex: 1, backgroundColor: C.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 24 + insets.bottom }}>
             <View style={{ gap: 14, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
             <Text style={s.title}>{tr('Daxil olun')}</Text>
             <Field label={tr('Telefon')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" autoComplete="tel" />

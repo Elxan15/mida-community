@@ -4919,4 +4919,8 @@ export const RU: Record<string, string> = {
   "Əflatun baba, Leyla nənə və ya Elxan — birini seçin. «Su var?», «santexnik lazımdır», «aptek harada?» kimi yazın, cavabı özü tapır.": "Дедушка Афлатун, бабушка Лейла или Эльхан — выберите одного. Пишите «есть вода?», «нужен сантехник», «где аптека?» — ответ найдётся сам.",
   "«Tibb bacısı», «santexnik», «aptek harada?» — köməkçi kitabçadan, ustalardan və dükanlardan özü tapır. Bilmədiyini adminə ötürür, cavab gələndə öyrənir.": "«Медсестра», «сантехник», «где аптека?» — помощник сам найдёт в справочнике, среди мастеров и магазинов. Чего не знает — передаёт админу и учится на ответе.",
   "Aparın": "Подвезите",
+  "Evə": "На дом",
+  "Bu seçimdə hələ partnyor yoxdur. «Hamısı»-na baxın.": "По этому фильтру партнёров пока нет. Посмотрите «Все».",
+  "Hələ partnyor yoxdur. Yaxında qonşuluqdakı dükan və xidmətlər burada olacaq.": "Партнёров пока нет. Скоро здесь появятся магазины и услуги по соседству.",
+  "Dükanınız var? Partnyor olun": "Есть магазин? Станьте партнёром",
 };
