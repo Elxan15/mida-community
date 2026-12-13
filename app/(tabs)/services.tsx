@@ -19,12 +19,14 @@ import { whatsapp, call } from '@/lib/phone';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { ProInviteCard } from '@/components/ProInviteCard';
 import type { Offer, Person, Pro, ServiceCategory, ServiceRequest } from '@/lib/types';
+import { isFreeToday, loadSpeeds, speedText } from '@/lib/proBadges';
+import { FreeTodayToggle } from '@/components/FreeToday';
 import { tr } from '@/lib/i18n';
 
 type Tab = 'buy' | 'sell';
 
 export default function Services() {
-  const { profile, pro, isAdmin } = useAuth();
+  const { profile, pro, isAdmin, refresh: refreshPro } = useAuth();
   const L = useLayout();
   const [tab, setTab] = useState<Tab>(pro?.status === 'approved' ? 'sell' : 'buy');
   const [cat, setCat] = useState<number | null>(null);
@@ -49,7 +51,10 @@ export default function Services() {
     const links = await supabase.from('service_category_links').select('a, b');
     const proList = (pros.data as Pro[]) || [];
     const ids = proList.map((p) => p.user_id);
-    const ppl = ids.length ? await supabase.from('people').select('*').in('id', ids) : { data: [] };
+    const [ppl, speeds] = await Promise.all([
+      ids.length ? supabase.from('people').select('*').in('id', ids) : Promise.resolve({ data: [] }),
+      loadSpeeds(ids),
+    ]);
     let incoming: ServiceRequest[] = [];
     let myOffers: (Offer & { req?: ServiceRequest })[] = [];
     if (pro?.status === 'approved' && uid) {
@@ -71,6 +76,7 @@ export default function Services() {
       mine: (mine.data as ServiceRequest[]) || [],
       pros: proList,
       people: Object.fromEntries(((ppl.data as Person[]) || []).map((p) => [p.id, p])),
+      speeds,
       pc: ((pcs.data as { user_id: string; category_id: number; is_active?: boolean }[]) || []).filter((x) => x.is_active !== false),
       incoming,
       myOffers,
@@ -83,7 +89,8 @@ export default function Services() {
   const prosIn = (catId: number | null) =>
     (data?.pros || [])
       .filter((p) => (catId == null ? data?.pc.some((x) => x.user_id === p.user_id) : data?.pc.some((x) => x.user_id === p.user_id && x.category_id === catId)))
-      .sort((a, b) => Number(isFuture(b.boost_until)) - Number(isFuture(a.boost_until)) || Number(availOf(a) === 'off') - Number(availOf(b) === 'off') || b.rating_avg - a.rating_avg || b.jobs_done - a.jobs_done);
+      // «Bu gün boşam» deyənlər ən yuxarıda, sonra ⭐ PRO
+      .sort((a, b) => Number(isFreeToday(b)) - Number(isFreeToday(a)) || Number(isFuture(b.boost_until)) - Number(isFuture(a.boost_until)) || Number(availOf(a) === 'off') - Number(availOf(b) === 'off') || b.rating_avg - a.rating_avg || b.jobs_done - a.jobs_done);
   const t = L.tile(L.isTablet ? 150 : 100);
   // kitabçadakı (tətbiqdə olmayan) xidmət göstərənlər — sahibi artıq xidmət profili açıbsa təkrar göstərilmir
   const pbIn = (catId: number | null) =>
@@ -228,7 +235,12 @@ export default function Services() {
                         {p.status !== 'approved' ? <Badge text={tr(PRO_STATUS[p.status]?.label || p.status)} tone={p.status === 'blocked' ? 'red' : 'yellow'} /> : null}
                       </Row>
                       <Text style={s.muted} numberOfLines={1}>{p.title || cats.join(' · ')}</Text>
-                      <Text style={{ color: av.color, fontWeight: '800', fontSize: 12 }}>● {av.label}</Text>
+                      {isFreeToday(p) ? (
+                        <View style={{ alignSelf: 'flex-start', backgroundColor: C.green, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 }}>
+                          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12 }}>● {tr('indi boşdur')}</Text>
+                        </View>
+                      ) : <Text style={{ color: av.color, fontWeight: '800', fontSize: 12 }}>● {av.label}</Text>}
+                      {speedText(data?.speeds[p.user_id]) ? <Text style={[s.muted, { fontSize: 12 }]}>⚡ {speedText(data?.speeds[p.user_id])}</Text> : null}
                       <Row style={{ gap: 6 }}>
                         <Stars value={p.rating_avg} />
                         <Text style={s.muted}>{p.rating_count ? `${Number(p.rating_avg).toFixed(1)} (${p.rating_count})` : 'yeni'} · {p.jobs_done}{tr(" iş")}</Text>
@@ -292,6 +304,7 @@ export default function Services() {
               return [...mine];
             })()}
             ownsPlace={!!data?.ownsPlace}
+            onFree={refreshPro}
           />
           </>
         )}
@@ -301,9 +314,10 @@ export default function Services() {
 }
 
 function SellTab({
-  pro, incoming, myOffers, catName, myCats, myCatIds, ownsPlace,
+  pro: pro0, incoming, myOffers, catName, myCats, myCatIds, ownsPlace, onFree,
 }: {
   pro: Pro | null;
+  onFree?: () => void;
   incoming: ServiceRequest[];
   myOffers: (Offer & { req?: ServiceRequest })[];
   catName: (id: number) => string;
@@ -312,6 +326,7 @@ function SellTab({
   ownsPlace?: boolean;
 }) {
   const [showAll, setShowAll] = useState(false);
+  const pro = pro0 as (Pro & { free_on?: string | null }) | null;
   if ((!pro || pro.status === 'left') && ownsPlace) return null;
   if (!pro || pro.status === 'left')
     return (
@@ -354,6 +369,7 @@ function SellTab({
               <Text style={{ color: '#fff', fontWeight: '800' }}>{av.label}{availOf(pro) === 'paused' && pro.pause_until ? ` · ${tr('qədər')} ${slotStr(pro.pause_until)}` : ''}</Text>
               <Ionicons name="chevron-forward" size={14} color="#fff" />
             </Pressable>
+            <FreeTodayToggle key={`${pro.free_on}`} pro={pro} dark onChange={onFree} />
             <View style={{ flexDirection: 'row' }}>
               {([[pro.rating_count ? Number(pro.rating_avg).toFixed(1) : '—', tr('reytinq')], [String(pro.jobs_done), tr('iş')], [String(pro.rating_count), tr('rəy')], [String(personal.length + general.length), tr('yeni sorğu')]] as const).map(([v, l]) => (
                 <View key={l} style={{ flex: 1, alignItems: 'center' }}>

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Badge, Btn, Card, Empty, Field, Loading, Note, Row, Screen, StarPicker, Stars, Title, s, goBack } from '@/components/ui';
+import { Avatar, Badge, Btn, Card, Empty, Field, Loading, Note, Row, Screen, StarPicker, Stars, Title, s, goBack, kbDoneProps } from '@/components/ui';
 import { PhotoField, Thumbs } from '@/components/Media';
 import { SlotPicker } from '@/components/SlotPicker';
 import { useAuth } from '@/lib/auth';
@@ -17,6 +17,10 @@ import { useGeo } from '@/lib/geo';
 import { openNavigation } from '@/lib/location';
 import { C } from '@/lib/theme';
 import type { Offer, Person, Pro, ServiceRequest } from '@/lib/types';
+import { isFreeToday, loadSpeeds, speedText } from '@/lib/proBadges';
+
+type FreePro = { free_on?: string | null; avail?: string | null };
+type WaPro = { id: string; name: string; phone: string; free: boolean };
 import { tr } from '@/lib/i18n';
 
 type Contact = {
@@ -33,7 +37,7 @@ const num = (t: string) => {
 };
 
 export default function RequestScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, price: focusPrice } = useLocalSearchParams<{ id: string; price?: string }>();
   const { profile, pro, isAdmin } = useAuth();
   const g = useGeo();
   const [busy, setBusy] = useState(false);
@@ -55,6 +59,7 @@ export default function RequestScreen() {
     ]);
     let contact: Contact | null = null;
     if (req.chosen_offer) contact = await rpc<Contact>('request_contact', { p_request: req.id }).catch(() => null);
+    const speeds = await loadSpeeds(offs.map((o) => o.pro_id));
     return {
       req,
       offers: offs,
@@ -63,6 +68,7 @@ export default function RequestScreen() {
       people: Object.fromEntries(((ppl.data as Person[]) || []).map((p) => [p.id, p])),
       pros: Object.fromEntries(((pros.data as Pro[]) || []).map((p) => [p.user_id, p])),
       contact,
+      speeds,
     };
   }, [id]);
 
@@ -228,9 +234,17 @@ export default function RequestScreen() {
 
               {sentOffers.length || !req.target_pro ? <Title>{tr("Təkliflər (")}{sentOffers.length})</Title> : null}
               {sentOffers.map((o) => (
-                <CustomerOffer key={o.id} o={o} req={req} person={data.people[o.pro_id]} pr={data.pros[o.pro_id]} busy={busy} act={act} />
+                <CustomerOffer key={o.id} o={o} req={req} person={data.people[o.pro_id]} pr={data.pros[o.pro_id]} busy={busy} act={act} speed={data.speeds[o.pro_id]} />
               ))}
               {!req.target_pro && !sentOffers.length ? <Empty icon="hourglass-outline" text={tr('Xidmət göstərənlərə bildiriş getdi. Təklif gələn kimi sizə bildiriş gələcək.')} /> : null}
+              {!sentOffers.length ? <WaFallback req={req} cat={data.cat} /> : null}
+              {(req as ServiceRequest & { bq_question_id?: number | null }).bq_question_id ? (
+                <Card style={{ backgroundColor: C.blueSoft }}>
+                  <Text style={s.title}>{tr('Sorğunuz binanıza göndərildi 🏢')}</Text>
+                  <Text style={s.body}>{tr('24 saatda təklif gəlmədi — qonşularınızdan «Binamdan soruş» bölməsində soruşduq. Tanıdıqları ustanı yaza bilərlər.')}</Text>
+                  <Btn title={tr('Qonşuların cavabına bax')} kind="soft" icon="business" onPress={() => router.push('/bq')} />
+                </Card>
+              ) : null}
             </>
           ) : null}
 
@@ -245,7 +259,7 @@ export default function RequestScreen() {
 
       {/* ===================== XİDMƏT GÖSTƏRƏN ===================== */}
       {!isCustomer && canOffer && req.status === 'open' ? (
-        <ProOfferBox req={req} myOffer={myOffer} isTarget={isTarget} me={me!} busy={busy} act={act} />
+        <ProOfferBox req={req} myOffer={myOffer} isTarget={isTarget} me={me!} busy={busy} act={act} focusPrice={focusPrice === '1'} />
       ) : null}
       {!isCustomer && myOffer?.status === 'rejected' ? <Note icon="close-circle-outline">{tr("Müştəri təklifinizi qəbul etmədi və ya başqasını seçdi.")}</Note> : null}
       {!isCustomer && myOffer?.status === 'declined' ? <Note icon="close-circle-outline">{tr("Bu sorğunu rədd etmisiniz.")}</Note> : null}
@@ -298,7 +312,7 @@ function PhaseTrack({ phase }: { phase: string }) {
 type Act = (fn: () => Promise<unknown>, ok?: string) => Promise<void>;
 
 /** Müştəri tərəfində bir təklif: qəbul / rədd / qarşı təklif */
-function CustomerOffer({ o, req, person, pr, busy, act }: { o: Offer; req: ServiceRequest; person?: Person; pr?: Pro; busy: boolean; act: Act }) {
+function CustomerOffer({ o, req, person, pr, busy, act, speed }: { o: Offer; req: ServiceRequest; person?: Person; pr?: Pro; busy: boolean; act: Act; speed?: number }) {
   const [counter, setCounter] = useState(false);
   const [price, setPrice] = useState(o.price != null ? String(o.price) : '');
   const [slot, setSlot] = useState<string | null>(o.slot_at || null);
@@ -315,6 +329,8 @@ function CustomerOffer({ o, req, person, pr, busy, act }: { o: Offer; req: Servi
             <Stars value={pr?.rating_avg || 0} />
             <Text style={s.muted}>{pr?.rating_count ? Number(pr.rating_avg).toFixed(1) : 'yeni'} · {pr?.jobs_done || 0}{tr(" iş")}</Text>
           </Row>
+          {isFreeToday(pr as FreePro) ? <Text style={{ color: C.green, fontWeight: '800', fontSize: 12.5 }}>● {tr('indi boşdur')}</Text> : null}
+          {speedText(speed) ? <Text style={[s.muted, { fontSize: 12.5 }]}>⚡ {speedText(speed)}</Text> : null}
         </View>
         <Text style={{ fontSize: 20, fontWeight: '900', color: C.teal }}>{o.price != null ? money(o.price) : tr("Razılaşma")}</Text>
       </Row>
@@ -356,9 +372,9 @@ function CustomerOffer({ o, req, person, pr, busy, act }: { o: Offer; req: Servi
 }
 
 /** Xidmət göstərən tərəfi: təklif ver / fərdi sorğunu qəbul et / qarşı təklifə cavab */
-function ProOfferBox({ req, myOffer, isTarget, me, busy, act }: { req: ServiceRequest; myOffer?: Offer; isTarget: boolean; me: string; busy: boolean; act: Act }) {
+function ProOfferBox({ req, myOffer, isTarget, me, busy, act, focusPrice }: { req: ServiceRequest; myOffer?: Offer; isTarget: boolean; me: string; busy: boolean; act: Act; focusPrice?: boolean }) {
   const active = myOffer?.status === 'sent' ? myOffer : undefined;
-  const [form, setForm] = useState(!isTarget && !active);
+  const [form, setForm] = useState((!isTarget && !active) || !!focusPrice);
   const [price, setPrice] = useState(active?.price != null ? String(active.price) : req.budget_azn != null ? String(req.budget_azn) : '');
   const [slot, setSlot] = useState<string | null>(active?.slot_at || req.slot_at || null);
   const [note, setNote] = useState('');
@@ -369,6 +385,21 @@ function ProOfferBox({ req, myOffer, isTarget, me, busy, act }: { req: ServiceRe
     if (Number.isNaN(p)) return Alert.alert(tr('Qiyməti rəqəmlə yazın'));
     act(() => rpc('make_offer', { p_request: req.id, p_price: p, p_slot: slot, p_duration: null, p_note: note }), active ? 'Təklif yeniləndi ✅' : 'Təklifiniz göndərildi ✅').then(() => setForm(false));
   };
+  // hazır cavab: bir toxunuşla təklif (yazılıbsa qiymət ilə)
+  const quick = (text: string) => {
+    const p = num(price);
+    if (Number.isNaN(p)) return Alert.alert(tr('Qiyməti rəqəmlə yazın'));
+    act(() => rpc('make_offer', { p_request: req.id, p_price: p, p_slot: null, p_duration: null, p_note: [text, note.trim()].filter(Boolean).join('. ') }), tr('Təklifiniz göndərildi ✅')).then(() => setForm(false));
+  };
+  // «Şəkil göndərin» — müştəriyə yazışmada hazır xahiş
+  const askPhoto = () => act(async () => {
+    const conv = await rpc<number>('start_chat', { p_user: req.customer_id });
+    await rpc('send_message_x', {
+      p_conv: conv, p_kind: 'text', p_body: tr('Salam! Sorğunuzu gördüm. Zəhmət olmasa, şəkil göndərin — dəqiq qiymət deyim.'),
+      p_photos: [], p_lat: null, p_lng: null, p_reply: null, p_request: req.id, p_meta: null,
+    });
+    router.push(`/chat/${conv}`);
+  });
 
   return (
     <Card>
@@ -419,7 +450,16 @@ function ProOfferBox({ req, myOffer, isTarget, me, busy, act }: { req: ServiceRe
 
       {form ? (
         <View style={{ gap: 10 }}>
-          <Field label={tr('Qiymət (AZN)')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder={tr('Məs.: 25 (boş = razılaşma ilə)')} />
+          <BigPrice value={price} onChange={setPrice} autoFocus={!!focusPrice} />
+          {!active ? (
+            <View style={{ gap: 8 }}>
+              <Text style={s.label}>{tr('Hazır cavab — bir toxunuşla göndərin')}</Text>
+              <QuickAnswer icon="today" title={tr('Bu gün gələ bilərəm')} disabled={busy} onPress={() => quick(tr('Bu gün gələ bilərəm'))} />
+              <QuickAnswer icon="calendar" title={tr('Sabah gələ bilərəm')} disabled={busy} onPress={() => quick(tr('Sabah gələ bilərəm'))} />
+              <QuickAnswer icon="camera" title={tr('Şəkil göndərin')} sub={tr('Müştəriyə yazışmada xahiş gedəcək')} disabled={busy} onPress={askPhoto} />
+              <Text style={[s.label, { marginTop: 4 }]}>{tr('və ya vaxt seçib ətraflı yazın')}</Text>
+            </View>
+          ) : null}
           <Text style={s.label}>{tr('Vaxt')} {req.slot_at ? `(${tr('müştəri')}: ${slotStr(req.slot_at)})` : ''}</Text>
           <SlotPicker pro={me} value={slot} onChange={setSlot} />
           <Field label={tr('Qeyd')} value={note} onChangeText={setNote} placeholder={tr('Məs.: material daxil, 1 saat çəkər')} multiline />
@@ -549,6 +589,70 @@ function RateCustomer({ id, onDone }: { id: number; onDone: () => void }) {
           setBusy(false);
         }
       }} />
+    </Card>
+  );
+}
+
+/** Böyük rəqəmli qiymət xanası — usta üçün rahat */
+function BigPrice({ value, onChange, autoFocus }: { value: string; onChange: (v: string) => void; autoFocus?: boolean }) {
+  return (
+    <View style={{ gap: 4 }}>
+      <Text style={s.label}>{tr('Qiymət (AZN)')}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 18, borderWidth: 2, borderColor: C.teal, paddingHorizontal: 16 }}>
+        <TextInput
+          value={value}
+          onChangeText={(v) => onChange(v.replace(/[^\d.,]/g, ''))}
+          keyboardType="decimal-pad"
+          placeholder="0"
+          placeholderTextColor="#B8C2C1"
+          autoFocus={autoFocus}
+          maxLength={7}
+          style={{ flex: 1, fontSize: 38, fontWeight: '900', color: C.ink, paddingVertical: 10, textAlign: 'center' }}
+          accessibilityLabel={tr('Qiymət (AZN)')}
+          {...kbDoneProps}
+        />
+        <Text style={{ fontSize: 28, fontWeight: '900', color: C.teal }}>₼</Text>
+      </View>
+      <Text style={s.hint}>{tr('Boş qalsa — «razılaşma ilə»')}</Text>
+    </View>
+  );
+}
+
+/** Ustanın böyük hazır cavab düyməsi */
+function QuickAnswer({ icon, title, sub, onPress, disabled }: { icon: 'today' | 'calendar' | 'camera'; title: string; sub?: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: C.tealSoft, opacity: pressed || disabled ? 0.7 : 1 })}>
+      <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={20} color="#fff" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 16.5, fontWeight: '900', color: C.ink }}>{title}</Text>
+        {sub ? <Text style={s.muted}>{sub}</Text> : null}
+      </View>
+      <Ionicons name="send" size={18} color={C.teal} />
+    </Pressable>
+  );
+}
+
+/** 30 dəqiqədə təklif gəlməyibsə: nömrəsini paylaşmağa razı olan ustalara WhatsApp-da hazır mətnlə yazmaq */
+function WaFallback({ req, cat }: { req: ServiceRequest; cat: string }) {
+  const old = Date.now() - new Date(req.created_at).getTime() > 30 * 60000;
+  const { data } = useLoad(async () => (old ? await rpc<WaPro[]>('request_wa_pros', { p_request: req.id }).catch(() => []) : []), [req.id, old]);
+  if (!old || !data?.length) return null;
+  const text = `${tr('Salam! MIDA Community-dən yazıram.')} ${cat ? `${cat}: ` : ''}«${req.title}». ${tr('Baxa bilərsiniz?')}`;
+  return (
+    <Card style={{ backgroundColor: C.greenSoft }}>
+      <Text style={s.title}>{tr('Hələ təklif yoxdur — birbaşa yazın')}</Text>
+      <Text style={s.muted}>{tr('Bu ustalar nömrəsini paylaşmağa razıdır. WhatsApp-da hazır mətn açılacaq.')}</Text>
+      {data.map((p) => (
+        <Row key={p.id}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{p.name}</Text>
+            {p.free ? <Text style={{ color: C.green, fontWeight: '800', fontSize: 12 }}>● {tr('indi boşdur')}</Text> : null}
+          </View>
+          <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="soft" onPress={() => { rpc('log_pro_call', { p_pro: p.id, p_kind: 'whatsapp' }).catch(() => null); whatsapp(p.phone, text); }} />
+        </Row>
+      ))}
     </Card>
   );
 }

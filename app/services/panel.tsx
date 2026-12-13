@@ -14,6 +14,9 @@ import { C } from '@/lib/theme';
 import type { Pro, ServiceCategory } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 import { ProPlaceEditor } from '@/components/ProPlace';
+import { FreeTodayToggle } from '@/components/FreeToday';
+
+type ProX = Pro & { free_on?: string | null; wa_ok?: boolean };
 
 type PC = { category_id: number; is_active: boolean | null; price_from: string | null; service_categories: ServiceCategory | null };
 type Weekly = Record<string, [string, string] | null>;
@@ -110,6 +113,8 @@ export default function ProPanel() {
       </Pressable>
 
       <AvailCard pro={pro} cur={cur} busy={busy} act={act} />
+      {pro.status === 'approved' ? <FreeTodayToggle key={`free-${(pro as ProX).free_on}`} pro={pro as ProX} onChange={() => { reload(); refresh(); }} /> : null}
+      {pro.status === 'approved' ? <WaShare on={!!(pro as ProX).wa_ok} act={act} /> : null}
 
       <ProPlaceEditor key={`${pro.work_lat}-${pro.work_lng}`} pro={pro} onSaved={reload} />
 
@@ -354,6 +359,21 @@ function DaysOff({ off, busy, act }: { off: { day: string; note: string | null }
         </Row>
       ) : null}
       {off.length ? <Text style={s.muted}>{tr("Qarşıdakı istirahət günləri: ")}{off.length}</Text> : null}
+    </Card>
+  );
+}
+
+/** Razılıq: sakinin sorğusuna 30 dəqiqədə heç kim cavab verməyəndə, ona nömrəmi WhatsApp düyməsi kimi göstər */
+function WaShare({ on, act }: { on: boolean; act: Act }) {
+  return (
+    <Card>
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Text style={s.title}>{tr('Cavabsız sorğuda nömrəmi göstər')}</Text>
+          <Text style={s.muted}>{tr('Sakinin sorğusuna 30 dəqiqədə təklif gəlməsə, ona sizə WhatsApp-da yazmaq düyməsi çıxacaq. Yalnız sizin növünüzdəki sorğularda.')}</Text>
+        </View>
+        <Switch value={on} onValueChange={(v) => act(() => rpc('pro_set_wa_ok', { p_on: v }))} trackColor={{ true: C.teal }} />
+      </Row>
     </Card>
   );
 }

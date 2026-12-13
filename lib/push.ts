@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
@@ -53,7 +53,21 @@ export async function registerPush(userId: string) {
         enableVibrate: false,
         lightColor: '#0B4F55',
       });
+      // ustaya yeni sorğu: ayrıca yüksək prioritetli «İş» kanalı (səsli, ekranda üstdən çıxır)
+      await Notifications.setNotificationChannelAsync('job', {
+        name: tr('İş'),
+        description: tr('Yeni xidmət sorğuları'),
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 150, 250],
+        lightColor: '#0B4F55',
+      });
     }
+    // ustaya yeni sorğu: «Gəlirəm» / «Qiymət yazım» / «Bacarmıram» — bildirişin üstündən cavab
+    await Notifications.setNotificationCategoryAsync('job', [
+      { identifier: 'job_come', buttonTitle: tr('Gəlirəm'), options: { opensAppToForeground: true } },
+      { identifier: 'job_price', buttonTitle: tr('Qiymət yazım'), options: { opensAppToForeground: true } },
+      { identifier: 'job_no', buttonTitle: tr('Bacarmıram'), options: { opensAppToForeground: false, isDestructive: true } },
+    ]).catch(() => null);
     // «İcma müzakirəsi» bildirişinin üstündə: «Səssiz et» / «Aç»
     await Notifications.setNotificationCategoryAsync('hall', [
       { identifier: 'hall_mute', buttonTitle: tr('🔕 Səssiz et'), options: { opensAppToForeground: false } },
@@ -72,6 +86,8 @@ export async function registerPush(userId: string) {
     const token = (await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
     myPushToken = token;
     await supabase.from('push_tokens').upsert({ token, user_id: userId, platform: Platform.OS, updated_at: new Date().toISOString() });
+    // serverə de: bu telefonda «İş» kanalı var (yoxdursa server adi kanaldan göndərir — köhnə versiyada bildiriş itməsin)
+    if (Platform.OS === 'android') await supabase.rpc('push_token_caps', { p_token: token, p_job: true }).then(() => null, () => null);
   } catch (e) {
     console.warn('Push qeydiyyatı alınmadı', e);
   }
@@ -219,8 +235,38 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
   }
 }
 
-function onResponse(r: { actionIdentifier: string; notification: { request: { content: { data: unknown } } } }) {
+// eyni cavab iki dəfə işlənməsin (həm dinləyici, həm «son cavab» gələ bilər)
+const handled = new Set<string>();
+
+/** Usta bildirişin düyməsini basıb: «Gəlirəm» → təklif, «Qiymət yazım» → sorğu ekranı (qiymət xanası), «Bacarmıram» → imtina */
+function onJobAction(action: string, d: Record<string, unknown>, notifId: string) {
+  const id = Number(d.id);
+  if (!id) return;
+  Notifications.dismissNotificationAsync(notifId).catch(() => null);
+  if (action === 'job_no') {
+    supabase.rpc('decline_request', { p_request: id }).then(() => null, () => null);
+    return;
+  }
+  if (action === 'job_price') {
+    router.push({ pathname: '/services/request/[id]', params: { id: String(id), price: '1' } });
+    return;
+  }
+  supabase.rpc('make_offer', { p_request: id, p_price: null, p_slot: null, p_duration: null, p_note: tr('Gəlirəm') }).then(({ error }) => {
+    router.push(`/services/request/${id}`);
+    if (error) Alert.alert(tr('Təklif göndərilmədi'), error.message);
+  }, () => router.push(`/services/request/${id}`));
+}
+
+function onResponse(r: Notifications.NotificationResponse) {
   const d = r.notification.request.content.data as Record<string, unknown> | undefined;
+  const key = `${r.notification.request.identifier}:${r.actionIdentifier}`;
+  if (handled.has(key)) return;
+  handled.add(key);
+  if (r.actionIdentifier.startsWith('job_') && d) {
+    onJobAction(r.actionIdentifier, d, r.notification.request.identifier);
+    try { Notifications.clearLastNotificationResponse(); } catch { /* köhnə modul */ }
+    return;
+  }
   if ((r.actionIdentifier === 'rem_done' || r.actionIdentifier === 'rem_snooze') && d?.rid != null) {
     const id = Number(d.rid);
     (r.actionIdentifier === 'rem_done' ? supabase.rpc('reminder_done', { p_id: id }) : supabase.rpc('reminder_snooze', { p_id: id, p_min: 10 })).then(() => null, () => null);

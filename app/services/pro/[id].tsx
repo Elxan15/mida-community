@@ -20,6 +20,7 @@ import type { Person, Pro, Review, ServiceCategory } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 import { ReasonModal, type ReasonAsk } from '@/components/ReasonModal';
 import { ProPlaceView } from '@/components/ProPlace';
+import { isFreeToday, loadSpeeds, speedText } from '@/lib/proBadges';
 
 export default function ProProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -27,12 +28,13 @@ export default function ProProfile() {
   const [complain, setComplain] = useState<ReasonAsk>(null);
   const [showCal, setShowCal] = useState(false);
   const { data, loading, reload } = useLoad(async () => {
-    const [p, person, pcs, revs, prices] = await Promise.all([
+    const [p, person, pcs, revs, prices, speeds] = await Promise.all([
       supabase.from('pros').select('*').eq('user_id', id).maybeSingle(),
       supabase.from('people').select('*').eq('id', id).maybeSingle(),
       supabase.from('pro_categories').select('category_id, is_active, price_from, service_categories(id, name)').eq('user_id', id),
       supabase.from('service_reviews').select('*').eq('pro_id', id).eq('status', 'published').order('created_at', { ascending: false }).limit(50),
       supabase.from('pro_prices').select('*').eq('user_id', id).order('sort_order').order('id'),
+      loadSpeeds([String(id)]),
     ]);
     const rv = (revs.data as Review[]) || [];
     const authors = rv.length ? await supabase.from('people').select('id, full_name').in('id', rv.map((r) => r.customer_id)) : { data: [] };
@@ -40,6 +42,7 @@ export default function ProProfile() {
     const services = ((pcs.data as unknown as PC[]) || []).filter((x) => x.service_categories);
     return {
       pro: p.data as Pro | null,
+      speed: speeds[String(id)] as number | undefined,
       person: person.data as Person | null,
       services,
       prices: (prices.data as PriceRow[]) || [],
@@ -85,7 +88,9 @@ export default function ProProfile() {
         <Row style={{ gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
           {working ? <Badge text={tr('Təsdiqlənmiş xidmət göstərən')} tone="green" /> : <Badge text={PRO_STATUS[pro.status]?.label || pro.status} tone={PRO_STATUS[pro.status]?.tone || 'gray'} />}
           {isFuture(pro.boost_until) ? <Badge text={tr('⭐ PRO')} tone="yellow" /> : null}
+          {working && isFreeToday(pro) ? <Badge text={`● ${tr('indi boşdur')}`} tone="green" /> : null}
         </Row>
+        {working && speedText(data.speed) ? <Text style={[s.muted, { textAlign: 'center' }]}>⚡ {speedText(data.speed)}</Text> : null}
         {working ? (
           <Row style={{ gap: 6 }}>
             <Ionicons name={av.icon} size={16} color={av.color} />

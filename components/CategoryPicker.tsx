@@ -38,8 +38,15 @@ export function CategoryPicker({
       const g = c.grp || 'Digər';
       groups.set(g, [...(groups.get(g) || []), c]);
     });
-    return [...groups.entries()].map(([title, data]) => ({ title, data }));
-  }, [cats, q]);
+    const list = [...groups.entries()].map(([title, data]) => ({ title, data }));
+    if (!counts) return list;
+    // ustası olan növlər əvvəl: həm qrupların, həm qrup daxilində (sabit sıralama — qalanı adminin ardıcıllığı ilə)
+    const has = (c: ServiceCategory) => (counts[c.id] ? 1 : 0);
+    return list
+      .map((g, i) => ({ ...g, i, data: g.data.map((c, j) => ({ c, j })).sort((a, b) => has(b.c) - has(a.c) || a.j - b.j).map((x) => x.c) }))
+      .sort((a, b) => Number(b.data.some(has)) - Number(a.data.some(has)) || a.i - b.i)
+      .map(({ title, data }) => ({ title, data }));
+  }, [cats, q, counts]);
 
   const toggle = (id: number) => {
     if (max === 1) {
@@ -101,7 +108,7 @@ export function CategoryPicker({
                     <Ionicons name={ion(c.icon, 'construct')} size={19} color={on ? '#fff' : c.color} />
                   </View>
                   <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{c.name}</Text>
-                  {counts ? <Text style={s.muted}>{counts[c.id] ? `${counts[c.id]} ${tr(proWord(c.grp))}` : ''}</Text> : null}
+                  {counts ? <Text style={s.muted}>{counts[c.id] ? `${counts[c.id]} ${tr(proWord(c.grp))}` : tr('hələ yoxdur')}</Text> : null}
                   <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={on ? c.color : C.line} />
                 </Pressable>
               );
