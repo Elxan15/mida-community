@@ -10,7 +10,7 @@ import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
 type R = {
-  avg: number | null; count: number; can_review: boolean; mine: { stars: number; body: string | null } | null;
+  avg: number | null; count: number; can_review: boolean; resident_ok?: boolean; mine: { stars: number; body: string | null } | null;
   items: { id: number; stars: number; body: string | null; reply: string | null; at: string; user_id: string; name: string; avatar: string | null; title: string | null }[];
 };
 
@@ -26,7 +26,7 @@ export function Stars({ n, size = 16, onPick }: { n: number; size?: number; onPi
   );
 }
 
-/** Partnyor rəyləri — yazmaq yalnız sakin kartı oxudulandan sonra */
+/** Məkan rəyləri — 1–5 ulduz + bir sətir; yalnız təsdiqlənmiş sakin, hər məkana bir rəy (dəyişmək olar) */
 export function PlaceReviews({ placeId, owner, autoOpen }: { placeId: number; owner: boolean; autoOpen?: boolean }) {
   const { data, reload } = useLoad(() => rpc<R>('place_reviews_list', { p_place: placeId }), [placeId]);
   const [open, setOpen] = useState(!!autoOpen);
@@ -43,15 +43,16 @@ export function PlaceReviews({ placeId, owner, autoOpen }: { placeId: number; ow
   return (
     <View style={{ gap: 10 }}>
       <Title>{tr("Rəylər ")}{data.count ? `· ${Number(data.avg).toFixed(1)} ★ (${data.count})` : ''}</Title>
+      {Number(data.avg) >= 4.5 && data.count >= 5 ? <Text style={{ color: C.green, fontWeight: '900' }}>🏅 {tr('MİDA sakinlərinin seçimi')}</Text> : null}
       {!owner && data.can_review && !open ? (
         <Btn title={data.mine ? tr("Rəyimi dəyiş") : tr("⭐ Rəy yaz")} kind="ghost" onPress={() => { setOpen(true); setStars(data.mine?.stars || 0); setBody(data.mine?.body || ''); }} />
       ) : null}
-      {!owner && !data.can_review ? <Text style={s.muted}>{tr('Rəy yazmaq üçün bu partnyorda sakin kartınızı oxutun.')}</Text> : null}
+      {!owner && !data.can_review && data.resident_ok === false ? <Text style={s.muted}>{tr('Qiymət vermək üçün hesabınız təsdiqlənməlidir (admin ünvanınızı yoxlayır).')}</Text> : null}
       {open ? (
         <Card>
           <Text style={s.title}>{tr('Necə idi?')}</Text>
           <Stars n={stars} size={34} onPick={setStars} />
-          <Field label={tr('Şərh (istəyə görə)')} value={body} onChangeText={setBody} multiline placeholder={tr('Xidmət, qiymət, münasibət...')} />
+          <Field label={tr('Bir sətirlə (istəyə görə)')} value={body} onChangeText={setBody} maxLength={160} placeholder={tr('Xidmət, qiymət, münasibət...')} />
           <Row>
             <Btn title={tr('Göndər')} onPress={send} style={{ flex: 2 }} />
             <Btn title={tr('Bağla')} kind="ghost" onPress={() => setOpen(false)} style={{ flex: 1 }} />

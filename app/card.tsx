@@ -125,6 +125,7 @@ export default function Card() {
         </View>
       ) : null}
       <Note icon="shield-checkmark-outline">{tr("Kartı İcma partnyorunda və ya xidmət göstərənə göstərin. Kod canlıdır")}{Platform.OS === 'android' ? tr(", ekran şəkli bloklanıb") : ''}{tr(" — köhnə şəkil və ya screenshot işləməyəcək.")}</Note>
+      <Btn title={tr('Kassadakı QR-ı oxut')} icon="scan" kind="soft" onPress={() => router.push({ pathname: '/scan', params: { mode: 'till' } })} />
       {pro?.status === 'approved' || ownsPlaces ? (
         <Btn title={tr('Başqasının kartını oxut')} kind="yellow" icon="scan" onPress={() => router.push({ pathname: '/scan', params: { mode: ownsPlaces ? 'partner' : 'job' } })} />
       ) : null}

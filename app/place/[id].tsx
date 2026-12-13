@@ -83,6 +83,7 @@ export default function PlaceScreen() {
           {pd?.open ? <Badge text={`🛵 ${tr('Onlayn çatdırılma')}`} tone="teal" /> : null}
           {p.is_partner ? <Badge text={tr('İcma partnyoru')} tone="green" /> : null}
           {isFuture(p.featured_until) ? <Badge text={tr('⭐ Seçilmiş')} tone="yellow" /> : null}
+          {Number(p.rating_avg) >= 4.5 && Number(p.rating_count) >= 5 ? <Badge text={`🏅 ${tr('MİDA sakinlərinin seçimi')}`} tone="green" /> : null}
         </Row>
         {pd?.open ? (
           <View style={{ flexDirection: 'row', backgroundColor: C.bg, borderRadius: 14, paddingVertical: 10 }}>
@@ -124,6 +125,18 @@ export default function PlaceScreen() {
               </Pressable>
             ))}
           </ScrollView>
+        </View>
+      ) : null}
+      {p.is_partner && p.flash_text && isFuture(p.flash_until) ? (
+        <View style={{ backgroundColor: '#FFF4E5', borderRadius: 20, overflow: 'hidden', borderWidth: 2, borderColor: '#F2994A' }}>
+          {(p as Place & { flash_photo?: string | null }).flash_photo ? <Image source={{ uri: (p as Place & { flash_photo?: string | null }).flash_photo! }} style={{ width: '100%', height: 180 }} resizeMode="cover" /> : null}
+          <View style={{ padding: 14, gap: 4 }}>
+            <Row>
+              <Text style={{ flex: 1, fontWeight: '900', color: '#B25A00', fontSize: 17 }}>🔥 {p.flash_text}</Text>
+              {Number((p as Place & { flash_pct?: number | null }).flash_pct) > 0 ? <Text style={{ fontSize: 26, fontWeight: '900', color: C.red }}>−{Number((p as Place & { flash_pct?: number | null }).flash_pct)}%</Text> : null}
+            </Row>
+            <Text style={{ color: '#B25A00', fontSize: 13 }}>{tr('qədər')} {dateStr(p.flash_until!)}</Text>
+          </View>
         </View>
       ) : null}
       {p.is_partner && p.card_on !== false ? (
@@ -178,11 +191,12 @@ export default function PlaceScreen() {
         <Btn title={tr('Instagram')} kind="ghost" icon="logo-instagram" onPress={() => Linking.openURL(`https://instagram.com/${p.instagram!.replace('@', '')}`)} />
       ) : null}
       {owner ? <Btn title={tr('Partnyor panelim')} kind="yellow" icon="stats-chart" onPress={() => router.push('/partner')} /> : null}
-      {!p.owner_id && !isAdmin ? (
-        <Card>
-          <Text style={{ fontWeight: '800', color: C.ink }}>{tr('Bu obyekt sizindir?')}</Text>
-          <Text style={s.muted}>{tr('Hesabınıza bağlayın: statistikanı görün, məlumatı yeniləyin, İcma partnyoru olun.')}</Text>
-          <Btn title={tr('Bu obyekt mənimdir')} kind="soft" icon="key-outline" onPress={() => router.push({ pathname: '/partner/apply', params: { place: String(p.id) } })} />
+      {/* partnyor olmayan obyekt: sahibi (və ya sahibi olduğunu deyən) bir toxunuşla müraciət edir — obyekt əvvəlcədən seçilir */}
+      {!p.is_partner && !isAdmin && (!p.owner_id || owner) ? (
+        <Card style={{ backgroundColor: C.tealSoft }}>
+          <Text style={{ fontWeight: '900', color: C.teal, fontSize: 16 }}>{owner ? tr('İcma partnyoru olun 🤝') : tr('Bu obyekt sizindir? Partnyor olun 🤝')}</Text>
+          <Text style={s.muted}>{tr('Sakinlərə endirim verin, xəritədə nişan alın, statistikanı görün.')}</Text>
+          <Btn title={tr('Partnyor olun')} icon="storefront-outline" onPress={() => router.push({ pathname: '/partner/apply', params: { place: String(p.id) } })} />
         </Card>
       ) : null}
       {isAdmin ? (
@@ -191,7 +205,7 @@ export default function PlaceScreen() {
       <View style={{ alignItems: 'center', paddingTop: 8 }}>
         <Ionicons name="location" size={16} color={C.muted} />
       </View>
-      {p.is_partner ? <PlaceReviews placeId={p.id} owner={owner || isAdmin} autoOpen={review === '1'} /> : null}
+      <PlaceReviews placeId={p.id} owner={owner || isAdmin} autoOpen={review === '1'} />
     </Screen>
   );
 }

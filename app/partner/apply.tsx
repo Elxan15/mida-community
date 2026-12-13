@@ -88,9 +88,10 @@ export default function Apply() {
             <View key={a.id} style={{ gap: 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{a.name || places.find((p) => p.id === a.place_id)?.name || `#${a.id}`}</Text>
-                <Badge text={({ pending: 'Göndərildi', reviewing: 'Baxılır', info_requested: 'Məlumat lazımdır', approved: 'Təsdiqləndi', rejected: 'Rədd edildi' } as Record<string, string>)[a.status] || a.status} tone={a.status === 'approved' ? 'green' : a.status === 'rejected' ? 'red' : a.status === 'info_requested' ? 'red' : 'yellow'} />
+                <Badge text={({ pending: tr('Baxılır ⏳'), reviewing: tr('Baxılır ⏳'), info_requested: tr('Məlumat lazımdır'), approved: tr('Təsdiqləndi'), rejected: tr('Rədd edildi') } as Record<string, string>)[a.status] || a.status} tone={a.status === 'approved' ? 'green' : a.status === 'rejected' ? 'red' : a.status === 'info_requested' ? 'red' : 'yellow'} />
               </View>
               <Text style={s.muted}>{dateStr(a.created_at)}{a.admin_note && a.status !== 'info_requested' ? ` · Admin: ${a.admin_note}` : ''}</Text>
+              {a.status === 'pending' || a.status === 'reviewing' ? <Text style={s.muted}>{tr('Admin müraciətinizə baxır, adətən 2 gün ərzində cavab verilir. Nəticə bildirişlə gələcək.')}</Text> : null}
               {a.status === 'info_requested' ? <InfoReply app={a} onDone={() => setApps((x) => x.map((y) => (y.id === a.id ? { ...y, status: 'reviewing' } : y)))} /> : null}
               {a.reply && a.status !== 'info_requested' ? <Text style={s.muted}>{tr("Cavabınız: ")}{a.reply}</Text> : null}
             </View>

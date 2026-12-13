@@ -95,7 +95,13 @@ export default function Partners() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {flashes.map((p) => (
               <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={({ pressed }) => ({ width: '100%', backgroundColor: '#FFF4E5', borderRadius: 18, padding: 14, gap: 6, borderWidth: 2, borderColor: '#F2994A', opacity: pressed ? 0.85 : 1 })}>
-                <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{p.name}</Text>
+                {(p as typeof p & { flash_photo?: string | null }).flash_photo ? (
+                  <Image source={{ uri: (p as typeof p & { flash_photo?: string | null }).flash_photo! }} style={{ width: '100%', height: 150, borderRadius: 12 }} resizeMode="cover" />
+                ) : null}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Text style={{ flex: 1, fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{p.name}</Text>
+                  {Number((p as typeof p & { flash_pct?: number | null }).flash_pct) > 0 ? <Text style={{ fontSize: 24, fontWeight: '900', color: C.red }}>−{Number((p as typeof p & { flash_pct?: number | null }).flash_pct)}%</Text> : null}
+                </View>
                 <Text style={{ color: '#B25A00', fontWeight: '800' }} numberOfLines={3}>{p.flash_text}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Ionicons name="time-outline" size={14} color="#B25A00" />

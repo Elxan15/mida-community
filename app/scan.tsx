@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,14 +14,16 @@ import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
 import type { Place } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { parseTill } from '@/components/TillQR';
 
-type Mode = 'partner' | 'job' | 'verify';
+type Mode = 'partner' | 'job' | 'verify' | 'till';
 type Res = Record<string, string | number | boolean | null>;
 
 /** QR oxutma: hər rejim yalnız ona aid olan şəxsə görünür.
  *  - partner: yalnız sizin öz partnyor obyektləriniz
  *  - job: təsdiqlənmiş usta — işi bitirmək
- *  - verify: admin — sakini yoxlamaq */
+ *  - verify: admin — sakini yoxlamaq
+ *  - till: hər sakin — kassadakı partnyor QR-ını oxuyub endirim almaq */
 export default function Scan() {
   const params = useLocalSearchParams<{ mode?: string; place?: string }>();
   const { profile, pro, isAdmin } = useAuth();
@@ -56,6 +58,7 @@ export default function Scan() {
     ...(places.length ? [{ key: 'partner' as Mode, label: tr('Müştəri (endirim)') }] : []),
     ...(pro?.status === 'approved' ? [{ key: 'job' as Mode, label: tr('İş bitdi') }] : []),
     ...(isAdmin ? [{ key: 'verify' as Mode, label: tr('Sakini yoxla') }] : []),
+    ...(profile ? [{ key: 'till' as Mode, label: tr('Kassada endirim') }] : []),
   ];
   useEffect(() => {
     if (!loaded || mode) return;
@@ -67,6 +70,16 @@ export default function Scan() {
   const onScan = async (data: string) => {
     if (lock.current || result || !mode) return;
     lock.current = true;
+    // kassadakı partnyor QR-ı: hansı rejimdə olursa olsun, sakin endirim ekranına keçir
+    const till = parseTill(data);
+    if (till) {
+      router.replace({ pathname: '/till/[id]', params: { id: String(till.id), c: till.code } });
+      return;
+    }
+    if (mode === 'till') {
+      Alert.alert(tr('Bu kassa QR-ı deyil'), tr('Partnyorun kassasındakı MİDA QR-ını oxudun.'), [{ text: tr('Yenidən'), onPress: () => (lock.current = false) }]);
+      return;
+    }
     try {
       if (mode === 'partner' && !place) throw new Error('Əvvəlcə obyekti seçin');
       const r = await rpc<Res>('scan_card', {
@@ -139,6 +152,8 @@ export default function Scan() {
                 )}
                 <Field label={tr('Hesabın məbləği (AZN)')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder={tr('Məs.: 25.50')} hint={tr('Məbləği yazsanız endirim, bonus və ödəniləcək məbləğ avtomatik hesablanacaq')} />
               </View>
+            ) : mode === 'till' ? (
+              <Text style={s.muted}>{tr('Partnyorun kassasındakı MİDA QR-ını oxudun, məbləği yazın — kassir təsdiqləyəndə endirim və bonus alırsınız.')}</Text>
             ) : mode === 'job' ? (
               <Text style={s.muted}>{tr('Müştərinin sakin kartını oxutduqda iş bitmiş sayılır, siz də müştərini qiymətləndirə biləcəksiniz.')}</Text>
             ) : (
@@ -148,7 +163,7 @@ export default function Scan() {
               <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={(e) => onScan(e.data)} />
               <View pointerEvents="none" style={{ position: 'absolute', top: '15%', left: '15%', right: '15%', bottom: '15%', borderWidth: 3, borderColor: C.yellow, borderRadius: 18 }} />
             </View>
-            <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Sakinin telefonundakı canlı QR kodu çərçivəyə gətirin')}</Text>
+            <Text style={[s.muted, { textAlign: 'center' }]}>{mode === 'till' ? tr('Kassadakı QR kodu çərçivəyə gətirin') : tr('Sakinin telefonundakı canlı QR kodu çərçivəyə gətirin')}</Text>
           </>
         )}
       </ScrollView>

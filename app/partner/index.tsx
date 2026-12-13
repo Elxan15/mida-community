@@ -19,6 +19,8 @@ import { C, MAX_W } from '@/lib/theme';
 import type { Package, Place } from '@/lib/types';
 import type { IonName } from '@/lib/labels';
 import { tr } from '@/lib/i18n';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { PartnerSimple, type PPlace } from '@/components/PartnerSimple';
 
 type Stats = {
   scans: number; customers: number; returning: number; sales: number; paid: number; discounts: number; bonus_used: number; bonus_azn: number;
@@ -39,6 +41,16 @@ export default function PartnerPanel() {
   }, [profile?.id]);
   const [sel, setSel] = useState<number | null>(null);
   const [quit, setQuit] = useState(false);
+  // sadə rejim: əvvəlcə 3 böyük düymə; qalan hər şey «Ətraflı ayarlar»da (seçim yadda qalır)
+  const [adv, setAdv] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem('partner_adv').then((v) => setAdv(v === '1')).catch(() => null);
+  }, []);
+  const toggleAdv = () => {
+    const v = !adv;
+    setAdv(v);
+    AsyncStorage.setItem('partner_adv', v ? '1' : '0').catch(() => null);
+  };
   const places = data?.places || [];
   const place = places.find((p) => p.id === sel) || places[0];
   // təsdiqdən sonra ilk dəfə: addım-addım quraşdırma
@@ -59,6 +71,14 @@ export default function PartnerPanel() {
     <Screen onRefresh={reload}>
       <Stack.Screen options={{ title: tr('Partnyor paneli') }} />
       {places.length > 1 ? <Chips>{places.map((p) => <Chip key={p.id} label={p.name} active={place.id === p.id} onPress={() => setSel(p.id)} />)}</Chips> : null}
+      <PartnerSimple key={`s${place.id}`} place={place as PPlace} onSaved={reload} />
+      <Pressable onPress={toggleAdv} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 18, padding: 14, opacity: pressed ? 0.8 : 1 })}>
+        <Ionicons name="settings-outline" size={22} color={C.teal} />
+        <Text style={{ flex: 1, fontWeight: '900', fontSize: 16, color: C.ink }}>{tr('Ətraflı ayarlar')}</Text>
+        <Text style={s.muted}>{tr('statistika, endirim, menyu, paket')}</Text>
+        <Ionicons name={adv ? 'chevron-up' : 'chevron-down'} size={20} color={C.muted} />
+      </Pressable>
+      {adv ? <>
       <Panel key={place.id} place={place} pkgs={data?.pkgs || []} onSaved={reload} />
       {/* partnyorluğu tam dayandırmaq: hər şey silinir, istəsə sonra yenidən qoşulur */}
       <Pressable onPress={() => setQuit(true)} style={({ pressed }) => [{ marginTop: 8, borderWidth: 1.5, borderColor: C.red, borderRadius: 16, minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, pressed && { opacity: 0.7 }]} accessibilityRole="button">
@@ -66,6 +86,7 @@ export default function PartnerPanel() {
         <Text style={{ color: C.red, fontWeight: '800', fontSize: 15 }}>{tr('Partnyorluğu dayandır və sil')}</Text>
       </Pressable>
       <Text style={[s.muted, { textAlign: 'center', fontSize: 12.5 }]}>{tr('Menyu, işçilər, kuryerlər, paket və endirim silinir. Sifariş tarixçəsi və rəylər qalır. İstəsəniz sonra yenidən partnyor ola bilərsiniz.')}</Text>
+      </> : null}
       <ReasonModal ask={quit ? {
         title: tr('Partnyorluq dayandırılıb silinsin?'), danger: tr('Dayandır və sil'),
         sub: tr('Menyu, işçilər, kuryerlər, paket və endirim birdəfəlik silinir, məkan panelinizdən çıxır. Məkan xəritədə qalır — istəsəniz «Bu obyekt mənimdir» ilə yenidən qoşulursunuz.'),
@@ -349,8 +370,8 @@ function Info({ place, pkg, onSaved }: { place: Place; pkg?: Package; onSaved: (
   const saveFlash = async (stop = false) => {
     if (!stop && flash.trim().length < 4) return Alert.alert(tr('Təklifi yazın'), tr('Məs.: "Bu gün bütün çörəklərə 20% endirim"'));
     setBusy(true);
-    const { error } = await supabase.from('places').update(stop ? { flash_text: null, flash_until: null } : {
-      flash_text: flash.trim(), flash_until: new Date(Date.now() + flashH * 3600e3).toISOString(),
+    const { error } = await supabase.from('places').update(stop ? { flash_text: null, flash_until: null, flash_photo: null, flash_pct: null } : {
+      flash_text: flash.trim(), flash_until: new Date(Date.now() + flashH * 3600e3).toISOString(), flash_photo: null, flash_pct: null,
     }).eq('id', place.id);
     setBusy(false);
     if (error) return Alert.alert(tr('Alınmadı'), error.message);

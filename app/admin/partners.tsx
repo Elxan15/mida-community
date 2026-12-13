@@ -38,6 +38,7 @@ const P_ST: Record<string, { label: string; tone: 'green' | 'yellow' | 'red' | '
 const H_LABEL: Record<string, string> = {
   reviewing: 'Baxılmağa götürüldü', info_requested: 'Əlavə məlumat istənildi', reply: 'Müraciətçi cavab verdi', rejected: 'Rədd edildi',
   approved: 'Təsdiqləndi', suspend: 'Dayandırıldı', resume: 'Bərpa edildi', cancel: 'Ləğv edildi', dates: 'Müddət dəyişdi', expired: 'Müddəti bitdi',
+  deleted: 'Obyekt silindi',
 };
 
 export default function AdminPartners() {
@@ -105,6 +106,7 @@ export default function AdminPartners() {
                 <Text style={[s.title, { flex: 1 }]} numberOfLines={1}>{a.name || `#${a.id}`}</Text>
                 <Badge text={APP_ST[a.status]?.label || a.status} tone={APP_ST[a.status]?.tone || 'gray'} />
               </Row>
+              {a.status === 'approved' && !a.place_id ? <Text style={{ color: C.red, fontWeight: '700' }}>{tr('Obyekt sonradan silinib — partnyorluq aktiv deyil')}</Text> : null}
               <Text style={s.muted}>{data!.people[a.user_id]?.full_name} · {prettyPhone(data!.people[a.user_id]?.phone)} · {dateStr(a.decided_at || a.created_at)}</Text>
               {a.admin_note ? <Text style={s.body}>{tr("Qeyd: ")}{a.admin_note}</Text> : null}
               <History appId={a.id} />
@@ -163,7 +165,7 @@ function History({ appId, placeId }: { appId?: number; placeId?: number }) {
 }
 
 function AppCard({ a, pkg, person, place, catName, onDone }: { a: App; pkg?: Package; person?: { full_name: string; phone: string }; place?: { name: string; owner_id: string | null }; catName?: string; onDone: () => void }) {
-  const [months, setMonths] = useState(1);
+  const [months, setMonths] = useState(Number((pkg as (Package & { duration_months?: number }) | undefined)?.duration_months) || 1);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
@@ -318,12 +320,14 @@ function PkgEditor({ k, onSaved }: { k: Package; onSaved: () => void }) {
   const [features, setFeatures] = useState(k.features.join('\n'));
   const [quota, setQuota] = useState(String(k.push_quota));
   const [photos, setPhotos] = useState(String(k.photo_limit));
+  const [months, setMonths] = useState(String((k as Package & { duration_months?: number }).duration_months ?? 1));
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
     const { error } = await supabase.from('partner_packages').update({
       name: name.trim(), price: Number(price.replace(',', '.')) || 0, price_text: priceText.trim() || null, tagline: tagline.trim() || null,
       features: features.split('\n').map((x) => x.trim()).filter(Boolean), push_quota: Number(quota) || 0, photo_limit: Number(photos) || 1,
+      duration_months: Math.max(1, Math.round(Number(months) || 1)),
     }).eq('id', k.id);
     setBusy(false);
     if (error) return Alert.alert(tr('Alınmadı'), error.message);
@@ -338,6 +342,7 @@ function PkgEditor({ k, onSaved }: { k: Package; onSaved: () => void }) {
         <View style={{ flex: 1 }}><Field label={tr('Daxili qiymət (₼/ay)')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" /></View>
         <View style={{ flex: 1 }}><Field label={tr('Push/ay')} value={quota} onChangeText={setQuota} keyboardType="number-pad" /></View>
         <View style={{ flex: 1 }}><Field label={tr('Şəkil')} value={photos} onChangeText={setPhotos} keyboardType="number-pad" /></View>
+        <View style={{ flex: 1 }}><Field label={tr('Müddət (ay)')} value={months} onChangeText={setMonths} keyboardType="number-pad" /></View>
       </Row>
       <Field label={tr('Sakinə görünən qiymət')} hint={tr('Boş saxlasanız qiymət heç yerdə görünməz. Məs.: 29 ₼/ay')} value={priceText} onChangeText={setPriceText} />
       <Field label={tr('Qısa şüar')} value={tagline} onChangeText={setTagline} />

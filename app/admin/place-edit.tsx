@@ -158,7 +158,9 @@ export default function PlaceEdit() {
 
       {profile ? <PhotoField userId={profile.id} folder="place" value={p.photos || []} onChange={(v) => set({ photos: v })} max={12} label={tr('Şəkillər')} /> : null}
       {id ? (
-        <Btn title={tr('Obyekti sil')} kind="danger" icon="trash" onPress={() => confirm(tr('Silinsin?'), p.name || '', async () => {
+        <Btn title={tr('Obyekti sil')} kind="danger" icon="trash" onPress={() => confirm(tr('Silinsin?'), p.is_partner || p.owner_id
+          ? `${p.name || ''}\n\n${tr('Bu obyektin sahibi var və ya partnyordur. Silsəniz partnyorluq da itəcək. Yalnız dayandırmaq üçün «Partnyorlar» → «Ləğv et» istifadə edin.')}`
+          : p.name || '', async () => {
           const { error } = await supabase.from('places').delete().eq('id', Number(id));
           if (error) return Alert.alert(error.message);
           goBack();

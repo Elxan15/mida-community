@@ -96,7 +96,12 @@ export function PackageCard({ p, onPick, active, cta = tr('Bu paketi seç') }: {
         <Text style={{ fontSize: 20, fontWeight: '900', color: p.color, flex: 1 }}>{p.name}</Text>
         {active ? <Ionicons name="checkmark-circle" size={22} color={p.color} /> : null}
       </View>
-      {p.price_text?.trim() ? <Text style={{ fontSize: 16, fontWeight: '900', color: C.ink }}>{p.price_text.trim()}</Text> : null}
+      {p.price_text?.trim() ? (
+        <Text style={{ fontSize: 16, fontWeight: '900', color: C.ink }}>
+          {p.price_text.trim()}
+          {Number((p as Package & { duration_months?: number }).duration_months) > 1 ? <Text style={s.muted}> · {(p as Package & { duration_months?: number }).duration_months} {tr('ay')}</Text> : null}
+        </Text>
+      ) : null}
       {p.tagline ? <Text style={s.muted}>{tr(p.tagline)}</Text> : null}
       {p.features.map((f) => (
         <View key={f} style={{ flexDirection: 'row', gap: 8 }}>
