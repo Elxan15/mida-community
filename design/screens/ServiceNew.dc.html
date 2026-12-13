@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>Xidmət sorğusu yarat</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0B4F55}a:hover{color:#073B40}
+[style*="background: #fff"]{box-shadow:0 6px 18px rgba(11,79,85,.07)}
+nav [style*="background: #fff"],button[style*="background: #fff"]{box-shadow:0 2px 8px rgba(11,79,85,.08)}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F7F2EA; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #14211F; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<svg aria-hidden="true" width="230" height="230" viewBox="0 0 230 230" style="position: absolute; top: -40px; right: -60px; opacity: .07; pointer-events: none"><g fill="none" stroke="#0B4F55" stroke-width="3"><path d="M120 30c40 0 70 30 70 70s-35 80-80 90c25-20 30-45 20-60-10-14-35-12-45 5-12-35 5-105 35-105z"/><path d="M118 60c22 0 40 18 40 40s-20 45-45 50c14-12 17-26 11-35-6-8-20-7-26 3-7-20 3-58 20-58z"/><circle cx="128" cy="100" r="8"/></g></svg>
+<div style="padding: 54px 18px 12px; display: flex; align-items: center; gap: 12px; position: relative"><button aria-label="Geri" style="width: 44px; height: 44px; border-radius: 16px; border: 0; background: #fff; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10201F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><div style="flex: 1; min-width: 0"><h1 style="margin: 0; font-size: 25px; font-weight: 800; letter-spacing: -0.6px">Xidmət sorğusu</h1><div style="font-size: 13px; color: #5E6A68; font-weight: 600; margin-top: 2px">Yazın — uyğun ustalar təklif göndərsin</div></div></div>
+<div style="margin: 0 20px; display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 10px 12px"><div style="width: 40px; height: 40px; border-radius: 14px; background: #3B5BDB17; border: 1px solid #3B5BDB2E; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3B5BDB" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg></div><div style="flex: 1"><div style="font-size: 12px; color: #5E6A68">Xidmət növü</div><div style="font-size: 15px; font-weight: 800">Santexnik</div></div><a href="#" style="font-size: 13px; font-weight: 800">Dəyiş</a></div>
+<div style="height: 12px"></div><label style="display: flex; flex-direction: column; gap: 6px; margin: 0 20px"><span style="font-size: 13px; font-weight: 800">Qısaca nə lazımdır? *</span><span style="min-height: 50px; border-radius: 14px; background: #fff; border: 1px solid #ECE4D7; display: flex; align-items: center; padding: 0 14px; font-size: 15px; box-sizing: border-box"><span style="color: #14211F">Kran axır</span></span><input aria-label="Qısaca nə lazımdır? *" style="display: none"></label>
+<div style="height: 12px"></div><label style="display: flex; flex-direction: column; gap: 6px; margin: 0 20px"><span style="font-size: 13px; font-weight: 800">Ətraflı</span><span style="min-height: 86px; border-radius: 14px; background: #fff; border: 1px solid #ECE4D7; display: flex; align-items: flex-start; padding: 12px 14px; font-size: 15px; box-sizing: border-box"><span style="color: #5E6A68">Problemi təsvir edin</span></span><input aria-label="Ətraflı" style="display: none"></label>
+<div style="margin: 12px 20px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><div data-picture-slot style="width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; background: #DDE7E7; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5E6A68; ">Şəkil</div><div data-picture-slot style="width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5E6A68; border: 1.5px dashed #ECE4D7; font-size: 22px; color: #0B4F55">+</div></div>
+<div style="margin: 14px 20px 8px; font-size: 13px; font-weight: 800">Nə vaxt?</div>
+<div style="padding: 0 20px; display: flex; gap: 6px"><span style="padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; background: #D9483B; color: #fff; border: 1px solid #D9483B">Təcili</span><span style="padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; background: #fff; color: #14211F; border: 1px solid #ECE4D7">Bu gün</span><span style="padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; background: #fff; color: #14211F; border: 1px solid #ECE4D7">Sabah</span><span style="padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; background: #fff; color: #14211F; border: 1px solid #ECE4D7">Tarix seç</span></div>
+<div style="margin: 14px 20px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+<div style="background: #fff; border-radius: 14px; padding: 10px 12px"><div style="font-size: 12px; color: #5E6A68">Büdcə (istəyə görə)</div><div style="font-size: 15px; font-weight: 800">40 ₼</div></div>
+<div style="background: #fff; border-radius: 14px; padding: 10px 12px"><div style="font-size: 12px; color: #5E6A68">Ünvan</div><div style="font-size: 15px; font-weight: 800">Bina 11, mən. 24</div></div></div>
+<div style="margin: 10px 20px 0; font-size: 12.5px; color: #5E6A68; display: flex; gap: 6px; align-items: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0B4F55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6 6 0 0 1 3.5 5.5"/></svg>Bu növdə 4 usta var — hamısına bildiriş gedəcək</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 30px; background: #F7F2EA; border-top: 1px solid #ECE4D7"><button style="width: 100%; height: 54px; border-radius: 16px; border: 0; background: #0B4F55; color: #fff; font-size: 15px; font-weight: 800; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px">Göndər — təklif gəlsin</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

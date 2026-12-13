@@ -3,6 +3,11 @@ name: Avtomatik test (Android)
 on:
   push:
     branches: ['main']
+    # dizayn faylı dəyişəndə test build-i getmir
+    paths:
+      - '**'
+      - '!design/**'
+      - '!**/*.md'
   workflow_dispatch: {}
 jobs:
   build_e2e:

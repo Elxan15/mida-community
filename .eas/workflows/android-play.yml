@@ -12,6 +12,7 @@ on:
       - '!.github/**'
       - '!.eas/workflows/**'
       - '!**/*.md'
+      - '!design/**'
 
 jobs:
   build_android:
