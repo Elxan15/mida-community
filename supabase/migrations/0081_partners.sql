@@ -213,6 +213,7 @@ create or replace function public.partner_weekly_tick(p_dry boolean default fals
 returns json language plpgsql security definer set search_path = public as $$
 declare r record; v_body text; v_out jsonb := '[]'::jsonb;
 begin
+  if not p_dry and not public.auto_on('partner_weekly') then return json_build_object('off', true); end if;  -- admin Avtomatlaşdırmada açana qədər sönülü
   for r in
     select p.id, p.name, p.owner_id,
            (select count(distinct user_id) from place_events e where e.place_id = p.id and e.kind = 'view' and e.created_at >= now() - interval '7 days') v,
@@ -241,6 +242,7 @@ create or replace function public.partner_daily_tick(p_dry boolean default false
 returns json language plpgsql security definer set search_path = public as $$
 declare r record; v_out jsonb := '[]'::jsonb; v_n int; v_names text; v_until timestamptz;
 begin
+  if not p_dry and not public.auto_on('partner_remind') then return json_build_object('off', true); end if;  -- admin Avtomatlaşdırmada açana qədər sönülü
   for r in
     select p.id, p.name, p.owner_id, k.name kname,
            least(coalesce(p.partner_until, 'infinity'::timestamptz), coalesce(p.package_until, 'infinity'::timestamptz)) u, p.pkg_reminded_at

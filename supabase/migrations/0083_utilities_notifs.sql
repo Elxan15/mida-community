@@ -40,13 +40,17 @@ begin
     'incident_fade_hours', 6,             -- bu qədər vaxt yeni təsdiq yoxdursa problem "solur"
     'incident_pending_expire_hours', 12,
     'incident_restore_reporter', true,    -- problemi bildirən + 1 qonşu "gəldi" desə bina yaşıllaşır
-    'incident_resolved_notify', true,     -- qonşular "gəldi" deyəndə "Məndə də" deyənlərə xəbər
+    'incident_resolved_notify', false,    -- qonşular "gəldi" deyəndə "Məndə də" deyənlərə xəbər
     'phonebook_auto_merge', true,
     'phonebook_auto_approve', false,
     'phonebook_approve_votes', 3,
     'flash_max_hours', 24,
     'password_auto', true,                -- şifrə bərpası: tətbiq quraşdırılıbsa yeni şifrə bildirişlə gedir
     'resident_review', false,             -- yeni qeydiyyat admin təsdiqi gözləsin (kart, bütün kompleksə problem)
+    'req_bq_forward', false,              -- 24 saat cavabsız usta sorğusu «Binamdan soruş»a keçsin
+    'review_nudge', false,                -- iş bitəndən 1 gün sonra rəy xatırlatması
+    'partner_weekly', false,              -- partnyora bazar ertəsi nəticə bildirişi
+    'partner_remind', false,              -- partnyor müddəti bitməzdən 7 gün əvvəl və 48 saat baxılmayan müraciət xatırlatması
     'notif_digest', false,                -- gündəlik xülasə + gecə rejimi (admin açana qədər heç nə dəyişmir)
     'notif_digest_hour', 19,              -- xülasə saatı (Bakı vaxtı)
     'office_name', 'MİDA idarəsi',        -- «İdarəyə müraciət» düyməsi

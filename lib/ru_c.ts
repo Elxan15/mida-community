@@ -93,4 +93,12 @@ export const RU_C: Record<string, string> = {
   'Gecə yalnız təcili': 'Ночью только срочные',
   'Qalanları səhər gəlir': 'Остальные придут утром',
   'Su, işıq, qaz kəsintisi, şəxsi mesajlar, öz sifariş və sorğularınız həmişə dərhal gəlir. Bildirişlər siyahısında hər şey dərhal görünür.': 'Отключения воды, света, газа, личные сообщения, ваши заказы и заявки приходят всегда сразу. В списке уведомлений всё видно сразу.',
+  "Cavabsız sorğu «Binamdan soruş»a": "Запрос без ответа — в «Спросить в доме»",
+  "24 saatda təklif gəlməyən usta sorğusu binanın «Binamdan soruş» bölməsinə düşür, qonşulara və sakinə bildiriş gedir": "Запрос мастеру без предложений за 24 часа попадает в «Спросить в доме», соседям и жителю приходит уведомление",
+  "Rəy xatırlatması": "Напоминание об отзыве",
+  "Usta işi bitəndən 1 gün sonra sakinə bir dəfə «Xidmət necə idi?» bildirişi gedir": "Через день после работы мастера жителю один раз приходит «Как прошла услуга?»",
+  "Partnyora həftəlik nəticə": "Еженедельные итоги партнёру",
+  "Hər bazar ertəsi saat 10:00-da partnyora: neçə sakin baxdı, zəng etdi, yol soruşdu, kart oxundu": "Каждый понедельник в 10:00 партнёру: сколько жителей посмотрели, позвонили, спросили дорогу, отсканировали карту",
+  "Partnyor xatırlatmaları": "Напоминания партнёрам",
+  "Paket bitməzdən 7 gün əvvəl partnyora və adminə, 48 saat baxılmayan müraciət üçün adminə xatırlatma": "За 7 дней до окончания пакета — партнёру и админу, по заявке без ответа 48 часов — админу",
 };

@@ -53,6 +53,10 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
     items: [
       { key: 'notif_digest', type: 'bool', label: tr('Gündəlik xülasə və gecə rejimi'), sub: tr('Təcili olmayan bildirişlər (icma, sorğu, aksiya, əmlak elanı) telefona gün ərzində bir dəfə toplu gedir; gecə (sakit saatlarda) yalnız təcili olanlar gəlir. Su/işıq/qaz, mesajlar, sifariş və sorğular həmişə dərhal gedir. Bildirişlər siyahısında hər şey dərhal görünür. Sakin öz ayarlarında söndürə bilər') },
       { key: 'notif_digest_hour', type: 'num', label: tr('Xülasə saatı'), sub: tr('Bakı vaxtı ilə'), min: 8, max: 22, step: 1, unit: 'saat', dep: 'notif_digest' },
+      { key: 'req_bq_forward', type: 'bool', label: tr('Cavabsız sorğu «Binamdan soruş»a'), sub: tr('24 saatda təklif gəlməyən usta sorğusu binanın «Binamdan soruş» bölməsinə düşür, qonşulara və sakinə bildiriş gedir') },
+      { key: 'review_nudge', type: 'bool', label: tr('Rəy xatırlatması'), sub: tr('Usta işi bitəndən 1 gün sonra sakinə bir dəfə «Xidmət necə idi?» bildirişi gedir') },
+      { key: 'partner_weekly', type: 'bool', label: tr('Partnyora həftəlik nəticə'), sub: tr('Hər bazar ertəsi saat 10:00-da partnyora: neçə sakin baxdı, zəng etdi, yol soruşdu, kart oxundu') },
+      { key: 'partner_remind', type: 'bool', label: tr('Partnyor xatırlatmaları'), sub: tr('Paket bitməzdən 7 gün əvvəl partnyora və adminə, 48 saat baxılmayan müraciət üçün adminə xatırlatma') },
     ],
   },
   {

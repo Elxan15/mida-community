@@ -238,7 +238,7 @@ begin
   for x in select r.* from service_requests r
             where r.status = 'open' and r.target_pro is null and r.bq_fwd_at is null
               and r.created_at < now() - interval '24 hours' and r.created_at > now() - interval '48 hours'
-              and not exists (select 1 from service_offers o where o.request_id = r.id and o.status in ('sent', 'accepted'))
+              and not exists (select 1 from service_offers o where o.request_id = r.id and o.status in ('sent', 'accepted')) and public.auto_on('req_bq_forward')
             order by r.id limit 50
   loop
     begin
@@ -271,7 +271,7 @@ begin
   for x in select r.id, r.title, r.customer_id from service_requests r
             where r.status = 'done' and r.review_nudged_at is null
               and r.updated_at < now() - interval '1 day' and r.updated_at > now() - interval '2 days'
-              and not exists (select 1 from service_reviews v where v.request_id = r.id)
+              and not exists (select 1 from service_reviews v where v.request_id = r.id) and public.auto_on('review_nudge')
             limit 100
   loop
     perform public.notify_users(array[x.customer_id], 'Xidmət necə idi? ⭐',
