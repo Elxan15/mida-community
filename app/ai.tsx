@@ -238,7 +238,8 @@ export default function Ai() {
       } catch { /* köhnə yol ilə davam */ }
     }
     try {
-      const r = await rpc<{ reply: string; cards: Card[]; actions: Action[]; intent?: string; kb_id?: number }>('ai_ask', { p_text: toLatin(q) });
+      const r = await rpc<{ reply: string; cards: Card[]; actions: Action[]; intent?: string; kb_id?: number }>('ai_ask', prevAsk.current && !silent ? { p_text: toLatin(q), p_prev: prevAsk.current } : { p_text: toLatin(q) });
+      if (!silent) prevAsk.current = toLatin(q);
       if (!silent && r.intent !== 'unknown') { setTopic(q, r.intent); setCards(r.cards); }
       // səni tanıyır: bu mövzuda əvvəl kiminləsə işləmisənsə
       const rc = !silent && r.cards?.length ? recall(q, getLang() === 'ru') : null;
@@ -250,7 +251,7 @@ export default function Ai() {
       Haptics.selectionAsync().catch(() => null);
       const op = aName && !silent && getLang() !== 'ru' ? opener(aStyles) : '';
       react(silent ? 'greeting' : r.intent === 'unknown' ? 'worried' : moodFor(r.reply, aStyles));
-      setMsgs((m) => [...m, { id: seq.current++, me: false, text: (rc ? `${rc.text}\n\n` : '') + (op ? `${op} ${r.reply}` : r.reply), cards: r.cards, actions: lost ? [] : r.actions,
+      setMsgs((m) => [...m, { id: seq.current++, me: false, text: (rc ? `${rc.text}\n\n` : '') + (op ? `${op} ${r.reply}` : r.reply), cards: r.cards, actions: r.actions,
         q: silent || r.intent === 'unknown' ? undefined : q, kb: r.kb_id,
         // başa düşmədisə — oyundakı kimi seçimlər; tapdısa — «Başqa nə edək?»
         choices: silent ? undefined : lost ? nodeChoices('clarify')
@@ -287,6 +288,8 @@ export default function Ai() {
   useEffect(() => { setTimeout(() => sv.current?.scrollToEnd({ animated: true }), 80); }, [msgs.length, busy]);
 
   const pendingQ = useRef<string | null>(null);
+  // əvvəlki sual — «bəs sabah?» kimi davam suallarını başa düşmək üçün
+  const prevAsk = useRef<string | null>(null);
   useEffect(() => { loadLearn().then(syncLearn); loadMemory(); }, []);
   // seçim düyməsi: yeni menyu, sual, səhifə və ya adminə yazmaq
   const pick = (c: Choice) => {

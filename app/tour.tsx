@@ -606,27 +606,33 @@ function SHall({ done }: SceneP) {
 
 
 function SAssistant({ done }: SceneP) {
-  const NM = [['👩', 'Leyla'], ['🧔', 'Tural'], ['🤖', 'Robo']] as const;
-  const ST = [['😄', 'Zarafatcıl', 'Sual əla, cavab daha əla 😎 Su var, narahat olma!'], ['😤', 'Əsəbi', 'Ay aman, yenə sən? 😤 Yaxşı... su var, get iç.'], ['🌿', 'Rahat', 'Sakit ol 🌿 Su var, hər şey qaydasındadır.']] as const;
+  const { profile, refresh } = useAuth();
+  // tətbiqdəki real köməkçilər; seçim yadda saxlanır (artıq seçibsə — dəyişmir)
+  const NM = [['👴', 'eflatun', 'Əflatun baba'], ['👵', 'leyla_nene', 'Leyla nənə'], ['🧑', 'elxan', 'Elxan']] as const;
+  const ST = [['😊', 'dost', 'Dost kimi', 'Salam, qonşu! Su var, narahat olma 🙂'], ['😄', 'yumor', 'Zarafatcıl', 'Sual əla, cavab daha əla 😎 Su var!']] as const;
   const [n, setN] = useState<number | null>(null);
   const [t, setT] = useState<number | null>(null);
+  const save = (ni: number, ti: number) => {
+    if (!profile || profile.asst_name) return;
+    rpc('asst_set', { p_name: NM[ni][2], p_emoji: null, p_styles: [ST[ti][1]], p_morning: false, p_char: NM[ni][1] }).then(() => refresh?.()).catch(() => null);
+  };
   return (
     <View style={{ flex: 1, padding: 14, gap: 10, justifyContent: 'center' }}>
-      <Text style={{ fontWeight: '900', color: C.ink }}>{tr('1. Adını seç')}</Text>
+      <Text style={{ fontWeight: '900', color: C.ink }}>{tr('1. Köməkçini seç')}</Text>
       <View style={{ flexDirection: 'row', gap: 6 }}>
-        {NM.map(([e, x], i) => (
+        {NM.map(([e, , x], i) => (
           <Pressable key={x} onPress={() => { tap(); setN(i); }} style={{ flex: 1, padding: 8, borderRadius: 14, alignItems: 'center', borderWidth: 2, borderColor: n === i ? C.teal : C.line, backgroundColor: '#fff' }}>
-            <Text style={{ fontSize: 24 }}>{e}</Text><Text style={{ fontWeight: '800', color: C.ink, fontSize: 12.5 }}>{x}</Text>
+            <Text style={{ fontSize: 24 }}>{e}</Text><Text style={{ fontWeight: '800', color: C.ink, fontSize: 12.5 }} numberOfLines={1} adjustsFontSizeToFit>{tr(x)}</Text>
           </Pressable>
         ))}
       </View>
       {n === null ? <View style={{ height: 20 }}><Hand style={{ left: 30, top: -46 }} /></View> : null}
       {n !== null ? (
         <Pop>
-          <Text style={{ fontWeight: '900', color: C.ink }}>{tr('2. Xarakterini seç')}</Text>
+          <Text style={{ fontWeight: '900', color: C.ink }}>{tr('2. Necə danışsın?')}</Text>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
-            {ST.map(([e, x], i) => (
-              <Pressable key={x} onPress={() => { tap(); setT(i); ok(); done(); }} style={{ flex: 1, padding: 8, borderRadius: 14, alignItems: 'center', borderWidth: 2, borderColor: t === i ? C.teal : C.line, backgroundColor: '#fff' }}>
+            {ST.map(([e, , x], i) => (
+              <Pressable key={x} onPress={() => { tap(); setT(i); ok(); save(n, i); done(); }} style={{ flex: 1, padding: 8, borderRadius: 14, alignItems: 'center', borderWidth: 2, borderColor: t === i ? C.teal : C.line, backgroundColor: '#fff' }}>
                 <Text style={{ fontSize: 20 }}>{e}</Text><Text style={{ fontWeight: '800', color: C.ink, fontSize: 11.5 }}>{tr(x)}</Text>
               </Pressable>
             ))}
@@ -636,12 +642,14 @@ function SAssistant({ done }: SceneP) {
       {n !== null && t !== null ? (
         <Slide>
           <View style={{ alignSelf: 'flex-start', backgroundColor: '#fff', borderRadius: 16, padding: 10, borderWidth: 1, borderColor: C.line, maxWidth: '92%' }}>
-            <Text style={{ fontWeight: '900', color: C.teal, fontSize: 12 }}>{NM[n][0]} {NM[n][1]}</Text>
-            <Text style={{ color: C.ink }}>{tr(ST[t][2])}</Text>
+            <Text style={{ fontWeight: '900', color: C.teal, fontSize: 12 }}>{NM[n][0]} {tr(NM[n][2])}</Text>
+            <Text style={{ color: C.ink }}>{tr(ST[t][3])}</Text>
           </View>
-          <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginTop: 6 }}>☀️ {tr('Səhər xülasəsi və xatırlatmalar da bu tərzdə gəlir')}</Text>
+          <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginTop: 6 }}>{tr('Sonra köməkçi səhifəsində dəyişə bilərsiniz')}</Text>
         </Slide>
-      ) : null}
+      ) : (
+        <Text onPress={() => done()} style={{ color: C.muted, fontWeight: '700', textAlign: 'center' }}>{tr('Sonra')}</Text>
+      )}
     </View>
   );
 }
@@ -740,8 +748,8 @@ const STEPS: Step[] = [
   { key: 'pro', title: 'Usta qiyməti dərhal', text: 'Ustanın profilində qiymət cədvəli var — birini seçin, sifariş hazırdır. Sual verin, ağıllı avto-cavab dərhal cavab versin.', color: C.teal, Scene: SPro, mod: 'services', to: '/(tabs)/services', cta: 'Ustalara bax' },
   { key: 'community', title: 'Qonşu qonşuya', text: 'Nəsə lazımdır, nəsə itib, nəsə paylaşmaq istəyirsiniz? İcmada yazın — kompleksin hamısı görür.', color: C.blue, Scene: SCommunity, mod: 'community', to: '/(tabs)/community', cta: 'İcmaya keç' },
   { key: 'pets', title: 'Balaca sakinlər', text: 'İtinizi, pişiyinizi tanış edin. İtəndə bir düymə ilə şəkli bütün kompleksə gedir, qonşular «Gördüm» basır. Orada məsləhət, gəzinti yoldaşları və yuva axtaran heyvanlar da var.', color: '#E8963F', Scene: SPets, mod: 'pets', to: '/pets/new', cta: 'Heyvanımı əlavə et' },
-  { key: 'assistant', title: 'Öz asistanınız', text: 'Adını seçin — Leyla, Tural və ya öz adınız. Xarakterini qurun: zarafatcıl, əsəbi, rahat… Səhər xülasəsi və xatırlatmalar da onun dili ilə gəlir.', color: C.teal, Scene: SAssistant, mod: 'assistant', to: '/ai', cta: 'Asistanımı qur' },
-  { key: 'phonebook', title: 'Nə lazımdırsa — soruşun', text: '«Tibb bacısı», «santexnik», «karqomat harada?» — asistan kitabçadan, ustalardan və dükanlardan özü tapır. Bilmədiyini öyrənir.', color: C.blue, Scene: SPhone, mod: 'assistant', to: '/ai', cta: 'Asistandan soruş' },
+  { key: 'assistant', title: 'Köməkçiniz', text: 'Əflatun baba, Leyla nənə və ya Elxan — birini seçin. «Su var?», «santexnik lazımdır», «aptek harada?» kimi yazın, cavabı özü tapır.', color: C.teal, Scene: SAssistant, mod: 'assistant', to: '/ai', cta: 'Asistanımı qur' },
+  { key: 'phonebook', title: 'Nə lazımdırsa — soruşun', text: '«Tibb bacısı», «santexnik», «aptek harada?» — köməkçi kitabçadan, ustalardan və dükanlardan özü tapır. Bilmədiyini adminə ötürür, cavab gələndə öyrənir.', color: C.blue, Scene: SPhone, mod: 'assistant', to: '/ai', cta: 'Asistandan soruş' },
   { key: 'buddy', title: 'Heyvanınız — asistanınız', text: 'Heyvanınızı MİDA Asistan edin: yemək, su, gəzinti vaxtı çatanda real heyvanınızın adından xatırladacaq. «Heyvan rejimi»ndə — nəyi sevir, nə zəhərlidir, hazır cavablar.', color: '#E8963F', Scene: SBuddy, mod: 'pets', to: '/ai', cta: 'Asistanı aç' },
   { key: 'hall', title: 'İcma müzakirəsi', text: 'Bütün qonşular bir söhbətdə: soruşun, xəbər verin, kömək istəyin. Çox adam eyni problemi yazanda tətbiq özü tutur və qırmızı ilə göstərir. Səsli mesaj, @ ilə çağırış, «Kimdə var?» kartı var.', color: C.teal, Scene: SHall, to: '/hall', cta: 'Müzakirəyə qoşul' },
   { key: 'ask', title: 'Binamdan soruş', text: 'Su gəlir? Lift işləyir? Sualınız yalnız öz binanızın sakinlərinə gedir — qonşular bir dəqiqəyə cavab verir.', color: '#2F6FED', Scene: SAsk, mod: 'ask', to: '/bq', cta: 'Binamdan soruş' },
