@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { call } from '@/lib/phone';
 import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Contacts from 'expo-contacts';
@@ -99,7 +100,7 @@ export function ContactCard({ meta, mine, onLong }: { meta: ContactMeta; mine?: 
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 6 }}>
-        <Pressable onPress={() => Linking.openURL(`tel:${ph}`)} style={{ flex: 1, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', minHeight: 36, borderRadius: 10, backgroundColor: btn }} accessibilityRole="button">
+        <Pressable onPress={() => call(ph)} style={{ flex: 1, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', minHeight: 36, borderRadius: 10, backgroundColor: btn }} accessibilityRole="button">
           <Ionicons name="call" size={14} color={btnFg} />
           <Text style={{ color: btnFg, fontWeight: '800', fontSize: 13 }}>{tr('Zəng')}</Text>
         </Pressable>

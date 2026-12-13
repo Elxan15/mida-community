@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Btn, Card, Field, Note, Screen, Title, Toggle, s } from '@/components/ui';
 import { BuildingPicker } from '@/components/BuildingPicker';
@@ -60,7 +60,7 @@ export default function Register() {
     if (step === 0) {
       if (first.trim().length < 2 || last.trim().length < 2) return fail('Ad və soyad mütləqdir');
       if (!isValidPhone(phone)) return fail('Telefon nömrəsini düzgün yazın, məs.: 050 123 45 67');
-      if (password.length < 6) return fail('Şifrə ən azı 6 simvol olmalıdır');
+      if (password.length < 8) return fail('Şifrə ən azı 8 simvol olmalıdır');
       if (password !== password2) return fail('Şifrələr uyğun gəlmir. Eyni şifrəni iki dəfə yazın.');
       const u = username.trim().replace(/^@/, '');
       if (u && !/^[a-zA-Z0-9_.]{3,20}$/.test(u)) return fail('İstifadəçi adı 3–20 simvol: hərf, rəqəm, _ və . ola bilər');
@@ -135,13 +135,13 @@ export default function Register() {
         {step === 0 ? (
           <>
             <Title>{tr('Sizi tanıyaq')}</Title>
-            <Field label={tr('Ad *')} value={first} onChangeText={setFirst} placeholder={tr('Elxan')} autoComplete="given-name" />
-            <Field label={tr('Soyad *')} value={last} onChangeText={setLast} placeholder={tr('Qəniyev')} autoComplete="family-name" />
+            <Field label={tr('Ad *')} value={first} onChangeText={setFirst} placeholder={tr('Ad')} autoComplete="given-name" />
+            <Field label={tr('Soyad *')} value={last} onChangeText={setLast} placeholder={tr('Soyad')} autoComplete="family-name" />
             <Field label={tr('Telefon *')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" autoComplete="tel" />
-            <Field label={tr('Şifrə *')} value={password} onChangeText={setPassword} secureTextEntry placeholder={tr('ən azı 6 simvol')} />
-            <Field label={tr('Şifrəni təkrarla *')} value={password2} onChangeText={setPassword2} secureTextEntry placeholder={tr('eyni şifrə')} />
+            <Field label={tr('Şifrə *')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" placeholder={tr('ən azı 8 simvol')} />
+            <Field label={tr('Şifrəni təkrarla *')} value={password2} onChangeText={setPassword2} secureTextEntry autoComplete="new-password" textContentType="newPassword" placeholder={tr('eyni şifrə')} />
             {password2 && password !== password2 ? <Text style={{ color: C.redDark, fontWeight: '700' }}>{tr('Şifrələr uyğun gəlmir')}</Text> : null}
-            <Field label={tr('İstifadəçi adı (istəyə görə)')} value={username} onChangeText={setUsername} autoCapitalize="none" placeholder={tr('@elxan')} />
+            <Field label={tr('İstifadəçi adı (istəyə görə)')} value={username} onChangeText={setUsername} autoCapitalize="none" placeholder={tr('@istifadeci_adi')} />
           </>
         ) : null}
 
@@ -176,6 +176,11 @@ export default function Register() {
               <Toggle label={tr('Ünvanımı gizlət')} sub={tr('Bina və mənzil yalnız adminə və sifariş verdiyiniz şəxsə görünəcək.')} value={hideAddr} onChange={setHideAddr} />
             </Card>
             <Note>{tr("Ad və soyad hamıya görünür. Bu ayarları sonra Profil bölməsindən dəyişə bilərsiniz.")}</Note>
+            <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>
+              {tr('«Qeydiyyatı bitir» basmaqla')}{' '}
+              <Text onPress={() => Linking.openURL('https://midasakinleri.com/privacy.html').catch(() => null)} style={{ color: C.teal, fontWeight: '800', textDecorationLine: 'underline' }} accessibilityRole="link">{tr('Məxfilik siyasəti')}</Text>
+              {' '}{tr('ilə tanış olduğunuzu təsdiq edirsiniz.')}
+            </Text>
           </>
         ) : null}
 

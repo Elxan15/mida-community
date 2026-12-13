@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal } from '@/components/SafeModal';
+import { KeyboardView, kbDoneProps } from '@/components/ui';
 import { Ionicons } from '@expo/vector-icons';
 import { rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
@@ -92,14 +94,14 @@ export function CardSheet({ kind, onClose, onSend }: { kind: SheetKind | null; o
   const chip = (on: boolean) => ({ paddingHorizontal: 12, minHeight: 36, borderRadius: 99, justifyContent: 'center' as const, backgroundColor: on ? C.dark : '#F3F1EA' });
   return (
     <Modal visible={!!kind} transparent animationType="slide" onRequestClose={close}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.35)', justifyContent: 'flex-end' }}>
+      <KeyboardView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.35)', justifyContent: 'flex-end' }}>
         <Pressable style={{ flex: 1 }} onPress={close} />
         <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, gap: 12 }}>
           <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink }}>
             {kind === 'offer' ? `💰 ${tr('Qiymət təklifi')}` : kind === 'slot' ? `🕒 ${tr('Vaxt təklif et')}` : `📅 ${tr('Masa rezervi')}`}
           </Text>
           {kind === 'offer' ? (
-            <TextInput value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder={tr('Qiymət, ₼')} placeholderTextColor={C.muted}
+            <TextInput value={price} onChangeText={setPrice} {...kbDoneProps} keyboardType="decimal-pad" placeholder={tr('Qiymət, ₼')} placeholderTextColor={C.muted}
               style={{ borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, fontSize: 22, fontWeight: '900', color: C.ink }} />
           ) : (
             <>
@@ -133,7 +135,7 @@ export function CardSheet({ kind, onClose, onSend }: { kind: SheetKind | null; o
             <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }}>{tr('Göndər')}</Text>
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardView>
     </Modal>
   );
 }

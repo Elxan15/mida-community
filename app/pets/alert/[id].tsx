@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { call } from '@/lib/phone';
 import { Alert, Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -129,7 +130,7 @@ export default function AlertPage() {
               <Text style={{ fontWeight: '900', color: C.ink }}>{a.owner?.name}{a.owner?.building ? ` · ${a.owner.building}` : ''}</Text>
             </View>
             {!a.mine && a.owner ? <Pressable onPress={() => openChat(a.owner.id)} hitSlop={6} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('Yaz')}><Ionicons name="chatbubble" size={18} color={C.teal} /></Pressable> : null}
-            {!a.mine && a.phone ? <Pressable onPress={() => Linking.openURL(`tel:${a.phone}`)} hitSlop={6} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('Zəng et')}><Ionicons name="call" size={18} color={C.green} /></Pressable> : null}
+            {!a.mine && a.phone ? <Pressable onPress={() => call(a.phone)} hitSlop={6} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('Zəng et')}><Ionicons name="call" size={18} color={C.green} /></Pressable> : null}
           </Row>
         </Card>
 

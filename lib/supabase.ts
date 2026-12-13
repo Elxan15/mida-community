@@ -30,7 +30,8 @@ export function errText(e: unknown): string {
   const m = (e as { message?: string })?.message || String(e);
   if (/Invalid login credentials/i.test(m)) return 'Telefon nömrəsi və ya şifrə uyğun gəlmir. Yenidən yoxlayın və ya "Şifrəni unutmusunuz?" basın.';
   if (/already registered|already been registered|duplicate key.*phone/i.test(m)) return 'Bu nömrə ilə artıq qeydiyyat var. Daxil olun.';
-  if (/Password should be at least/i.test(m)) return 'Şifrə ən azı 6 simvol olmalıdır';
+  if (/Password should be at least/i.test(m)) return 'Şifrə ən azı 8 simvol olmalıdır';
+  if (/weak|pwned|leaked|compromised/i.test(m)) return 'Bu şifrə zəifdir və ya sızmış şifrələr siyahısındadır. Başqa şifrə seçin.';
   if (/network|fetch/i.test(m)) return 'İnternet bağlantısını yoxlayın';
   return m;
 }

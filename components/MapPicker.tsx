@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Modal } from '@/components/SafeModal';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { getMyLocation } from '@/lib/location';
 import { MidaMap, type MapHandle } from './MidaMap';

@@ -1,7 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  InputAccessoryView,
   Keyboard,
   Platform,
   Pressable,
@@ -76,12 +75,15 @@ function useKbScroll(ref: { current: ScrollView | null }, hasFooter: boolean) {
   return (e: { nativeEvent: { contentOffset: { y: number } } }) => { y.current = e.nativeEvent.contentOffset.y; };
 }
 
-export function KeyboardView({ children, offset = 0 }: { children: React.ReactNode; offset?: number }) {
+export function KeyboardView({ children, offset = 0, style }: { children: React.ReactNode; offset?: number; style?: StyleProp<ViewStyle> }) {
   const kb = useKeyboardHeight();
-  if (Platform.OS === 'android') return <View style={{ flex: 1, paddingBottom: kb }}>{children}</View>;
+  const doneSpace = useKbDoneSpace();
+  // Android (edge-to-edge, Modal içində də): pəncərə klaviaturaya görə kiçilmir — boşluğu özümüz veririk
+  if (Platform.OS === 'android') return <View style={[{ flex: 1 }, style, { paddingBottom: kb }]}>{children}</View>;
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={offset}>
+    <KeyboardAvoidingView style={[{ flex: 1 }, style]} behavior="padding" keyboardVerticalOffset={offset}>
       {children}
+      {doneSpace ? <View style={{ height: doneSpace }} /> : null}
     </KeyboardAvoidingView>
   );
 }
@@ -203,16 +205,49 @@ export function Btn({
 
 /** iOS klaviaturasının üstündə "Bitdi" düyməsi — rəqəm və çoxsətirli sahələrdə klaviatura bağlanmırdı */
 export const KB_DONE = 'kbdone';
+/** iOS: rəqəm/telefon klaviaturasında «Bitdi» düyməsi yoxdur — öz zolağımızı klaviaturanın üstündə göstəririk.
+ *  (InputAccessoryView yeni arxitekturada görünmürdü, ekranın altında boş zolaq qalırdı.) */
+const KB_BAR_H = 44;
+let kbDoneWanted = false;
+const kbDoneSubs = new Set<() => void>();
+const NUMERIC = ['number-pad', 'phone-pad', 'decimal-pad', 'numeric'];
+export function wantKbDone(on: boolean) {
+  if (kbDoneWanted === on) return;
+  kbDoneWanted = on;
+  kbDoneSubs.forEach((f) => f());
+}
+/** Field-dən kənar rəqəm sahələri üçün: <TextInput {...kbDoneProps} keyboardType="number-pad" /> */
+export const kbDoneProps = { onFocus: () => wantKbDone(true), onBlur: () => wantKbDone(false) };
+export const needsKbDone = (kt?: string) => Platform.OS === 'ios' && !!kt && NUMERIC.includes(kt);
+function useKbDone() {
+  const [kb, setKb] = useState(0);
+  const [want, setWant] = useState(kbDoneWanted);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const f = () => setWant(kbDoneWanted);
+    kbDoneSubs.add(f);
+    const a = Keyboard.addListener('keyboardWillShow', (e) => setKb(e.endCoordinates?.height || 0));
+    const b = Keyboard.addListener('keyboardWillHide', () => setKb(0));
+    return () => { kbDoneSubs.delete(f); a.remove(); b.remove(); };
+  }, []);
+  return { kb, show: Platform.OS === 'ios' && kb > 0 && want };
+}
+/** «Bitdi» zolağı görünəndə məzmun onun hündürlüyü qədər yuxarı qalxsın (düymələr örtülməsin) */
+export function useKbDoneSpace() {
+  const { show } = useKbDone();
+  return show ? KB_BAR_H : 0;
+}
 export function KeyboardDone() {
-  if (Platform.OS !== 'ios') return null;
+  const { kb, show } = useKbDone();
+  if (!show) return null;
   return (
-    <InputAccessoryView nativeID={KB_DONE}>
-      <View style={s.kbBar}>
-        <Pressable onPress={() => Keyboard.dismiss()} hitSlop={12} style={s.kbBtn}>
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: kb, height: KB_BAR_H }}>
+      <View style={[s.kbBar, { height: KB_BAR_H, alignItems: 'center' }]}>
+        <Pressable onPress={() => { wantKbDone(false); Keyboard.dismiss(); }} hitSlop={12} style={s.kbBtn} accessibilityRole="button" accessibilityLabel={tr('Bitdi')}>
           <Text style={{ color: C.teal, fontWeight: '800', fontSize: 16 }}>{tr('Bitdi')}</Text>
         </Pressable>
       </View>
-    </InputAccessoryView>
+    </View>
   );
 }
 
@@ -222,11 +257,11 @@ export function Field({ label, hint, ...p }: TextInputProps & { label: string; h
       <Text style={s.label}>{label}</Text>
       <TextInput
         placeholderTextColor="#98A5A4"
-        inputAccessoryViewID={KB_DONE}
         returnKeyType={p.multiline ? 'default' : 'done'}
         submitBehavior={p.multiline ? 'newline' : 'blurAndSubmit'}
         {...p}
-        onFocus={(e) => { ensureInputVisible(); p.onFocus?.(e); }}
+        onFocus={(e) => { ensureInputVisible(); wantKbDone(needsKbDone(p.keyboardType)); p.onFocus?.(e); }}
+        onBlur={(e) => { wantKbDone(false); p.onBlur?.(e); }}
         style={[s.input, p.multiline && { minHeight: 90, textAlignVertical: 'top' }, p.style]}
       />
       {hint ? <Text style={s.hint}>{hint}</Text> : null}

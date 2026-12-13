@@ -15,7 +15,7 @@ import { AVAIL, PRO_STATUS, availOf, ion, requestLabel } from '@/lib/labels';
 import { ago, isFuture, money, slotStr } from '@/lib/format';
 import { useLayout } from '@/lib/layout';
 import { settings } from '@/lib/api';
-import { whatsapp } from '@/lib/phone';
+import { whatsapp, call } from '@/lib/phone';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { ProInviteCard } from '@/components/ProInviteCard';
 import type { Offer, Person, Pro, ServiceCategory, ServiceRequest } from '@/lib/types';
@@ -255,7 +255,7 @@ export default function Services() {
                       <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{b.name}</Text>
                       {b.description ? <Text style={s.muted} numberOfLines={1}>{b.description}</Text> : null}
                     </View>
-                    <Pressable onPress={() => { rpc('log_phonebook_call', { p_entry: b.id, p_kind: 'call' }).catch(() => null); Linking.openURL(`tel:${b.phone.replace(/[^\d+]/g, '')}`); }} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('Zəng et')}>
+                    <Pressable onPress={() => { rpc('log_phonebook_call', { p_entry: b.id, p_kind: 'call' }).catch(() => null); call(b.phone); }} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('Zəng et')}>
                       <Ionicons name="call" size={18} color={C.green} />
                     </Pressable>
                   </Row>

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Modal } from '@/components/SafeModal';
+import { KeyboardDone, KeyboardView } from '@/components/ui';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, MAX_W } from '@/lib/theme';
@@ -16,7 +18,7 @@ export function Sheet({
   const { height } = useWindowDimensions();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardView style={{ flex: 1 }}>
         <View style={{ flex: 1, backgroundColor: 'rgba(16,32,31,.5)', justifyContent: 'flex-end' }}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel={tr('Bağla')} />
           <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, width: '100%', maxWidth: MAX_W, alignSelf: 'center', maxHeight: height * 0.9 - insets.top }}>
@@ -36,7 +38,8 @@ export function Sheet({
             {footer ? <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 8, borderTopWidth: 1, borderTopColor: C.line }}>{footer}</View> : <View style={{ height: Math.max(insets.bottom, 8) }} />}
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardView>
+      <KeyboardDone />
     </Modal>
   );
 }

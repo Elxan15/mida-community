@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Text, TextInput, View } from 'react-native';
 import { Stack } from 'expo-router';
-import { Card, Loading, Row, Screen, Toggle } from '@/components/ui';
+import { Card, Loading, Row, Screen, Toggle, kbDoneProps } from '@/components/ui';
 import { useLoad } from '@/lib/hooks';
 import { rpc } from '@/lib/api';
 import { ago } from '@/lib/format';
@@ -30,7 +30,7 @@ export default function AdminShop() {
               <Text style={{ color: C.muted, fontSize: 12 }}>{tr('Satılıb')}: {data.sold?.[it.key] || 0}</Text>
             </View>
             {it.key !== 'gift' ? (
-              <TextInput value={edit[it.key] ?? String(it.price)} onChangeText={(v) => setEdit({ ...edit, [it.key]: v.replace(/\D/g, '') })} keyboardType="number-pad"
+              <TextInput value={edit[it.key] ?? String(it.price)} onChangeText={(v) => setEdit({ ...edit, [it.key]: v.replace(/\D/g, '') })} {...kbDoneProps} keyboardType="number-pad"
                 onEndEditing={() => { const v = Number(edit[it.key]); if (edit[it.key] != null && v !== it.price) save(it.key, v, null); }}
                 style={{ width: 80, height: 40, borderRadius: 10, borderWidth: 1, borderColor: C.line, textAlign: 'center', fontWeight: '900', color: C.ink }} />
             ) : null}

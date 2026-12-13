@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { ModalSafe } from '@/components/Sheet';
-import { Alert, Modal, Pressable, SectionList, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, SectionList, Text, TextInput, View } from 'react-native';
+import { Modal } from '@/components/SafeModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Btn, KB_DONE, s } from './ui';
+import { Btn, s } from './ui';
 import { ion, proWord } from '@/lib/labels';
 import { C, MAX_W } from '@/lib/theme';
 import type { ServiceCategory } from '@/lib/types';
@@ -80,7 +81,7 @@ export function CategoryPicker({
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line }}>
               <Ionicons name="search" size={18} color={C.muted} />
-              <TextInput value={q} onChangeText={setQ} placeholder={tr('Axtar: santexnik, repetitor, bərbər...')} placeholderTextColor="#98A5A4" style={{ flex: 1, paddingVertical: 12, color: C.ink }} inputAccessoryViewID={KB_DONE} returnKeyType="search" />
+              <TextInput value={q} onChangeText={setQ} placeholder={tr('Axtar: santexnik, repetitor, bərbər...')} placeholderTextColor="#98A5A4" style={{ flex: 1, paddingVertical: 12, color: C.ink }} returnKeyType="search" />
             </View>
             {max > 1 ? <Text style={s.muted}>{tr("Seçilib: ")}{value.length}/{max}</Text> : null}
           </View>

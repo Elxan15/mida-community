@@ -20,6 +20,12 @@ export function prettyPhone(p?: string | null): string {
 
 export const phoneToEmail = (p: string) => `${normalizePhone(p)}@users.midasakinleri.com`;
 
-export const call = (p?: string | null) => p && Linking.openURL(`tel:+${normalizePhone(p)}`);
+/** Zəng: tam nömrə həmişə +994 ilə yığılır; qısa nömrələr (112, *0505) olduğu kimi */
+export const telUrl = (p: string) => {
+  const d = normalizePhone(p);
+  if (/^994\d{9}$/.test(d)) return `tel:+${d}`;
+  return `tel:${(p || '').replace(/[^\d+*#]/g, '')}`;
+};
+export const call = (p?: string | null) => p && Linking.openURL(telUrl(p)).catch(() => null);
 export const whatsapp = (p?: string | null, text = '') =>
   p && Linking.openURL(`https://wa.me/${normalizePhone(p)}${text ? `?text=${encodeURIComponent(text)}` : ''}`);

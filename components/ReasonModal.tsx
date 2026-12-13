@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Modal } from '@/components/SafeModal';
+import { KeyboardView } from '@/components/ui';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
@@ -13,7 +15,7 @@ export function ReasonModal({ ask, onClose }: { ask: ReasonAsk; onClose: () => v
   const close = () => { setT(''); onClose(); };
   return (
     <Modal visible={!!ask} transparent animationType="fade" onRequestClose={close}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.35)', justifyContent: 'flex-end' }}>
+      <KeyboardView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.35)', justifyContent: 'flex-end' }}>
         <Pressable style={{ flex: 1 }} onPress={close} />
         <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, gap: 12 }}>
           <Text style={{ fontSize: 17, fontWeight: '900', color: C.ink }}>{ask?.title}</Text>
@@ -45,7 +47,7 @@ export function ReasonModal({ ask, onClose }: { ask: ReasonAsk; onClose: () => v
             </Pressable>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardView>
     </Modal>
   );
 }

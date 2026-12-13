@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ModalSafe } from '@/components/Sheet';
-import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal } from '@/components/SafeModal';
 import { Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';

@@ -52,7 +52,7 @@ export default function ProfileEdit() {
     goBack();
   };
   const changePw = async () => {
-    if (pw.length < 6) return Alert.alert(tr('Şifrə ən azı 6 simvol olmalıdır'));
+    if (pw.length < 8) return Alert.alert(tr('Şifrə ən azı 8 simvol olmalıdır'));
     const { error } = await supabase.auth.updateUser({ password: pw });
     if (error) return Alert.alert(tr('Alınmadı'), error.message);
     setPw('');
@@ -104,7 +104,7 @@ export default function ProfileEdit() {
       </Card>
       <Note>{tr("Telefon nömrəsini dəyişmək üçün adminə yazın.")}</Note>
       <Title>{tr('Şifrəni dəyiş')}</Title>
-      <Field label={tr('Yeni şifrə')} value={pw} onChangeText={setPw} secureTextEntry placeholder={tr('ən azı 6 simvol')} />
+      <Field label={tr('Yeni şifrə')} value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" textContentType="newPassword" placeholder={tr('ən azı 8 simvol')} />
       <Btn title={tr('Şifrəni dəyiş')} kind="ghost" onPress={changePw} />
     </Screen>
   );

@@ -75,7 +75,6 @@ function Gate() {
   const blocked = !!session && profile?.status === 'blocked';
   return (
     <>
-      <KeyboardDone />
       <Stack
         key={lang}
         screenOptions={{
@@ -98,6 +97,7 @@ function Gate() {
         <Stack.Screen name="scan" options={{ title: tr('QR oxut') }} />
         <Stack.Screen name="card" options={{ title: tr('Sakin Kartı') }} />
       </Stack>
+      <KeyboardDone />
       {!online && session ? (
         <View pointerEvents="none" style={{ position: 'absolute', top: ins.top + 2, alignSelf: 'center', backgroundColor: '#333', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
           <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{tr('Oflayn rejim — son saxlanmış məlumat')}</Text>

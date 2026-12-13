@@ -3,7 +3,7 @@ import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Btn, Field, KeyboardView, Note, s } from '@/components/ui';
+import { Btn, Field, KeyboardView, Note, s, kbDoneProps } from '@/components/ui';
 import { supabase, errText } from '@/lib/supabase';
 import { rpc } from '@/lib/api';
 import { isValidPhone } from '@/lib/phone';
@@ -43,7 +43,7 @@ export default function StaffLogin() {
           <Text style={s.muted}>{tr('İşlədiyiniz dükan və ya restoran sizin nömrənizi əlavə edib 6 rəqəmli kod verir. Qeydiyyat lazım deyil.')}</Text>
           <Field label={tr('Telefon')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" autoComplete="tel" />
           <Text style={s.label}>{tr('Kod')}</Text>
-          <TextInput value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="000000" placeholderTextColor="#B8C2C1" maxLength={6}
+          <TextInput value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} {...kbDoneProps} keyboardType="number-pad" placeholder="000000" placeholderTextColor="#B8C2C1" maxLength={6}
             style={[s.input, { fontSize: 30, fontWeight: '800', letterSpacing: 10, textAlign: 'center' }]} />
           <Btn title={tr('Daxil ol')} icon="log-in" onPress={go} loading={busy} disabled={code.length !== 6} />
           <Note icon="shield-checkmark-outline">{tr('Kod yalnız partnyorun yazdığı nömrə ilə işləyir. İçəridə yalnız sifarişlər və QR oxutma görünür.')}</Note>

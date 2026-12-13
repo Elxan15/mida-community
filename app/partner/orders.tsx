@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { activeInterval } from '@/lib/activeInterval';
-import { Alert, Modal, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Modal } from '@/components/SafeModal';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Badge, Btn, Card, Chip, Chips, Empty, Field, Loading, Note, Row, Screen, Segmented, Title, s } from '@/components/ui';
+import { Badge, Btn, Card, Chip, Chips, Empty, Field, Loading, Note, Row, Screen, Segmented, Title, s, kbDoneProps } from '@/components/ui';
 import { VoicePlayer } from '@/components/Voice';
 import { Sheet } from '@/components/Sheet';
 import { CourierEditor } from '@/components/CourierEditor';
@@ -276,8 +277,8 @@ function CardEditor({ o, kind, place, onClose, onSave }: { o: PartnerOrder; kind
         {lines.map((l, i) => (
           <Row key={i} style={{ gap: 6 }}>
             <TextInput value={l.name} onChangeText={(v) => set(i, { name: v })} placeholder={tr('Məhsul')} placeholderTextColor="#98A5A4" style={[s.input, { flex: 2.4 }]} />
-            <TextInput value={String(l.qty)} onChangeText={(v) => set(i, { qty: Math.max(1, Number(v.replace(/\D/g, '')) || 1) })} keyboardType="number-pad" style={[s.input, { width: 52, textAlign: 'center' }]} />
-            <TextInput value={l.price ? String(l.price) : ''} onChangeText={(v) => set(i, { price: Number(v.replace(',', '.')) || 0 })} keyboardType="decimal-pad" placeholder="₼" placeholderTextColor="#98A5A4" style={[s.input, { width: 72 }]} />
+            <TextInput value={String(l.qty)} onChangeText={(v) => set(i, { qty: Math.max(1, Number(v.replace(/\D/g, '')) || 1) })} {...kbDoneProps} keyboardType="number-pad" style={[s.input, { width: 52, textAlign: 'center' }]} />
+            <TextInput value={l.price ? String(l.price) : ''} onChangeText={(v) => set(i, { price: Number(v.replace(',', '.')) || 0 })} {...kbDoneProps} keyboardType="decimal-pad" placeholder="₼" placeholderTextColor="#98A5A4" style={[s.input, { width: 72 }]} />
             <Pressable onPress={() => setLines((ls) => ls.filter((_, n) => n !== i))} hitSlop={8}><Ionicons name="close-circle" size={24} color={C.muted} /></Pressable>
           </Row>
         ))}
@@ -299,7 +300,7 @@ function CodeModal({ o, onClose, onSubmit }: { o: PartnerOrder | null; onClose: 
         <View style={{ backgroundColor: '#fff', borderRadius: 24, padding: 20, gap: 12 }}>
           <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink }}>🔐 {tr('Təhvil kodu')}</Text>
           <Text style={s.muted}>{tr('Müştəridən 4 rəqəmli kodu soruşun.')}{o?.code_tries ? ` (${5 - o.code_tries} ${tr('cəhd qalıb')})` : ''}</Text>
-          <TextInput value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" autoFocus maxLength={4}
+          <TextInput value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 4))} {...kbDoneProps} keyboardType="number-pad" autoFocus maxLength={4}
             style={[s.input, { fontSize: 32, fontWeight: '900', letterSpacing: 12, textAlign: 'center' }]} />
           <Row>
             <Btn title={tr('Ləğv et')} kind="ghost" onPress={onClose} style={{ flex: 1 }} />

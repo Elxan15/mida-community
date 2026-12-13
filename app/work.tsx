@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Text, TextInput, View } from 'react-native';
 import { Stack, router } from 'expo-router';
-import { Btn, Card, Loading, Note, Row, Screen, s } from '@/components/ui';
+import { Btn, Card, Loading, Note, Row, Screen, s, kbDoneProps } from '@/components/ui';
 import { useLoad } from '@/lib/hooks';
 import { rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
@@ -51,7 +51,7 @@ export default function Work() {
         <Text style={s.title}>🔑 {mine.length ? tr('Başqa iş yerinə qoşul') : tr('İş yerinə qoşul')}</Text>
         <Text style={s.muted}>{tr('İşlədiyiniz partnyor sizin nömrənizi əlavə edib 6 rəqəmli kod verir. Kodu buraya yazın.')}</Text>
         <View style={{ alignItems: 'center' }}>
-          <TextInput value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="000000" placeholderTextColor="#B8C2C1" maxLength={6}
+          <TextInput value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} {...kbDoneProps} keyboardType="number-pad" placeholder="000000" placeholderTextColor="#B8C2C1" maxLength={6}
             style={[s.input, { fontSize: 32, fontWeight: '900', letterSpacing: 10, textAlign: 'center', minWidth: 230 }]} />
         </View>
         <Btn title={tr('Qoşul')} icon="log-in" onPress={join} loading={busy} disabled={code.length !== 6} />

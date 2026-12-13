@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal } from '@/components/SafeModal';
+import { KeyboardView, kbDoneProps } from '@/components/ui';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -194,7 +196,7 @@ export function MeetSheet({ visible, onClose, onSend }: { visible: boolean; onCl
   };
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardView style={{ flex: 1 }}>
         <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(16,32,31,.45)' }} />
         <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '88%' }}>
           <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
@@ -217,7 +219,7 @@ export function MeetSheet({ visible, onClose, onSend }: { visible: boolean; onCl
               ))}
             </ScrollView>
             <TimePick h={h} m={mi} onChange={(a, b) => { setH(a); setMi(b); }} quick={[9, 12, 15, 18, 20]} />
-            <TextInput value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder={tr('Qiymət ₼ (istəyə görə)')} placeholderTextColor="#98A5A4"
+            <TextInput value={price} onChangeText={setPrice} {...kbDoneProps} keyboardType="decimal-pad" placeholder={tr('Qiymət ₼ (istəyə görə)')} placeholderTextColor="#98A5A4"
               style={{ minHeight: 46, borderRadius: 12, backgroundColor: C.bg, paddingHorizontal: 14, fontSize: 16, color: C.ink }} />
             <TextInput value={note} onChangeText={setNote} placeholder={tr('Qeyd: məs. «binanın qarşısında»')} placeholderTextColor="#98A5A4" maxLength={300}
               style={{ minHeight: 46, borderRadius: 12, backgroundColor: C.bg, paddingHorizontal: 14, fontSize: 16, color: C.ink }} />
@@ -226,7 +228,7 @@ export function MeetSheet({ visible, onClose, onSend }: { visible: boolean; onCl
             </Pressable>
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardView>
       <MapPicker visible={map} onClose={() => setMap(false)} onPick={(lat, lng) => { setLoc({ lat, lng }); setMap(false); }} />
     </Modal>
   );

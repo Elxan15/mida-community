@@ -5,7 +5,7 @@ import { Badge, Btn, Card, Empty, Loading, Note, Row, Screen, Segmented, Toggle,
 import { useLoad } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { rpc } from '@/lib/api';
-import { prettyPhone, whatsapp } from '@/lib/phone';
+import { prettyPhone, whatsapp, call } from '@/lib/phone';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
@@ -88,7 +88,7 @@ export default function AdminTesters() {
           </Row>
           {t.phone ? (
             <Row style={{ gap: 8 }}>
-              <Btn title={tr('Zəng')} icon="call" kind="ghost" onPress={() => Linking.openURL(`tel:${t.phone}`)} style={{ flex: 1 }} />
+              <Btn title={tr('Zəng')} icon="call" kind="ghost" onPress={() => call(t.phone)} style={{ flex: 1 }} />
               <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(t.phone!, tr('Salam! MİDA Sakinləri tətbiqi üçün Android test siyahısına əlavə olundunuz. Bu linkdən «Tester ol» basıb yükləyin: https://play.google.com/apps/testing/com.midacommunity.app'))} style={{ flex: 1 }} />
             </Row>
           ) : null}

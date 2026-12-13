@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal } from '@/components/SafeModal';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { rpc } from '@/lib/api';

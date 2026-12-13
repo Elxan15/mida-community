@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Badge, Btn, Card, Chip, Empty, Loading, Note, Row, Screen, Title, s } from '@/components/ui';
+import { Badge, Btn, Card, Chip, Empty, Loading, Note, Row, Screen, Title, s, kbDoneProps } from '@/components/ui';
 import { useCalendar } from '@/components/SlotPicker';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/hooks';
@@ -310,7 +310,7 @@ function TimeBox({ value, onChange }: { value: string; onChange: (v: string) => 
         if (TIME.test(f)) onChange(f);
       }}
       onEndEditing={() => !TIME.test(t) && setT(value)}
-      keyboardType="number-pad"
+      {...kbDoneProps} keyboardType="number-pad"
       maxLength={5}
       style={{ width: 68, textAlign: 'center', borderWidth: 1, borderColor: TIME.test(t) ? C.line : C.red, borderRadius: 10, paddingVertical: 7, fontWeight: '800', color: C.ink, backgroundColor: '#fff' }}
     />

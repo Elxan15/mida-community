@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Modal, PermissionsAndroid, Platform, Pressable, Text, View } from 'react-native';
+import { Alert, PermissionsAndroid, Platform, Pressable, Text, View } from 'react-native';
+import { Modal } from '@/components/SafeModal';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { decode } from 'base64-arraybuffer';
