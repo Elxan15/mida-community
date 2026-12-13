@@ -1,5 +1,9 @@
+import { RU_A } from './ru_a';
+import { RU_B } from './ru_b';
+import { RU_C } from './ru_c';
+import { RU_D } from './ru_d';
 // tr('az') → rus tərcüməsi
-export const RU: Record<string, string> = {
+const RU_BASE: Record<string, string> = {
   "15 ₼": "15 ₼",
   "Ad və qiymət yazın. Sakinlər baxıb sizə müraciət edəcək.": "Укажите название и цену. Жители увидят и обратятся к вам.",
   "Addım": "Шаг",
@@ -4924,3 +4928,5 @@ export const RU: Record<string, string> = {
   "Hələ partnyor yoxdur. Yaxında qonşuluqdakı dükan və xidmətlər burada olacaq.": "Партнёров пока нет. Скоро здесь появятся магазины и услуги по соседству.",
   "Dükanınız var? Partnyor olun": "Есть магазин? Станьте партнёром",
 };
+
+export const RU: Record<string, string> = { ...RU_BASE, ...RU_A, ...RU_B, ...RU_C, ...RU_D };
