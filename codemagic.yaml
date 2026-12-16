@@ -1,0 +1,95 @@
+# MİDA Sakinləri — Codemagic build-ləri (Expo EAS-in yerinə)
+#
+# Codemagic-də bir dəfəlik (şifrə/açarları özün yazırsan):
+#   • Personal settings → Code signing identities → Android keystores:
+#       Expo-dan endirdiyin keystore faylı, ad (reference):  mida_upload  + şifrələr və alias.
+#   • App settings → Environment variables, qrup  mida_play :
+#       GOOGLE_PLAY_KEY = Google Play servis hesabının JSON mətni (Secure).
+#   • iOS: «AgroDost ASC» açarı (eyni Apple komandası) və Codemagic paylama sertifikatı artıq var;
+#       com.midacommunity.app və com.midacommunity.app.widget üçün App Store profilləri
+#       Code signing identities → iOS provisioning profiles-a gətirilir (Fetch profiles).
+#
+# Push bildirişləri Expo push xidməti ilə işləməyə davam edir (app.json → extra.eas.projectId qalır).
+# Hələlik build-lər əl ilə başladılır («Start new build»). Yoxlanandan sonra push tetikləyicisi açılacaq.
+
+definitions:
+  env: &env
+    node: 22
+    vars:
+      EXPO_PUBLIC_SUPABASE_URL: https://badlevhydnbrtzjwwjao.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_5lf1SoK6PwNuLH1GcGC72g_G3kKxDuL
+      APP_STORE_APP_ID: '6841148154'
+      PACKAGE_NAME: com.midacommunity.app
+      CI: '1'
+  install: &install
+    name: Paketlər
+    script: npm ci --no-audit --no-fund
+
+workflows:
+  ios-testflight:
+    name: iOS → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 75
+    integrations:
+      app_store_connect: AgroDost ASC
+    environment:
+      <<: *env
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.midacommunity.app
+    scripts:
+      - *install
+      - name: Build nömrəsi (TestFlight-dakı ən böyük + 1)
+        script: |
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APP_ID" || echo 0)
+          node scripts/cm-set-version.mjs ios $((LATEST + 1))
+      - name: Expo prebuild (iOS)
+        script: npx expo prebuild --platform ios --clean --non-interactive
+      - name: İmza profilləri
+        script: xcode-project use-profiles
+      - name: IPA
+        script: |
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          echo "workspace: $WS  scheme: $SCHEME"
+          xcode-project build-ipa --workspace "$WS" --scheme "$SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true      # yalnız TestFlight; App Store yoxlamasına özün göndərirsən
+
+  android-play:
+    name: Android → Google Play (Alpha, qaralama)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      <<: *env
+      java: 17
+      groups:
+        - mida_play
+      android_signing:
+        - mida_upload
+    scripts:
+      - *install
+      - name: Build nömrəsi (Google Play-dəki ən böyük + 1)
+        script: |
+          export GCLOUD_SERVICE_ACCOUNT_CREDENTIALS="$GOOGLE_PLAY_KEY"
+          LATEST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME" || echo 0)
+          node scripts/cm-set-version.mjs android $((LATEST + 1))
+      - name: Expo prebuild (Android)
+        script: |
+          npx expo prebuild --platform android --clean --non-interactive
+          node scripts/cm-android-signing.mjs
+      - name: AAB
+        script: |
+          cd android && chmod +x gradlew && ./gradlew --no-daemon bundleRelease
+      - name: Google Play — Alpha + «Sakinler - acik qrup» (qaralama)
+        script: |
+          AAB_PATH=android/app/build/outputs/bundle/release/app-release.aab PLAY_STATUS=draft node scripts/play-publish.mjs
+    artifacts:
+      - android/app/build/outputs/bundle/release/*.aab

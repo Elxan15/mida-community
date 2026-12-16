@@ -18,7 +18,7 @@ const die = (m) => { console.error('❌ ' + m); process.exit(1); };
 
 function loadKey() {
   const v = process.env.GOOGLE_PLAY_KEY;
-  if (!v) die('GOOGLE_PLAY_KEY yoxdur (Expo → Environment variables)');
+  if (!v) die('GOOGLE_PLAY_KEY yoxdur (Expo/Codemagic mühit dəyişəni)');
   const txt = existsSync(v) ? readFileSync(v, 'utf8') : v;
   const k = JSON.parse(txt);
   if (!k.client_email || !k.private_key) die('GOOGLE_PLAY_KEY düzgün service account JSON deyil');
@@ -52,6 +52,7 @@ async function call(tk, method, url, body, raw) {
 }
 
 async function aabUrl() {
+  if (process.env.AAB_PATH) return null;   // Codemagic: fayl artıq diskdədir
   if (process.env.AAB_URL) return process.env.AAB_URL;
   if (!BUILD_ID) die('BUILD_ID yoxdur');
   // 1) Expo API (layihə qovluğu lazım deyil)
@@ -82,7 +83,7 @@ function notes() {
 const key = loadKey();
 const url = await aabUrl();
 console.log('⬇️  AAB yüklənir…');
-const aab = Buffer.from(await (await fetch(url)).arrayBuffer());
+const aab = url ? Buffer.from(await (await fetch(url)).arrayBuffer()) : readFileSync(process.env.AAB_PATH);
 console.log(`   ${(aab.length / 1048576).toFixed(1)} MB`);
 
 const tk = await token(key);
