@@ -7,6 +7,7 @@ import { useLoad } from '@/lib/hooks';
 import { rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 type Inv = { id: number; pb_id: number; name: string; description: string | null; cat_id: number | null; cat_name: string | null };
 type Match = { id: number; name: string; description: string | null };
@@ -21,9 +22,9 @@ export function ProInviteCard() {
   const [hide, setHide] = useState(false);
   const [busy, setBusy] = useState(false);
   const { data, reload } = useLoad(async () => {
-    const inv = await rpc<Inv | null>('my_pro_invite').catch(() => null);
+    const inv = await rpc<Inv | null>('my_pro_invite').catch(logQuiet);
     if (inv) return { inv, match: null as Match | null };
-    const match = await rpc<Match | null>('my_phonebook_match').catch(() => null);
+    const match = await rpc<Match | null>('my_phonebook_match').catch(logQuiet);
     return { inv: null as Inv | null, match };
   }, [profile?.id]);
   if (hide || !data || (pro && pro.status === 'approved')) return null;
@@ -35,7 +36,7 @@ export function ProInviteCard() {
     setBusy(true);
     try {
       const r = await rpc<string>('answer_pro_invite', { p_id: inv.id, p_yes: yes });
-      await refreshProfile().catch(() => null);
+      await refreshProfile().catch(logQuiet);
       setHide(true);
       if (yes) {
         Alert.alert(tr('Təbriklər! 🎉'), r === 'need_category' ? tr('Siz artıq xidmət göstərənsiniz. İndi xidmət növlərinizi seçin.') : tr('Siz artıq xidmət göstərənsiniz. Sakinlər sizə tətbiqdən müraciət edə bilər.'));

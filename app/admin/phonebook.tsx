@@ -13,6 +13,7 @@ import { C } from '@/lib/theme';
 import type { PhoneCategory, PhoneEntry, ServiceCategory } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 import { AdminTabs } from '@/components/AdminTabs';
+import { logQuiet } from '@/lib/errors';
 
 type Sub = { id: number; user_id: string; name: string; phone: string; whatsapp: string | null; description: string | null; work_hours: string | null; category_id: number | null; new_category: string | null; created_at: string; votes?: number };
 type Claim = { id: number; entry_id: number; user_id: string; phone_match: boolean; note: string | null; created_at: string };
@@ -201,7 +202,7 @@ function Editor({ edit, setEdit, cats, svc, owner, onSaved }: {
     };
     const { error } = edit.id ? await supabase.from('phonebook').update(row).eq('id', edit.id) : await supabase.from('phonebook').insert(row);
     if (error) return Alert.alert(tr('Alınmadı'), error.message);
-    rpc('admin_log_user', { p_action: edit.id ? 'phonebook_edit' : 'phonebook_add', p_user: null, p_note: row.name }).catch(() => null);
+    rpc('admin_log_user', { p_action: edit.id ? 'phonebook_edit' : 'phonebook_add', p_user: null, p_note: row.name }).catch(logQuiet);
     onSaved();
   };
   return (

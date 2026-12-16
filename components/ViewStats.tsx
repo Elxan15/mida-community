@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { Sheet } from '@/components/Sheet';
 import { Avatar, Row, s } from '@/components/ui';
 import { ago } from '@/lib/format';
+import { logQuiet } from '@/lib/errors';
 
 type St = { views: number; reach: number; likes: number; dislikes: number; comments: number; viewers?: { id: string; name: string; avatar: string | null; at: string }[] };
 
@@ -19,8 +20,8 @@ export function ViewStats({ target, id }: { target: 'post' | 'ann'; id: number }
   const [reach, setReach] = useState<{ notified: number; phones: number; opened: number } | null>(null);
   useEffect(() => {
     if (!id) return;
-    rpc<St>('content_view', { p_target: target, p_id: id }).then(setSt).catch(() => null);
-    rpc<{ notified: number; phones: number; opened: number } | null>('content_reach', { p_target: target, p_id: id }).then(setReach).catch(() => null);
+    rpc<St>('content_view', { p_target: target, p_id: id }).then(setSt).catch(logQuiet);
+    rpc<{ notified: number; phones: number; opened: number } | null>('content_reach', { p_target: target, p_id: id }).then(setReach).catch(logQuiet);
   }, [target, id, profile?.id]);
   if (!st) return null;
   const canSee = isAdmin || !!st.viewers;

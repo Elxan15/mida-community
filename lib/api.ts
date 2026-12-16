@@ -4,6 +4,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system/legacy';
 import { decode } from 'base64-arraybuffer';
 import { supabase } from './supabase';
+import { logQuiet } from './errors';
 
 /** Qalereyadan və ya kameradan şəkil seçir, kiçildib sıxır və "uploads" bucket-ə yükləyir.
  *  Kvadrat kəsmə yoxdur — şəkil olduğu kimi qalır, sadəcə 1600px-ə qədər kiçildilir (yer qənaəti). */
@@ -37,7 +38,7 @@ export async function uploadImage(userId: string, folder: string, a: Picked): Pr
   const big = Math.max(a.width || 0, a.height || 0);
   const fit = (max: number) => (big > max || !big ? [{ resize: (a.width || 1) >= (a.height || 0) ? { width: max } : { height: max } }] : []);
   const main = await ImageManipulator.manipulateAsync(a.uri, fit(1280), { compress: 0.68, format: ImageManipulator.SaveFormat.JPEG, base64: true });
-  const small = await ImageManipulator.manipulateAsync(a.uri, fit(360), { compress: 0.58, format: ImageManipulator.SaveFormat.JPEG, base64: true }).catch(() => null);
+  const small = await ImageManipulator.manipulateAsync(a.uri, fit(360), { compress: 0.58, format: ImageManipulator.SaveFormat.JPEG, base64: true }).catch(logQuiet);
   if (!main.base64) throw new Error('Şəkil oxunmadı');
   const base = `${userId}/${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const put = async (path: string, b64: string) => {
@@ -51,7 +52,7 @@ export async function uploadImage(userId: string, folder: string, a: Picked): Pr
     throw last instanceof Error ? last : new Error('Yükləmə alınmadı. İnterneti yoxlayın.');
   };
   await put(`${base}.m.jpg`, main.base64);
-  if (small?.base64) await put(`${base}.t.jpg`, small.base64).catch(() => null);
+  if (small?.base64) await put(`${base}.t.jpg`, small.base64).catch(logQuiet);
   return supabase.storage.from('uploads').getPublicUrl(`${base}.m.jpg`).data.publicUrl;
 }
 
@@ -84,7 +85,7 @@ export async function clearLocalCache(): Promise<number> {
   if (dir) {
     const items = await FileSystem.readDirectoryAsync(dir).catch(() => [] as string[]);
     for (const it of items) {
-      await FileSystem.deleteAsync(dir + it, { idempotent: true }).then(() => n++).catch(() => null);
+      await FileSystem.deleteAsync(dir + it, { idempotent: true }).then(() => n++).catch(logQuiet);
     }
   }
   settingsCache = null;
@@ -107,7 +108,11 @@ export function askPhoto(userId: string, folder: string, onDone: (url: string) =
 /** RPC çağırır, xətanı atır */
 export async function rpc<T = unknown>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args);
-  if (error) throw new Error(error.message);
+  if (error) {
+    const e = new Error(error.message) as Error & { rpc?: string };
+    e.rpc = fn; // səssiz .catch(logQuiet) bu xətanı jurnala yazır
+    throw e;
+  }
   return data as T;
 }
 

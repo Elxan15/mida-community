@@ -15,6 +15,7 @@ import { useLayout } from '@/lib/layout';
 import { C, R, shadow } from '@/lib/theme';
 import type { Listing, ListingKind } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 const STATUS: Record<string, { t: string; tone: 'gray' | 'yellow' | 'red' }> = {
   pending: { t: 'Təsdiq gözləyir', tone: 'yellow' },
@@ -55,7 +56,7 @@ export default function Emlak() {
     return { list, favs };
   }, [isAdmin, profile?.id]);
 
-  const { data: ecfg, reload: esReload } = useLoad(() => rpc<EstateCfg>('estate_settings').catch(() => null), [profile?.id]);
+  const { data: ecfg, reload: esReload } = useLoad(() => rpc<EstateCfg>('estate_settings').catch(logQuiet), [profile?.id]);
   const agent = ecfg?.agents && ecfg?.me?.status === 'active';
   const canEstate = isAdmin || !!ecfg?.resident_post || !!agent;
   const canAuto = isAdmin || !!agent || (kind === 'part' ? !!(ecfg?.part_resident_post ?? ecfg?.auto_resident_post) : !!ecfg?.auto_resident_post);

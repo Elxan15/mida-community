@@ -10,6 +10,7 @@ import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { PET_ORANGE, type Pet, type PetOwner } from '@/lib/pets';
+import { logQuiet } from '@/lib/errors';
 
 type Cmt = { id: number; body: string; created_at: string; user: PetOwner; mine: boolean; can_delete: boolean };
 type Liker = PetOwner & { at: string };
@@ -138,5 +139,5 @@ export function PetComments({ p, onChanged }: { p: Pet; onChanged: () => void })
 
 /** profil açılan kimi baxışı qeyd et (bir dəfə) */
 export function usePetView(id?: number | null) {
-  useEffect(() => { if (id) rpc('pet_view', { p_id: id }).catch(() => null); }, [id]);
+  useEffect(() => { if (id) rpc('pet_view', { p_id: id }).catch(logQuiet); }, [id]);
 }

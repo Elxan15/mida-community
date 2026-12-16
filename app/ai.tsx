@@ -25,6 +25,7 @@ import { followUp, loadMemory, recall, rememberUse, setCards, setTopic } from '@
 import { NODES, choicesFromKeys, countChoice, followFor, learnedAsk, loadLearn, nodeChoices, remember, syncLearn, type Choice } from '@/lib/choices';
 import { settings } from '@/lib/api';
 import { whatsapp } from '@/lib/phone';
+import { logQuiet } from '@/lib/errors';
 
 type Card = { type: 'place' | 'phone' | 'pro'; id: string; title: string; sub?: string; emoji?: string };
 type Action = { label: string; route?: string; params?: Record<string, string>; rpc?: string; args?: Record<string, unknown>; ok?: string; ask?: string; wa?: boolean };
@@ -110,11 +111,11 @@ export default function Ai() {
     if (!pf.pet && !pf.name.trim()) return Alert.alert(tr('Ad yazın'));
     try {
       await rpc('asst_set', { p_name: pf.name.trim(), p_emoji: null, p_styles: pf.styles, p_morning: pf.morning, p_char: pf.char });
-      AsyncStorage.setItem(PERSONA_ASKED, '1').catch(() => null);
+      AsyncStorage.setItem(PERSONA_ASKED, '1').catch(logQuiet);
       setPersona(false);
       await refreshMe();
       if ((buddy?.pet?.id ?? null) !== pf.pet) {
-        const b = await rpc<Buddy>('buddy_set', { p_pet: pf.pet, p_push: buddy?.push ?? true }).catch(() => null);
+        const b = await rpc<Buddy>('buddy_set', { p_pet: pf.pet, p_push: buddy?.push ?? true }).catch(logQuiet);
         if (b) setBuddy(b);
       }
       setMode(pf.pet ? 'pet' : 'mida');
@@ -123,9 +124,9 @@ export default function Ai() {
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); }
   };
   const feedback = (m: Msg, good: boolean) => {
-    Haptics.selectionAsync().catch(() => null);
+    Haptics.selectionAsync().catch(logQuiet);
     setMsgs((xs) => xs.map((x) => (x.id === m.id ? { ...x, fb: true } : x)));
-    rpc('ai_feedback_add', { p_question: m.q || '', p_reply: m.text, p_good: good, p_kb: m.kb ?? null }).catch(() => null);
+    rpc('ai_feedback_add', { p_question: m.q || '', p_reply: m.text, p_good: good, p_kb: m.kb ?? null }).catch(logQuiet);
     if (!good) setMsgs((xs) => [...xs, { id: seq.current++, me: false, text: tr('Bağışla. Sualını adminə ötürdüm — düzgün cavabı öyrənib sənə bildiriş göndərəcəm.') }]);
   };
   const [text, setText] = useState('');
@@ -145,19 +146,19 @@ export default function Ai() {
 
   // heyvan rejimi: hazır sual → bilik bazasından cavab (offline)
   const petAsk = (x: PetQA) => {
-    Haptics.selectionAsync().catch(() => null);
+    Haptics.selectionAsync().catch(logQuiet);
     setMsgs((m) => [...m, { id: seq.current++, me: true, text: tr(x.q) }, { id: seq.current++, me: false, text: tr(x.a), pet: true }]);
   };
-  const loadBuddy = () => rpc<Buddy>('buddy_state').then((b) => { setBuddy(b); return b; }).catch(() => null);
+  const loadBuddy = () => rpc<Buddy>('buddy_state').then((b) => { setBuddy(b); return b; }).catch(logQuiet);
   // gözləyən ehtiyac — hər iki rejimdə pəncərə kimi (bir dəfə)
   const checkNeed = async (b: Buddy | null) => {
     if (!b?.need) return;
-    const seen = await AsyncStorage.getItem(NEED_SEEN).catch(() => null);
+    const seen = await AsyncStorage.getItem(NEED_SEEN).catch(logQuiet);
     if (seen !== String(b.need.id)) setNeed(b.need);
   };
-  const closeNeed = () => { if (need) AsyncStorage.setItem(NEED_SEEN, String(need.id)).catch(() => null); setNeed(null); };
+  const closeNeed = () => { if (need) AsyncStorage.setItem(NEED_SEEN, String(need.id)).catch(logQuiet); setNeed(null); };
   const care = async (c: { k: string; e: string; t: string }) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => null);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(logQuiet);
     setMsgs((m) => [...m, { id: seq.current++, me: true, text: `${c.e} ${tr(c.t)}` }]);
     try {
       const r = await rpc<{ reply: string; today?: Buddy['today'] }>('buddy_care', { p_kind: c.k });
@@ -207,7 +208,7 @@ export default function Ai() {
       const petCtx = isPet && (pet || buddy?.mine?.[0]) ? { name: (pet || buddy!.mine[0]).name, species: (pet || buddy!.mine[0]).species } : null;
       const tk = talk(t, { name: aName || charName(aChar), user: firstName, styles: aStyles, pet: petCtx, ru: getLang() === 'ru' });
       if (tk && !(isPet && petAnswer(petSp, t))) {
-        Haptics.selectionAsync().catch(() => null);
+        Haptics.selectionAsync().catch(logQuiet);
         react(tk.mood);
         setMsgs((m) => [...m, { id: seq.current++, me: false, text: tk.text, pet: !!petCtx, actions: tk.actions?.map((a: TalkAction) => ({ ...a, label: tr(a.label) })),
           choices: petCtx ? undefined : tk.ck?.length ? choicesFromKeys(tk.ck) : followFor(tk.k) }]);
@@ -227,7 +228,7 @@ export default function Ai() {
     if (/^(xülasə|xulase|bu gün nə var\??|bugun ne var\??|bu gün|bugün)$/i.test(t)) {
       try {
         const d = await rpc<DaySum>('my_day_summary');
-        Haptics.selectionAsync().catch(() => null);
+        Haptics.selectionAsync().catch(logQuiet);
         setMsgs((m) => [...m, { id: seq.current++, me: false, text: '', sum: d }]);
         react('happy');
         setBusy(false);
@@ -245,7 +246,7 @@ export default function Ai() {
       // serverin emojiləri — səliqəli görünüş üçün təmizlənir (duyğunu üz ifadəsi göstərir)
       r.reply = srvText(noEmoji(r.reply), getLang() === 'ru');
       r.actions = (r.actions || []).map((x) => ({ ...x, label: noEmoji(x.label) }));
-      Haptics.selectionAsync().catch(() => null);
+      Haptics.selectionAsync().catch(logQuiet);
       const op = aName && !silent && getLang() !== 'ru' ? opener(aStyles) : '';
       react(silent ? 'greeting' : r.intent === 'unknown' ? 'worried' : moodFor(r.reply, aStyles));
       setMsgs((m) => [...m, { id: seq.current++, me: false, text: (rc ? `${rc.text}\n\n` : '') + (op ? `${op} ${r.reply}` : r.reply), cards: r.cards, actions: r.actions,
@@ -270,15 +271,15 @@ export default function Ai() {
       else ask('salam', true);
       checkNeed(b);
       // ilk dəfə: asistanın kim olsun?
-      if (!b?.pet && !profile?.asst_name) AsyncStorage.getItem(PERSONA_ASKED).then((v) => { if (!v) setTimeout(openPersona, 500); }).catch(() => null);
-      rpc<string[]>('ai_popular').then((x) => setPopular(x || [])).catch(() => null);
+      if (!b?.pet && !profile?.asst_name) AsyncStorage.getItem(PERSONA_ASKED).then((v) => { if (!v) setTimeout(openPersona, 500); }).catch(logQuiet);
+      rpc<string[]>('ai_popular').then((x) => setPopular(x || [])).catch(logQuiet);
       // asistan özü yazır: peyvənd vaxtı, tədbir, binada problem (real məlumat; bir dəfə göstərilir)
       if (!b?.pet) rpc<{ kind: string; body: string; route: string | null }[]>('asst_inbox_take').then((xs) => {
         if (!xs?.length) return;
         react('surprise');
         setMsgs((m) => [...m, ...xs.map((x, i) => ({ id: seq.current++, me: false, text: srvText(x.body, getLang() === 'ru'),
           choices: i === xs.length - 1 ? [...xs.filter((y) => y.route).map((y, j) => ({ k: 'inb' + j, label: y.kind === 'vax' ? 'Heyvanıma bax' : y.kind === 'event' ? 'Tədbirə bax' : 'Problemə bax', icon: 'arrow-forward-outline', route: y.route! })).slice(0, 3), ...followFor('_')] : undefined }))]);
-      }).catch(() => null);
+      }).catch(logQuiet);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -290,7 +291,7 @@ export default function Ai() {
   useEffect(() => { loadLearn().then(syncLearn); loadMemory(); }, []);
   // seçim düyməsi: yeni menyu, sual, səhifə və ya adminə yazmaq
   const pick = (c: Choice) => {
-    Haptics.selectionAsync().catch(() => null);
+    Haptics.selectionAsync().catch(logQuiet);
     countChoice(c.k);
     if (pendingQ.current && c.ask) remember(pendingQ.current, c.ask);
     if (c.node) {
@@ -319,7 +320,7 @@ export default function Ai() {
   const clearAll = () =>
     Alert.alert(tr('Söhbət təmizlənsin?'), tr('Bütün mesajlar silinəcək.'), [
       { text: tr('Ləğv et'), style: 'cancel' },
-      { text: tr('Təmizlə'), style: 'destructive', onPress: () => { setMsgs([]); rpc('buddy_clear').catch(() => null); setBuddy((b) => (b ? { ...b, msgs: [] } : b)); } },
+      { text: tr('Təmizlə'), style: 'destructive', onPress: () => { setMsgs([]); rpc('buddy_clear').catch(logQuiet); setBuddy((b) => (b ? { ...b, msgs: [] } : b)); } },
     ]);
   const openCard = (c: Card, q?: string) => {
     rememberUse(q || c.title, c);
@@ -389,7 +390,7 @@ export default function Ai() {
         <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, gap: 6, backgroundColor: C.bg }}>
           <View style={{ flexDirection: 'row', backgroundColor: '#EFECE4', borderRadius: 12, padding: 3 }}>
             {(['mida', 'pet'] as const).map((k) => (
-              <Pressable key={k} onPress={() => { Haptics.selectionAsync().catch(() => null); setMode(k); }} style={{ flex: 1, paddingVertical: 7, borderRadius: 10, alignItems: 'center', backgroundColor: mode === k ? '#fff' : 'transparent' }} accessibilityRole="tab" accessibilityState={{ selected: mode === k }}>
+              <Pressable key={k} onPress={() => { Haptics.selectionAsync().catch(logQuiet); setMode(k); }} style={{ flex: 1, paddingVertical: 7, borderRadius: 10, alignItems: 'center', backgroundColor: mode === k ? '#fff' : 'transparent' }} accessibilityRole="tab" accessibilityState={{ selected: mode === k }}>
                 <Text style={{ fontWeight: '900', fontSize: 13, color: mode === k ? (k === 'pet' ? '#A55C12' : C.teal) : C.muted }}>{k === 'pet' ? tr('Heyvan') : tr('MİDA')}</Text>
               </Pressable>
             ))}
@@ -549,12 +550,12 @@ export default function Ai() {
         ) : null}
       </Pressable>
     </Modal>
-    <Sheet visible={persona} onClose={() => { AsyncStorage.setItem(PERSONA_ASKED, '1').catch(() => null); setPersona(false); }} title={tr('Asistanın kim olsun?')} sub={tr('Birini seç — adını da istəsən dəyiş.')}>
+    <Sheet visible={persona} onClose={() => { AsyncStorage.setItem(PERSONA_ASKED, '1').catch(logQuiet); setPersona(false); }} title={tr('Asistanın kim olsun?')} sub={tr('Birini seç — adını da istəsən dəyiş.')}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {CHARS.map((c) => {
           const on = !pf.pet && pf.char === c.k;
           return (
-            <Pressable key={c.k} onPress={() => { Haptics.selectionAsync().catch(() => null); const auto = !pf.name || CHARS.some((x) => tr(x.name) === pf.name);
+            <Pressable key={c.k} onPress={() => { Haptics.selectionAsync().catch(logQuiet); const auto = !pf.name || CHARS.some((x) => tr(x.name) === pf.name);
               setPf({ ...pf, char: c.k, pet: null, ...(auto ? { name: tr(c.name) } : {}) }); }} accessibilityRole="button" accessibilityState={{ selected: on }}
               style={{ flex: 1, alignItems: 'center', gap: 4, padding: 6, borderRadius: 20, borderWidth: 2, borderColor: on ? C.teal : C.line, backgroundColor: on ? C.tealSoft : '#fff' }}>
               <AsstAvatar char={c.k} mood={on ? 'greeting' : 'idle'} tick={on ? 1 : 0} live={false} size={84} radius={18} />
@@ -571,7 +572,7 @@ export default function Ai() {
             {buddy.mine.map((x) => {
               const on = pf.pet === x.id;
               return (
-                <Pressable key={x.id} onPress={() => { Haptics.selectionAsync().catch(() => null); setPf({ ...pf, pet: on ? null : x.id }); }} accessibilityRole="button" accessibilityState={{ selected: on }}
+                <Pressable key={x.id} onPress={() => { Haptics.selectionAsync().catch(logQuiet); setPf({ ...pf, pet: on ? null : x.id }); }} accessibilityRole="button" accessibilityState={{ selected: on }}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, padding: 4, borderRadius: 26, borderWidth: 2, borderColor: on ? '#E8963F' : C.line, backgroundColor: on ? '#FFF6EC' : '#fff' }}>
                   <Image source={{ uri: thumbOf(x.photo || '') }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFE3C2' }} />
                   <Text style={{ fontWeight: '900', color: on ? '#8A4B0F' : C.ink }}>{x.name}</Text>
@@ -623,7 +624,7 @@ export default function Ai() {
       <Btn title={tr('Yadda saxla')} icon="checkmark" onPress={savePersona} disabled={!pf.pet && !pf.name.trim()} />
       <Pressable onPress={() => Alert.alert(tr('Asistan söndürülsün?'), tr('Ana səhifədən gizlənəcək, səhər xülasəsi gəlməyəcək. Profil → MİDA Asistan-dan yenidən yandıra bilərsiniz.'), [
         { text: tr('Ləğv et') },
-        { text: tr('Söndür'), style: 'destructive', onPress: () => rpc('asst_toggle', { p_off: true }).then(async () => { AsyncStorage.setItem(PERSONA_ASKED, '1').catch(() => null); setPersona(false); await refreshMe(); router.back(); }).catch(() => null) },
+        { text: tr('Söndür'), style: 'destructive', onPress: () => rpc('asst_toggle', { p_off: true }).then(async () => { AsyncStorage.setItem(PERSONA_ASKED, '1').catch(logQuiet); setPersona(false); await refreshMe(); router.back(); }).catch(logQuiet) },
       ])} style={{ alignSelf: 'center', paddingVertical: 6 }} accessibilityRole="button">
         <Text style={{ color: C.muted, fontWeight: '800' }}>{tr('Asistan lazım deyil — söndür')}</Text>
       </Pressable>

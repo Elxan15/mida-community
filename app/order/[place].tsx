@@ -12,6 +12,7 @@ import { rpc } from '@/lib/api';
 import { az, useModules, type MenuItem } from '@/lib/orders';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 type Place = { id: number; name: string; image_url: string | null; photos: string[] | null; prep_min: number; delivery_fee: number; min_order: number | null; free_from: number | null; voice_on: boolean; owner_id: string | null; phone: string | null; discount_text: string | null; pay_card?: boolean; pay_cash?: boolean };
 const ADDR = 'mida.order.addr';
@@ -30,7 +31,7 @@ export default function OrderPlace() {
   const [busy, setBusy] = useState(false);
   const [pay, setPay] = useState<'cash' | 'card'>('cash');
 
-  useEffect(() => { AsyncStorage.getItem(ADDR).then((v) => v && setAddr(v)).catch(() => null); }, []);
+  useEffect(() => { AsyncStorage.getItem(ADDR).then((v) => v && setAddr(v)).catch(logQuiet); }, []);
 
   const { data, loading } = useLoad(async () => {
     const [p, m, open] = await Promise.all([
@@ -82,11 +83,11 @@ export default function OrderPlace() {
         onPress: async () => {
           setBusy(true);
           try {
-            await AsyncStorage.setItem(ADDR, addr.trim()).catch(() => null);
+            await AsyncStorage.setItem(ADDR, addr.trim()).catch(logQuiet);
             const r = await rpc<{ id: number }>('place_order', {
               p_place: p.id, p_items: lines.map((l) => ({ id: l.id, qty: l.qty })), p_text: text.trim() || null, p_voice: voice, p_note: addr.trim() || null, p_call_ok: callOk,
             });
-            if (r?.id && payM === 'card') await rpc('order_set_pay', { p_id: r.id, p_method: 'card' }).catch(() => null);
+            if (r?.id && payM === 'card') await rpc('order_set_pay', { p_id: r.id, p_method: 'card' }).catch(logQuiet);
             if (r?.id) router.replace(`/order/track/${r.id}`);
           } catch (e) {
             Alert.alert(tr('Sifariş göndərilmədi'), (e as Error).message);

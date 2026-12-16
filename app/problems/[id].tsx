@@ -16,6 +16,7 @@ import type { Comment, Incident, IncidentFeed } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 import { call } from '@/lib/phone';
 import { askRestored, restoreLabel } from '@/lib/restore';
+import { logQuiet } from '@/lib/errors';
 
 export default function ProblemScreen() {
   const { id, ask } = useLocalSearchParams<{ id: string; ask?: string }>();
@@ -36,7 +37,7 @@ export default function ProblemScreen() {
     // siqnal (təsdiqlənməmiş) problemi sakin cədvəldən görə bilmir — ağıllı lentdən götürülür
     let inc = i.data as Incident | null;
     if (!inc) {
-      const feed = await rpc<IncidentFeed>('incident_feed').catch(() => null);
+      const feed = await rpc<IncidentFeed>('incident_feed').catch(logQuiet);
       inc = feed?.items.find((x) => x.id === Number(id)) || null;
     }
     const comments = (c.data as Comment[]) || [];
@@ -50,7 +51,7 @@ export default function ProblemScreen() {
     };
   }, [id]);
   const th = useThread('incident', Number(id));
-  const { data: mb, reload: reloadMb } = useLoad(() => rpc<{ same_building: number; building: string | null; total: number }>('incident_my_building', { p_id: Number(id) }).catch(() => null), [id]);
+  const { data: mb, reload: reloadMb } = useLoad(() => rpc<{ same_building: number; building: string | null; total: number }>('incident_my_building', { p_id: Number(id) }).catch(logQuiet), [id]);
 
   const { data: fol, setData: setFol } = useLoad(() => rpc<boolean>('inc_following', { p_id: Number(id) }).catch(() => false), [id]);
   const follow = () => {
@@ -298,7 +299,7 @@ const hs = {
 
 /** admin: problemi kim göndərib — ad, bina/mənzil, telefon */
 function Reporter({ id }: { id: number }) {
-  const { data } = useLoad(() => rpc<{ creator: { id: string; name: string | null; phone: string | null; apartment: string | null; building: string | null } | null; people: unknown[] }>('admin_incident_people', { p_id: id }).catch(() => null), [id]);
+  const { data } = useLoad(() => rpc<{ creator: { id: string; name: string | null; phone: string | null; apartment: string | null; building: string | null } | null; people: unknown[] }>('admin_incident_people', { p_id: id }).catch(logQuiet), [id]);
   const p = data?.creator;
   if (!p) return null;
   return (

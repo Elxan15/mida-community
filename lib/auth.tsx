@@ -11,6 +11,7 @@ import { getLang } from './i18n';
 import { normalizePhone, phoneToEmail, whatsapp } from './phone';
 import { settings } from './api';
 import type { Pro } from './types';
+import { logQuiet } from './errors';
 
 export type Profile = {
   id: string;
@@ -155,7 +156,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!p.error && (!prof || prof.status === 'blocked')) {
         // admin bloklayıb və ya hesab silinib — sessiyanı bağla
         await unregisterPush();
-        await supabase.auth.signOut().catch(() => null);
+        await supabase.auth.signOut().catch(logQuiet);
         setProfile(null);
         setPro(null);
         if (prof?.status === 'blocked')
@@ -166,7 +167,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               : 'Ətraflı məlumat üçün adminlə əlaqə saxlayın.',
             [
               { text: 'Bağla', style: 'cancel' },
-              { text: 'Adminə yaz (WhatsApp)', onPress: () => { settings().then((st) => whatsapp(st.admin_phone, `Salam! Hesabım bloklanıb (${prof.phone}). Zəhmət olmasa baxın.`)).catch(() => null); } },
+              { text: 'Adminə yaz (WhatsApp)', onPress: () => { settings().then((st) => whatsapp(st.admin_phone, `Salam! Hesabım bloklanıb (${prof.phone}). Zəhmət olmasa baxın.`)).catch(logQuiet); } },
             ],
           );
         return;
@@ -188,16 +189,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .then(async ({ data }) => {
         setSession(data.session);
         // profil 7 saniyəyə gəlmirsə — gözləmədən aç (arxa planda yenə yüklənir)
-        await Promise.race([loadProfile(data.session?.user.id).catch(() => null), new Promise((r) => setTimeout(r, 7000))]);
+        await Promise.race([loadProfile(data.session?.user.id).catch(logQuiet), new Promise((r) => setTimeout(r, 7000))]);
       })
-      .catch(() => null)
+      .catch(logQuiet)
       .finally(() => { clearTimeout(safety); finish(); });
     const { data: sub } = supabase.auth.onAuthStateChange((e, s) => {
       setSession(s);
       // Supabase: callback daxilində birbaşa sorğu kilidə düşə bilər — növbəti tikə keçiririk
       if (e === 'TOKEN_REFRESHED') return;
       setTimeout(() => {
-        loadProfile(s?.user.id).catch(() => null);
+        loadProfile(s?.user.id).catch(logQuiet);
       }, 0);
     });
     return () => sub.subscription.unsubscribe();
@@ -207,7 +208,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (loading || !session?.user.id || profile) return;
     const uid = session.user.id;
-    const ts = [4000, 12000, 30000].map((ms) => setTimeout(() => { loadProfile(uid).catch(() => null); }, ms));
+    const ts = [4000, 12000, 30000].map((ms) => setTimeout(() => { loadProfile(uid).catch(logQuiet); }, ms));
     return () => ts.forEach(clearTimeout);
   }, [loading, session?.user.id, !!profile, loadProfile]);
 
@@ -218,8 +219,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // server yükü: ard-arda gələn bildirişlər bir sorğuda birləşir; profil ən çox dəqiqədə bir dəfə təzələnir
     let unreadT: ReturnType<typeof setTimeout> | null = null;
     let profAt = Date.now();
-    const unreadSoon = () => { if (unreadT) clearTimeout(unreadT); unreadT = setTimeout(() => { loadUnread(uid).catch(() => null); }, 1200); };
-    const profileSoon = (gap: number) => { if (Date.now() - profAt < gap) return; profAt = Date.now(); loadProfile(uid).catch(() => null); };
+    const unreadSoon = () => { if (unreadT) clearTimeout(unreadT); unreadT = setTimeout(() => { loadUnread(uid).catch(logQuiet); }, 1200); };
+    const profileSoon = (gap: number) => { if (Date.now() - profAt < gap) return; profAt = Date.now(); loadProfile(uid).catch(logQuiet); };
     const ch = supabase
       .channel(`notif-${uid}-${Date.now()}`)
       // bildiriş gələndə profil də yenilənir: məs. admin ustanı təsdiqləyəndə status dərhal dəyişsin
@@ -287,7 +288,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // tətbiq ikonundakı rəqəm (WhatsApp kimi) — oxunmamış bildirişlər qədər
   useEffect(() => {
     // serverdəki say ilə eyni: bildirişlər + söhbətlər + icma (icma 20-dən çox göstərilmir)
-    Notifications.setBadgeCountAsync(session ? Math.min(99, unread + unreadChats + Math.min(unreadHall, 20)) : 0).catch(() => null);
+    Notifications.setBadgeCountAsync(session ? Math.min(99, unread + unreadChats + Math.min(unreadHall, 20)) : 0).catch(logQuiet);
   }, [unread, unreadChats, unreadHall, session]);
 
   const refreshUnread = useCallback(() => loadUnread(session?.user.id), [loadUnread, session?.user.id]);

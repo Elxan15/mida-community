@@ -2,6 +2,7 @@ import { Alert } from 'react-native';
 import { rpc } from '@/lib/api';
 import { kindOf } from '@/lib/labels';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from './errors';
 
 /** "İnternet gəldi?" sualı — tək toxunuş, iki cavab. Səhv basma olmur: hər iki cavab açıq soruşulur. */
 export function askRestored(kind: string, incidentId: number, onDone?: (state: string) => void) {
@@ -49,7 +50,7 @@ export type LiveItem = {
 export type BuildingLive = { building_id: number | null; building?: string | null; area?: string | null; residents?: number; items: LiveItem[] };
 
 /** Binamın canlı vəziyyəti (ana səhifə kartı) */
-export const loadBuildingLive = () => rpc<BuildingLive | null>('my_building_live').catch(() => null);
+export const loadBuildingLive = () => rpc<BuildingLive | null>('my_building_live').catch(logQuiet);
 
 export type OutageHistory = {
   building_id: number | null; building?: string | null; area?: string | null; since?: string;

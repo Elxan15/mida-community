@@ -21,6 +21,7 @@ import { tr } from '@/lib/i18n';
 import { ReasonModal, type ReasonAsk } from '@/components/ReasonModal';
 import { ProPlaceView } from '@/components/ProPlace';
 import { isFreeToday, loadSpeeds, speedText } from '@/lib/proBadges';
+import { logQuiet } from '@/lib/errors';
 
 export default function ProProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -71,7 +72,7 @@ export default function ProProfile() {
     }
   };
   // admin hesabatı üçün: kim bu ustaya yazıb / zəng edib
-  const logCall = (k: 'call' | 'whatsapp' | 'chat') => { rpc('log_pro_call', { p_pro: pro.user_id, p_kind: k }).catch(() => null); };
+  const logCall = (k: 'call' | 'whatsapp' | 'chat') => { rpc('log_pro_call', { p_pro: pro.user_id, p_kind: k }).catch(logQuiet); };
   const boost = (days: number) =>
     adminAct(() => rpc('admin_pro_boost', { p_user: pro.user_id, p_days: days }));
 

@@ -1,6 +1,7 @@
 import { Linking, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { rpc } from '@/lib/api';
+import { logQuiet } from './errors';
 
 /** Android ana ekran widgetləri. Widget "mida.widget" açarından oxuyur: {b, a, l, t} */
 const KEY = 'mida.widget';
@@ -63,7 +64,7 @@ export async function getOffer(): Promise<Offer> {
 }
 export async function markOffer(p: Offer) {
   const o = await getOffer();
-  await AsyncStorage.setItem(OFFER, JSON.stringify({ ...o, ...p })).catch(() => null);
+  await AsyncStorage.setItem(OFFER, JSON.stringify({ ...o, ...p })).catch(logQuiet);
 }
 /** "Sonra" — 14 gün göstərmə */
 export const snoozeOffer = () => markOffer({ until: Date.now() + 14 * 86400000 });

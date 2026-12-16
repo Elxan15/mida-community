@@ -8,6 +8,7 @@ import { dateStr, timeStr } from '@/lib/format';
 import { ORDER_ST } from '@/lib/orders';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 type R = {
   owner: boolean; place: string;
@@ -28,7 +29,7 @@ export default function WorkReport() {
   const who = name || (data.owner && !user ? tr('Bütün işçilər') : '');
   const share = () => {
     const lines = data.orders.slice(0, 60).map((o) => `#${o.id} · ${dateStr(o.created_at)} ${timeStr(o.created_at)} · ${tr(ORDER_ST[o.status as keyof typeof ORDER_ST]?.label || o.status)} · ${azn(o.total)}${o.handler && data.owner && !user ? ` · ${o.handler}` : ''}`);
-    Share.share({ message: `📋 ${data.place}${who ? ` — ${who}` : ''}\n${per}: ${data.summary.n} ${tr('sifariş')}, ${data.summary.delivered} ${tr('təhvil')}, ${data.summary.cancelled} ${tr('ləğv')} · ${azn(data.summary.sum)}\n\n${lines.join('\n')}` }).catch(() => null);
+    Share.share({ message: `📋 ${data.place}${who ? ` — ${who}` : ''}\n${per}: ${data.summary.n} ${tr('sifariş')}, ${data.summary.delivered} ${tr('təhvil')}, ${data.summary.cancelled} ${tr('ləğv')} · ${azn(data.summary.sum)}\n\n${lines.join('\n')}` }).catch(logQuiet);
   };
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>

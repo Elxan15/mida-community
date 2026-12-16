@@ -12,6 +12,7 @@ import { Sheet } from './Sheet';
 import { Avatar, Btn, Chip, Empty, Field, Row } from './ui';
 import { PET_ORANGE, SPECIES, TOPICS, ageText, sexText, speciesOf, topicOf, type Pet, type PetAlert, type PetQ, type PetWalk, type Species } from '@/lib/pets';
 import { openChat } from '@/lib/chat';
+import { logQuiet } from '@/lib/errors';
 
 
 type Ion = keyof typeof Ionicons.glyphMap;
@@ -88,7 +89,7 @@ export function WalkTab() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const join = (w: PetWalk) => {
-    Haptics.selectionAsync().catch(() => null);
+    Haptics.selectionAsync().catch(logQuiet);
     rpc('pet_walk_join', { p_id: w.id, p_on: !w.joined }).then(reload).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
   };
   const create = async () => {
@@ -98,7 +99,7 @@ export function WalkTab() {
     setBusy(true);
     try {
       await rpc('pet_walk_create', { p_species: sp, p_at: when.toISOString(), p_place: place, p_note: note });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       setOpen(false); setNote(''); reload();
       Alert.alert(tr('Göndərildi 🐾'), tr('Eyni heyvanı olan qonşulara bildiriş getdi.'));
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
@@ -201,7 +202,7 @@ export function MateTab() {
     setBusy(true);
     try {
       await rpc('pet_mate_set', { p_pet: pick.id, p_on: true, p_note: note, p_vax: vax });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       setOpen(false); reload();
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
   };
@@ -242,7 +243,7 @@ export function MateTab() {
             </Row>
             {p.mate?.note ? <Text style={{ color: C.ink2, fontSize: 13.5 }} numberOfLines={3}>{p.mate.note}</Text> : null}
             {p.mine ? (
-              <Pressable onPress={() => rpc('pet_mate_set', { p_pet: p.id, p_on: false }).then(reload).catch(() => null)} style={{ height: 38, borderRadius: 12, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable onPress={() => rpc('pet_mate_set', { p_pet: p.id, p_on: false }).then(reload).catch(logQuiet)} style={{ height: 38, borderRadius: 12, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: C.muted, fontWeight: '800' }}>{tr('Siyahıdan çıxar')}</Text>
               </Pressable>
             ) : (

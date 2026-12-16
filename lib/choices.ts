@@ -7,6 +7,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { rpc } from './api';
 import { setCustomTalk, type CustomTalk } from './talk';
+import { logQuiet } from './errors';
 
 export type Choice = { k: string; label: string; icon: string; ask?: string; node?: string; route?: string; wa?: boolean; card?: { type: 'place' | 'phone' | 'pro'; id: string; title: string; sub?: string } };
 
@@ -140,10 +141,10 @@ export async function refreshTalkPack() {
   try {
     const r = await rpc<{ v: number; items: CustomTalk[] }>('ai_talk_pack');
     setCustomTalk(r.items);
-    AsyncStorage.setItem(PACK, JSON.stringify({ day: new Date().toISOString().slice(0, 10), items: r.items })).catch(() => null);
+    AsyncStorage.setItem(PACK, JSON.stringify({ day: new Date().toISOString().slice(0, 10), items: r.items })).catch(logQuiet);
   } catch { /* internet yoxdursa — köhnə paket qalır */ }
 }
-const save = () => AsyncStorage.setItem(KEY, JSON.stringify(L)).catch(() => null);
+const save = () => AsyncStorage.setItem(KEY, JSON.stringify(L)).catch(logQuiet);
 
 /** əvvəl öyrənilmiş ifadədirsə — onun cavabı (ask mətni) */
 export function learnedAsk(text: string): string | null {

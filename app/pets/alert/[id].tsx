@@ -17,6 +17,7 @@ import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { PET_ORANGE, alertTitle, seenText, speciesOf, type PetAlert } from '@/lib/pets';
+import { logQuiet } from '@/lib/errors';
 
 const mapUrl = (lat: number, lng: number) => `https://maps.google.com/?q=${lat},${lng}`;
 
@@ -48,7 +49,7 @@ export default function AlertPage() {
     setBusy(true);
     try {
       await rpc('pet_sighting_add', { p_alert: a.id, p_body: note, p_photo: photo, p_lat: loc?.lat ?? null, p_lng: loc?.lng ?? null });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       setSawOpen(false); setNote(''); setPhoto(null); setLoc(null);
       Alert.alert(tr('Təşəkkürlər! ❤️'), lost ? tr('Sahibinə dərhal xəbər getdi.') : tr('Elanı verən qonşuya xəbər getdi.'));
       reload();
@@ -59,7 +60,7 @@ export default function AlertPage() {
   const resolve = (finder: string | null) => {
     setFoundOpen(false);
     rpc('pet_alert_resolve', { p_id: a.id, p_finder: finder }).then(() => {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       Alert.alert('🎉 ' + tr('Nə gözəl xəbər!'), adopt ? tr('Qonşulara «yuva tapdı» xəbəri getdi.') : tr('Bütün qonşulara «tapıldı» xəbəri getdi. Kömək edənə bonus verildi.'));
       reload();
     }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));

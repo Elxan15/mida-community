@@ -7,6 +7,7 @@ import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { registerPush } from '@/lib/push';
 import { useAuth } from '@/lib/auth';
+import { logQuiet } from '@/lib/errors';
 
 const KEY = 'mida.pushnudge';
 const GAP = 4 * 86400000; // 4 gündə bir dəfədən çox göstərmə
@@ -14,9 +15,9 @@ const MAX = 8; // ümumilikdə ən çox 8 dəfə
 
 /** Göstərmək lazımdırmı: icazə bağlıdır, 4 gün keçib, 8 dəfədən az göstərilib (gündəlik növbə üçün) */
 export async function pushNudgeDue() {
-  const p = await Notifications.getPermissionsAsync().catch(() => null);
+  const p = await Notifications.getPermissionsAsync().catch(logQuiet);
   if (!p || p.status === 'granted') return false;
-  const st = JSON.parse((await AsyncStorage.getItem(KEY).catch(() => null)) || '{"at":0,"n":0}');
+  const st = JSON.parse((await AsyncStorage.getItem(KEY).catch(logQuiet)) || '{"at":0,"n":0}');
   return !(st.n >= MAX || Date.now() - st.at < GAP);
 }
 
@@ -28,9 +29,9 @@ export function PushNudge() {
   useEffect(() => {
     let off = false;
     (async () => {
-      const p = await Notifications.getPermissionsAsync().catch(() => null);
+      const p = await Notifications.getPermissionsAsync().catch(logQuiet);
       if (!p || p.status === 'granted') return;
-      const st = JSON.parse((await AsyncStorage.getItem(KEY).catch(() => null)) || '{"at":0,"n":0}');
+      const st = JSON.parse((await AsyncStorage.getItem(KEY).catch(logQuiet)) || '{"at":0,"n":0}');
       if (st.n >= MAX || Date.now() - st.at < GAP) return;
       if (!off) { setCanAsk(p.canAskAgain !== false); setShow(true); }
     })();
@@ -39,15 +40,15 @@ export function PushNudge() {
   if (!show) return null;
   const later = async () => {
     setShow(false);
-    const st = JSON.parse((await AsyncStorage.getItem(KEY).catch(() => null)) || '{"at":0,"n":0}');
-    AsyncStorage.setItem(KEY, JSON.stringify({ at: Date.now(), n: (st.n || 0) + 1 })).catch(() => null);
+    const st = JSON.parse((await AsyncStorage.getItem(KEY).catch(logQuiet)) || '{"at":0,"n":0}');
+    AsyncStorage.setItem(KEY, JSON.stringify({ at: Date.now(), n: (st.n || 0) + 1 })).catch(logQuiet);
   };
   const enable = async () => {
     if (canAsk) {
-      const r = await Notifications.requestPermissionsAsync().catch(() => null);
+      const r = await Notifications.requestPermissionsAsync().catch(logQuiet);
       if (r?.status === 'granted') { setShow(false); if (profile) registerPush(profile.id); return; }
     }
-    Linking.openSettings().catch(() => null);
+    Linking.openSettings().catch(logQuiet);
     later();
   };
   return (

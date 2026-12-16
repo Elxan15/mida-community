@@ -32,6 +32,7 @@ import { syncLive } from '@/lib/live';
 import { useSectionNotifs, sectionOf } from '@/lib/sectionNotifs';
 import { openFromNotification } from '@/lib/push';
 import { ORDER_ST, marketOn, shipOn, minsLeft, modOn, ordersVisible, stepIndex, useModules, type Order } from '@/lib/orders';
+import { logQuiet } from '@/lib/errors';
 
 type Tile = { icon: IonName; label: string; color: string; bg?: string; to: string; dot?: number };
 
@@ -52,9 +53,9 @@ export default function Home() {
     return { ai: a?.assistant !== false, listings: e?.enabled !== false || e?.auto_enabled !== false };
   }, [profile?.id]);
   // heyvan asistan olubsa — ana səhifədə onun adı və şəkli
-  const { data: buddy } = useLoad(() => rpc<{ id: number; name: string; species: Species; photo: string | null; last: string | null; left: number } | null>('buddy_brief').catch(() => null), [profile?.id]);
-  const { data: wp } = useLoad(() => rpc<{ id: number; name: string; category: string | null; img: string | null; discount_text: string | null; flash_text: string | null; orders_on: boolean } | null>('week_partner').catch(() => null), [profile?.id]);
-  const { data: bs } = useLoad(() => rpc<{ residents: number; building: string | null; area?: string | null; area_residents?: number }>('my_building_stats').catch(() => null), [profile?.id]);
+  const { data: buddy } = useLoad(() => rpc<{ id: number; name: string; species: Species; photo: string | null; last: string | null; left: number } | null>('buddy_brief').catch(logQuiet), [profile?.id]);
+  const { data: wp } = useLoad(() => rpc<{ id: number; name: string; category: string | null; img: string | null; discount_text: string | null; flash_text: string | null; orders_on: boolean } | null>('week_partner').catch(logQuiet), [profile?.id]);
+  const { data: bs } = useLoad(() => rpc<{ residents: number; building: string | null; area?: string | null; area_residents?: number }>('my_building_stats').catch(logQuiet), [profile?.id]);
   // son görülən ana səhifə dərhal göstərilir, təzəsi gələndə yenilənir
   const { data, refresh, refreshing } = useWarmLoad(profile?.id ? `home:${profile.id}` : null, async () => {
     const [inc, ann, deals, polls, adm, myo] = await Promise.all([
@@ -232,7 +233,7 @@ export default function Home() {
         {bigActs.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {bigActs.map((a, i) => (
-              <Pressable key={a.to} onPress={() => { Haptics.selectionAsync().catch(() => null); router.push(a.to as never); }} style={({ pressed }) => [hs.big, i === 0 && { backgroundColor: C.primary }, pressed && { opacity: 0.88 }]} accessibilityRole="button" accessibilityLabel={a.t}>
+              <Pressable key={a.to} onPress={() => { Haptics.selectionAsync().catch(logQuiet); router.push(a.to as never); }} style={({ pressed }) => [hs.big, i === 0 && { backgroundColor: C.primary }, pressed && { opacity: 0.88 }]} accessibilityRole="button" accessibilityLabel={a.t}>
                 <View style={[hs.bigIcon, { backgroundColor: i === 0 ? 'rgba(255,255,255,.16)' : a.color === C.danger ? C.dangerSoft : C.iconBg }]}><Ionicons name={a.icon} size={22} color={i === 0 ? '#fff' : a.color} /></View>
                 <View>
                   <Text style={[T.item, { color: i === 0 ? '#fff' : C.ink }]} numberOfLines={1}>{a.t}</Text>
@@ -319,7 +320,7 @@ export default function Home() {
             const hot = ids.length > 0;
             const n = (x.dot || 0) + ids.length;
             return (
-            <Pressable key={x.to} onPress={() => { Haptics.selectionAsync().catch(() => null); if (hot) sn.markRead(ids); router.push(x.to as never); }} style={({ pressed }) => [{ width: `${100 / cols}%`, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityLabel={hot ? `${x.label}, ${ids.length} ${tr('yeni bildiriş')}` : x.label}>
+            <Pressable key={x.to} onPress={() => { Haptics.selectionAsync().catch(logQuiet); if (hot) sn.markRead(ids); router.push(x.to as never); }} style={({ pressed }) => [{ width: `${100 / cols}%`, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityLabel={hot ? `${x.label}, ${ids.length} ${tr('yeni bildiriş')}` : x.label}>
               <View style={[hs.tileIcon, { backgroundColor: hot ? C.yellow : x.bg || C.iconBg }, hot && { borderWidth: 2, borderColor: C.dark }]}>
                 <Ionicons name={hot ? (x.icon.replace(/-outline$/, '') as IonName) : x.icon} size={24} color={hot ? C.dark : x.color} />
                 {n ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, borderWidth: 2, borderColor: C.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: '#fff', fontSize: 10.5, fontWeight: '700' }} maxFontSizeMultiplier={1}>{n > 99 ? '99+' : n}</Text></View> : null}
@@ -386,7 +387,7 @@ export default function Home() {
                 const saidN = said && said.t && said.n && said.n !== said.t ? said.n : '';
                 return (
                   <View key={k} style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: open ? col : C.line, overflow: 'hidden' }}>
-                    <Pressable onPress={() => { Haptics.selectionAsync().catch(() => null); setOpenKind(open ? null : k); }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+                    <Pressable onPress={() => { Haptics.selectionAsync().catch(logQuiet); setOpenKind(open ? null : k); }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
                       <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: anyActive ? C.redSoft : '#FFF1E2', alignItems: 'center', justifyContent: 'center' }}><Ionicons name={kindOf(k).icon} size={20} color={col} /></View>
                       <View style={{ flex: 1 }}>
                         <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }} numberOfLines={1}>{downOf(k, xs[0]?.weak)}{anyActive ? '' : ` · ${tr('siqnal')}`}</Text>

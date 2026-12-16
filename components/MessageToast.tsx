@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { onInAppMessage, type InAppMsg } from '@/lib/push';
 import { C, MAX_W } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 /**
  * Tətbiq açıq ikən gələn mesaj — bildiriş deyil, mesaj kimi: yuxarıda qısa zolaq,
@@ -25,7 +26,7 @@ export function MessageToast() {
 
   useEffect(() => onInAppMessage((x) => {
     setM(x);
-    Haptics.selectionAsync().catch(() => null);
+    Haptics.selectionAsync().catch(logQuiet);
     Animated.spring(y, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(hide, 4500);

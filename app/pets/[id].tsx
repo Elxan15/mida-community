@@ -14,6 +14,7 @@ import { MAX_W, C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { ageText, sexText, speciesOf, type Pet } from '@/lib/pets';
 import { PetComments, PetCounts, PetOwnerStats, usePetView } from '@/components/PetSocial';
+import { logQuiet } from '@/lib/errors';
 
 /** Heyvanın profili: şəkillər, ad, cins, yaş, xarakter, hekayə, sahibi */
 export default function PetProfile() {
@@ -28,8 +29,8 @@ export default function PetProfile() {
   if (!p) return <Screen><Stack.Screen options={{ title: tr('Balaca sakin') }} /><Loading /></Screen>;
   const sp = speciesOf(p.species);
   const like = () => {
-    Haptics.selectionAsync().catch(() => null);
-    rpc('pet_like', { p_id: p.id, p_on: !p.liked }).then(reload).catch(() => null);
+    Haptics.selectionAsync().catch(logQuiet);
+    rpc('pet_like', { p_id: p.id, p_on: !p.liked }).then(reload).catch(logQuiet);
   };
   const facts = [
     [tr('Növ'), `${sp.emoji} ${tr(sp.label)}`],

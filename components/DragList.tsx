@@ -1,6 +1,7 @@
 import { type ReactNode, useRef, useState } from 'react';
 import { Animated, PanResponder, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { logQuiet } from '@/lib/errors';
 
 /**
  * Basıb saxla → sürüşdür → burax. Kitabxanasız, sadə sıralama siyahısı.
@@ -29,7 +30,7 @@ export function DragList<T>({ items, keyOf, render, onMove, onDrag, gap = 8 }: {
     activeRef.current = null; hoverRef.current = null; moved.current = false;
     dy.setValue(0);
     setActive(null); setHover(null); onDrag?.(false);
-    if (commit && a != null && h != null && a !== h) { onMove(a, h); Haptics.selectionAsync().catch(() => null); }
+    if (commit && a != null && h != null && a !== h) { onMove(a, h); Haptics.selectionAsync().catch(logQuiet); }
   };
 
   const pan = useRef(PanResponder.create({
@@ -44,7 +45,7 @@ export function DragList<T>({ items, keyOf, render, onMove, onDrag, gap = 8 }: {
       moved.current = true;
       dy.setValue(g.dy);
       const to = Math.max(0, Math.min(count.current - 1, a + Math.round(g.dy / step.current)));
-      if (to !== hoverRef.current) { hoverRef.current = to; setHover(to); Haptics.selectionAsync().catch(() => null); }
+      if (to !== hoverRef.current) { hoverRef.current = to; setHover(to); Haptics.selectionAsync().catch(logQuiet); }
     },
     onPanResponderRelease: () => finish(true),
     onPanResponderTerminate: () => finish(true),
@@ -54,7 +55,7 @@ export function DragList<T>({ items, keyOf, render, onMove, onDrag, gap = 8 }: {
     activeRef.current = i; hoverRef.current = i; moved.current = false;
     dy.setValue(0);
     setActive(i); setHover(i); onDrag?.(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => null);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(logQuiet);
   };
   // barmaq tərpənmədən qaldırılsa — ləğv
   const end = () => { if (!moved.current && activeRef.current != null) finish(false); };

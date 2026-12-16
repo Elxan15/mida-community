@@ -5,6 +5,7 @@ import { MidaLive } from '@/modules/mida-live';
 import { ORDER_ST, isActive, stepIndex, type Order } from '@/lib/orders';
 import { prettyPhone } from '@/lib/phone';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from './errors';
 
 /**
  * Aktiv sifariş həmişə gözünüzün qabağında:
@@ -26,7 +27,7 @@ const detailOf = (o: Order) => {
 
 async function androidShow(o: Order) {
   if (!channelReady) {
-    await Notifications.setNotificationChannelAsync('order-live', { name: tr('Aktiv sifariş'), importance: Notifications.AndroidImportance.LOW, showBadge: false }).catch(() => null);
+    await Notifications.setNotificationChannelAsync('order-live', { name: tr('Aktiv sifariş'), importance: Notifications.AndroidImportance.LOW, showBadge: false }).catch(logQuiet);
     channelReady = true;
   }
   const left = o.eta_at ? Math.max(0, Math.round((new Date(o.eta_at).getTime() - Date.now()) / 60000)) : null;
@@ -41,7 +42,7 @@ async function androidShow(o: Order) {
       data: { screen: 'order', id: o.id, cat: 'system' },
     },
     trigger: { channelId: 'order-live' } as never,
-  }).catch(() => null);
+  }).catch(logQuiet);
 }
 
 export async function syncLive(orders: Order[] | null | undefined) {
@@ -71,8 +72,8 @@ export async function syncLive(orders: Order[] | null | undefined) {
         detail: last?.status === 'delivered' ? tr('Nuş olsun!') : last?.cancel_reason || '',
       });
     } else if (Platform.OS === 'android') {
-      await Notifications.dismissNotificationAsync(NID).catch(() => null);
-      await Notifications.cancelScheduledNotificationAsync(NID).catch(() => null);
+      await Notifications.dismissNotificationAsync(NID).catch(logQuiet);
+      await Notifications.cancelScheduledNotificationAsync(NID).catch(logQuiet);
     }
     await AsyncStorage.removeItem(KEY);
   } catch {

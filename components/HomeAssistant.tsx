@@ -9,6 +9,7 @@ import { getLang, tr } from '@/lib/i18n';
 import { srvText } from '@/lib/talk';
 import { CHARS, charOf, dayGreeting, type Mood } from '@/lib/assistant';
 import { AsstAvatar } from './AsstAvatar';
+import { logQuiet } from '@/lib/errors';
 
 type Item = { e: string; t: string; to_: string; mood: string };
 type Buddy = { id: number; name: string; photo: string | null; last: string | null; left: number } | null | undefined;
@@ -21,7 +22,7 @@ export function HomeAssistant({ buddy }: { buddy: Buddy }) {
 
   useFocusEffect(useCallback(() => {
     let alive = true;
-    rpc<{ items: Item[] } | null>('asst_home').then((r) => { if (alive) { setItems(r?.items || []); setTick((x) => x + 1); } }).catch(() => null);
+    rpc<{ items: Item[] } | null>('asst_home').then((r) => { if (alive) { setItems(r?.items || []); setTick((x) => x + 1); } }).catch(logQuiet);
     return () => { alive = false; };
   }, [profile?.id]));
 

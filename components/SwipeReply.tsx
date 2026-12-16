@@ -3,6 +3,7 @@ import { Animated, PanResponder, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { C } from '@/lib/theme';
+import { logQuiet } from '@/lib/errors';
 
 /** WhatsApp kimi: mesajı sağa sürüşdür → cavab ver. Şaquli sürüşdürməyə (siyahı) mane olmur. */
 export function SwipeReply({ children, onReply, enabled = true }: { children: ReactNode; onReply: () => void; enabled?: boolean }) {
@@ -19,7 +20,7 @@ export function SwipeReply({ children, onReply, enabled = true }: { children: Re
     onPanResponderMove: (_, g) => {
       const d = Math.max(0, Math.min(g.dx, 110));
       x.setValue(d < TH ? d : TH + (d - TH) * 0.35);
-      if (d >= TH && !fired.current) { fired.current = true; Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => null); }
+      if (d >= TH && !fired.current) { fired.current = true; Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(logQuiet); }
       if (d < TH) fired.current = false;
     },
     onPanResponderRelease: () => {

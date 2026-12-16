@@ -14,6 +14,7 @@ import { tr } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { loadModules, modOn, useModules } from '@/lib/orders';
 import { KINDS, MONTHS_CAP, dayTitle, kindOfEvent, syncReminders, type EventKind, type MidaEvent } from '@/lib/events';
+import { logQuiet } from '@/lib/errors';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const key = (y: number, mo: number, d: number) => `${y}-${pad(mo + 1)}-${pad(d)}`;
@@ -37,7 +38,7 @@ export default function Events() {
       rpc<MidaEvent[]>('events_list', { p_from: from, p_to: to }),
       rpc<MidaEvent[]>('events_upcoming', { p_limit: 30 }).catch(() => [] as MidaEvent[]),
     ]);
-    syncReminders([...(month || []), ...(up || [])]).catch(() => null);
+    syncReminders([...(month || []), ...(up || [])]).catch(logQuiet);
     return { month: month || [], up: up || [] };
   }, [from, to, profile?.id]);
 
@@ -81,7 +82,7 @@ export default function Events() {
 
   const rsvp = async (e: MidaEvent) => {
     if (e.my === 'going' || e.my === 'wait') return router.push(`/events/${e.id}`);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
     try {
       const r = await rpc<{ my: string | null }>('event_rsvp', { p_id: e.id, p_status: 'going' });
       if (r.my === 'wait') Alert.alert(tr('Yer dolub'), tr('Gözləmə siyahısına yazıldınız. Yer boşalan kimi bildiriş gələcək.'));
@@ -128,7 +129,7 @@ export default function Events() {
                 const pastDay = k < todayKey;
                 const colors = [...new Set(evs.map((e) => kindOfEvent(e.kind).color))].slice(0, 3);
                 return (
-                  <Pressable key={i} onPress={() => { Haptics.selectionAsync().catch(() => null); setSel(on ? null : k); }}
+                  <Pressable key={i} onPress={() => { Haptics.selectionAsync().catch(logQuiet); setSel(on ? null : k); }}
                     style={{ flex: 1, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: on ? C.teal : today ? C.tealSoft : 'transparent' }}
                     accessibilityRole="button" accessibilityLabel={`${d} ${tr(MONTHS_CAP[ym.mo])}${evs.length ? `, ${evs.length} ${tr('tədbir')}` : ''}`}>
                     <Text style={{ fontSize: 14, fontWeight: on || today ? '900' : '700', color: on ? '#fff' : pastDay ? '#A9B3B2' : C.ink }}>{d}</Text>

@@ -13,6 +13,7 @@ import { PET_ORANGE } from '@/lib/pets';
 import { Sheet } from './Sheet';
 import { Avatar, Btn, Empty } from './ui';
 import { openChat } from '@/lib/chat';
+import { logQuiet } from '@/lib/errors';
 
 type Ion = keyof typeof Ionicons.glyphMap;
 type Help = { id: number; kind: string; title: string; body: string | null; photo_url: string | null; status: 'pending' | 'open' | 'done' | 'rejected';
@@ -49,7 +50,7 @@ export function HelpTab() {
   const set = (h: Help, status: string) => rpc('pet_help_set', { p_id: h.id, p_status: status }).then(reload).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
   const join = (h: Help) => Alert.alert(tr('Kömək edirsiniz?'), tr('İstək sahibinə bildiriş gedəcək, o sizinlə əlaqə saxlayacaq.'), [
     { text: tr('Ləğv et') },
-    { text: tr('Bəli, kömək edirəm'), onPress: () => rpc('pet_help_join', { p_id: h.id }).then(() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null); reload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
+    { text: tr('Bəli, kömək edirəm'), onPress: () => rpc('pet_help_join', { p_id: h.id }).then(() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet); reload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
   ]);
 
   return (

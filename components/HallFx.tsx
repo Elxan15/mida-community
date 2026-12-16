@@ -3,6 +3,7 @@ import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from 're
 import * as Haptics from 'expo-haptics';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 /** ✨ Admin xəbərdarlığının vizual effektləri: hər biri öz rəngi, ikonu və hərəkəti ilə */
 export type FxKind = 'topic' | 'calm' | 'alert' | 'party';
@@ -25,7 +26,7 @@ export function FxOverlay({ fx, text, onDone }: { fx: FxKind; text: string; onDo
   }))).current;
   const f = FX[fx];
   useEffect(() => {
-    Haptics.notificationAsync(fx === 'alert' ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success).catch(() => null);
+    Haptics.notificationAsync(fx === 'alert' ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success).catch(logQuiet);
     const move = fx === 'alert'
       ? Animated.sequence([0, 1, 2, 3, 4, 5].map((i) => Animated.timing(w, { toValue: i % 2 ? -1 : 1, duration: 70, useNativeDriver: true })).concat(Animated.timing(w, { toValue: 0, duration: 70, useNativeDriver: true })))
       : fx === 'topic'

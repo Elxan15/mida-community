@@ -4,6 +4,7 @@ import { PushNudge, pushNudgeDue } from './PushNudge';
 import { WhatsNew, whatsNewDue } from './WhatsNew';
 import { TourCard, tourDue } from './TourCard';
 import { PetPrompt, petPromptDue } from './PetBits';
+import { logQuiet } from '@/lib/errors';
 
 /** Ana səhifədə gündə ən çox BİR pəncərə/təklif.
  *  Növbə (vaciblik sırası ilə): bildirişlər bağlıdır → tur → Yeniliklər → «evinizdə heyvan var?».
@@ -15,7 +16,7 @@ type Day = { day: string; id: PopId | null; queue?: PopId[] };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
 async function pickToday(cands: { id: PopId; due: () => Promise<boolean> }[]): Promise<PopId | null> {
-  const raw = await AsyncStorage.getItem(KEY).catch(() => null);
+  const raw = await AsyncStorage.getItem(KEY).catch(logQuiet);
   const st: Day | null = raw ? (() => { try { return JSON.parse(raw) as Day; } catch { return null; } })() : null;
   if (st?.day === today() && st.id) {
     // bu günün pəncərəsi artıq seçilib — hələ bağlanmayıbsa yenə göstər, bağlanıbsa bu gün başqası yoxdur
@@ -25,7 +26,7 @@ async function pickToday(cands: { id: PopId; due: () => Promise<boolean> }[]): P
   const due: PopId[] = [];
   for (const c of cands) if (await c.due().catch(() => false)) due.push(c.id);
   if (!due.length) return null; // bu gün heç nə lazım deyil — günü «xərcləmirik»
-  AsyncStorage.setItem(KEY, JSON.stringify({ day: today(), id: due[0], queue: due.slice(1) } as Day)).catch(() => null);
+  AsyncStorage.setItem(KEY, JSON.stringify({ day: today(), id: due[0], queue: due.slice(1) } as Day)).catch(logQuiet);
   return due[0];
 }
 

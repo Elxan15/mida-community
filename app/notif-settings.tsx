@@ -12,6 +12,7 @@ import { registerPush } from '@/lib/push';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { pad2 } from '@/components/TimePick';
+import { logQuiet } from '@/lib/errors';
 
 type Kind = { key: string; e: string; label: string; sub: string };
 const GROUPS: { title: string; items: Kind[] }[] = [
@@ -44,13 +45,13 @@ export default function NotifSettings() {
   const [prefs, setPrefs] = useState<Record<string, unknown>>(profile?.notif_prefs || {});
   const [perm, setPerm] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
-  useEffect(() => { Notifications.getPermissionsAsync().then((p) => setPerm(p.status)).catch(() => null); }, []);
+  useEffect(() => { Notifications.getPermissionsAsync().then((p) => setPerm(p.status)).catch(logQuiet); }, []);
   // gündəlik xülasə — admin Avtomatlaşdırmada açanda görünür
   const [dg, setDg] = useState<{ on: boolean; hour: number; from: number; to: number } | null>(null);
   useEffect(() => {
     rpc<Record<string, unknown>>('auto_cfg')
       .then((c) => setDg({ on: c?.notif_digest === true, hour: Number(c?.notif_digest_hour) || 19, from: Number(c?.quiet_from ?? 23), to: Number(c?.quiet_to ?? 8) }))
-      .catch(() => null);
+      .catch(logQuiet);
   }, []);
 
   const save = async (next: Record<string, unknown>) => {
@@ -59,7 +60,7 @@ export default function NotifSettings() {
     if (error) Alert.alert(tr('Yadda saxlanmadı'), error.message);
     else refresh();
   };
-  const set = (k: string, v: unknown) => { Haptics.selectionAsync().catch(() => null); save({ ...prefs, [k]: v }); };
+  const set = (k: string, v: unknown) => { Haptics.selectionAsync().catch(logQuiet); save({ ...prefs, [k]: v }); };
   const on = (k: string) => prefs[k] !== false;
   const silent = (k: string) => prefs[`${k}:silent`] === true;
   const quiet = prefs.quiet === true;

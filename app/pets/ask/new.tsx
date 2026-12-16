@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { SPECIES, TOPICS, type Species } from '@/lib/pets';
+import { logQuiet } from '@/lib/errors';
 
 /** Qonşulardan məsləhət istə */
 export default function NewQuestion() {
@@ -22,7 +23,7 @@ export default function NewQuestion() {
     setBusy(true);
     try {
       const id = await rpc<number>('pet_q_create', { p_topic: topic, p_species: sp, p_body: body, p_photo: photo });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       router.replace(`/pets/ask/${id}`);
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
   };

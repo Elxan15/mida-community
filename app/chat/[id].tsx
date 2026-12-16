@@ -27,6 +27,7 @@ import { ContactCard, type ContactMeta } from '@/components/ContactShare';
 import { ChatHeader } from '@/components/ChatHeader';
 import { SwipeReply } from '@/components/SwipeReply';
 import { VoiceRecorder } from '@/components/Voice';
+import { logQuiet } from '@/lib/errors';
 
 type Conv = { id: number; a: string; b: string; a_read_at: string | null; b_read_at: string | null; started_by?: string | null; accepted_at?: string | null; closed_by?: string | null; closed_at?: string | null };
 const CONV_COLS = 'id, a, b, a_read_at, b_read_at, started_by, accepted_at, closed_by, closed_at';
@@ -98,7 +99,7 @@ export default function ChatScreen() {
   }, []);
 
   const markRead = useCallback(() => {
-    rpc('mark_read', { p_conv: convId }).then(() => refreshUnread()).catch(() => null);
+    rpc('mark_read', { p_conv: convId }).then(() => refreshUnread()).catch(logQuiet);
   }, [convId, refreshUnread]);
 
   const loadNew = useCallback(async () => {
@@ -125,7 +126,7 @@ export default function ChatScreen() {
           supabase.from('messages').select('*').eq('conv_id', convId).order('id', { ascending: false }).limit(PAGE),
         ]);
         let peer = p.data as Person | null;
-        if (!peer) peer = await rpc<Person | null>('chat_peer', { p_conv: convId }).catch(() => null);
+        if (!peer) peer = await rpc<Person | null>('chat_peer', { p_conv: convId }).catch(logQuiet);
         setOther(peer);
         setOtherPro((pr.data as { status: string } | null)?.status === 'approved');
         setOtherTitle((pr.data as { title?: string | null } | null)?.title || '');
@@ -162,10 +163,10 @@ export default function ChatScreen() {
       })
       .subscribe();
     // realtime əsasdır; bu yalnız ehtiyat — arxa fonda işləmir
-    const stop = activeInterval(() => { cb.current.loadNew().catch(() => null); }, 30000);
+    const stop = activeInterval(() => { cb.current.loadNew().catch(logQuiet); }, 30000);
     return () => {
       stop();
-      supabase.removeChannel(ch).catch(() => null);
+      supabase.removeChannel(ch).catch(logQuiet);
     };
   }, [convId, me]);
 
@@ -273,12 +274,12 @@ export default function ChatScreen() {
   const [copyText, setCopyText] = useState<string | null>(null);
   const onLong = (m: Msg) => {
     if (m.deleted_at || m.kind === 'system' || m.id < 0) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => null);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(logQuiet);
     setAct(m);
   };
   const react = (m: Msg, e: string) => {
     setAct(null);
-    Haptics.selectionAsync().catch(() => null);
+    Haptics.selectionAsync().catch(logQuiet);
     // dərhal göstər, sonra serverin cavabı ilə əvəzlə
     const r = { ...(m.reacts || {}) };
     if (me) { if (r[me] === e) delete r[me]; else r[me] = e; }
@@ -488,7 +489,7 @@ export default function ChatScreen() {
                 <QuickChip icon="cash-outline" label={tr('Təklif')} onPress={() => setSheet('offer')} strong />
                 <QuickChip icon="time-outline" label={tr('Vaxt')} onPress={() => setSheet('slot')} strong />
                 <QuickChip icon="calendar-outline" label={tr('Boş vaxtlarım')} onPress={() => setText(scheduleText(pro?.weekly))} strong />
-                <QuickChip icon="pricetags-outline" label={tr('Qiymətlərim')} onPress={() => rpc<string | null>('pro_price_text', { p_user: me }).then((t) => t ? setText(t) : router.push('/services/prices')).catch(() => null)} strong />
+                <QuickChip icon="pricetags-outline" label={tr('Qiymətlərim')} onPress={() => rpc<string | null>('pro_price_text', { p_user: me }).then((t) => t ? setText(t) : router.push('/services/prices')).catch(logQuiet)} strong />
                 {(replies.length ? replies : DEFAULT_REPLIES.map((x) => tr(x))).map((r) => (
                   <QuickChip key={r} label={r} onPress={() => setText(r)} />
                 ))}

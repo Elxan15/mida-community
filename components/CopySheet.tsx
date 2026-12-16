@@ -3,6 +3,7 @@ import { Pressable, Share, Text, TextInput } from 'react-native';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { Sheet } from './Sheet';
+import { logQuiet } from '@/lib/errors';
 
 /** 📋 Kopyala: mətn seçilmiş halda açılır — telefonun «Kopyala» menyusu ilə götürülür (əlavə modul tələb etmir) */
 export function CopySheet({ text, onClose }: { text: string | null; onClose: () => void }) {
@@ -13,7 +14,7 @@ export function CopySheet({ text, onClose }: { text: string | null; onClose: () 
       <Text style={{ color: C.muted, fontSize: 13 }}>{tr('Mətn seçildi — üstündə çıxan «Kopyala» düyməsinə basın. Bir hissəsini istəyirsinizsə, basıb saxlayıb seçin.')}</Text>
       <TextInput ref={ref} value={text || ''} onChangeText={() => null} multiline selectTextOnFocus showSoftInputOnFocus={false}
         style={{ backgroundColor: C.bg, borderRadius: 14, padding: 12, fontSize: 16, color: C.ink, maxHeight: 260, textAlignVertical: 'top' }} />
-      <Pressable onPress={() => { Share.share({ message: text || '' }).catch(() => null); }} style={{ paddingVertical: 10, alignItems: 'center' }}>
+      <Pressable onPress={() => { Share.share({ message: text || '' }).catch(logQuiet); }} style={{ paddingVertical: 10, alignItems: 'center' }}>
         <Text style={{ color: C.teal, fontWeight: '900' }}>📤 {tr('Və ya paylaş')}</Text>
       </Pressable>
     </Sheet>

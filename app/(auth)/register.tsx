@@ -13,6 +13,7 @@ import { isValidPhone } from '@/lib/phone';
 import { C, T } from '@/lib/theme';
 import type { IonName } from '@/lib/labels';
 import { getLang, tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 /** Nömrə maskası: «+994 50 123 45 67». 050…, 50…, +994… — hamısı eyni görünüşə düşür */
 function maskPhone(next: string, prev: string) {
@@ -233,7 +234,7 @@ export default function Register() {
             <Note>{tr("Ad və soyad hamıya görünür. Bu ayarları sonra Profil bölməsindən dəyişə bilərsiniz.")}</Note>
             <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>
               {tr('«Qeydiyyatı bitir» basmaqla')}{' '}
-              <Text onPress={() => Linking.openURL('https://midasakinleri.com/privacy.html').catch(() => null)} style={{ color: C.teal, fontWeight: '700', textDecorationLine: 'underline' }} accessibilityRole="link">{tr('Məxfilik siyasəti')}</Text>
+              <Text onPress={() => Linking.openURL('https://midasakinleri.com/privacy.html').catch(logQuiet)} style={{ color: C.teal, fontWeight: '700', textDecorationLine: 'underline' }} accessibilityRole="link">{tr('Məxfilik siyasəti')}</Text>
               {' '}{tr('ilə tanış olduğunuzu təsdiq edirsiniz.')}
             </Text>
           </>

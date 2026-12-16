@@ -11,6 +11,7 @@ import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { speciesOf, topicOf, type PetQ } from '@/lib/pets';
+import { logQuiet } from '@/lib/errors';
 
 /** Sual və qonşuların cavabları */
 export default function Question() {
@@ -59,7 +60,7 @@ export default function Question() {
             </Row>
             <Text style={{ color: C.ink, lineHeight: 21 }}>{a.body}</Text>
             <Row style={{ gap: 14 }}>
-              <Pressable onPress={() => { Haptics.selectionAsync().catch(() => null); rpc('pet_answer_like', { p_id: a.id, p_on: !a.liked }).then(reload); }} disabled={a.mine} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} accessibilityLabel={tr('Faydalıdır')}>
+              <Pressable onPress={() => { Haptics.selectionAsync().catch(logQuiet); rpc('pet_answer_like', { p_id: a.id, p_on: !a.liked }).then(reload); }} disabled={a.mine} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} accessibilityLabel={tr('Faydalıdır')}>
                 <Ionicons name={a.liked ? 'thumbs-up' : 'thumbs-up-outline'} size={16} color={a.liked ? C.teal : C.muted} />
                 <Text style={{ color: a.liked ? C.teal : C.muted, fontWeight: '800', fontSize: 12.5 }}>{a.likes || ''} {tr('Faydalıdır')}</Text>
               </Pressable>

@@ -21,6 +21,7 @@ import type { IonName } from '@/lib/labels';
 import { tr } from '@/lib/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PartnerSimple, type PPlace } from '@/components/PartnerSimple';
+import { logQuiet } from '@/lib/errors';
 
 type Stats = {
   scans: number; customers: number; returning: number; sales: number; paid: number; discounts: number; bonus_used: number; bonus_azn: number;
@@ -44,12 +45,12 @@ export default function PartnerPanel() {
   // sadə rejim: əvvəlcə 3 böyük düymə; qalan hər şey «Ətraflı ayarlar»da (seçim yadda qalır)
   const [adv, setAdv] = useState(false);
   useEffect(() => {
-    AsyncStorage.getItem('partner_adv').then((v) => setAdv(v === '1')).catch(() => null);
+    AsyncStorage.getItem('partner_adv').then((v) => setAdv(v === '1')).catch(logQuiet);
   }, []);
   const toggleAdv = () => {
     const v = !adv;
     setAdv(v);
-    AsyncStorage.setItem('partner_adv', v ? '1' : '0').catch(() => null);
+    AsyncStorage.setItem('partner_adv', v ? '1' : '0').catch(logQuiet);
   };
   const places = data?.places || [];
   const place = places.find((p) => p.id === sel) || places[0];

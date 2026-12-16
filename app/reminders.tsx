@@ -13,6 +13,7 @@ import { kindOf } from '@/lib/labels';
 import { speciesOf, type Species } from '@/lib/pets';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 type Rem = { id: number; title: string; emoji: string; h: number; m: number; days: number[]; once_on: string | null; on: boolean };
 type Watch = { what: string; start: boolean; end: boolean; always: boolean };
@@ -55,7 +56,7 @@ export default function Reminders() {
     try {
       await rpc('reminder_save', { p: { id: edit.id ?? '', title: edit.title, emoji: edit.emoji, h: edit.h, m: edit.m,
         days: edit.mode === 'days' ? edit.days : [], once_on: edit.mode === 'once' ? edit.once_on : '', on: true } });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       setEdit(null); reload();
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
   };

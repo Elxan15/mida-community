@@ -3,6 +3,7 @@ import { cached } from './offline';
 import { getLang, tr } from './i18n';
 import { supabase } from './supabase';
 import type { Area, Building, Complex, PlaceCategory } from './types';
+import { logQuiet } from './errors';
 
 type Geo = { areas: Area[]; buildings: Building[]; placeCats: PlaceCategory[]; complexes: Complex[] };
 let cache: Geo | null = null;
@@ -71,7 +72,7 @@ export function useGeo() {
   const buildings = g?.buildings || [];
   return {
     ready: !!g,
-    reload: () => loadGeo(true).then(setG).catch(() => null),
+    reload: () => loadGeo(true).then(setG).catch(logQuiet),
     areas,
     activeAreas: areas.filter((a) => a.is_active),
     buildings,

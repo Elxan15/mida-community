@@ -11,6 +11,7 @@ import { baku, bakuISO, hm, WEEKDAYS, WEEKDAYS_FULL } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { KINDS, MONTHS_CAP, TEMPLATES, dayTitle, kindOfEvent, type EventKind, type MidaEvent } from '@/lib/events';
+import { logQuiet } from '@/lib/errors';
 
 const DUR = [{ m: 60, l: '1 saat' }, { m: 90, l: '1,5 saat' }, { m: 120, l: '2 saat' }, { m: 180, l: '3 saat' }, { m: 240, l: '4 saat' }, { m: 0, l: 'Bitmə vaxtı yoxdur' }];
 const MINS = [0, 15, 30, 45];
@@ -61,7 +62,7 @@ export default function NewEvent() {
   }, [id]);
 
   const choose = (i: number) => {
-    Haptics.selectionAsync().catch(() => null);
+    Haptics.selectionAsync().catch(logQuiet);
     const t = TEMPLATES[i];
     const k = kindOfEvent(t.kind);
     setTpl(i); setKind(t.kind); setTitle(t.title);
@@ -95,7 +96,7 @@ export default function NewEvent() {
         capacity: limited ? cap : null, repeat_weekly: weekly, scope, official: isAdmin && official, cover_url: cover,
       };
       const eid = await rpc<number>('event_save', { p_id: id ? Number(id) : null, p });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       if (!isAdmin) Alert.alert(tr('Təsdiqə göndərildi 🎉'), tr('Admin baxandan sonra tədbir təqvimdə görünəcək. Sizə bildiriş gələcək.'));
       router.replace(`/events/${eid}`);
     } catch (err) {

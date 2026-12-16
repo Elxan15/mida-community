@@ -22,6 +22,7 @@ import {
   addToCalendar, countdown, dayTitle, inviteText, isLive, isPast, kindOfEvent, priceText, reminderOf, setReminder, spotsLeft, whenText,
   type MidaEvent,
 } from '@/lib/events';
+import { logQuiet } from '@/lib/errors';
 
 type Comment = { id: number; body: string | null; photo: string | null; at: string; user_id: string; name: string; avatar: string | null; verified: boolean };
 const REMIND = [{ min: 15, l: '15 dəq' }, { min: 180, l: '3 saat' }, { min: 1440, l: '1 gün' }];
@@ -63,7 +64,7 @@ export default function EventPage() {
     try {
       const r = await rpc<{ my: MidaEvent['my'] }>('event_rsvp', { p_id: e.id, p_status: st });
       if (r.my === 'going') {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
         setJoined(true);
         pop.setValue(0);
         Animated.spring(pop, { toValue: 1, friction: 5, useNativeDriver: true }).start();

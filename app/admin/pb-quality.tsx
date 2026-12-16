@@ -11,6 +11,7 @@ import { prettyPhone } from '@/lib/phone';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { AdminTabs } from '@/components/AdminTabs';
+import { logQuiet } from '@/lib/errors';
 
 type Row = { id: number; name: string; phone: string; description: string | null; cat: string | null; svc: string | null; svc_id: number | null;
   no_svc: boolean; no_desc: boolean; dup: number; sug_id: number | null; sug_name: string | null };
@@ -28,12 +29,12 @@ export default function PbQuality() {
   const withSug = rows.filter((r) => r.no_svc && r.sug_id);
 
   const fix = (id: number, svc: number | null, desc: string | null) =>
-    rpc('admin_pb_fix', { p_id: id, p_svc: svc, p_desc: desc }).then(() => { Haptics.selectionAsync().catch(() => null); reload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
+    rpc('admin_pb_fix', { p_id: id, p_svc: svc, p_desc: desc }).then(() => { Haptics.selectionAsync().catch(logQuiet); reload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
   const applyAll = () => Alert.alert(tr('Təkliflər tətbiq olunsun?'), `${withSug.length} ${tr('nömrəyə təklif olunan xidmət növü yazılacaq')}`, [
     { text: tr('Ləğv et') },
     { text: tr('Tətbiq et'), onPress: async () => {
       setBusy(true);
-      for (const r of withSug) await rpc('admin_pb_fix', { p_id: r.id, p_svc: r.sug_id, p_desc: null }).catch(() => null);
+      for (const r of withSug) await rpc('admin_pb_fix', { p_id: r.id, p_svc: r.sug_id, p_desc: null }).catch(logQuiet);
       setBusy(false); reload();
     } },
   ]);

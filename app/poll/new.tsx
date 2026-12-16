@@ -10,6 +10,7 @@ import { useAuth } from '@/lib/auth';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import type { MyShop } from '@/lib/trust';
+import { logQuiet } from '@/lib/errors';
 
 const DAYS = [1, 3, 7, 14];
 const IDEAS = ['Girişə kamera quraşdıraq?', 'Həyətə yeni skamya qoyulsun?', 'Uşaq meydançasına nə əlavə edək?', 'Lift təmiri üçün pul yığaq?'];
@@ -31,7 +32,7 @@ export default function NewPoll() {
     setBusy(true);
     try {
       const id = await rpc<number>('poll_create', { p_question: q, p_options: opts, p_scope: scope, p_days: days });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       refresh();
       router.replace(`/poll/${id}`);
     } catch (e) {

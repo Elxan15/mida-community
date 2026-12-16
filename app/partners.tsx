@@ -14,6 +14,7 @@ import { C } from '@/lib/theme';
 import type { Package, Place } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 import { shipOn } from '@/lib/orders';
+import { logQuiet } from '@/lib/errors';
 
 type Pub = { scans_month: number; people_month: number; partners: number; popular: Record<string, number> };
 type Sort = 'best' | 'ship' | 'popular' | 'discount' | 'new';
@@ -40,7 +41,7 @@ export default function Partners() {
     const [p, k, pub, st] = await Promise.all([
       supabase.from('places').select('*').eq('is_partner', true).eq('is_active', true),
       supabase.from('partner_packages').select('*'),
-      rpc<Pub>('partners_public').catch(() => null),
+      rpc<Pub>('partners_public').catch(logQuiet),
       settings().catch(() => ({} as Record<string, string>)),
     ]);
     return { places: (p.data as Place[]) || [], pkgs: (k.data as Package[]) || [], pub, banner: st.partners_banner === '1' };

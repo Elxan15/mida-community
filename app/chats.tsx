@@ -13,6 +13,7 @@ import { ago } from '@/lib/format';
 import { C, T } from '@/lib/theme';
 import type { ChatItem } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 type HallBrief = { unread: number; online: number; topic: string | null; alert: number; last: { name: string | null; kind: string; body: string; at: string } | null };
 
@@ -20,7 +21,7 @@ export default function Chats() {
   const { profile, refreshUnread } = useAuth();
   // son görülən siyahı dərhal; skelet yalnız ilk dəfə
   const { data, refresh, refreshing, reload } = useWarmLoad(profile?.id ? `chats:${profile.id}` : null, () => rpc<ChatItem[]>('my_chats'));
-  const hall = useLoad(() => rpc<HallBrief>('hall_brief').catch(() => null));
+  const hall = useLoad(() => rpc<HallBrief>('hall_brief').catch(logQuiet));
   const hb = hall.data;
 
   // yeni mesaj gələndə siyahı yenilənsin

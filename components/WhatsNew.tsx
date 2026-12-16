@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 const VERSION = '1.35.0';
 const KEY = 'mida.whatsnew';
@@ -21,8 +22,8 @@ const SLIDES: { emoji: string; bg: string; title: string; text: string; cta?: st
 /** Göstərmək lazımdırmı (gündəlik növbə üçün). Yeni hesablarda — yox (və bu versiya «görülmüş» sayılır). */
 export async function whatsNewDue(createdAt?: string | null) {
   const fresh = !!createdAt && Date.now() - new Date(createdAt).getTime() < 3 * 86400000;
-  if (fresh) { AsyncStorage.setItem(KEY, VERSION).catch(() => null); return false; }
-  const v = await AsyncStorage.getItem(KEY).catch(() => null);
+  if (fresh) { AsyncStorage.setItem(KEY, VERSION).catch(logQuiet); return false; }
+  const v = await AsyncStorage.getItem(KEY).catch(logQuiet);
   return v !== VERSION;
 }
 
@@ -36,12 +37,12 @@ export function WhatsNew() {
   const fresh = !!profile?.created_at && Date.now() - new Date(profile.created_at).getTime() < 3 * 86400000;
   useEffect(() => {
     if (!profile) return;
-    whatsNewDue(profile.created_at).then(setShow).catch(() => null);
+    whatsNewDue(profile.created_at).then(setShow).catch(logQuiet);
   }, [profile?.id, fresh]);
   const close = (to?: string) => {
     setOpen(false);
     setShow(false);
-    AsyncStorage.setItem(KEY, VERSION).catch(() => null);
+    AsyncStorage.setItem(KEY, VERSION).catch(logQuiet);
     if (to) setTimeout(() => router.push(to as never), 250);
   };
   if (!show) return null;

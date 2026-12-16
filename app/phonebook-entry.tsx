@@ -11,6 +11,7 @@ import { call, prettyPhone, whatsapp } from '@/lib/phone';
 import { C } from '@/lib/theme';
 import type { PhoneEntry } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 type Claim = { id: number; status: 'pending' | 'approved' | 'rejected'; phone_match: boolean; admin_note: string | null };
 
@@ -94,8 +95,8 @@ export default function PhoneEntryScreen() {
         {entry.work_hours ? <Text style={s.muted}>🕒 {entry.work_hours}</Text> : null}
         {entry.address ? <Text style={s.muted}>📍 {entry.address}</Text> : null}
         <Row>
-          <Btn title={tr('Zəng')} icon="call" onPress={() => { rpc('log_phonebook_call', { p_entry: entry.id, p_kind: 'call' }).catch(() => null); call(entry.phone); }} style={{ flex: 1 }} />
-          <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => { rpc('log_phonebook_call', { p_entry: entry.id, p_kind: 'whatsapp' }).catch(() => null); whatsapp(entry.whatsapp || entry.phone); }} style={{ flex: 1 }} />
+          <Btn title={tr('Zəng')} icon="call" onPress={() => { rpc('log_phonebook_call', { p_entry: entry.id, p_kind: 'call' }).catch(logQuiet); call(entry.phone); }} style={{ flex: 1 }} />
+          <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => { rpc('log_phonebook_call', { p_entry: entry.id, p_kind: 'whatsapp' }).catch(logQuiet); whatsapp(entry.whatsapp || entry.phone); }} style={{ flex: 1 }} />
         </Row>
         <Btn title={tr('Paylaş')} kind="soft" icon="share-social" onPress={() => shareItem(`📞 ${entry.name}: ${prettyPhone(entry.phone)}`)} />
       </Card>

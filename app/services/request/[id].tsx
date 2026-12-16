@@ -22,6 +22,7 @@ import { isFreeToday, loadSpeeds, speedText } from '@/lib/proBadges';
 type FreePro = { free_on?: string | null; avail?: string | null };
 type WaPro = { id: string; name: string; phone: string; free: boolean };
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 type Contact = {
   customer: { id: string; name: string; phone: string; building: string | null; apartment: string | null; entrance: string | null; floor: number | null };
@@ -58,7 +59,7 @@ export default function RequestScreen() {
       supabase.from('pros').select('*').in('user_id', ids),
     ]);
     let contact: Contact | null = null;
-    if (req.chosen_offer) contact = await rpc<Contact>('request_contact', { p_request: req.id }).catch(() => null);
+    if (req.chosen_offer) contact = await rpc<Contact>('request_contact', { p_request: req.id }).catch(logQuiet);
     const speeds = await loadSpeeds(offs.map((o) => o.pro_id));
     return {
       req,
@@ -650,7 +651,7 @@ function WaFallback({ req, cat }: { req: ServiceRequest; cat: string }) {
             <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{p.name}</Text>
             {p.free ? <Text style={{ color: C.green, fontWeight: '800', fontSize: 12 }}>● {tr('indi boşdur')}</Text> : null}
           </View>
-          <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="soft" onPress={() => { rpc('log_pro_call', { p_pro: p.id, p_kind: 'whatsapp' }).catch(() => null); whatsapp(p.phone, text); }} />
+          <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="soft" onPress={() => { rpc('log_pro_call', { p_pro: p.id, p_kind: 'whatsapp' }).catch(logQuiet); whatsapp(p.phone, text); }} />
         </Row>
       ))}
     </Card>

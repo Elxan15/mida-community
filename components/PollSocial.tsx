@@ -9,17 +9,18 @@ import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { Avatar, Btn, Field, Row } from './ui';
+import { logQuiet } from '@/lib/errors';
 
 type Social = { views: number; likes: number; liked: boolean; mine?: boolean; comments_count: number;
   comments: { id: number; body: string; at: string; user: { id: string; name: string; avatar: string | null } | null; mine: boolean }[] | null };
 
 /** Sorğunun altı: 👁 neçə nəfər baxıb · ❤️ bəyən · 💬 şərhlər (full olanda siyahı və yazmaq) */
 export function PollSocial({ pollId, full }: { pollId: number; full?: boolean }) {
-  const { data, reload } = useLoad(() => rpc<Social>('poll_social', { p_poll: pollId, p_full: !!full }).catch(() => null), [pollId, full]);
+  const { data, reload } = useLoad(() => rpc<Social>('poll_social', { p_poll: pollId, p_full: !!full }).catch(logQuiet), [pollId, full]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   if (!data) return null;
-  const like = () => { Haptics.selectionAsync().catch(() => null); rpc('poll_like', { p_poll: pollId, p_on: !data.liked }).then(reload); };
+  const like = () => { Haptics.selectionAsync().catch(logQuiet); rpc('poll_like', { p_poll: pollId, p_on: !data.liked }).then(reload); };
   const send = async () => {
     setBusy(true);
     try { await rpc('poll_comment', { p_poll: pollId, p_body: text }); setText(''); reload(); }

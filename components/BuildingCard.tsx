@@ -10,6 +10,7 @@ import { kindOf, downOf } from '@/lib/labels';
 import { ago } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { askRestored, confirmDown, restoreLabel, loadBuildingLive, type BuildingLive, type LiveItem } from '@/lib/restore';
+import { logQuiet } from '@/lib/errors';
 
 const ORANGE = '#D9731A';
 
@@ -66,7 +67,7 @@ export function BuildingCard({ stamp, onChange }: { stamp?: unknown; onChange?: 
   const meToo = async () => {
     if (!top) return;
     setBusy(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => null);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(logQuiet);
     await confirmDown(top.id);
     setBusy(false);
     changed();

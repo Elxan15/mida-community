@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { tr } from './i18n';
+import { logQuiet } from './errors';
 
 export type Species = 'dog' | 'cat' | 'bird' | 'fish' | 'rabbit' | 'turtle' | 'hamster' | 'other';
 export type PetOwner = { id: string; name: string; avatar: string | null; verified?: boolean; building: string | null };
@@ -119,7 +120,7 @@ export const alertTitle = (a: Pick<PetAlert, 'kind' | 'name' | 'species'>) =>
 // bir dəfəlik «evinizdə balaca sakin var?» təklifi
 const ASK_KEY = 'mida.pets.asked';
 export const petsAsked = () => AsyncStorage.getItem(ASK_KEY).then((v) => !!v).catch(() => true);
-export const setPetsAsked = () => AsyncStorage.setItem(ASK_KEY, String(Date.now())).catch(() => null);
+export const setPetsAsked = () => AsyncStorage.setItem(ASK_KEY, String(Date.now())).catch(logQuiet);
 
 // ana səhifədə bağlanmış elanlar
 const HIDE_KEY = 'mida.pets.hidden_alerts';
@@ -128,7 +129,7 @@ export async function hiddenAlerts(): Promise<number[]> {
 }
 export async function hideAlert(id: number) {
   const list = (await hiddenAlerts()).filter((x) => x !== id).slice(-30);
-  await AsyncStorage.setItem(HIDE_KEY, JSON.stringify([...list, id])).catch(() => null);
+  await AsyncStorage.setItem(HIDE_KEY, JSON.stringify([...list, id])).catch(logQuiet);
 }
 
 export const TOPICS: { key: string; label: string; emoji: string }[] = [

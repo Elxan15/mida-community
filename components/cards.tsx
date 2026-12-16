@@ -13,6 +13,7 @@ import type { Incident, Poll, Post } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { askRestored, restoreLabel } from '@/lib/restore';
+import { logQuiet } from '@/lib/errors';
 
 export function IncidentCard({ i, onChanged }: { i: Incident; onChanged?: () => void }) {
   const k = kindOf(i.kind);
@@ -213,10 +214,10 @@ export function PollCard({ poll, full }: { poll: Poll; full?: boolean }) {
   const [who, setWho] = useState<string | null>(null);
   useEffect(() => {
     if (!poll.by_resident || !poll.created_by) return;
-    rpc<{ name: string } | null>('pet_owner_json', { p_user: poll.created_by }).then((u) => setWho(u?.name || null)).catch(() => null);
+    rpc<{ name: string } | null>('pet_owner_json', { p_user: poll.created_by }).then((u) => setWho(u?.name || null)).catch(logQuiet);
   }, [poll.by_resident, poll.created_by]);
   const [res, setRes] = useState<{ counts: number[]; total: number; mine: number | null } | null>(null);
-  const load = () => rpc<{ counts: number[]; total: number; mine: number | null }>('poll_results', { p_poll: poll.id }).then(setRes).catch(() => null);
+  const load = () => rpc<{ counts: number[]; total: number; mine: number | null }>('poll_results', { p_poll: poll.id }).then(setRes).catch(logQuiet);
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps

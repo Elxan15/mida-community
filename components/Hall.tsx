@@ -16,6 +16,7 @@ import { openChat } from '@/lib/chat';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import type { IonName } from '@/lib/labels';
+import { logQuiet } from '@/lib/errors';
 
 export type HallMsg = {
   id: number; complex_id: number; sender_id: string | null; kind: string; body: string | null; photos: string[];
@@ -344,7 +345,7 @@ function NeedCard({ m, mine, onChanged }: { m: HallMsg; mine: boolean; onChanged
         {done ? `✅ ${tr('Tapıldı / vaxtı bitdi')}` : `🤝 ${m.meta?.helpers || 0} ${tr('nəfər kömək təklif etdi')}${m.meta?.until ? ` · ⏳ ${Math.max(1, Math.round((new Date(m.meta.until).getTime() - Date.now()) / 3600000))} ${tr('saat qalıb')}` : ''}`}
       </Text>
       {!done ? (mine ? (
-        <Pressable onPress={() => rpc('hall_need_done', { p_id: m.id }).then(onChanged).catch(() => null)} style={{ backgroundColor: 'rgba(255,255,255,.2)', borderRadius: 10, paddingVertical: 8, alignItems: 'center' }}>
+        <Pressable onPress={() => rpc('hall_need_done', { p_id: m.id }).then(onChanged).catch(logQuiet)} style={{ backgroundColor: 'rgba(255,255,255,.2)', borderRadius: 10, paddingVertical: 8, alignItems: 'center' }}>
           <Text style={{ color: '#fff', fontWeight: '900' }}>✅ {tr('Tapdım, bağla')}</Text>
         </Pressable>
       ) : (

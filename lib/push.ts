@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { supabase } from './supabase';
 import { tr } from './i18n';
+import { logQuiet } from './errors';
 
 /** Hazırda açıq olan söhbət: həmin yazışmanın / icmanın bildirişi ekranda çıxmasın (WhatsApp kimi) */
 let active: { screen: 'chat' | 'hall'; id?: number } | null = null;
@@ -80,17 +81,17 @@ export async function registerPush(userId: string) {
       { identifier: 'job_come', buttonTitle: tr('Gəlirəm'), options: { opensAppToForeground: true } },
       { identifier: 'job_price', buttonTitle: tr('Qiymət yazım'), options: { opensAppToForeground: true } },
       { identifier: 'job_no', buttonTitle: tr('Bacarmıram'), options: { opensAppToForeground: false, isDestructive: true } },
-    ]).catch(() => null);
+    ]).catch(logQuiet);
     // «İcma müzakirəsi» bildirişinin üstündə: «Səssiz et» / «Aç»
     await Notifications.setNotificationCategoryAsync('hall', [
       { identifier: 'hall_mute', buttonTitle: tr('🔕 Səssiz et'), options: { opensAppToForeground: false } },
       { identifier: 'hall_open', buttonTitle: tr('Aç'), options: { opensAppToForeground: true } },
-    ]).catch(() => null);
+    ]).catch(logQuiet);
     // xatırlatma: «Tamamladım» / «10 dəq sonra» — tətbiqi açmadan
     await Notifications.setNotificationCategoryAsync('rem', [
       { identifier: 'rem_done', buttonTitle: tr('Tamamladım'), options: { opensAppToForeground: false } },
       { identifier: 'rem_snooze', buttonTitle: tr('10 dəq sonra'), options: { opensAppToForeground: false } },
-    ]).catch(() => null);
+    ]).catch(logQuiet);
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
     if (status !== 'granted') return;
@@ -121,8 +122,8 @@ export async function unregisterPush() {
       await supabase.rpc('push_token_forget', { p_token: t }).then(() => null, () => null);
     }
     myPushToken = null;
-    await Notifications.setBadgeCountAsync(0).catch(() => null);
-    await Notifications.dismissAllNotificationsAsync().catch(() => null);
+    await Notifications.setBadgeCountAsync(0).catch(logQuiet);
+    await Notifications.dismissAllNotificationsAsync().catch(logQuiet);
   } catch { /* şəbəkə yoxdursa da çıxış davam edir */ }
 }
 
@@ -255,7 +256,7 @@ const handled = new Set<string>();
 function onJobAction(action: string, d: Record<string, unknown>, notifId: string) {
   const id = Number(d.id);
   if (!id) return;
-  Notifications.dismissNotificationAsync(notifId).catch(() => null);
+  Notifications.dismissNotificationAsync(notifId).catch(logQuiet);
   if (action === 'job_no') {
     supabase.rpc('decline_request', { p_request: id }).then(() => null, () => null);
     return;
@@ -310,6 +311,6 @@ export async function forgetThisDevice() {
     const t = (await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
     if (t) await supabase.rpc('push_token_forget', { p_token: t });
     myPushToken = null;
-    await Notifications.setBadgeCountAsync(0).catch(() => null);
+    await Notifications.setBadgeCountAsync(0).catch(logQuiet);
   } catch { /* oflayn — növbəti açılışda */ }
 }

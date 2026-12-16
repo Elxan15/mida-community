@@ -9,6 +9,7 @@ import { rpc } from '@/lib/api';
 import { money } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 type Info = { id: number; name: string; is_partner: boolean; card_on: boolean; discount_percent: number; discount_text: string | null; bonus_per_azn: number; resident_ok: boolean; mine: boolean; pending: number | null };
 type Res = { ok: boolean; amount: number; discount: number; discount_percent: number; bonus_used: number; bonus_azn: number; to_pay: number; earned: number; offer: string | null };
@@ -41,9 +42,9 @@ export default function Till() {
       setSt(x);
       if (x && x.status !== 'pending' && !done.current) {
         done.current = true;
-        Haptics.notificationAsync(x.status === 'confirmed' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(() => null);
+        Haptics.notificationAsync(x.status === 'confirmed' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(logQuiet);
       }
-    }).catch(() => null);
+    }).catch(logQuiet);
     tick();
     const t = setInterval(() => { if (!done.current) tick(); }, 3000);
     return () => clearInterval(t);

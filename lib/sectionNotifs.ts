@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import type { Notification } from '@/lib/types';
+import { logQuiet } from './errors';
 
 /**
  * Ana səhifə: oxunmamış bildirişlər hansı bölməyə aiddir.
@@ -51,7 +52,7 @@ export function useSectionNotifs() {
     setSt({ by, latest: xs.slice(0, 3), total: xs.length });
   }, [profile?.id]);
   // yeni bildiriş gələndə (auth-dakı sayğac dəyişir) avtomatik yenilənir
-  useEffect(() => { load().catch(() => null); }, [load, unread]);
+  useEffect(() => { load().catch(logQuiet); }, [load, unread]);
   /** bölməyə keçəndə onun bildirişləri oxunmuş sayılır — rəng geri qayıdır */
   const markRead = useCallback(async (ids: number[]) => {
     if (!ids.length) return;

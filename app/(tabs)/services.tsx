@@ -22,6 +22,7 @@ import type { Offer, Person, Pro, ServiceCategory, ServiceRequest } from '@/lib/
 import { isFreeToday, loadSpeeds, speedText } from '@/lib/proBadges';
 import { FreeTodayToggle } from '@/components/FreeToday';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 type Tab = 'buy' | 'sell';
 
@@ -247,7 +248,7 @@ export default function Services() {
                       </Row>
                     </View>
                     {p.user_id !== profile?.id ? (
-                      <Pressable onPress={() => { rpc('log_pro_call', { p_pro: p.user_id, p_kind: 'chat' }).catch(() => null); openChat(p.user_id); }} hitSlop={6} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel={tr('Mesaj yaz')}>
+                      <Pressable onPress={() => { rpc('log_pro_call', { p_pro: p.user_id, p_kind: 'chat' }).catch(logQuiet); openChat(p.user_id); }} hitSlop={6} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel={tr('Mesaj yaz')}>
                         <Ionicons name="chatbubble-ellipses" size={19} color={C.teal} />
                       </Pressable>
                     ) : <Ionicons name="chevron-forward" size={18} color="#A9B5B4" />}
@@ -267,7 +268,7 @@ export default function Services() {
                       <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={1}>{b.name}</Text>
                       {b.description ? <Text style={s.muted} numberOfLines={1}>{b.description}</Text> : null}
                     </View>
-                    <Pressable onPress={() => { rpc('log_phonebook_call', { p_entry: b.id, p_kind: 'call' }).catch(() => null); call(b.phone); }} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('Zəng et')}>
+                    <Pressable onPress={() => { rpc('log_phonebook_call', { p_entry: b.id, p_kind: 'call' }).catch(logQuiet); call(b.phone); }} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.greenSoft, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('Zəng et')}>
                       <Ionicons name="call" size={18} color={C.green} />
                     </Pressable>
                   </Row>
@@ -478,7 +479,7 @@ function ReqCard({ r, catName, personal, other }: { r: ServiceRequest; catName: 
       Alert.alert(tr('Alınmadı'), (e as Error).message);
     }
   };
-  const share = () => Share.share({ message: `${tr('Xidmət sorğusu')}: ${r.title} (${catName(r.category_id)})${r.details ? `\n${r.details}` : ''}\n${tr('MİDA Sakinləri tətbiqində təklif verin')}: https://midasakinleri.com` }).catch(() => null);
+  const share = () => Share.share({ message: `${tr('Xidmət sorğusu')}: ${r.title} (${catName(r.category_id)})${r.details ? `\n${r.details}` : ''}\n${tr('MİDA Sakinləri tətbiqində təklif verin')}: https://midasakinleri.com` }).catch(logQuiet);
   return (
     <Card onPress={open} style={personal ? { borderWidth: 2, borderColor: C.teal } : undefined}>
       <Row>

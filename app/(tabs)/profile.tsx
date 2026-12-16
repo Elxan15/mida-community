@@ -22,18 +22,19 @@ import { PetStrip } from '@/components/PetBits';
 import { FramedAvatar } from '@/components/TrustBadge';
 import type { Look } from '@/lib/trust';
 import { modOn, useModules } from '@/lib/orders';
+import { logQuiet } from '@/lib/errors';
 
 export default function Profile() {
   const { profile, pro, ownsPlaces, isAdmin, isSuper, unreadHall, signOut, refresh } = useAuth();
   const mods = useModules();
-  const { data: look, reload: reloadLook } = useLoad(() => (profile?.id ? rpc<Look>('user_look', { p_user: profile.id }).catch(() => null) : Promise.resolve(null)), [profile?.id, profile?.points]);
+  const { data: look, reload: reloadLook } = useLoad(() => (profile?.id ? rpc<Look>('user_look', { p_user: profile.id }).catch(logQuiet) : Promise.resolve(null)), [profile?.id, profile?.points]);
   // profil açılanda yenilə: admin partnyorluq/rol veribsə «Partnyor paneli» dərhal görünsün
   useFocusEffect(useCallback(() => { refresh(); reloadLook(); }, [refresh, reloadLook]));
   const [wForce, setWForce] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const [wY, setWY] = useState(0);
   const g = useGeo();
-  const { data: bs } = useLoad(() => rpc<{ residents: number; area_residents: number; total?: number; building: string | null; area?: string | null }>('my_building_stats').catch(() => null), [profile?.id]);
+  const { data: bs } = useLoad(() => rpc<{ residents: number; area_residents: number; total?: number; building: string | null; area?: string | null }>('my_building_stats').catch(logQuiet), [profile?.id]);
   const [roleSheet, setRoleSheet] = useState(false);
   // işçi kimi bir yerə qoşulubsa — «İşçi girişi» öz rolları arasında görünür
   const { data: work } = useLoad(() => rpc<unknown[]>('my_work_places').catch(() => [] as unknown[]), [profile?.id]);

@@ -12,6 +12,7 @@ import { useGeo } from '@/lib/geo';
 import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
 import { bonusN, tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 export default function Card() {
   const { profile, pro, ownsPlaces, refresh } = useAuth();
@@ -34,14 +35,14 @@ export default function Card() {
   }, [spin]);
   // ekran şəkli qadağası (Android) və aşkarlanması (iOS)
   useEffect(() => {
-    ScreenCapture.preventScreenCaptureAsync('card').catch(() => null);
+    ScreenCapture.preventScreenCaptureAsync('card').catch(logQuiet);
     const sub = ScreenCapture.addScreenshotListener(() => {
       setBlur(true);
       setTimeout(() => setBlur(false), 4000);
     });
     return () => {
       sub.remove();
-      ScreenCapture.allowScreenCaptureAsync('card').catch(() => null);
+      ScreenCapture.allowScreenCaptureAsync('card').catch(logQuiet);
     };
   }, []);
 

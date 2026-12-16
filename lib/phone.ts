@@ -1,4 +1,5 @@
 import { Linking } from 'react-native';
+import { logQuiet } from './errors';
 
 /** 050 123 45 67 / +994 50 ... / 501234567 → 994501234567 */
 export function normalizePhone(input: string): string {
@@ -26,6 +27,6 @@ export const telUrl = (p: string) => {
   if (/^994\d{9}$/.test(d)) return `tel:+${d}`;
   return `tel:${(p || '').replace(/[^\d+*#]/g, '')}`;
 };
-export const call = (p?: string | null) => p && Linking.openURL(telUrl(p)).catch(() => null);
+export const call = (p?: string | null) => p && Linking.openURL(telUrl(p)).catch(logQuiet);
 export const whatsapp = (p?: string | null, text = '') =>
   p && Linking.openURL(`https://wa.me/${normalizePhone(p)}${text ? `?text=${encodeURIComponent(text)}` : ''}`);

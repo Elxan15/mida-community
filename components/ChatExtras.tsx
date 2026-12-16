@@ -14,6 +14,7 @@ import { VoicePlayer } from './Voice';
 import { MapPicker } from './MapPicker';
 import { TimePick, hm } from './TimePick';
 import { whenStr } from './ChatCards';
+import { logQuiet } from '@/lib/errors';
 
 /** Xəritə önizləməsi: pulsuz kafel (3×3), ortada sancaq — əlavə paket və açar lazım deyil */
 export function MapPreview({ lat, lng, w = 230, h = 130, z = 16 }: { lat: number; lng: number; w?: number; h?: number; z?: number }) {
@@ -89,7 +90,7 @@ export function MeetBubble({ m, mine, onChanged }: { m: Msg; mine: boolean; onCh
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
-    try { await fn(); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null); onChanged(); }
+    try { await fn(); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet); onChanged(); }
     catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
   };
   const answer = (ok: boolean) => run(() => rpc('chat_card_answer', { p_msg: m.id, p_accept: ok, p_note: null }));

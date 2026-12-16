@@ -11,6 +11,7 @@ import { timeStr } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { appealText, hoursText, loadBuildingLive, type OutageHistory } from '@/lib/restore';
+import { logQuiet } from '@/lib/errors';
 
 type Range = 'month' | '90';
 
@@ -98,7 +99,7 @@ export default function BuildingHistory() {
         <View style={{ backgroundColor: '#F7F5F0', borderRadius: 14, padding: 12 }}>
           <Text selectable style={{ color: C.ink, fontSize: 15, lineHeight: 21 }}>{text}</Text>
         </View>
-        <Btn title={tr('Paylaş / kopyala')} icon="share-outline" kind="soft" onPress={() => Share.share({ message: text }).catch(() => null)} />
+        <Btn title={tr('Paylaş / kopyala')} icon="share-outline" kind="soft" onPress={() => Share.share({ message: text }).catch(logQuiet)} />
         {h.office?.phone ? (
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn title={`${tr('Zəng et')}`} icon="call" onPress={() => call(h.office!.phone)} style={{ flex: 1 }} />

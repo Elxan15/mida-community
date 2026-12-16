@@ -10,6 +10,7 @@ import { useAuth } from '@/lib/auth';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { SPECIES, ageText, speciesOf, type Pet, type Species } from '@/lib/pets';
+import { logQuiet } from '@/lib/errors';
 
 const WHEN = [{ m: 0, l: 'İndi' }, { m: 60, l: '1 saat əvvəl' }, { m: 180, l: '3 saat əvvəl' }, { m: 720, l: 'Bu gün' }, { m: 1440, l: 'Dünən' }, { m: 2880, l: '2 gün əvvəl' }];
 
@@ -43,7 +44,7 @@ export default function NewAlert() {
       setMine(l || []);
       const p = q.pet ? (l || []).find((x) => x.id === Number(q.pet)) : null;
       if (p) setPet(p);
-    }).catch(() => null);
+    }).catch(logQuiet);
   }, [q.pet]);
 
   const send = async () => {
@@ -59,7 +60,7 @@ export default function NewAlert() {
           reward: kind === 'lost' && Number(reward) > 0 ? Number(reward) : '', show_phone: phone, body, age_text: age,
         },
       });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       Alert.alert(isAdmin ? tr('Yayımlandı') : tr('Göndərildi'),
         isAdmin ? tr('Bütün kompleksə bildiriş getdi.') : tr('Admin yoxlayan kimi bütün kompleksə bildiriş gedəcək. Bu, adətən bir neçə dəqiqə çəkir.'));
       router.replace(`/pets/alert/${id}`);

@@ -19,6 +19,7 @@ import { PlaceReviews, Stars } from '@/components/Reviews';
 import { tr } from '@/lib/i18n';
 import { CardSheet } from '@/components/ChatCards';
 import { openChat } from '@/lib/chat';
+import { logQuiet } from '@/lib/errors';
 
 export default function PlaceScreen() {
   const { id, review } = useLocalSearchParams<{ id: string; review?: string }>();
@@ -37,7 +38,7 @@ export default function PlaceScreen() {
   }, [id]);
   const p = pd?.p;
   // partnyor panelindəki statistika üçün (baxış, yol, zəng)
-  const ev = (k: 'view' | 'route' | 'call' | 'share' | 'whatsapp') => rpc('log_place_event', { p_place: Number(id), p_kind: k }).catch(() => null);
+  const ev = (k: 'view' | 'route' | 'call' | 'share' | 'whatsapp') => rpc('log_place_event', { p_place: Number(id), p_kind: k }).catch(logQuiet);
   useEffect(() => {
     if (id) ev('view');
     // eslint-disable-next-line react-hooks/exhaustive-deps

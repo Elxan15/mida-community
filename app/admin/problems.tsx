@@ -11,6 +11,7 @@ import { ago } from '@/lib/format';
 import { kindOf } from '@/lib/labels';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 type Person = { id: string; name: string | null; phone: string | null; avatar?: string | null; apartment: string | null; building: string | null; type?: string; at?: string };
 type Item = { id: number; kind: string; title: string | null; note: string | null; photo_url: string | null; status: string; weak: boolean; created_at: string; at: string;
@@ -43,7 +44,7 @@ export default function AdminProblems() {
             const on = f === x.k;
             const n = counts[x.k];
             return (
-              <Pressable key={x.k} onPress={() => { Haptics.selectionAsync().catch(() => null); setF(x.k); }} accessibilityRole="tab" accessibilityState={{ selected: on }}
+              <Pressable key={x.k} onPress={() => { Haptics.selectionAsync().catch(logQuiet); setF(x.k); }} accessibilityRole="tab" accessibilityState={{ selected: on }}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: on ? C.teal : '#fff' }}>
                 <Text style={{ fontWeight: '900', color: on ? '#fff' : C.ink2 }}>{tr(x.t)}</Text>
                 {n ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: on ? 'rgba(255,255,255,.25)' : x.k === 'pending' ? C.red : '#EFECE4', alignItems: 'center', justifyContent: 'center' }}>
@@ -76,7 +77,7 @@ function ProblemCard({ i, onChanged }: { i: Item; onChanged: () => void }) {
     setBusy(true);
     try {
       await rpc('admin_set_incident', { p_id: i.id, p_status: status, p_message: msg.trim() || null, p_eta: i.eta });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       onChanged();
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
   };

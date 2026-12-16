@@ -15,6 +15,7 @@ import { C } from '@/lib/theme';
 import type { Place } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 import { parseTill } from '@/components/TillQR';
+import { logQuiet } from '@/lib/errors';
 
 type Mode = 'partner' | 'job' | 'verify' | 'till';
 type Res = Record<string, string | number | boolean | null>;
@@ -86,10 +87,10 @@ export default function Scan() {
         p_token: data, p_mode: mode, p_place: mode === 'partner' ? place : null,
         p_amount: amount ? Number(amount.replace(',', '.')) : null, p_note: null,
       });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       setResult(r);
     } catch (e) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(logQuiet);
       Alert.alert(tr('Kart qəbul olunmadı'), (e as Error).message, [{ text: tr('Yenidən'), onPress: () => (lock.current = false) }]);
     }
   };

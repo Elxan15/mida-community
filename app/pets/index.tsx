@@ -17,6 +17,7 @@ import { tr } from '@/lib/i18n';
 import { baku, hm } from '@/lib/format';
 import { MONTHS_CAP } from '@/lib/events';
 import { PET_ORANGE, SPECIES, ageText, seenText, speciesOf, type Pet, type PetAlert, type PetWalk, type Species } from '@/lib/pets';
+import { logQuiet } from '@/lib/errors';
 
 type List = { pets: Pet[]; counts: Record<string, number>; alerts: PetAlert[]; star: Pet | null };
 type Ion = keyof typeof Ionicons.glyphMap;
@@ -55,7 +56,7 @@ export default function Pets() {
   const nextWalks = (walks.data || []).filter((w) => !w.cancelled && new Date(w.at).getTime() > Date.now() - 3600e3).slice(0, 3);
   const buddy = mine.find((p) => p.buddy) || mine[0];
   const refresh = () => { all.refresh(); filt.reload(); walks.reload(); pevents.reload(); };
-  const go = (t: Tab) => { Haptics.selectionAsync().catch(() => null); setSeg('icma'); setTab(t); };
+  const go = (t: Tab) => { Haptics.selectionAsync().catch(logQuiet); setSeg('icma'); setTab(t); };
 
   const SegBtn = ({ k, icon, label, onPress }: { k: Seg | 'ai'; icon: Ion; label: string; onPress: () => void }) => {
     const on = k === seg;
@@ -356,7 +357,7 @@ function SectionHead({ icon, title, more }: { icon: Ion; title: string; more: ()
 function WalkRow({ w, onChanged }: { w: PetWalk; onChanged: () => void }) {
   const d = baku(w.at);
   const join = () => {
-    Haptics.selectionAsync().catch(() => null);
+    Haptics.selectionAsync().catch(logQuiet);
     rpc('pet_walk_join', { p_id: w.id, p_on: !w.joined }).then(onChanged).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
   };
   const photo = w.pets.find((p) => p.photo)?.photo;

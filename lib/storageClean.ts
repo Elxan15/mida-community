@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
+import { logQuiet } from './errors';
 
 let running = false;
 /** Silinmiş elan/paylaşım/şəkillərin fayllarını yaddaşdan təmizlə (sakin öz fayllarını, admin hamısını) */
@@ -8,7 +9,7 @@ export async function cleanStorage(force = false) {
   running = true;
   try {
     if (!force) {
-      const last = Number((await AsyncStorage.getItem('mida.clean').catch(() => null)) || 0);
+      const last = Number((await AsyncStorage.getItem('mida.clean').catch(logQuiet)) || 0);
       if (Date.now() - last < 6 * 3600000) return;
     }
     for (let round = 0; round < 5; round++) {
@@ -19,7 +20,7 @@ export async function cleanStorage(force = false) {
       await supabase.rpc('storage_trash_done', { p_paths: paths });
       if (paths.length < 100) break;
     }
-    AsyncStorage.setItem('mida.clean', String(Date.now())).catch(() => null);
+    AsyncStorage.setItem('mida.clean', String(Date.now())).catch(logQuiet);
   } catch {
     /* sakit */
   } finally {

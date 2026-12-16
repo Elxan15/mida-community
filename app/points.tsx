@@ -10,13 +10,14 @@ import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { LEVELS, levelOf, type Trust } from '@/lib/trust';
+import { logQuiet } from '@/lib/errors';
 
 type Log = { id: number; delta: number; reason: string; created_at: string };
 
 /** Bonuslarım: səviyyə (Etibarlı qonşu), imkanlar, sorğu aç, tarixçə */
 export default function Points() {
   const { profile, refresh } = useAuth();
-  const { data: t } = useLoad(() => rpc<Trust>('my_trust').catch(() => null), [profile?.points]);
+  const { data: t } = useLoad(() => rpc<Trust>('my_trust').catch(logQuiet), [profile?.points]);
   const { data } = useLoad(async () => {
     refresh();
     const { data } = await supabase.from('points_log').select('*').eq('user_id', profile?.id || '').order('created_at', { ascending: false }).limit(100);

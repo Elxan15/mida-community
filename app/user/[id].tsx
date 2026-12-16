@@ -17,6 +17,7 @@ import { ReasonModal, type ReasonAsk } from '@/components/ReasonModal';
 import { PetStrip } from '@/components/PetBits';
 import { FramedAvatar, TrustRow } from '@/components/TrustBadge';
 import type { Look } from '@/lib/trust';
+import { logQuiet } from '@/lib/errors';
 
 type UP = {
   id: string; name: string; avatar: string | null; username: string | null; title: string | null; titles: string[]; joined: string;
@@ -37,7 +38,7 @@ export default function UserProfile() {
     ]);
     return up ? { ...up, verified: !!(v.data as { verified?: boolean } | null)?.verified, verified_note: (v.data as { verified_note?: string | null } | null)?.verified_note ?? null } : null;
   }, [id]);
-  const { data: look } = useLoad(() => rpc<Look>('user_look', { p_user: id }).catch(() => null), [id]);
+  const { data: look } = useLoad(() => rpc<Look>('user_look', { p_user: id }).catch(logQuiet), [id]);
   if (loading) return <Loading />;
   if (!u) return <Screen><Stack.Screen options={{ title: tr('Profil') }} /><Empty icon="person-outline" text={tr('Profil tapılmadı')} /></Screen>;
   const t = titleOf(u.title);

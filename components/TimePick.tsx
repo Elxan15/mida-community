@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 export const pad2 = (n: number) => String(n).padStart(2, '0');
 export const hm = (h: number, m: number) => `${pad2(h)}:${pad2(m)}`;
@@ -17,7 +18,7 @@ export const daysText = (days: number[]) =>
     : DAYS.filter((x) => days.includes(x.d)).map((x) => tr(x.s)).join(', ');
 
 function Step({ v, onChange, max, step }: { v: number; onChange: (n: number) => void; max: number; step: number }) {
-  const go = (d: number) => { Haptics.selectionAsync().catch(() => null); onChange((v + d * step + max + 1) % (max + 1)); };
+  const go = (d: number) => { Haptics.selectionAsync().catch(logQuiet); onChange((v + d * step + max + 1) % (max + 1)); };
   return (
     <View style={{ alignItems: 'center', gap: 2 }}>
       <Pressable onPress={() => go(1)} hitSlop={8} style={{ padding: 6 }} accessibilityLabel={tr('Artır')}><Ionicons name="chevron-up" size={22} color={C.teal} /></Pressable>

@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Labels from './labels';
 import { RU } from './ru';
 import { setFmtLang } from './format';
+import { logQuiet } from './errors';
 
 /** İki dil: azərbaycan (əsas) və rus. tr('az mətn') → seçilmiş dildə */
 export type Lang = 'az' | 'ru';
@@ -64,7 +65,7 @@ export async function loadLang(): Promise<Lang> {
 export function setLang(l: Lang) {
   lang = l;
   applyLabels();
-  AsyncStorage.setItem(KEY, l).catch(() => null);
+  AsyncStorage.setItem(KEY, l).catch(logQuiet);
   subs.forEach((f) => f(l));
 }
 /** Dil dəyişəndə kök komponent yenidən qurulsun deyə */

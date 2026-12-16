@@ -6,13 +6,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 const KEY = 'mida.tour.card_hidden';
 
 /** Göstərmək lazımdırmı (gündəlik növbə üçün) */
 export async function tourDue() {
-  if (await AsyncStorage.getItem(KEY).catch(() => null)) return false;
-  const s = await rpc<{ on: boolean; done: boolean; sent: boolean } | null>('tour_state').catch(() => null);
+  if (await AsyncStorage.getItem(KEY).catch(logQuiet)) return false;
+  const s = await rpc<{ on: boolean; done: boolean; sent: boolean } | null>('tour_state').catch(logQuiet);
   return !!(s?.on && s.sent && !s.done);
 }
 
@@ -25,7 +26,7 @@ export function TourCard() {
     return () => { alive = false; };
   }, []);
   if (!show) return null;
-  const hide = () => { setShow(false); AsyncStorage.setItem(KEY, '1').catch(() => null); };
+  const hide = () => { setShow(false); AsyncStorage.setItem(KEY, '1').catch(logQuiet); };
   return (
     <Pressable onPress={() => { setShow(false); router.push('/tour'); }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.teal, borderRadius: 20, padding: 14 }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
       <Text style={{ fontSize: 34 }}>🎮</Text>

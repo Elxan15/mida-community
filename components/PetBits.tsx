@@ -11,6 +11,7 @@ import { tr } from '@/lib/i18n';
 import { Sheet } from './Sheet';
 import { Btn } from './ui';
 import { PET_ORANGE, ageText, hiddenAlerts, hideAlert, petsAsked, seenText, setPetsAsked, speciesOf, type Pet, type PetAlert } from '@/lib/pets';
+import { logQuiet } from '@/lib/errors';
 
 /** Qalereya kartı: şəkil, ad, növ · yaş, bəyənmə */
 export function PetCard({ p, w }: { p: Pet; w: number }) {
@@ -19,10 +20,10 @@ export function PetCard({ p, w }: { p: Pet; w: number }) {
   const [likes, setLikes] = useState(p.likes);
   useEffect(() => { setLiked(p.liked); setLikes(p.likes); }, [p.liked, p.likes]);
   const like = () => {
-    Haptics.selectionAsync().catch(() => null);
+    Haptics.selectionAsync().catch(logQuiet);
     const on = !liked;
     setLiked(on); setLikes((n) => n + (on ? 1 : -1));
-    rpc<number>('pet_like', { p_id: p.id, p_on: on }).then(setLikes).catch(() => null);
+    rpc<number>('pet_like', { p_id: p.id, p_on: on }).then(setLikes).catch(logQuiet);
   };
   return (
     <Pressable onPress={() => router.push(`/pets/${p.id}`)} style={({ pressed }) => [{ width: w, backgroundColor: '#fff', borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: C.line }, pressed && { opacity: 0.9 }]} accessibilityRole="button" accessibilityLabel={p.name}>
@@ -80,8 +81,8 @@ export async function petPromptDue() {
   if (await petsAsked()) return false;
   // ilk açılışda başqa pəncərələr (Yeniliklər, tur) olur — təklif ikinci açılışdan
   const n = Number((await AsyncStorage.getItem('mida.pets.opens').catch(() => '0')) || 0);
-  if (n < 2) { AsyncStorage.setItem('mida.pets.opens', String(n + 1)).catch(() => null); if (n + 1 < 2) return false; }
-  const mine = await rpc<Pet[]>('pets_mine').catch(() => null);
+  if (n < 2) { AsyncStorage.setItem('mida.pets.opens', String(n + 1)).catch(logQuiet); if (n + 1 < 2) return false; }
+  const mine = await rpc<Pet[]>('pets_mine').catch(logQuiet);
   if (!mine) return false;
   if (mine.length) { setPetsAsked(); return false; }
   return true;

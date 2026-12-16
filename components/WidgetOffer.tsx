@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 type Opt = { k: WidgetKind; t: string; sub: string; icon: keyof typeof Ionicons.glyphMap; color: string };
 
@@ -26,7 +27,7 @@ export function WidgetOffer({ isPro, force, onClose }: { isPro: boolean; force?:
     getOffer().then((o) => setOffer({ until: o.until, kinds: addedKinds(o) }));
     rpc<{ agents?: boolean; me?: { status: string } | null }>('estate_settings')
       .then((e) => setAgent(!!e?.agents && e?.me?.status === 'active'))
-      .catch(() => null);
+      .catch(logQuiet);
     if (profile?.id)
       supabase.from('places').select('id', { count: 'exact', head: true }).eq('owner_id', profile.id)
         .then(({ count }) => setPartner(!!count), () => null);

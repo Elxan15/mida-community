@@ -11,6 +11,7 @@ import { confirm, rpc } from '@/lib/api';
 import { INCIDENT_KINDS, INCIDENT_LEVEL, setFadeHours } from '@/lib/labels';
 import type { Incident, IncidentFeed } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 type F = 'active' | 'mine' | 'resolved' | 'pending';
 
@@ -20,10 +21,10 @@ export default function Problems() {
   const [kind, setKind] = useState<string | null>(null);
   const { data, refresh, refreshing } = useLoad(async () => {
     const [feed, , all, hist] = await Promise.all([
-      rpc<IncidentFeed>('incident_feed').catch(() => null),
-      rpc<Record<string, number>>('auto_cfg').then((c) => setFadeHours(Number(c?.incident_fade_hours) || 6)).catch(() => null),
+      rpc<IncidentFeed>('incident_feed').catch(logQuiet),
+      rpc<Record<string, number>>('auto_cfg').then((c) => setFadeHours(Number(c?.incident_fade_hours) || 6)).catch(logQuiet),
       supabase.from('incidents').select('*').order('created_at', { ascending: false }).limit(200),
-      rpc<Incident[]>('incident_history', { p_limit: 200 }).catch(() => null),
+      rpc<Incident[]>('incident_history', { p_limit: 200 }).catch(logQuiet),
     ]);
     return { feed, all: (all.data as Incident[]) || [], hist: hist || [] };
   });

@@ -11,6 +11,7 @@ import { confirm, rpc } from '@/lib/api';
 import { speciesOf, type Pet } from '@/lib/pets';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 type Item = { kind: string; h: number; m: number; days: number[]; on: boolean };
 const KIND: Record<string, { e: string; t: string }> = {
@@ -44,7 +45,7 @@ export default function PetCare() {
     try {
       const r = await rpc<{ items: Item[] }>('pet_sched_save', { p_pet: pet.id, p_items: reset ? null : items });
       setItems(r.items); setDirty(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       if (!reset) router.back();
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
   };

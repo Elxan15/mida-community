@@ -14,6 +14,7 @@ import { installErrorHandler, setErrorScreen } from '@/lib/errors';
 installErrorHandler();
 import { Btn, KeyboardDone, Loading } from '@/components/ui';
 import { MessageToast } from '@/components/MessageToast';
+import { ForceUpdate } from '@/components/ForceUpdate';
 import { C } from '@/lib/theme';
 import { loadLang, tr, useLang } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline';
@@ -120,6 +121,8 @@ function Gate() {
           <Btn title={tr('Çıxış')} kind="ghost" onPress={signOut} />
         </View>
       ) : null}
+      {/* mağazada yeni versiya varsa — hamı üçün «Yeniləyin» pərdəsi (giriş ekranı da daxil) */}
+      <ForceUpdate />
     </>
   );
 }

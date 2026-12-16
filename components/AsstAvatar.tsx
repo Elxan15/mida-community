@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Easing, Image, View } from 'react-native';
 import { ANIM, FRAMES, MOODS, charOf, type AnimFrame, type CharKey, type Frame, type Mood } from '@/lib/assistant';
 import { thumbOf } from '@/lib/api';
+import { logQuiet } from '@/lib/errors';
 
 /**
  * Asistanın üzü (V6): 3D personaj və ya real heyvan fotosu.
@@ -70,7 +71,7 @@ export function AsstAvatar({ char, photo, mood = 'idle', tick = 0, size = 120, r
   const lastSay = useRef<number | null | undefined>(sayKey);
 
   useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setStill).catch(() => null);
+    AccessibilityInfo.isReduceMotionEnabled().then(setStill).catch(logQuiet);
     const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill);
     return () => sub.remove();
   }, []);

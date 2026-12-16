@@ -12,6 +12,7 @@ import { rpc } from '@/lib/api';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import type { ServiceCategory } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 export default function ProSetup() {
   const { profile, pro, refresh } = useAuth();
@@ -49,7 +50,7 @@ export default function ProSetup() {
     setBusy(true);
     try {
       await rpc('become_pro', { p_bio: bio, p_experience: exp, p_hours: hours, p_categories: sel, p_title: title.trim() || null });
-      await rpc('pro_profile_extra', { p_instagram: insta.trim() || null, p_portfolio: portfolio, p_phonebook: q.pb ? Number(q.pb) : null }).catch(() => null);
+      await rpc('pro_profile_extra', { p_instagram: insta.trim() || null, p_portfolio: portfolio, p_phonebook: q.pb ? Number(q.pb) : null }).catch(logQuiet);
       await refresh();
       const { data: fresh } = await supabase.from('pros').select('status').eq('user_id', profile!.id).maybeSingle();
       const ok = (fresh as { status: string } | null)?.status === 'approved';

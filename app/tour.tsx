@@ -9,10 +9,11 @@ import { useAuth } from '@/lib/auth';
 import { modOn, useModules } from '@/lib/orders';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 /* ───────── kiçik animasiya parçaları ───────── */
-const tap = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => null);
-const ok = () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+const tap = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(logQuiet);
+const ok = () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** görünəndə yaylı böyüyür */
@@ -614,7 +615,7 @@ function SAssistant({ done }: SceneP) {
   const [t, setT] = useState<number | null>(null);
   const save = (ni: number, ti: number) => {
     if (!profile || profile.asst_name) return;
-    rpc('asst_set', { p_name: NM[ni][2], p_emoji: null, p_styles: [ST[ti][1]], p_morning: false, p_char: NM[ni][1] }).then(() => refresh?.()).catch(() => null);
+    rpc('asst_set', { p_name: NM[ni][2], p_emoji: null, p_styles: [ST[ti][1]], p_morning: false, p_char: NM[ni][1] }).then(() => refresh?.()).catch(logQuiet);
   };
   return (
     <View style={{ flex: 1, padding: 14, gap: 10, justifyContent: 'center' }}>
@@ -778,7 +779,7 @@ export default function Tour() {
   const last = i >= steps.length - 1;
   const w = Math.min(width - 40, 360);
   const h = Math.min(Math.max(height * 0.46, 330), 420);
-  const save = (n: number, fin = false) => { if (!preview && profile) rpc('tour_progress', { p_step: n, p_done: fin }).catch(() => null); };
+  const save = (n: number, fin = false) => { if (!preview && profile) rpc('tour_progress', { p_step: n, p_done: fin }).catch(logQuiet); };
 
   const go = (n: number) => {
     Animated.timing(fade, { toValue: 0, duration: 140, useNativeDriver: true }).start(() => {

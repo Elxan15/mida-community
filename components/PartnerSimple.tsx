@@ -16,6 +16,7 @@ import { C } from '@/lib/theme';
 import type { IonName } from '@/lib/labels';
 import type { Place } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 export type PPlace = Place & { till_code?: string | null; flash_photo?: string | null; flash_pct?: number | null; partner_status?: string | null };
 type Nums = { views: number; calls: number; routes: number; scans: number; served: number };
@@ -34,13 +35,13 @@ export function PartnerSimple({ place, onSaved }: { place: PPlace; onSaved: () =
 
   const loadClaims = useCallback(() => {
     if (!active) return;
-    rpc<Claim[]>('till_pending', { p_place: place.id }).then((x) => setClaims(x || [])).catch(() => null);
+    rpc<Claim[]>('till_pending', { p_place: place.id }).then((x) => setClaims(x || [])).catch(logQuiet);
   }, [place.id, active]);
 
   // ekran açıq olanda kassa sorğularını hər 6 saniyədən bir yoxla
   useFocusEffect(useCallback(() => {
     loadClaims();
-    rpc<{ week: Nums; month: Nums }>('partner_week', { p_place: place.id }).then(setWk).catch(() => null);
+    rpc<{ week: Nums; month: Nums }>('partner_week', { p_place: place.id }).then(setWk).catch(logQuiet);
     const t = setInterval(loadClaims, 6000);
     return () => clearInterval(t);
   }, [loadClaims, place.id]));

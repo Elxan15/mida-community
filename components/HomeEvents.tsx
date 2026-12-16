@@ -9,6 +9,7 @@ import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { baku, hm } from '@/lib/format';
 import { isFree, isLive, kindOfEvent, spotsLeft, type MidaEvent } from '@/lib/events';
+import { logQuiet } from '@/lib/errors';
 
 function whenShort(iso: string) {
   const p = baku(iso);
@@ -32,8 +33,8 @@ export function HomeEvents() {
   const join = async () => {
     if (going) return router.push(`/events/${e.id}`);
     setBusy(true);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
-    await rpc('event_rsvp', { p_id: e.id, p_status: 'going' }).catch(() => null);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
+    await rpc('event_rsvp', { p_id: e.id, p_status: 'going' }).catch(logQuiet);
     setBusy(false);
     reload();
   };

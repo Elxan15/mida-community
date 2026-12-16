@@ -10,6 +10,7 @@ import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { MONTHS_CAP } from '@/lib/events';
 import { PET_ORANGE, SPECIES, TRAITS, setPetsAsked, type Pet, type Species } from '@/lib/pets';
+import { logQuiet } from '@/lib/errors';
 
 const NOW = new Date();
 const YEARS = Array.from({ length: 21 }, (_, i) => NOW.getFullYear() - i);
@@ -58,13 +59,13 @@ export default function NewPet() {
         p: { name, species, breed, sex, born: year ? `${year}-${String((month ?? 0) + 1).padStart(2, '0')}-01` : '', color, traits, story, marks, photos, chip, vaccine_at: vac || '' },
       });
       setPetsAsked();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       if (id) router.back();
       else {
         router.replace(`/pets/${pid}`);
         setTimeout(() => Alert.alert(`🐾 ${name} ${tr('asistanınız olsun?')}`, tr('MİDA Asistan onun adı ilə danışacaq: «acmışam», «gəzməyə çıxar», «peyvəndimin vaxtıdır» deyəcək və suallarınıza cavab verəcək.'), [
           { text: tr('Sonra') },
-          { text: tr('Bəli, olsun'), onPress: () => rpc('buddy_set', { p_pet: pid }).then(() => router.push('/ai')).catch(() => null) },
+          { text: tr('Bəli, olsun'), onPress: () => rpc('buddy_set', { p_pet: pid }).then(() => router.push('/ai')).catch(logQuiet) },
         ]), 600);
       }
     } catch (e) {

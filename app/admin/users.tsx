@@ -16,6 +16,7 @@ import { C, MAX_W } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { BLUE } from '@/components/Verified';
 import { ReasonModal, type ReasonAsk } from '@/components/ReasonModal';
+import { logQuiet } from '@/lib/errors';
 
 type PC = { strikes: number; limit: number; on: boolean; complaints: { id: number; reason: string; body: string | null; status: string; at: string; name: string }[]; bad_reviews: { id: number; stars: number; comment: string | null; at: string; name: string }[] };
 
@@ -41,7 +42,7 @@ export default function Users() {
   }, [params.id, data]);
   useEffect(() => {
     setPc(null);
-    if (sel?.is_pro) rpc<PC>('admin_pro_complaints', { p_pro: sel.id }).then(setPc).catch(() => null);
+    if (sel?.is_pro) rpc<PC>('admin_pro_complaints', { p_pro: sel.id }).then(setPc).catch(logQuiet);
   }, [sel?.id]);
   const term = q.trim().toLowerCase().replace(/\s/g, '');
   const list = (data || [])
@@ -164,7 +165,7 @@ export default function Users() {
                   <Btn title={tr('Profilə bax')} kind="soft" icon="briefcase" onPress={() => { setSel(null); router.push(`/services/pro/${sel.id}`); }} style={{ flex: 1 }} />
                   <Btn title={tr('Dayandır')} kind="danger" icon="pause-circle" style={{ flex: 1 }}
                     onPress={() => confirm(tr('Xidməti dayandırılsın?'), tr('Xidmət göstərən siyahıda görünməyəcək, sifariş və təklif ala bilməyəcək. Hesabı aktiv qalır.'), () =>
-                      act(async () => { await rpc('admin_set_pro_status', { p_user: sel.id, p_status: 'blocked', p_reason: 'Admin tərəfindən dayandırıldı' }); await rpc('admin_log_user', { p_action: 'user_stop_service', p_user: sel.id, p_note: sel.full_name }).catch(() => null); }))} />
+                      act(async () => { await rpc('admin_set_pro_status', { p_user: sel.id, p_status: 'blocked', p_reason: 'Admin tərəfindən dayandırıldı' }); await rpc('admin_log_user', { p_action: 'user_stop_service', p_user: sel.id, p_note: sel.full_name }).catch(logQuiet); }))} />
                 </Row>
                 <Btn title={tr('Xidməti bərpa et (təsdiqlə)')} kind="ghost" icon="play-circle" onPress={() => act(() => rpc('admin_set_pro_status', { p_user: sel.id, p_status: 'approved', p_reason: null }))} />
               </Card>
@@ -172,14 +173,14 @@ export default function Users() {
             {sel.id !== me?.id ? (
               sel.status === 'active' ? (
                 <Btn title={tr('Blokla (ban)')} kind="danger" icon="ban" onPress={() => confirm(tr('Bloklansın?'), tr('İstifadəçi dərhal çıxarılır, daxil ola bilmir. Xidməti və partnyorluğu da dayanır.'), () =>
-                  act(async () => { await rpc('admin_set_user_status', { p_user: sel.id, p_status: 'blocked', p_reason: null }); await rpc('admin_log_user', { p_action: 'user_block', p_user: sel.id, p_note: sel.full_name }).catch(() => null); }))} />
+                  act(async () => { await rpc('admin_set_user_status', { p_user: sel.id, p_status: 'blocked', p_reason: null }); await rpc('admin_log_user', { p_action: 'user_block', p_user: sel.id, p_note: sel.full_name }).catch(logQuiet); }))} />
               ) : (
-                <Btn title={tr('Blokdan çıxar')} icon="lock-open" onPress={() => act(async () => { await rpc('admin_set_user_status', { p_user: sel.id, p_status: 'active', p_reason: null }); await rpc('admin_log_user', { p_action: 'user_unblock', p_user: sel.id, p_note: sel.full_name }).catch(() => null); })} />
+                <Btn title={tr('Blokdan çıxar')} icon="lock-open" onPress={() => act(async () => { await rpc('admin_set_user_status', { p_user: sel.id, p_status: 'active', p_reason: null }); await rpc('admin_log_user', { p_action: 'user_unblock', p_user: sel.id, p_note: sel.full_name }).catch(logQuiet); })} />
               )
             ) : null}
             {sel.id !== me?.id ? (
               <Btn title={tr('Hesabı birdəfəlik sil')} kind="ghost" icon="trash" onPress={() => confirm(tr('Hesab silinsin?'), `${sel.full_name} və bütün məlumatları birdəfəlik silinəcək. Geri qaytarmaq olmaz.`, () =>
-                act(async () => { await rpc('admin_log_user', { p_action: 'user_delete', p_user: sel.id, p_note: `${sel.full_name} · ${sel.phone}` }).catch(() => null); await rpc('admin_delete_user', { p_user: sel.id }); }))} />
+                act(async () => { await rpc('admin_log_user', { p_action: 'user_delete', p_user: sel.id, p_note: `${sel.full_name} · ${sel.phone}` }).catch(logQuiet); await rpc('admin_delete_user', { p_user: sel.id }); }))} />
             ) : null}
             {isSuper && sel.id !== me?.id ? (
               <Card>

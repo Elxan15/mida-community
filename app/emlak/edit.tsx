@@ -15,6 +15,7 @@ import { normalizePhone, prettyPhone } from '@/lib/phone';
 import { C } from '@/lib/theme';
 import type { Listing, ListingKind } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 const PART_TYPES = ['Təkər / disk', 'Ehtiyat hissə', 'Audio / elektronika', 'Aksesuar', 'Digər'];
 const AUTO_TYPES = ['Sedan', 'Hetçbek', 'Universal', 'SUV / Krossover', 'Miniven', 'Yük maşını', 'Moto'];
@@ -24,7 +25,7 @@ export default function EditListing() {
   const q = useLocalSearchParams<{ id?: string; kind?: string; deal?: string; title?: string; description?: string }>();
   const id = q.id;
   const { profile, isAdmin } = useAuth();
-  const { data: ecfg } = useLoad(() => rpc<{ enabled: boolean; auto_enabled: boolean; resident_post: boolean; auto_resident_post?: boolean; part_resident_post?: boolean; agents: boolean; me: { status: string; vip: number; vip_used: number } | null }>('estate_settings').catch(() => null), []);
+  const { data: ecfg } = useLoad(() => rpc<{ enabled: boolean; auto_enabled: boolean; resident_post: boolean; auto_resident_post?: boolean; part_resident_post?: boolean; agents: boolean; me: { status: string; vip: number; vip_used: number } | null }>('estate_settings').catch(logQuiet), []);
   const mods = useModules();
   const agentMode = !!ecfg?.agents && ecfg?.me?.status === 'active';
   const canEstate = isAdmin || !!ecfg?.resident_post || agentMode;

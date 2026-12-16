@@ -8,6 +8,7 @@ import { rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { syncReminders, type MidaEvent } from '@/lib/events';
+import { logQuiet } from '@/lib/errors';
 
 type Mine = { going: MidaEvent[]; organized: MidaEvent[]; past: MidaEvent[] };
 const ST: Record<string, { t: string; c: string; bg: string }> = {
@@ -23,7 +24,7 @@ export default function MyEvents() {
   const [tab, setTab] = useState<'going' | 'organized' | 'past'>('going');
   const { data, refresh, refreshing } = useLoad(async () => {
     const m = await rpc<Mine>('events_mine');
-    syncReminders([...(m.going || []), ...(m.organized || [])]).catch(() => null);
+    syncReminders([...(m.going || []), ...(m.organized || [])]).catch(logQuiet);
     return m;
   });
   const list = data?.[tab] || [];

@@ -23,6 +23,7 @@ import { CopySheet } from '@/components/CopySheet';
 import { AttachGrid, EventPicker, type AttachItem } from '@/components/AttachGrid';
 import { MapPicker } from '@/components/MapPicker';
 import { getMyLocation } from '@/lib/location';
+import { logQuiet } from '@/lib/errors';
 
 type Info = {
   complex: number; complex_name: string; enabled: boolean; links: boolean; slow_sec: number; red_words: string[]; green_words: string[];
@@ -154,9 +155,9 @@ export default function Hall() {
         }
       })
       .subscribe();
-    const stopPing = activeInterval(() => { rpc<number>('hall_ping').then((n) => setInfo((i) => (i ? { ...i, online: n } : i))).catch(() => null); }, 75000);
+    const stopPing = activeInterval(() => { rpc<number>('hall_ping').then((n) => setInfo((i) => (i ? { ...i, online: n } : i))).catch(logQuiet); }, 75000);
     const stopInfo = activeInterval(() => cb.current.loadInfo(), 120000);
-    return () => { stopPing(); stopInfo(); if (infoT) clearTimeout(infoT); supabase.removeChannel(ch).catch(() => null); };
+    return () => { stopPing(); stopInfo(); if (infoT) clearTimeout(infoT); supabase.removeChannel(ch).catch(logQuiet); };
   }, [cx]);
 
   // oxundu
@@ -164,7 +165,7 @@ export default function Hall() {
     const top = msgs.find((m) => m.id > 0);
     if (!top || top.id <= lastRead.current) return;
     lastRead.current = top.id;
-    const t = setTimeout(() => rpc('hall_read', { p_id: top.id }).then(() => refreshUnread()).catch(() => null), 600);
+    const t = setTimeout(() => rpc('hall_read', { p_id: top.id }).then(() => refreshUnread()).catch(logQuiet), 600);
     return () => clearTimeout(t);
   }, [msgs, refreshUnread]);
 
@@ -245,7 +246,7 @@ export default function Hall() {
     rpc('hall_react', { p_id: m.id, p_emoji: e }).catch(() => fetchOne(m.id));
   };
 
-  const openMembers = () => { setSheet('members'); if (isAdmin) rpc<Person[]>('hall_online').then(setOnline).catch(() => null); };
+  const openMembers = () => { setSheet('members'); if (isAdmin) rpc<Person[]>('hall_online').then(setOnline).catch(logQuiet); };
   const header = (
     <>
       <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -297,7 +298,7 @@ export default function Hall() {
     if (!info) return;
     const on = !info.notify;
     setInfo({ ...info, notify: on });
-    rpc('hall_notify_set', { p_on: on }).catch(() => null);
+    rpc('hall_notify_set', { p_on: on }).catch(logQuiet);
     Alert.alert(on ? '🔔 ' + tr('İcma bildirişləri açıldı') : '🔕 ' + tr('İcma bildirişləri səssizə alındı'),
       on ? tr('Yeni mesajlar haqqında xəbər alacaqsınız (15 dəqiqədə ən çox bir dəfə).') : tr('Sizi @ ilə çağıranda və rəsmi elanlarda yenə xəbər gələcək.'));
   };
@@ -499,7 +500,7 @@ export default function Hall() {
             actions={[
               ...(canReply ? [{ icon: 'arrow-undo-outline' as const, label: tr('Cavab ver'), onPress: () => { setReply(a); close(); } }] : []),
               ...(a.body ? [{ icon: 'copy-outline' as const, label: tr('Kopyala'), onPress: () => { const t = a.body || ''; close(); setTimeout(() => setCopyText(t), 300); } }] : []),
-              ...(a.body ? [{ icon: 'share-outline' as const, label: tr('Paylaş'), onPress: () => { Share.share({ message: a.body || '' }).catch(() => null); close(); } }] : []),
+              ...(a.body ? [{ icon: 'share-outline' as const, label: tr('Paylaş'), onPress: () => { Share.share({ message: a.body || '' }).catch(logQuiet); close(); } }] : []),
               ...(a.sender_id && !isMine ? [{ icon: 'chatbubble-ellipses-outline' as const, label: tr('Şəxsi yaz'), onPress: () => { close(); router.push(`/user/${a.sender_id}`); } }] : []),
             ]}
             rows={[
@@ -522,7 +523,7 @@ export default function Hall() {
       {/* susdurmaq */}
       <Sheet visible={!!muteFor} onClose={() => setMuteFor(null)} title={`🔇 ${muteFor?.name || ''} — ${tr('nə qədər?')}`}>
         {MUTES.map((x) => <SheetBtn key={x.m} icon="⏱" label={tr(x.t)} onPress={() => { const u = muteFor!; setMuteFor(null); rpc('hall_mute', { p_user: u.id, p_minutes: x.m }).then(() => Alert.alert('🔇 ' + tr('Susduruldu'))).catch((e) => Alert.alert(tr('Alınmadı'), errText((e as Error).message))); }} />)}
-        <SheetBtn icon="🔊" label={tr('Susdurmanı götür')} onPress={() => { const u = muteFor!; setMuteFor(null); rpc('hall_mute', { p_user: u.id, p_minutes: 0 }).catch(() => null); }} />
+        <SheetBtn icon="🔊" label={tr('Susdurmanı götür')} onPress={() => { const u = muteFor!; setMuteFor(null); rpc('hall_mute', { p_user: u.id, p_minutes: 0 }).catch(logQuiet); }} />
       </Sheet>
 
       {/* + menyu (WhatsApp kimi) */}
@@ -537,7 +538,7 @@ export default function Hall() {
           right={<View style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: info?.notify ? C.teal : C.line, padding: 3, alignItems: info?.notify ? 'flex-end' : 'flex-start' }}><View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' }} /></View>} />
         <MenuRow icon="people" color="#1E7A4F" label={isAdmin ? tr('Onlayn üzvlər') : tr('Neçə nəfər onlayndır')} sub={info ? `${info.online} ${tr('onlayn')} · ${info.members} ${tr('üzv')}` : undefined} onPress={openMembers} />
         <MenuRow icon="calendar" color="#C8372D" label={tr('Tədbirlər')} sub={tr('Yaxın tədbirlər, öz tədbirini əlavə et')} onPress={() => { setSheet(null); router.push('/events'); }} />
-        <MenuRow icon="share-social" color="#2F6FED" label={tr('Qonşunu dəvət et')} onPress={() => { setSheet(null); Share.share({ message: tr('MİDA sakinləri «İcma müzakirəsi» bölməsində. Tətbiqi yükləyin: https://midasakinleri.com') }).catch(() => null); }} />
+        <MenuRow icon="share-social" color="#2F6FED" label={tr('Qonşunu dəvət et')} onPress={() => { setSheet(null); Share.share({ message: tr('MİDA sakinləri «İcma müzakirəsi» bölməsində. Tətbiqi yükləyin: https://midasakinleri.com') }).catch(logQuiet); }} />
         {isAdmin ? <MenuRow icon="settings" color={C.purple} label={tr('İcma idarəsi')} sub={tr('Qaydalar, susdurma, açar sözlər')} onPress={() => { setSheet(null); router.push('/admin/hall'); }} /> : null}
       </Sheet>
 

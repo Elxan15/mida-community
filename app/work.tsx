@@ -7,6 +7,7 @@ import { rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
+import { logQuiet } from '@/lib/errors';
 
 type W = { id: number; name: string; staff: boolean };
 
@@ -28,7 +29,7 @@ export default function Work() {
   };
   const leave = (w: W) => Alert.alert(tr('Bu iş yerindən çıxılsın?'), w.name, [
     { text: tr('Xeyr'), style: 'cancel' },
-    { text: tr('Çıx'), style: 'destructive', onPress: () => rpc('staff_leave', { p_place: w.id }).then(reload).catch(() => null) },
+    { text: tr('Çıx'), style: 'destructive', onPress: () => rpc('staff_leave', { p_place: w.id }).then(reload).catch(logQuiet) },
   ]);
   if (!data) return <Loading />;
   const mine = data.filter((w) => w.staff);

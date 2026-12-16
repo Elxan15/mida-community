@@ -12,6 +12,7 @@ import { ALL_CHOICES, choicesFromKeys, followFor, refreshTalkPack } from '@/lib/
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { AdminTabs } from '@/components/AdminTabs';
+import { logQuiet } from '@/lib/errors';
 
 type Tab = 'test' | 'votes' | 'talk';
 type Ion = keyof typeof Ionicons.glyphMap;
@@ -76,7 +77,7 @@ function TestTab() {
 function VotesTab() {
   const { data, reload } = useLoad(() => rpc<{ word: string; means: string; n: number }[]>('ai_word_suggestions'));
   const decide = (w: string, m: string, ok: boolean) => {
-    Haptics.selectionAsync().catch(() => null);
+    Haptics.selectionAsync().catch(logQuiet);
     rpc('ai_word_decide', { p_word: w, p_means: m, p_ok: ok }).then(reload).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
   };
   return (
@@ -118,7 +119,7 @@ function TalkTab() {
     try {
       await rpc('ai_talk_save', { p_id: f.id || null, p_phrases: lines(f.phrases), p_replies: lines(f.replies), p_choices: f.choices, p_mood: f.mood, p_active: f.active });
       setF(null); reload(); refreshTalkPack();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
   };
   const del = (id: number) => Alert.alert(tr('Silinsin?'), '', [{ text: tr('Ləğv et') }, { text: tr('Sil'), style: 'destructive', onPress: () => rpc('ai_talk_delete', { p_id: id }).then(() => { setF(null); reload(); refreshTalkPack(); }) }]);

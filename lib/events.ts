@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { baku, hm, WEEKDAYS_FULL } from '@/lib/format';
 import type { IonName } from '@/lib/labels';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from './errors';
 
 export type EventKind = 'sport' | 'kids' | 'class' | 'party' | 'official' | 'movie' | 'walk' | 'pets' | 'other';
 export type Face = { id: string; name: string; avatar: string | null; status?: 'going' | 'maybe' | 'wait' };
@@ -120,7 +121,7 @@ async function readR(): Promise<RMap> {
   try { return JSON.parse((await AsyncStorage.getItem(RKEY)) || '{}'); } catch { return {}; }
 }
 async function writeR(m: RMap) {
-  await AsyncStorage.setItem(RKEY, JSON.stringify(m)).catch(() => null);
+  await AsyncStorage.setItem(RKEY, JSON.stringify(m)).catch(logQuiet);
 }
 export async function reminderOf(id: number): Promise<number | null> {
   const m = await readR();
@@ -130,18 +131,18 @@ export async function reminderOf(id: number): Promise<number | null> {
 export async function setReminder(e: MidaEvent, min: number | null): Promise<boolean> {
   const m = await readR();
   const old = m[String(e.id)];
-  if (old) await Notifications.cancelScheduledNotificationAsync(old.id).catch(() => null);
+  if (old) await Notifications.cancelScheduledNotificationAsync(old.id).catch(logQuiet);
   delete m[String(e.id)];
   if (min == null) { await writeR(m); return true; }
   const at = new Date(e.starts_at).getTime() - min * 60000;
   if (at <= Date.now() + 30000) { await writeR(m); return false; }
-  const perm = await Notifications.getPermissionsAsync().catch(() => null);
+  const perm = await Notifications.getPermissionsAsync().catch(logQuiet);
   if (perm && perm.status !== 'granted') {
-    const r = await Notifications.requestPermissionsAsync().catch(() => null);
+    const r = await Notifications.requestPermissionsAsync().catch(logQuiet);
     if (!r || r.status !== 'granted') return false;
   }
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('events', { name: tr('Tədbir xatırlatmaları'), importance: Notifications.AndroidImportance.HIGH }).catch(() => null);
+    await Notifications.setNotificationChannelAsync('events', { name: tr('Tədbir xatırlatmaları'), importance: Notifications.AndroidImportance.HIGH }).catch(logQuiet);
   }
   const k = kindOfEvent(e.kind);
   const id = await Notifications.scheduleNotificationAsync({
@@ -151,7 +152,7 @@ export async function setReminder(e: MidaEvent, min: number | null): Promise<boo
       data: { screen: 'event', id: e.id, cat: 'system' },
     },
     trigger: { type: 'date', date: new Date(at), channelId: 'events' } as never,
-  }).catch(() => null);
+  }).catch(logQuiet);
   if (!id) return false;
   m[String(e.id)] = { id, at, min };
   await writeR(m);
@@ -182,7 +183,7 @@ export function addToCalendar(e: MidaEvent) {
     `&details=${encodeURIComponent([e.body || '', priceText(e), 'MİDA İcma'].filter(Boolean).join('\n'))}` +
     `&location=${encodeURIComponent([e.place_name, e.address].filter(Boolean).join(', '))}` +
     (e.repeat_weekly ? `&recur=${encodeURIComponent('RRULE:FREQ=WEEKLY')}` : '');
-  Linking.openURL(url).catch(() => null);
+  Linking.openURL(url).catch(logQuiet);
 }
 
 export function inviteText(e: MidaEvent) {

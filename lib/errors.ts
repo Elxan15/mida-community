@@ -22,6 +22,21 @@ export function reportError(err: unknown, fatal = false, where?: string) {
   }
 }
 
+const seen = new Set<string>();
+/** Səssiz tutulan xəta üçün: ekranda heç nə göstərmir, null qaytarır, amma serverdən (RPC) gələn
+ *  xətanı bir dəfə xəta jurnalına yazır ki, admin «Xətalar»da görsün. Şəbəkə xətaları yazılmır. */
+export function logQuiet(err: unknown): null {
+  const fn = (err as { rpc?: string })?.rpc;
+  if (fn) {
+    const key = fn + '|' + String((err as Error)?.message || '').slice(0, 80);
+    if (!seen.has(key) && seen.size < 50) {
+      seen.add(key);
+      reportError(err, false, 'rpc:' + fn + (screen ? ' @ ' + screen : ''));
+    }
+  }
+  return null;
+}
+
 let installed = false;
 /** Bütün tutulmamış JS xətalarını tut (çökmədən əvvəl qeyd et) */
 export function installErrorHandler() {

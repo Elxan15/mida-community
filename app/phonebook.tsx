@@ -13,6 +13,7 @@ import { call, prettyPhone, whatsapp } from '@/lib/phone';
 import { C, MAX_W } from '@/lib/theme';
 import type { PhoneCategory, PhoneEntry } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 const FAV = -1;
 const digits = (x?: string | null) => (x || '').replace(/\D/g, '');
@@ -134,10 +135,10 @@ export default function Phonebook() {
                 <Pressable onPress={() => toggleFav(i.id)} hitSlop={8} style={[pb.btn, { backgroundColor: fav ? C.yellowSoft : '#F7F2EA' }]} accessibilityLabel={fav ? tr("Seçilmişlərdən çıxar") : tr("Seçilmişlərə əlavə et")}>
                   <Ionicons name={fav ? 'star' : 'star-outline'} size={18} color={fav ? '#D4A017' : C.muted} />
                 </Pressable>
-                <Pressable onPress={() => { rpc('log_phonebook_call', { p_entry: i.id, p_kind: 'call' }).catch(() => null); call(i.phone); }} style={pb.btn} accessibilityLabel={`${i.name} zəng`}>
+                <Pressable onPress={() => { rpc('log_phonebook_call', { p_entry: i.id, p_kind: 'call' }).catch(logQuiet); call(i.phone); }} style={pb.btn} accessibilityLabel={`${i.name} zəng`}>
                   <Ionicons name="call" size={18} color="#fff" />
                 </Pressable>
-                <Pressable onPress={() => { rpc('log_phonebook_call', { p_entry: i.id, p_kind: 'whatsapp' }).catch(() => null); whatsapp(i.whatsapp || i.phone); }} style={[pb.btn, { backgroundColor: '#25D366' }]} accessibilityLabel={tr('WhatsApp')}>
+                <Pressable onPress={() => { rpc('log_phonebook_call', { p_entry: i.id, p_kind: 'whatsapp' }).catch(logQuiet); whatsapp(i.whatsapp || i.phone); }} style={[pb.btn, { backgroundColor: '#25D366' }]} accessibilityLabel={tr('WhatsApp')}>
                   <Ionicons name="logo-whatsapp" size={18} color="#fff" />
                 </Pressable>
               </View>

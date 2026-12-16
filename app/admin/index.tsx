@@ -12,6 +12,7 @@ import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
 import type { IonName } from '@/lib/labels';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 type Counts = { pros: number; partners: number; phones: number; claims: number; reports: number; incidents: number; requests: number; auto_today?: number; events?: number; complaints?: number; auto_blocked?: number; pet_alerts?: number };
 type Item = [IonName, string, string, string, number?];
@@ -21,8 +22,8 @@ export default function AdminHome() {
   const L = useLayout();
   const [q, setQ] = useState('');
   const { data: st, refresh, refreshing } = useLoad(() => rpc<Record<string, number>>('admin_stats'));
-  const { data: c } = useLoad(() => rpc<Counts>('admin_counts').catch(() => null));
-  const { data: v17 } = useLoad(() => rpc<{ listings: number; places: number }>('admin_pending_v17').catch(() => null));
+  const { data: c } = useLoad(() => rpc<Counts>('admin_counts').catch(logQuiet));
+  const { data: v17 } = useLoad(() => rpc<{ listings: number; places: number }>('admin_pending_v17').catch(logQuiet));
   const { data: testersN } = useLoad(async () => ((await rpc<{ added_at: string | null }[]>('admin_android_testers').catch(() => [])) || []).filter((x) => !x.added_at).length);
   const { data: postsN } = useLoad(async () => (await supabase.from('posts').select('id', { count: 'exact', head: true }).eq('status', 'pending')).count || 0);
   const geo = useGeo();

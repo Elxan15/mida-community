@@ -15,6 +15,7 @@ import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { FRAMES, levelOf, type MyShop, type ShopItem } from '@/lib/trust';
 import { speciesOf, type Pet } from '@/lib/pets';
+import { logQuiet } from '@/lib/errors';
 
 const SECTIONS: { key: ShopItem['section']; title: string; sub: string }[] = [
   { key: 'look', title: '✨ Görünüş', sub: 'Profilinizi və heyvanınızı fərqləndirin' },
@@ -51,7 +52,7 @@ export default function Shop() {
     setBusy(true);
     try {
       await rpc('shop_buy', { p_item: item, p });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       setAsk(null); setText(''); setTo(null);
       reload(); refresh();
       Alert.alert(tr('Hazırdır ✅'), okText || tr('Alış uğurla tamamlandı.'));
@@ -63,10 +64,10 @@ export default function Shop() {
     Alert.alert(`${it.emoji} ${tr(it.title)}`, `${it.price} ${tr('bonus xərclənəcək. Davam edək?')}`, [{ text: tr('Xeyr') }, { text: tr('Al'), onPress: () => buy(it.key, {}, ok) }]);
 
   const open = async (it: ShopItem) => {
-    Haptics.selectionAsync().catch(() => null);
+    Haptics.selectionAsync().catch(logQuiet);
     if (it.key.startsWith('frame_')) {
       if (s.owned_frames.includes(it.key)) {
-        await rpc('set_frame', { p_frame: s.frame === it.key ? null : it.key }).catch(() => null);
+        await rpc('set_frame', { p_frame: s.frame === it.key ? null : it.key }).catch(logQuiet);
         return reload();
       }
       return confirmBuy(it, tr('Çərçivə profil şəklinizə taxıldı.'));

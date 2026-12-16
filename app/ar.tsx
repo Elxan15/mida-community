@@ -11,6 +11,7 @@ import { fmtDist, openNavigation } from '@/lib/location';
 import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { logQuiet } from '@/lib/errors';
 
 const rad = (d: number) => (d * Math.PI) / 180;
 function distance(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
@@ -46,7 +47,7 @@ export default function ArFinder() {
       );
       head = await Location.watchHeadingAsync((h) => setHeading(h.trueHeading >= 0 ? h.trueHeading : h.magHeading));
     })().catch(() => setLocErr('GPS işləmir'));
-    if (!cam?.granted) askCam().catch(() => null);
+    if (!cam?.granted) askCam().catch(logQuiet);
     return () => {
       pos?.remove();
       head?.remove();
@@ -62,7 +63,7 @@ export default function ArFinder() {
   useEffect(() => {
     if (near && !arrived.current) {
       arrived.current = true;
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
     }
   }, [near]);
 

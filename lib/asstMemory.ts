@@ -6,6 +6,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { rpc } from './api';
+import { logQuiet } from './errors';
 
 export type MemCard = { type: 'place' | 'phone' | 'pro'; id: string; title: string; sub?: string };
 type Used = MemCard & { q: string; at: number; n: number };
@@ -67,14 +68,14 @@ export async function loadMemory() {
   if (ready) return;
   ready = true;
   try { const s = await AsyncStorage.getItem(KEY); if (s) used = JSON.parse(s); } catch { /* boş */ }
-  rpc<Known>('asst_me').then((k) => { known = k; }).catch(() => null);
+  rpc<Known>('asst_me').then((k) => { known = k; }).catch(logQuiet);
 }
 /** sakin karta toxundu (zəng etdi / açdı) — yadda saxla */
 export function rememberUse(q: string, c: MemCard) {
   const i = used.findIndex((u) => u.type === c.type && u.id === c.id);
   const row: Used = { ...c, q: nrm(q), at: Date.now(), n: (i >= 0 ? used[i].n : 0) + 1 };
   used = [row, ...used.filter((_, j) => j !== i)].slice(0, 40);
-  AsyncStorage.setItem(KEY, JSON.stringify(used)).catch(() => null);
+  AsyncStorage.setItem(KEY, JSON.stringify(used)).catch(logQuiet);
 }
 
 export type Recall = { text: string; card: MemCard };

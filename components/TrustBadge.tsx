@@ -6,6 +6,7 @@ import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { Avatar } from './ui';
 import { FRAMES, LEVELS, levelOf, type Look, type Trust } from '@/lib/trust';
+import { logQuiet } from '@/lib/errors';
 
 /** Profil şəkli + bonus dükanından alınmış çərçivə və 💎 Premium nişanı */
 export function FramedAvatar({ name, url, size, radius, color, look }: { name?: string | null; url?: string | null; size: number; radius?: number; color?: string; look?: Look | null }) {
@@ -32,7 +33,7 @@ export function FramedAvatar({ name, url, size, radius, color, look }: { name?: 
 
 /** Profil: titul (Etibarlı qonşu və s.) — imtiyaz yoxdur, yalnız ad; admin üçün əl ilə dəyişmək */
 export function TrustRow({ userId, admin }: { userId: string; admin?: boolean }) {
-  const { data: t, reload } = useLoad(() => rpc<Trust>('my_trust', { p_user: userId }).catch(() => null), [userId]);
+  const { data: t, reload } = useLoad(() => rpc<Trust>('my_trust', { p_user: userId }).catch(logQuiet), [userId]);
   if (!t) return null;
   const lv = levelOf(t.level);
   const set = (n: number | null) => rpc('admin_trust_set', { p_user: userId, p_level: n }).then(reload).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
