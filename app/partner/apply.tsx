@@ -38,6 +38,9 @@ export default function Apply() {
   const [disc, setDisc] = useState<number | null>(0);
   const [offer, setOffer] = useState('');
   const [busy, setBusy] = useState(false);
+  // addım-addım: obyekt → təklif → paket → yoxla və göndər
+  const [step, setStep] = useState(0);
+  const STEPS = [tr('Obyektiniz'), tr('Sakinlərə təklif'), tr('Paket'), tr('Yoxla və göndər')];
 
   useEffect(() => {
     if (!profile) return;
@@ -78,10 +81,30 @@ export default function Apply() {
     }
   };
 
+  const next = () => {
+    if (step === 0 && kind === 'existing' && !placeId) return Alert.alert(tr('Obyekti seçin'), tr('Siyahıdan seçin və ya "Yeni obyekt" bölməsindən əlavə edin'));
+    if (step === 0 && kind === 'new' && !name.trim()) return Alert.alert(tr('Obyektin adını yazın'));
+    setStep(step + 1);
+  };
+  const last = step === STEPS.length - 1;
+
   return (
-    <Screen footer={<Btn title={tr('Müraciəti göndər')} icon="send" onPress={submit} loading={busy} />}>
+    <Screen
+      footer={
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {step > 0 ? <View style={{ flex: 1 }}><Btn title={tr('Geri')} kind="ghost" icon="arrow-back" onPress={() => setStep(step - 1)} /></View> : null}
+          <View style={{ flex: 2 }}>{last ? <Btn title={tr('Müraciəti göndər')} icon="send" onPress={submit} loading={busy} /> : <Btn title={tr('İrəli')} icon="arrow-forward" onPress={next} />}</View>
+        </View>
+      }
+    >
       <Stack.Screen options={{ title: tr('Partnyorluq müraciəti') }} />
-      {apps.length ? (
+      <View style={{ gap: 6 }}>
+        <View style={{ flexDirection: 'row', gap: 4 }}>
+          {STEPS.map((_, i) => <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i <= step ? C.yellow : C.line }} />)}
+        </View>
+        <Text style={[s.muted, { fontSize: 12.5 }]}>{tr('Addım')} {step + 1} / {STEPS.length} · {STEPS[step]}</Text>
+      </View>
+      {step === 0 && apps.length ? (
         <Card>
           <Text style={s.title}>{tr('Müraciətləriniz')}</Text>
           {apps.map((a) => (
@@ -99,7 +122,8 @@ export default function Apply() {
         </Card>
       ) : null}
 
-      <Title>{tr('1. Obyektiniz')}</Title>
+      {step === 0 ? <>
+      <Title>{tr('Obyektiniz')}</Title>
       <Segmented value={kind} onChange={setKind} items={[{ key: 'existing', label: tr('Xəritədə var') }, { key: 'new', label: tr('Yeni obyekt') }]} />
       {kind === 'existing' ? (
         <>
@@ -130,15 +154,43 @@ export default function Apply() {
         </>
       )}
       <Field label={tr('Əlaqə telefonu')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="050 123 45 67" />
+      </> : null}
 
-      <Title>{tr('2. Sakinlərə təklifiniz')}</Title>
+      {step === 1 ? <>
+      <Title>{tr('Sakinlərə təklifiniz')}</Title>
       <Text style={s.label}>{tr('Endirim')}</Text>
       <Chips>{[0, 5, 10, 15, 20, 25].map((d) => <Chip key={d} label={d ? `${d}%` : tr("Endirimsiz")} active={disc === d} onPress={() => setDisc(d)} />)}</Chips>
       <Field label={tr('Təklif mətni (istəyə görə)')} value={offer} onChangeText={setOffer} placeholder={tr('Məs.: Hər 5-ci qəhvə hədiyyə')} />
       <Text style={s.hint}>{tr('Bonus qaydalarını (hər 1 ₼-yə neçə bonus, bonusla ödəniş) təsdiqdən sonra panelinizdən özünüz tənzimləyəcəksiniz.')}</Text>
 
-      <Title>{tr('3. Paket')}</Title>
+      </> : null}
+
+      {step === 2 ? <>
+      <Title>{tr('Paket')}</Title>
       {pkgs.map((p) => <PackageCard key={p.id} p={p} active={pkg === p.id} onPick={() => setPkg(p.id)} cta={pkg === p.id ? tr("Seçildi") : tr("Seç")} />)}
+      </> : null}
+
+      {step === 3 ? (
+        <Card>
+          <Text style={s.title}>{tr('Hər şey düzdür?')}</Text>
+          {([
+            [tr('Obyekt'), kind === 'existing' ? chosen?.name || '—' : name.trim() || '—', 0],
+            ...(kind === 'new' ? [[tr('Ünvan'), address.trim() || (pt ? tr('xəritədə seçilib') : '—'), 0]] : []),
+            [tr('Telefon'), phone.trim() || '—', 0],
+            [tr('Təklif'), offer.trim() || (disc ? `${disc}%` : tr('Endirimsiz')), 1],
+            [tr('Paket'), pkgs.find((x) => x.id === pkg)?.name || '—', 2],
+          ] as [string, string, number][]).map(([k, v, to]) => (
+            <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.label}>{k}</Text>
+                <Text style={{ color: C.ink, fontSize: 15 }}>{v}</Text>
+              </View>
+              <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => setStep(to)}>{tr('Dəyiş')}</Text>
+            </View>
+          ))}
+          <Text style={s.hint}>{tr('Təsdiqdən sonra panelinizdə çatdırılma, ödəniş, bonus və məlumatları özünüz dəyişə bilərsiniz.')}</Text>
+        </Card>
+      ) : null}
       <MapPicker visible={pick} initial={pt} onClose={() => setPick(false)} onPick={(lat, lng) => setPt({ lat, lng })} />
     </Screen>
   );
