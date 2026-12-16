@@ -10,7 +10,7 @@
 #       Code signing identities → iOS provisioning profiles-a gətirilir (Fetch profiles).
 #
 # Push bildirişləri Expo push xidməti ilə işləməyə davam edir (app.json → extra.eas.projectId qalır).
-# Hələlik build-lər əl ilə başladılır («Start new build»). Yoxlanandan sonra push tetikləyicisi açılacaq.
+# main-ə göndəriş olanda iOS və Android build-ləri özü başlayır (baza/test/dizayn dəyişəndə yox).
 
 definitions:
   env: &env
@@ -30,6 +30,22 @@ workflows:
     name: iOS → TestFlight
     instance_type: mac_mini_m2
     max_build_duration: 75
+    triggering:
+      events: [push]
+      branch_patterns:
+        - pattern: main
+          include: true
+      cancel_previous_builds: true
+    when:
+      changeset:
+        excludes:
+          - 'supabase/**'
+          - '.github/**'
+          - '.eas/**'
+          - '.maestro/**'
+          - 'design/**'
+          - 'scripts/db-*'
+          - '**/*.md'
     integrations:
       app_store_connect: AqroDost ASC
     environment:
@@ -67,6 +83,22 @@ workflows:
     name: Android → Google Play (Alpha, qaralama)
     instance_type: mac_mini_m2
     max_build_duration: 60
+    triggering:
+      events: [push]
+      branch_patterns:
+        - pattern: main
+          include: true
+      cancel_previous_builds: true
+    when:
+      changeset:
+        excludes:
+          - 'supabase/**'
+          - '.github/**'
+          - '.eas/**'
+          - '.maestro/**'
+          - 'design/**'
+          - 'scripts/db-*'
+          - '**/*.md'
     environment:
       <<: *env
       java: 17

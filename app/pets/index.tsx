@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Image, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -14,6 +14,7 @@ import { rpc, thumbOf } from '@/lib/api';
 import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { setSeen } from '@/lib/seen';
 import { baku, hm } from '@/lib/format';
 import { MONTHS_CAP } from '@/lib/events';
 import { PET_ORANGE, SPECIES, ageText, seenText, speciesOf, type Pet, type PetAlert, type PetWalk, type Species } from '@/lib/pets';
@@ -37,6 +38,8 @@ const TABS: { key: Tab; label: string; icon: Ion; on: Ion }[] = [
 
 /** Balaca sakinlər — iki hissə: «Heyvanlarım» (öz balacaların + asistan) və «İcma» (qonşuların heyvanları, görüşlər, yuva). */
 export default function Pets() {
+  // Balaca sakinlər açıldı — ana səhifədəki «yeni sakin» nişanı sıfırlanır
+  useEffect(() => { setSeen('pets'); }, []);
   const q = useLocalSearchParams<{ tab?: string }>();
   const startTab = (['home', 'gallery', 'ask', 'walks', 'mate', 'adopt', 'help'] as Tab[]).find((x) => x === q.tab);
   // ilk açılışda: İcma → Qalereya

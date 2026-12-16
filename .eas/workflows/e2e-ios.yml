@@ -1,16 +1,8 @@
 # Hər göndərişdə iPhone simulyatorunda eyni avtomatik test.
 name: Avtomatik test (iOS)
+# Expo-dan Codemagic-ə keçildi (dekabr 2026): avtomatik başlama söndürülüb, lazım olsa əl ilə işə salınır.
 on:
-  push:
-    branches: ['main']
-    # dizayn faylı dəyişəndə test build-i getmir
-    paths:
-      - '**'
-      - '!design/**'
-      - '!codemagic.yaml'
-      - '!supabase/**'
-      - '!.github/**'
-      - '!**/*.md'
+  workflow_dispatch: {}
   workflow_dispatch: {}
 jobs:
   build_e2e:

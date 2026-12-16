@@ -31,13 +31,16 @@ export default function Phonebook() {
       ]);
       return [{ data: must(r[0]) }, { data: must(r[1]) }];
     });
-    const [f] = await Promise.all([
+    const [f, op] = await Promise.all([
       supabase.from('phonebook_favorites').select('entry_id').eq('user_id', profile?.id || ''),
+      rpc<{ id: number; phone: string }[]>('order_places_phones').catch(() => []),
     ]);
     return {
       cats: ((c.data as PhoneCategory[]) || []).filter((x) => x.is_active !== false),
       items: (e.data as PhoneEntry[]) || [],
       favs: new Set(((f.data as { entry_id: number }[]) || []).map((x) => x.entry_id)),
+      // sifariş qəbul edən partnyorlar: telefonun son 9 rəqəmi → məkan
+      shops: new Map((op || []).filter((x) => x.phone).map((x) => [x.phone, x.id] as const)),
     };
   }, [profile?.id]);
 
@@ -121,6 +124,7 @@ export default function Phonebook() {
         )}
         renderItem={({ item: i }) => {
           const fav = !!data?.favs.has(i.id);
+          const shop = [i.phone, i.phone2, i.whatsapp].map((x) => String(x || '').replace(/\D/g, '').slice(-9)).map((x) => (x ? data?.shops.get(x) : undefined)).find(Boolean);
           return (
             <Pressable onPress={() => router.push({ pathname: '/phonebook-entry', params: { id: String(i.id) } })} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 14, padding: 12, marginBottom: 8, gap: 4 }, pressed && { opacity: 0.9 }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -131,6 +135,13 @@ export default function Phonebook() {
                   </View>
                   <Text style={{ color: C.ink2 }}>{prettyPhone(i.phone)}{i.phone2 ? ` · ${prettyPhone(i.phone2)}` : ''}</Text>
                   {i.description ? <Text style={s.muted} numberOfLines={1}>{i.description}</Text> : null}
+                  {shop ? (
+                    <Pressable onPress={() => router.push({ pathname: '/order/[place]', params: { place: String(shop) } })} style={({ pressed }) => [{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.teal, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, marginTop: 4 }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={`${i.name}: ${tr('Sifariş et')}`}>
+                      <Ionicons name="bag-handle" size={15} color="#fff" />
+                      <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>{tr('Sifariş et')}</Text>
+                      <Text style={{ color: '#fff', fontSize: 12, opacity: 0.9 }}>· {tr('2 qat bonus')}</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
                 <Pressable onPress={() => toggleFav(i.id)} hitSlop={8} style={[pb.btn, { backgroundColor: fav ? C.yellowSoft : '#F7F2EA' }]} accessibilityLabel={fav ? tr("Seçilmişlərdən çıxar") : tr("Seçilmişlərə əlavə et")}>
                   <Ionicons name={fav ? 'star' : 'star-outline'} size={18} color={fav ? '#D4A017' : C.muted} />

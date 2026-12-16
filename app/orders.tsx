@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Badge, Card, Empty, Row, Screen, Title, s } from '@/components/ui';
+import { Badge, Btn, Card, Empty, Row, Screen, Title, s } from '@/components/ui';
 import { useLoad } from '@/lib/hooks';
 import { rpc } from '@/lib/api';
 import { ago } from '@/lib/format';
@@ -31,6 +31,10 @@ export default function MyOrders() {
             <Text style={s.muted}>{o.total ? az(o.total) : ''} · {ago(o.created_at)}</Text>
           </View>
         </Row>
+        {!o.active && o.items.some((i) => i.id) ? (
+          <Btn kind="soft" icon="repeat" title={tr('Yenə eyni')} style={{ alignSelf: 'flex-start', marginTop: 8 }}
+            onPress={() => router.push({ pathname: '/order/[place]', params: { place: String(o.place_id), again: JSON.stringify(o.items.filter((i) => i.id).map((i) => [i.id, i.qty])) } })} />
+        ) : null}
       </Card>
     );
   };

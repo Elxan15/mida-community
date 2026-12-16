@@ -1,16 +1,8 @@
 # Hər göndərişdə Android emulyatorda avtomatik test (Maestro): tətbiq açılır, bütün əsas ekranlar işləyir, hər ekranın şəkli çəkilir.
 name: Avtomatik test (Android)
+# Expo-dan Codemagic-ə keçildi (dekabr 2026): avtomatik başlama söndürülüb, lazım olsa əl ilə işə salınır.
 on:
-  push:
-    branches: ['main']
-    # dizayn faylı dəyişəndə test build-i getmir
-    paths:
-      - '**'
-      - '!design/**'
-      - '!codemagic.yaml'
-      - '!supabase/**'
-      - '!.github/**'
-      - '!**/*.md'
+  workflow_dispatch: {}
   workflow_dispatch: {}
 jobs:
   build_e2e:

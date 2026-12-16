@@ -19,7 +19,7 @@ const ADDR = 'mida.order.addr';
 
 /** Sifariş ver: menyu + səbət, menyuda yoxdursa yazı və ya səs. Göndərməzdən əvvəl "Əminsiniz?" */
 export default function OrderPlace() {
-  const { place } = useLocalSearchParams<{ place: string }>();
+  const { place, again } = useLocalSearchParams<{ place: string; again?: string }>();
   const { profile } = useAuth();
   const mods = useModules();
   const [cart, setCart] = useState<Record<number, number>>({});
@@ -31,7 +31,19 @@ export default function OrderPlace() {
   const [busy, setBusy] = useState(false);
   const [pay, setPay] = useState<'cash' | 'card'>('cash');
 
-  useEffect(() => { AsyncStorage.getItem(ADDR).then((v) => v && setAddr(v)).catch(logQuiet); }, []);
+  // ünvan: son yazılan, yoxdursa profildən (giriş, mərtəbə, mənzil) özü yazılır
+  useEffect(() => {
+    AsyncStorage.getItem(ADDR).then((v) => {
+      if (v) return setAddr(v);
+      const parts = [profile?.entrance ? `${profile.entrance} ${tr('giriş')}` : '', profile?.floor ? `${profile.floor} ${tr('mərtəbə')}` : '', profile?.apartment ? `${tr('mənzil')} ${profile.apartment}` : ''].filter(Boolean);
+      if (parts.length) setAddr(parts.join(', '));
+    }).catch(logQuiet);
+  }, [profile?.id]);
+  // «Yenə eyni»: köhnə sifarişin məhsulları səbətə
+  useEffect(() => {
+    if (!again) return;
+    try { const xs = JSON.parse(String(again)) as [number, number][]; setCart(Object.fromEntries(xs.filter(([id, q]) => id && q > 0).map(([id, q]) => [id, Math.min(50, q)]))); } catch { /* köhnə link */ }
+  }, [again]);
 
   const { data, loading } = useLoad(async () => {
     const [p, m, open] = await Promise.all([
@@ -118,6 +130,7 @@ export default function OrderPlace() {
         {p.free_from ? <Text style={s.pill}>{az(p.free_from)}{tr('-dan pulsuz')}</Text> : null}
         {p.discount_text ? <Text style={[s.pill, { backgroundColor: C.yellowSoft }]}>🎁 {p.discount_text}</Text> : null}
       </Row>
+      {data?.open ? <Note icon="gift-outline">{tr('Tətbiqdən verilən sifarişə 2 qat bonus — çatdırılandan sonra hesabınıza yazılır.')}</Note> : null}
       {!data?.open ? <Note icon="pause-circle-outline">{tr('Bu partnyor hazırda onlayn sifariş qəbul etmir. Zəng edə bilərsiniz.')}</Note> : null}
 
       {groups.map(([g, items]) => (

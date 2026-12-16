@@ -1,19 +1,8 @@
 name: iOS → TestFlight
 
+# Expo-dan Codemagic-ə keçildi (dekabr 2026): avtomatik başlama söndürülüb, lazım olsa əl ilə işə salınır.
 on:
-  push:
-    branches: ['main']
-    # yalnız test, baza, skript dəyişəndə mağaza build-i getmir (limit boşa getməsin)
-    paths:
-      - '**'
-      - '!.maestro/**'
-      - '!supabase/**'
-      - '!scripts/**'
-      - '!.github/**'
-      - '!.eas/workflows/**'
-      - '!**/*.md'
-      - '!design/**'
-      - '!codemagic.yaml'
+  workflow_dispatch: {}
 
 jobs:
   build_ios:
