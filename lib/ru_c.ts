@@ -54,7 +54,7 @@ export const RU_C: Record<string, string> = {
   'Hədiyyə: ': 'Отдам даром: ',
   'Neçə otaq: \nMərtəbə: \nQiymət (ay): \nNə vaxtdan: \nƏlaqə: ': 'Комнат: \nЭтаж: \nЦена (в месяц): \nС какого числа: \nКонтакт: ',
   'Nə: \nVəziyyəti: \nQiymət: \nHaradan götürmək olar: ': 'Что: \nСостояние: \nЦена: \nОткуда забрать: ',
-  'Nə itib: \nHarada və nə vaxt: \nTapan zəng etsin və ya yazsın 🙏': 'Что потеряно: \nГде и когда: \nНашедшего прошу позвонить или написать 🙏',
+  'Nə itib: \nHarada və nə vaxt: \nTapan zəng etsin və ya yazsın': 'Что потеряно: \nГде и когда: \nНашедшего прошу позвонить или написать',
   'Nə: \nVəziyyəti: \nHaradan götürmək olar: ': 'Что: \nСостояние: \nОткуда забрать: ',
   'Şablon yazılanı əvəz etsin?': 'Заменить написанное шаблоном?',
   'Bunu Alqı-satqıya qoyaq?': 'Разместим это в «Купля-продажа»?',

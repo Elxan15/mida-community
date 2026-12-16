@@ -23,14 +23,14 @@ type J = {
 };
 
 const ACT: Record<string, string> = {
-  incident_archive: '🗂 Problemi sildi (arxivə)',
+  incident_archive: 'Problemi sildi (arxivə)',
   incident_unarchive: '↩️ Problemi arxivdən qaytardı',
-  incident_status: '⚠️ Problem statusunu dəyişdi',
-  password_auto: '🔑 Şifrə avtomatik yeniləndi',
-  password_reset: '🔑 Şifrəni sıfırladı',
+  incident_status: 'Problem statusunu dəyişdi',
+  password_auto: 'Şifrə avtomatik yeniləndi',
+  password_reset: 'Şifrəni sıfırladı',
   restore: '↩️ Silinəni geri qaytardı',
-  pro_status: '🧰 Xidmət göstərənin statusu',
-  delete: '🗑 Sildi',
+  pro_status: 'Xidmət göstərənin statusu',
+  delete: 'Sildi',
 };
 const TBL: Record<string, string> = {
   posts: 'Paylaşım', post_comments: 'Şərh', post_likes: 'Bəyənmə', listings: 'Elan', places: 'Obyekt', phonebook: 'Kitabça nömrəsi',
@@ -51,7 +51,7 @@ export default function AdminJournal() {
       try {
         await fn();
         reload();
-        Alert.alert(tr('Qaytarıldı ✅'));
+        Alert.alert(tr('Qaytarıldı'));
       } catch (e) {
         Alert.alert(tr('Alınmadı'), (e as Error).message);
       }

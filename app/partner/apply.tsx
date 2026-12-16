@@ -73,7 +73,7 @@ export default function Apply() {
         p_desc: desc, p_lat: kind === 'new' ? pt?.lat ?? null : null, p_lng: kind === 'new' ? pt?.lng ?? null : null,
         p_photo: photo, p_package: pkg, p_offer: offer || (disc ? `İcma sakinlərinə ${disc}% endirim` : null), p_discount: disc,
       });
-      Alert.alert(tr('Müraciət göndərildi ✅'), tr('Admin yoxlayıb təsdiqləyəndə bildiriş alacaqsınız.'), [{ text: tr('Oldu'), onPress: () => router.back() }]);
+      Alert.alert(tr('Müraciət göndərildi'), tr('Admin yoxlayıb təsdiqləyəndə bildiriş alacaqsınız.'), [{ text: tr('Oldu'), onPress: () => router.back() }]);
     } catch (e) {
       Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally {
@@ -111,7 +111,7 @@ export default function Apply() {
             <View key={a.id} style={{ gap: 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{a.name || places.find((p) => p.id === a.place_id)?.name || `#${a.id}`}</Text>
-                <Badge text={({ pending: tr('Baxılır ⏳'), reviewing: tr('Baxılır ⏳'), info_requested: tr('Məlumat lazımdır'), approved: tr('Təsdiqləndi'), rejected: tr('Rədd edildi') } as Record<string, string>)[a.status] || a.status} tone={a.status === 'approved' ? 'green' : a.status === 'rejected' ? 'red' : a.status === 'info_requested' ? 'red' : 'yellow'} />
+                <Badge text={({ pending: tr('Baxılır'), reviewing: tr('Baxılır'), info_requested: tr('Məlumat lazımdır'), approved: tr('Təsdiqləndi'), rejected: tr('Rədd edildi') } as Record<string, string>)[a.status] || a.status} tone={a.status === 'approved' ? 'green' : a.status === 'rejected' ? 'red' : a.status === 'info_requested' ? 'red' : 'yellow'} />
               </View>
               <Text style={s.muted}>{dateStr(a.created_at)}{a.admin_note && a.status !== 'info_requested' ? ` · Admin: ${a.admin_note}` : ''}</Text>
               {a.status === 'pending' || a.status === 'reviewing' ? <Text style={s.muted}>{tr('Admin müraciətinizə baxır, adətən 2 gün ərzində cavab verilir. Nəticə bildirişlə gələcək.')}</Text> : null}
@@ -207,7 +207,7 @@ function InfoReply({ app, onDone }: { app: App; onDone: () => void }) {
         setBusy(true);
         try {
           await rpc('partner_app_reply', { p_id: app.id, p_text: t });
-          Alert.alert(tr('Göndərildi ✅'), tr('Admin müraciətinizə yenidən baxacaq.'));
+          Alert.alert(tr('Göndərildi'), tr('Admin müraciətinizə yenidən baxacaq.'));
           onDone();
         } catch (e) {
           Alert.alert(tr('Alınmadı'), (e as Error).message);

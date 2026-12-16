@@ -91,7 +91,7 @@ export function PartnerSimple({ place, onSaved }: { place: PPlace; onSaved: () =
       {claims.map((c) => (
         <View key={c.id} style={{ backgroundColor: C.yellowSoft, borderRadius: 20, padding: 14, gap: 10, borderWidth: 2, borderColor: C.yellow }}>
           <Row>
-            <Text style={{ fontSize: 28 }}>🎁</Text>
+            <Ionicons name="gift" size={28} color={C.teal} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>{tr('Sakin endirim aldı')}</Text>
               <Text style={s.body}>{c.name}{c.building ? ` · ${c.building}` : ''} · {timeStr(c.at)}</Text>
@@ -122,7 +122,7 @@ export function PartnerSimple({ place, onSaved }: { place: PPlace; onSaved: () =
 
       <Big icon="scan" color={C.teal} label={tr('Kartı oxut')} sub={tr('Sakinin QR kartını oxudun — endirim avtomatik')}
         onPress={() => (place.card_on === false ? Alert.alert(tr('Sakin kartı bağlıdır'), tr('«Ətraflı ayarlar» → «Kart və bonus»-dan açın.')) : router.push({ pathname: '/scan', params: { mode: 'partner', place: String(place.id) } }))} />
-      <Big icon="camera" color="#F2994A" label={tr('Bu günün təklifi')} sub={flashOn ? `🔥 ${place.flash_text} · ${tr('qədər')} ${dateStr(place.flash_until!)} ${timeStr(place.flash_until!)}` : tr('📷 Təklif çək: şəkil + endirim faizi')}
+      <Big icon="camera" color="#F2994A" label={tr('Bu günün təklifi')} sub={flashOn ? `${place.flash_text} · ${tr('qədər')} ${dateStr(place.flash_until!)} ${timeStr(place.flash_until!)}` : tr('Təklif çək: şəkil + endirim faizi')}
         onPress={() => (active ? setFlash(true) : Alert.alert(tr('Təklif yalnız aktiv partnyorlar üçündür')))} />
       <Big icon="bag-handle" color={C.green} label={tr('Sifarişlər')} sub={tr('Gələn sifarişlər və onların vəziyyəti')}
         onPress={() => router.push({ pathname: '/partner/orders', params: { place: String(place.id) } })} />
@@ -213,7 +213,7 @@ function FlashSheet({ visible, place, onClose, onSaved }: { visible: boolean; pl
     setBusy(true);
     try {
       await rpc('partner_flash', { p_place: place.id, p_text: text.trim() || null, p_pct: pct, p_photo: photo, p_days: stop ? -1 : when === 'today' ? 0 : 7 });
-      Alert.alert(stop ? tr('Təklif dayandırıldı') : tr('Təklif yayımlandı 🔥'), stop ? '' : tr('Sakinlər "İcma partnyorları" səhifəsində ən yuxarıda görəcək.'));
+      Alert.alert(stop ? tr('Təklif dayandırıldı') : tr('Təklif yayımlandı'), stop ? '' : tr('Sakinlər "İcma partnyorları" səhifəsində ən yuxarıda görəcək.'));
       onSaved();
       onClose();
     } catch (e) {
@@ -227,7 +227,7 @@ function FlashSheet({ visible, place, onClose, onSaved }: { visible: boolean; pl
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
         <Screen footer={<Row><Btn title={tr('Bağla')} kind="ghost" onPress={onClose} style={{ flex: 1 }} /><Btn title={tr('Yayımla')} icon="flame" loading={busy} onPress={() => save(false)} style={{ flex: 2 }} /></Row>}>
-          <Text style={s.h1}>📷 {tr('Təklif çək')}</Text>
+          <Text style={s.h1}>{tr('Təklif çək')}</Text>
           {on ? <Note icon="flame-outline">{tr('İndi aktivdir')}: {place.flash_text}</Note> : null}
           <Pressable onPress={() => shoot(true)} style={{ height: 200, borderRadius: 20, backgroundColor: '#FFF4E5', borderWidth: 2, borderColor: '#F2994A', borderStyle: photo ? 'solid' : 'dashed', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
             {photo ? <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : (

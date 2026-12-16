@@ -37,7 +37,7 @@ export default function Push() {
     setBusy(true);
     try {
       const n = await rpc<number>('admin_broadcast', { p_target: target, p_area: areaId, p_building: buildingId, p_category: cat, p_title: title, p_body: body, p_url: url.trim() || null, p_image: image });
-      Alert.alert(tr('Göndərildi ✅'), `${n} nəfərə`);
+      Alert.alert(tr('Göndərildi'), `${n} nəfərə`);
       setTitle('');
       setBody('');
       setUrl('');

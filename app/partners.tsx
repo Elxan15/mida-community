@@ -76,7 +76,7 @@ export default function Partners() {
 
       {/* İcmanın gücü: real rəqəmlər — admin paneldən açılır */}
       {data?.banner ? <View style={{ backgroundColor: C.teal, borderRadius: 22, padding: 16, gap: 10 }}>
-        <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{tr('Qonşular birlikdə qazanır 💚')}</Text>
+        <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{tr('Qonşular birlikdə qazanır')}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Stat n={data?.pub?.partners ?? data?.places.length ?? 0} l={tr('partnyor')} />
           <Stat n={data?.pub?.scans_month ?? 0} l={tr('endirim bu ay')} />
@@ -92,7 +92,7 @@ export default function Partners() {
       {/* Flash: vaxtla məhdud təkliflər */}
       {flashes.length ? (
         <View style={{ gap: 8 }}>
-          <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>{tr('🔥 İndi keçərli')}</Text>
+          <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>{tr('İndi keçərli')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {flashes.map((p) => (
               <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={({ pressed }) => ({ width: '100%', backgroundColor: '#FFF4E5', borderRadius: 18, padding: 14, gap: 6, borderWidth: 2, borderColor: '#F2994A', opacity: pressed ? 0.85 : 1 })}>
@@ -116,7 +116,7 @@ export default function Partners() {
 
       <Segmented<Sort> value={sort} onChange={setSort} items={[
         { key: 'best', label: tr('Hamısı') },
-        { key: 'ship', label: `🛵 ${tr('Evə')}` },
+        { key: 'ship', label: `${tr('Evə')}` },
         { key: 'popular', label: tr('Populyar') },
         { key: 'discount', label: tr('Endirim') },
         { key: 'new', label: tr('Yeni') },
@@ -160,14 +160,14 @@ export default function Partners() {
                   </View>
                 ) : null}
               </View>
-              {flashOn(p) ? <Text style={{ color: '#B25A00', fontWeight: '800' }} numberOfLines={2}>🔥 {p.flash_text} · {left(p.flash_until)}</Text> : null}
-              {shipOn(p) ? <Text style={{ color: C.teal, fontWeight: '900' }}>🛵 {tr('Onlayn çatdırılma')} · ~{p.prep_min || 30} {tr('dəq')}{Number(p.delivery_fee) ? ` · ${Number(p.delivery_fee)} ₼` : ` · ${tr('pulsuz')}`}</Text> : null}
-              {p.discount_text && p.card_on !== false ? <Text style={{ color: C.green, fontWeight: '700' }} numberOfLines={2}>🎁 {p.discount_text}</Text> : null}
+              {flashOn(p) ? <Text style={{ color: '#B25A00', fontWeight: '800' }} numberOfLines={2}>{p.flash_text} · {left(p.flash_until)}</Text> : null}
+              {shipOn(p) ? <Text style={{ color: C.teal, fontWeight: '900' }}>{tr('Onlayn çatdırılma')} · ~{p.prep_min || 30} {tr('dəq')}{Number(p.delivery_fee) ? ` · ${Number(p.delivery_fee)} ₼` : ` · ${tr('pulsuz')}`}</Text> : null}
+              {p.discount_text && p.card_on !== false ? <Text style={{ color: C.green, fontWeight: '700' }} numberOfLines={2}>{p.discount_text}</Text> : null}
               <Row2>
-                {feat ? <Badge text={tr('⭐ Seçilmiş')} tone="yellow" /> : null}
+                {feat ? <Badge text={tr('Seçilmiş')} tone="yellow" /> : null}
                 {isNew(p) ? <Badge text={tr('🆕 Yeni partnyor')} tone="teal" /> : null}
-                {n > 0 && n === topPop ? <Badge text={tr('🏆 Ən çox seçilən')} tone="green" /> : n >= 5 ? <Badge text={`👥 ${n} ${tr('dəfə bu ay')}`} tone="gray" /> : null}
-                {shipOn(p) ? <Badge text={tr('🛍 Sifariş ver')} tone="teal" /> : null}
+                {n > 0 && n === topPop ? <Badge text={tr('Ən çox seçilən')} tone="green" /> : n >= 5 ? <Badge text={`${n} ${tr('dəfə bu ay')}`} tone="gray" /> : null}
+                {shipOn(p) ? <Badge text={tr('Sifariş ver')} tone="teal" /> : null}
                 {p.card_on !== false && Number(p.bonus_per_azn) > 0 ? <Badge text={`1 ₼ = ${Number(p.bonus_per_azn)} ${tr('bonus')}`} tone="teal" /> : null}
                 {p.card_on !== false && p.bonus_accept ? <Badge text={tr('Bonusla ödəniş')} tone="green" /> : null}
               </Row2>
@@ -178,7 +178,7 @@ export default function Partners() {
 
       {/* Biznes sahibləri üçün */}
       <Pressable onPress={() => router.push('/partner/join')} style={({ pressed }) => ({ backgroundColor: C.tealSoft, borderRadius: 18, padding: 14, gap: 6, opacity: pressed ? 0.85 : 1 })}>
-        <Text style={{ fontWeight: '900', color: C.teal, fontSize: 16 }}>{tr('Biznesiniz var? Partnyor olun 🤝')}</Text>
+        <Text style={{ fontWeight: '900', color: C.teal, fontSize: 16 }}>{tr('Biznesiniz var? Partnyor olun')}</Text>
         <Text style={s.muted}>{tr('Minlərlə qonşuya birbaşa çıxış: xəritədə vurğulanma, "🔥 İndi keçərli" təkliflər, push bildiriş, statistika — kim gəldi, nə qədər satış oldu.')}</Text>
         <Text style={{ color: C.teal, fontWeight: '800' }}>{tr('Ətraflı ›')}</Text>
       </Pressable>

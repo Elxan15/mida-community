@@ -81,10 +81,10 @@ export default function PlaceScreen() {
           {pd?.cnt ? <Text style={s.muted}>· {pd.cnt} {tr('sifariş')}</Text> : null}
         </Row>
         <Row style={{ flexWrap: 'wrap', gap: 6 }}>
-          {pd?.open ? <Badge text={`🛵 ${tr('Onlayn çatdırılma')}`} tone="teal" /> : null}
+          {pd?.open ? <Badge text={`${tr('Onlayn çatdırılma')}`} tone="teal" /> : null}
           {p.is_partner ? <Badge text={tr('İcma partnyoru')} tone="green" /> : null}
-          {isFuture(p.featured_until) ? <Badge text={tr('⭐ Seçilmiş')} tone="yellow" /> : null}
-          {Number(p.rating_avg) >= 4.5 && Number(p.rating_count) >= 5 ? <Badge text={`🏅 ${tr('MİDA sakinlərinin seçimi')}`} tone="green" /> : null}
+          {isFuture(p.featured_until) ? <Badge text={tr('Seçilmiş')} tone="yellow" /> : null}
+          {Number(p.rating_avg) >= 4.5 && Number(p.rating_count) >= 5 ? <Badge text={`${tr('MİDA sakinlərinin seçimi')}`} tone="green" /> : null}
         </Row>
         {pd?.open ? (
           <View style={{ flexDirection: 'row', backgroundColor: C.bg, borderRadius: 14, paddingVertical: 10 }}>
@@ -94,9 +94,9 @@ export default function PlaceScreen() {
             {p.min_order ? <Fact v={`${p.min_order} ₼`} l={tr('min. sifariş')} /> : null}
           </View>
         ) : null}
-        {p.hours ? <Text style={s.body}>🕒 {p.hours}</Text> : null}
+        {p.hours ? <Text style={s.body}>{p.hours}</Text> : null}
         {p.description ? <Text style={s.body}>{p.description}</Text> : null}
-        {p.address ? <Text style={s.body}>📍 {p.address}</Text> : null}
+        {p.address ? <Text style={s.body}>{p.address}</Text> : null}
       </Card>
 
       {/* tez əlaqə */}
@@ -105,17 +105,17 @@ export default function PlaceScreen() {
         {p.whatsapp || p.phone ? <Act icon="logo-whatsapp" l="WhatsApp" onPress={() => { ev('whatsapp'); whatsapp(p.whatsapp || p.phone); }} /> : null}
         <Act icon="navigate" l={tr('Yol')} onPress={route} />
         <Act icon="camera" l="AR" onPress={() => { ev('route'); router.push({ pathname: '/ar', params: { lat: String(p.lat), lng: String(p.lng), name: p.name } }); }} />
-        <Act icon="share-social" l={tr('Paylaş')} onPress={() => { ev('share'); shareItem(`📍 ${p.name}${p.discount_text ? `\n🎁 ${p.discount_text}` : ''}`, `place/${p.id}`); }} />
+        <Act icon="share-social" l={tr('Paylaş')} onPress={() => { ev('share'); shareItem(`${p.name}${p.discount_text ? `\n🎁 ${p.discount_text}` : ''}`, `place/${p.id}`); }} />
       </View>
 
       {/* ən çox sifariş verilənlər */}
       {sells && (pd?.top || []).length ? (
         <View style={{ gap: 8 }}>
-          <Text style={s.title}>🔥 {tr('Ən çox sifariş verilənlər')}</Text>
+          <Text style={s.title}>{tr('Ən çox sifariş verilənlər')}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
             {(pd?.top || []).map((m) => (
               <Pressable key={m.id} onPress={() => (canOrder ? router.push(`/order/${p.id}`) : null)} style={({ pressed }) => ({ width: 140, backgroundColor: '#fff', borderRadius: 16, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}>
-                {m.photo ? <Image source={{ uri: m.photo }} style={{ width: 140, height: 96 }} /> : <View style={{ width: 140, height: 96, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 34 }}>🛍</Text></View>}
+                {m.photo ? <Image source={{ uri: m.photo }} style={{ width: 140, height: 96 }} /> : <View style={{ width: 140, height: 96, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="bag-handle" size={34} color={C.teal} /></View>}
                 <View style={{ padding: 8, gap: 2 }}>
                   <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={2}>{m.name}</Text>
                   <Row style={{ justifyContent: 'space-between' }}>
@@ -133,7 +133,7 @@ export default function PlaceScreen() {
           {(p as Place & { flash_photo?: string | null }).flash_photo ? <Image source={{ uri: (p as Place & { flash_photo?: string | null }).flash_photo! }} style={{ width: '100%', height: 180 }} resizeMode="cover" /> : null}
           <View style={{ padding: 14, gap: 4 }}>
             <Row>
-              <Text style={{ flex: 1, fontWeight: '900', color: '#B25A00', fontSize: 17 }}>🔥 {p.flash_text}</Text>
+              <Text style={{ flex: 1, fontWeight: '900', color: '#B25A00', fontSize: 17 }}>{p.flash_text}</Text>
               {Number((p as Place & { flash_pct?: number | null }).flash_pct) > 0 ? <Text style={{ fontSize: 26, fontWeight: '900', color: C.red }}>−{Number((p as Place & { flash_pct?: number | null }).flash_pct)}%</Text> : null}
             </Row>
             <Text style={{ color: '#B25A00', fontSize: 13 }}>{tr('qədər')} {dateStr(p.flash_until!)}</Text>
@@ -142,7 +142,7 @@ export default function PlaceScreen() {
       ) : null}
       {p.is_partner && p.card_on !== false ? (
         <Card style={{ backgroundColor: C.greenSoft }}>
-          <Text style={{ fontWeight: '900', color: C.green, fontSize: 18 }}>🎁 {p.discount_text || 'İcma sakinlərinə xüsusi təklif'}</Text>
+          <Text style={{ fontWeight: '900', color: C.green, fontSize: 18 }}>{p.discount_text || 'İcma sakinlərinə xüsusi təklif'}</Text>
           {Number(p.discount_percent) > 0 ? <Text style={s.body}>• Endirim: {Number(p.discount_percent)}%</Text> : null}
           {Number(p.bonus_per_azn) > 0 ? <Text style={s.body}>{tr("• Hər 1 ₼-yə ")}{Number(p.bonus_per_azn)}{tr(" bonus qazanırsınız")}</Text> : null}
           {p.bonus_accept ? <Text style={s.body}>{tr("• Bonusla ödəniş qəbul olunur (100 bonus = ")}{(Number(p.bonus_rate ?? 0.01) * 100).toFixed(2).replace(/\.00$/, '')}{tr(" ₼, hesabın ")}{Number(p.bonus_max_pct ?? 50)}{tr("%-nə qədər)")}</Text> : null}
@@ -152,7 +152,7 @@ export default function PlaceScreen() {
       ) : null}
       {(p.order_mode === 'sell' || p.order_mode === 'both') && (pd?.menu || []).some((m) => m.is_active || owner) ? (
         <Card style={{ gap: 6 }}>
-          <Row><Text style={[s.title, { flex: 1 }]}>🍽 {tr('Menyu')}</Text>{owner ? <Text onPress={() => router.push({ pathname: '/partner/shop', params: { place: String(p.id) } })} style={{ color: C.teal, fontWeight: '800' }}>{tr('Düzəlt')}</Text> : null}</Row>
+          <Row><Text style={[s.title, { flex: 1 }]}>{tr('Menyu')}</Text>{owner ? <Text onPress={() => router.push({ pathname: '/partner/shop', params: { place: String(p.id) } })} style={{ color: C.teal, fontWeight: '800' }}>{tr('Düzəlt')}</Text> : null}</Row>
           {(pd?.menu || []).filter((m) => m.is_active || owner).slice(0, 12).map((m, i) => (
             <Row key={m.id} style={{ paddingVertical: 3, borderTopWidth: i ? 1 : 0, borderTopColor: C.line, opacity: m.is_active ? 1 : 0.5 }}>
               <Text style={[s.body, { flex: 1 }]} numberOfLines={1}>{m.name}{m.category ? <Text style={s.muted}> · {m.category}</Text> : null}</Text>
@@ -164,7 +164,7 @@ export default function PlaceScreen() {
       ) : null}
       {(p.order_mode === 'service' || p.order_mode === 'both') && (p.services || []).length ? (
         <Card style={{ gap: 8 }}>
-          <Text style={s.title}>🎓 {tr('Xidmətlər')}</Text>
+          <Text style={s.title}>{tr('Xidmətlər')}</Text>
           {(p.services || []).map((x, i) => (
             <Row key={i} style={{ alignItems: 'flex-start', paddingVertical: 4, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
               <View style={{ flex: 1 }}>
@@ -182,7 +182,7 @@ export default function PlaceScreen() {
       {/* sahibi tətbiqdədirsə — masa rezervi mesaj kimi gedir, sahibi bir toxunuşla təsdiqləyir */}
       {(p as Place & { owner_id?: string | null }).owner_id && (p as Place & { owner_id?: string | null }).owner_id !== profile?.id
         && /restor|kafe|cafe|coffee|qəhvə|çay|pizza|burger|kabab|şadlıq|salon|gözəllik|bərbər|barber|spa|fitness|idman|klinik|stomat|food|yemək/i.test(`${p.category} ${p.name}`) ? (
-        <Btn title={tr('📅 Rezerv et')} onPress={() => setResv(true)} />
+        <Btn title={tr('Rezerv et')} onPress={() => setResv(true)} />
       ) : null}
       <CardSheet kind={resv ? 'reserve' : null} onClose={() => setResv(false)} onSend={async (meta, note) => {
         const conv = await rpc<number>('reserve_place', { p_place: p.id, p_at: meta.at, p_people: meta.people, p_note: note || null });
@@ -195,7 +195,7 @@ export default function PlaceScreen() {
       {/* partnyor olmayan obyekt: sahibi (və ya sahibi olduğunu deyən) bir toxunuşla müraciət edir — obyekt əvvəlcədən seçilir */}
       {!p.is_partner && !isAdmin && (!p.owner_id || owner) ? (
         <Card style={{ backgroundColor: C.tealSoft }}>
-          <Text style={{ fontWeight: '900', color: C.teal, fontSize: 16 }}>{owner ? tr('İcma partnyoru olun 🤝') : tr('Bu obyekt sizindir? Partnyor olun 🤝')}</Text>
+          <Text style={{ fontWeight: '900', color: C.teal, fontSize: 16 }}>{owner ? tr('İcma partnyoru olun') : tr('Bu obyekt sizindir? Partnyor olun')}</Text>
           <Text style={s.muted}>{tr('Sakinlərə endirim verin, xəritədə nişan alın, statistikanı görün.')}</Text>
           <Btn title={tr('Partnyor olun')} icon="storefront-outline" onPress={() => router.push({ pathname: '/partner/apply', params: { place: String(p.id) } })} />
         </Card>

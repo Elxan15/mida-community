@@ -38,7 +38,7 @@ export const PET_KB: Record<Species, PetQA[]> = {
     { e: '☠️', q: 'Pişiyə nə vermək olmaz?', k: ['zəhər', 'olmaz', 'süd', 'təhlükəli', 'soğan'],
       a: 'Zəhərlidir: soğan, sarımsaq, şokolad, üzüm/kişmiş, alkoqol, kofein. Çox pişik laktozanı həzm etmir — süd ishal edə bilər. Bitkilərdən zanbaq (lilia) çox təhlükəlidir — hətta tozcuğu böyrəyi zədələyə bilər. Bişmiş sümük verməyin.' + VET },
     { e: '❤️', q: 'Pişiklər nəyi sevir?', k: ['sevir', 'xoşlayır', 'xoşbəxt'],
-      a: 'Hündür yerlər (pəncərə önü, şkafın üstü), qutular və gizlənmə yerləri, cızmaq üçün cızıqlıq, ov oyunu (saplı oyuncaq, tük), günəşli yer, nizamlı rejim. Sevəndə yavaş-yavaş göz qırpır — siz də ona yavaş göz qırpın 😽' },
+      a: 'Hündür yerlər (pəncərə önü, şkafın üstü), qutular və gizlənmə yerləri, cızmaq üçün cızıqlıq, ov oyunu (saplı oyuncaq, tük), günəşli yer, nizamlı rejim. Sevəndə yavaş-yavaş göz qırpır — siz də ona yavaş göz qırpın' },
     { e: '😾', q: 'Pişiklər nəyi sevmir?', k: ['sevmir', 'qorxur', 'xoşlamır', 'stress'],
       a: 'Çirkli lotok, güclü iylər (sitrus, ətir), su, qəfil səslər, rejimin dəyişməsi, qarnına toxunmaq (çoxu), məcburi qucaqlanmaq. Quyruğunu sürətlə yelləyirsə — əsəbidir, rahat buraxın.' },
     { e: '🧹', q: 'Lotoku nə qədər tez-tez təmizləməli?', k: ['lotok', 'tualet', 'qum', 'təmizlə'],

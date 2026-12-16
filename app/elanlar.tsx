@@ -40,8 +40,8 @@ export default function Elanlar() {
             <Photo uri={a.photo_url} />
             <Row>
               <Text style={[s.muted, { flex: 1 }]}>{timeStr(a.created_at)}</Text>
-              <Text onPress={() => router.push({ pathname: '/elan/[id]', params: { id: String(a.id), c: '1' } })} style={{ color: C.teal, fontWeight: '800', backgroundColor: C.tealSoft, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden' }}>💬 {a.cn ? `${a.cn} ${tr('şərh')}` : tr('Şərh yaz')}</Text>
-              <Ionicons name="logo-whatsapp" size={22} color="#25D366" onPress={() => shareItem(`📢 ${a.title}\n${a.body || ''}`, 'elanlar', true)} />
+              <Text onPress={() => router.push({ pathname: '/elan/[id]', params: { id: String(a.id), c: '1' } })} style={{ color: C.teal, fontWeight: '800', backgroundColor: C.tealSoft, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden' }}>{a.cn ? `${a.cn} ${tr('şərh')}` : tr('Şərh yaz')}</Text>
+              <Ionicons name="logo-whatsapp" size={22} color="#25D366" onPress={() => shareItem(`${a.title}\n${a.body || ''}`, 'elanlar', true)} />
             </Row>
             {isAdmin ? (
               <Row>

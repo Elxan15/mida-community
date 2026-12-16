@@ -63,7 +63,7 @@ export default function ListingScreen() {
     try {
       const on = await rpc<boolean>('listing_fav', { p_id: l.id });
       setFav(on);
-      if (on) Alert.alert(tr('♥ Seçilmişlərə əlavə olundu'), tr('Qiymət düşəndə bildiriş alacaqsınız.'));
+      if (on) Alert.alert(tr('Seçilmişlərə əlavə olundu'), tr('Qiymət düşəndə bildiriş alacaqsınız.'));
     } catch (e) {
       Alert.alert((e as Error).message);
     }
@@ -92,7 +92,7 @@ export default function ListingScreen() {
       {l.status !== 'active' ? (
         <Card style={{ backgroundColor: l.status === 'pending' ? C.yellowSoft : C.redSoft }}>
           <Text style={{ fontWeight: '800', color: C.ink }}>
-            {l.status === 'pending' ? tr("⏳ Admin təsdiqini gözləyir") : l.status === 'rejected' ? `❌ ${tr('Rədd edilib')}${l.reject_note ? `: ${l.reject_note}` : ''}` : tr("🔒 Elan bağlıdır")}
+            {l.status === 'pending' ? tr("Admin təsdiqini gözləyir") : l.status === 'rejected' ? `${tr('Rədd edilib')}${l.reject_note ? `: ${l.reject_note}` : ''}` : tr("Elan bağlıdır")}
           </Text>
           {l.status === 'rejected' && mine ? <Text style={s.muted}>{tr('Düzəldib yadda saxlasanız, yenidən təsdiqə gedəcək.')}</Text> : null}
         </Card>
@@ -112,7 +112,7 @@ export default function ListingScreen() {
           <Badge text={DEALS.find((d) => d.key === l.deal)?.label || ''} tone={l.deal === 'buy' ? 'yellow' : 'teal'} />
           {isFuture(l.featured_until) || l.featured ? <Badge text={tr('VIP')} tone="yellow" /> : null}
           {l.from_owner && l.deal !== 'buy' ? <Badge text={tr('Sahibindən')} tone="green" /> : null}
-          {dropped ? <Badge text={tr('📉 Qiymət düşdü')} tone="green" /> : null}
+          {dropped ? <Badge text={tr('Qiymət düşdü')} tone="green" /> : null}
         </Row>
         <Row style={{ gap: 10, flexWrap: 'wrap' }}>
           <Text style={{ fontSize: 28, fontWeight: '900', color: C.teal }}>{priceLine(l)}</Text>
@@ -120,8 +120,8 @@ export default function ListingScreen() {
         </Row>
         <Text style={[s.h1, { fontSize: 20 }]}>{title}</Text>
         <Row style={{ gap: 14 }}>
-          <Text style={s.muted}>👁 {views ?? l.views ?? 0}{tr(" baxış")}</Text>
-          <Text style={s.muted}>♥ {l.fav_count || 0}{tr(" seçib")}</Text>
+          <Text style={s.muted}>{views ?? l.views ?? 0}{tr(" baxış")}</Text>
+          <Text style={s.muted}>{l.fav_count || 0}{tr(" seçib")}</Text>
         </Row>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {facts.filter((f) => f[1] != null && f[1] !== '').map(([k, v]) => (
@@ -151,14 +151,14 @@ export default function ListingScreen() {
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: '#14211F' }}>
         <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: '#FFC83D', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image" size={22} color="#14211F" /></View>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 15.5 }}>📸 {tr('Instagram / WhatsApp üçün şəkil')}</Text>
+          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 15.5 }}>{tr('Instagram / WhatsApp üçün şəkil')}</Text>
           <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12.5 }}>{tr('Foto, qiymət, məlumat və əlaqə nömrəsi bir şəkildə')}</Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color="#FFC83D" />
       </Pressable>
       <Row>
-        <Btn title={fav ? tr('Seçilib ♥') : tr('Seçilmişlərə')} kind={fav ? 'soft' : 'ghost'} icon={fav ? 'heart' : 'heart-outline'} onPress={toggleFav} style={{ flex: 1 }} />
-        <Btn title={tr('Linki paylaş')} kind="soft" icon="share-social" onPress={() => shareItem(`${est ? '🏠' : '🚗'} ${title} — ${priceLine(l)}\n📞 ${prettyPhone(l.contact_phone)}`, `emlak/${l.id}`)} style={{ flex: 1 }} />
+        <Btn title={fav ? tr('Seçilib') : tr('Seçilmişlərə')} kind={fav ? 'soft' : 'ghost'} icon={fav ? 'heart' : 'heart-outline'} onPress={toggleFav} style={{ flex: 1 }} />
+        <Btn title={tr('Linki paylaş')} kind="soft" icon="share-social" onPress={() => shareItem(`${est ? '🏠' : '🚗'} ${title} — ${priceLine(l)}\n${prettyPhone(l.contact_phone)}`, `emlak/${l.id}`)} style={{ flex: 1 }} />
       </Row>
       <ListingShare visible={shareOpen} onClose={() => setShareOpen(false)} data={{
         id: l.id, title, price: priceLine(l), deal: DEALS.find((d) => d.key === l.deal)?.label || '', emoji: est ? '🏠' : '🚗',

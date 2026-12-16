@@ -60,14 +60,14 @@ export function EventPicker({ visible, onClose, onPick }: { visible: boolean; on
       <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingBottom: 34, gap: 10, maxHeight: '80%' }}>
         <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: C.line }} />
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={{ flex: 1, fontSize: 18, fontWeight: '900', color: C.ink }}>📅 {tr('Tədbiri müzakirəyə gətir')}</Text>
+          <Text style={{ flex: 1, fontSize: 18, fontWeight: '900', color: C.ink }}>{tr('Tədbiri müzakirəyə gətir')}</Text>
           <Pressable onPress={() => { onClose(); router.push('/events/new'); }} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.tealSoft, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 6 }}>
             <Ionicons name="add" size={16} color={C.teal} /><Text style={{ color: C.teal, fontWeight: '900', fontSize: 12.5 }}>{tr('Yeni')}</Text>
           </Pressable>
         </View>
         {!list ? <ActivityIndicator color={C.teal} style={{ margin: 20 }} /> : !list.length ? (
           <View style={{ alignItems: 'center', padding: 20, gap: 6 }}>
-            <Text style={{ fontSize: 34 }}>🗓</Text>
+            <Ionicons name="calendar" size={34} color={C.teal} />
             <Text style={{ color: C.muted, textAlign: 'center' }}>{tr('Yaxın günlərdə tədbir yoxdur. «Yeni» ilə özünüz təklif edin.')}</Text>
           </View>
         ) : (
@@ -82,7 +82,7 @@ export function EventPicker({ visible, onClose, onPick }: { visible: boolean; on
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{e.title}</Text>
-                    <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>🕒 {d.time} · 📍 {e.place_name}</Text>
+                    <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>{d.time} · 📍 {e.place_name}</Text>
                   </View>
                   <Ionicons name="send" size={18} color={C.teal} />
                 </Pressable>
@@ -115,9 +115,9 @@ export function EventCard({ meta, mine, note }: { meta: EventMeta; mine?: boolea
             <Text style={{ fontSize: 10.5, fontWeight: '800', color: mine ? C.teal : 'rgba(255,255,255,.85)' }}>{d.mon}</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 10.5, fontWeight: '900', color: sub, letterSpacing: 0.5 }}>📅 {tr('TƏDBİR')}</Text>
+            <Text style={{ fontSize: 10.5, fontWeight: '900', color: sub, letterSpacing: 0.5 }}>{tr('TƏDBİR')}</Text>
             <Text style={{ fontWeight: '900', color: fg, fontSize: 15 }} numberOfLines={2}>{meta.title}</Text>
-            <Text style={{ color: sub, fontSize: 12 }} numberOfLines={1}>🕒 {d.time}{meta.place ? ` · ${meta.place}` : ''}</Text>
+            <Text style={{ color: sub, fontSize: 12 }} numberOfLines={1}>{d.time}{meta.place ? ` · ${meta.place}` : ''}</Text>
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingBottom: 10 }}>
@@ -126,7 +126,7 @@ export function EventCard({ meta, mine, note }: { meta: EventMeta; mine?: boolea
           </View>
           {meta.going ? (
             <View style={{ backgroundColor: mine ? 'rgba(255,255,255,.18)' : '#fff', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3 }}>
-              <Text style={{ fontSize: 11.5, fontWeight: '800', color: fg }}>👥 {meta.going} {tr('gedir')}</Text>
+              <Text style={{ fontSize: 11.5, fontWeight: '800', color: fg }}>{meta.going} {tr('gedir')}</Text>
             </View>
           ) : null}
         </View>
@@ -157,7 +157,7 @@ export function HallLocation({ lat, lng, label, note, mine }: { lat: number; lng
       <Pressable onPress={() => goTo(lat, lng, name)} style={{ borderRadius: 14, overflow: 'hidden' }}>
         <MapPreview lat={lat} lng={lng} w={250} h={130} />
       </Pressable>
-      <Text style={{ color: fg, fontWeight: '900', fontSize: 14 }} numberOfLines={1}>📍 {name}</Text>
+      <Text style={{ color: fg, fontWeight: '900', fontSize: 14 }} numberOfLines={1}>{name}</Text>
       {note ? <Text style={{ color: fg, fontSize: 15.5, lineHeight: 21 }}>{note}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 6 }}>
         <Pressable onPress={() => router.push({ pathname: '/ar', params: { lat: String(lat), lng: String(lng), name } })} style={{ flex: 1, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', minHeight: 34, borderRadius: 10, backgroundColor: btn }}>

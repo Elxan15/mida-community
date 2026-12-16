@@ -84,7 +84,7 @@ export default function Go() {
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 11.5, color: C.muted, fontWeight: '800' }}>{tr('HARA')}</Text>
-          <Text style={{ fontSize: 16, color: C.ink, fontWeight: '900' }} numberOfLines={1}>📍 {name}</Text>
+          <Text style={{ fontSize: 16, color: C.ink, fontWeight: '900' }} numberOfLines={1}>{name}</Text>
         </View>
         <View style={{ flexDirection: 'row', backgroundColor: C.bg, borderRadius: 12, padding: 3 }}>
           {(['foot', 'car'] as const).map((m) => (
@@ -100,7 +100,7 @@ export default function Go() {
         {denied ? (
           <Text style={{ color: C.red, fontWeight: '800', textAlign: 'center' }}>{tr('Yer icazəsi verilməyib — marşrut üçün Parametrlərdən icazə verin')}</Text>
         ) : arrived ? (
-          <Text style={{ fontSize: 20, fontWeight: '900', color: C.green, textAlign: 'center' }}>🎉 {tr('Çatdınız!')}</Text>
+          <Text style={{ fontSize: 20, fontWeight: '900', color: C.green, textAlign: 'center' }}>{tr('Çatdınız!')}</Text>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
             <View>

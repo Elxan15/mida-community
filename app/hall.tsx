@@ -53,7 +53,7 @@ function errText(m: string) {
   if (b) return getLang() === 'ru' ? `Админ ограничил вам сообщения до ${b[1]}` : `Admin sizi ${b[1]}-dək susdurub`;
   return tr(m);
 }
-const QUICK = ['Sizdə də su yoxdur?', 'Su gəldi ✅', 'İşıq yoxdur?', 'İşıq gəldi ✅', 'Qaz yoxdur?', 'Qaz gəldi ✅', 'İnternet işləyir?', 'İnternet gəldi ✅', 'Lift işləyir?', 'Təşəkkürlər 🙏'];
+const QUICK = ['Sizdə də su yoxdur?', 'Su gəldi', 'İşıq yoxdur?', 'İşıq gəldi', 'Qaz yoxdur?', 'Qaz gəldi', 'İnternet işləyir?', 'İnternet gəldi', 'Lift işləyir?', 'Təşəkkürlər'];
 const MUTES = [{ m: 10, t: '10 dəqiqə' }, { m: 60, t: '1 saat' }, { m: 1440, t: '1 gün' }, { m: 10080, t: '1 həftə' }];
 
 export default function Hall() {
@@ -147,7 +147,7 @@ export default function Hall() {
         cb.current.fetchOne(n.id);
         // ✨ admin xəbərdarlığı — söhbətdə olan hər kəsə tam ekran effekt
         if (p.eventType === 'INSERT' && n.kind === 'nudge' && Date.now() - new Date(n.created_at).getTime() < 60000) {
-          setFxShow({ fx: fxOf(n), text: n.meta?.auto ? `🧭 ${tr('Xahiş edirəm, mövzudan kənara çıxmayaq')}${n.meta.title ? `: «${n.meta.title}»` : ''}` : (n.body || '') });
+          setFxShow({ fx: fxOf(n), text: n.meta?.auto ? `${tr('Xahiş edirəm, mövzudan kənara çıxmayaq')}${n.meta.title ? `: «${n.meta.title}»` : ''}` : (n.body || '') });
         }
         if (['notice', 'topic', 'topic_end', 'nudge'].includes(n.kind) || n.signal || n.pinned_at !== undefined) {
           if (infoT) clearTimeout(infoT);
@@ -299,7 +299,7 @@ export default function Hall() {
     const on = !info.notify;
     setInfo({ ...info, notify: on });
     rpc('hall_notify_set', { p_on: on }).catch(logQuiet);
-    Alert.alert(on ? '🔔 ' + tr('İcma bildirişləri açıldı') : '🔕 ' + tr('İcma bildirişləri səssizə alındı'),
+    Alert.alert(on ? '' + tr('İcma bildirişləri açıldı') : '' + tr('İcma bildirişləri səssizə alındı'),
       on ? tr('Yeni mesajlar haqqında xəbər alacaqsınız (15 dəqiqədə ən çox bir dəfə).') : tr('Sizi @ ilə çağıranda və rəsmi elanlarda yenə xəbər gələcək.'));
   };
 
@@ -346,9 +346,9 @@ export default function Hall() {
       )}>{header}</ChatHeader>
       {info && !kbOpen ? <UtilBar utils={info.utils} onPress={(u) => {
         if (u.wave || u.incident) return;
-        Alert.alert(`${UTIL[u.kind].e} ${tr(UTIL[u.kind].t)}`, u.up_at ? `✅ ${tr(UTIL[u.kind].up)} — ${since(u.up_at)} ${tr('əvvəl')}` : tr('Problem bildirilməyib.'), [
+        Alert.alert(tr(UTIL[u.kind].t), u.up_at ? `${tr(UTIL[u.kind].up)} — ${since(u.up_at)} ${tr('əvvəl')}` : tr('Problem bildirilməyib.'), [
           { text: tr('Bağla'), style: 'cancel' },
-          { text: `⚠️ ${tr(UTIL[u.kind].down)}`, onPress: () => setText(`${tr(UTIL[u.kind].down)}? `) },
+          { text: tr(UTIL[u.kind].down), onPress: () => setText(`${tr(UTIL[u.kind].down)}? `) },
         ]);
       }} /> : null}
       {waves.map((u) => <WaveBanner key={u.kind} u={u} onJoin={() => rpc('hall_wave_join', { p_wave: u.wave }).then(loadInfo).catch((e) => Alert.alert(tr('Alınmadı'), errText((e as Error).message)))} />)}
@@ -356,7 +356,7 @@ export default function Hall() {
       {pin && !kbOpen ? (
         <Pressable onPress={() => { const i = msgs.findIndex((x) => x.id === pin.id); if (i >= 0) listRef.current?.scrollToIndex({ index: i, animated: true, viewPosition: 0.5 }); setPinIdx((n) => n + 1); }}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 10, marginBottom: 6, backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, borderLeftWidth: 4, borderLeftColor: C.yellow }}>
-          <Text>📌</Text>
+          <Ionicons name="pin" size={15} color="#B8860B" />
           <Text style={{ flex: 1, color: C.ink, fontWeight: '700', fontSize: 13 }} numberOfLines={2}>{pin.body || tr('Sorğu')}</Text>
           {pins.length > 1 ? <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800' }}>{(pinIdx % pins.length) + 1}/{pins.length}</Text> : null}
         </Pressable>
@@ -382,7 +382,7 @@ export default function Hall() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: 10, gap: 0, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}
           ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }], alignItems: 'center', padding: 30, gap: 8 }}>
-            <Text style={{ fontSize: 40 }}>🏘</Text>
+            <Ionicons name="people" size={40} color={C.teal} />
             <Text style={{ color: C.ink, fontWeight: '900', fontSize: 16, textAlign: 'center' }}>{tr('Bütün qonşular burada')}</Text>
             <Text style={{ color: C.muted, textAlign: 'center' }}>{tr('Sual verin, xəbər paylaşın, kömək istəyin. İlk mesajı siz yazın!')}</Text>
           </View>}
@@ -419,23 +419,23 @@ export default function Hall() {
 
         {closed ? (
           <View style={{ backgroundColor: '#fff', padding: 16, paddingBottom: 16 + insets.bottom, alignItems: 'center', borderTopWidth: 1, borderColor: C.line }}>
-            <Text style={{ fontWeight: '900', color: C.ink }}>🔒 {tr('İcma söhbəti müvəqqəti bağlıdır')}</Text>
+            <Text style={{ fontWeight: '900', color: C.ink }}>{tr('İcma söhbəti müvəqqəti bağlıdır')}</Text>
             <Text style={{ color: C.muted, marginTop: 4, textAlign: 'center' }}>{tr('Oxuya bilərsiniz, yazmaq admin açandan sonra mümkün olacaq.')}</Text>
           </View>
         ) : muted ? (
           <View style={{ backgroundColor: '#fff', padding: 16, paddingBottom: 16 + insets.bottom, alignItems: 'center', borderTopWidth: 1, borderColor: C.line }}>
-            <Text style={{ fontWeight: '900', color: C.red }}>🔇 {tr('Admin sizi müvəqqəti susdurub')}</Text>
+            <Text style={{ fontWeight: '900', color: C.red }}>{tr('Admin sizi müvəqqəti susdurub')}</Text>
             <Text style={{ color: C.muted, marginTop: 4 }}>{tr('Yaza biləcəksiniz')}: {new Date(info!.muted_until!).toLocaleString()}</Text>
           </View>
         ) : (
           <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderColor: C.line, paddingBottom: Math.max(insets.bottom, 8) }}>
-            {info?.slow_sec ? <Text style={{ color: C.purple, fontSize: 12, fontWeight: '800', paddingHorizontal: 14, paddingTop: 6 }}>🎤 {tr('Söz növbəsi')}: {info.slow_sec >= 60 ? `${Math.round(info.slow_sec / 60)} ${tr('dəqiqədə')}` : `${info.slow_sec} ${tr('saniyədə')}`} {tr('bir mesaj — fikrinizi dolğun yazın')}</Text> : null}
+            {info?.slow_sec ? <Text style={{ color: C.purple, fontSize: 12, fontWeight: '800', paddingHorizontal: 14, paddingTop: 6 }}>{tr('Söz növbəsi')}: {info.slow_sec >= 60 ? `${Math.round(info.slow_sec / 60)} ${tr('dəqiqədə')}` : `${info.slow_sec} ${tr('saniyədə')}`} {tr('bir mesaj — fikrinizi dolğun yazın')}</Text> : null}
             {reply ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 8 }}>
                 <View style={{ width: 3, alignSelf: 'stretch', backgroundColor: C.teal, borderRadius: 2 }} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontWeight: '800', color: C.teal, fontSize: 12 }}>{reply.name} — {tr('cavab')}</Text>
-                  <Text style={{ color: C.muted }} numberOfLines={1}>{reply.body || (reply.kind === 'voice' ? '🎤' : reply.kind === 'photo' ? '📷' : reply.kind === 'location' ? '📍' : reply.kind === 'event' ? `📅 ${reply.meta?.title || ''}` : '')}</Text>
+                  <Text style={{ color: C.muted }} numberOfLines={1}>{reply.body || (reply.kind === 'voice' ? '🎤' : reply.kind === 'photo' ? '📷' : reply.kind === 'location' ? '📍' : reply.kind === 'event' ? `${reply.meta?.title || ''}` : '')}</Text>
                 </View>
                 <Pressable onPress={() => setReply(null)} hitSlop={10} accessibilityLabel={tr('Ləğv et')}><Ionicons name="close-circle" size={22} color={C.muted} /></Pressable>
               </View>
@@ -443,7 +443,7 @@ export default function Hall() {
             {!text && !reply ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={{ gap: 6, paddingHorizontal: 8, paddingTop: 8 }}>
                 <Pressable onPress={() => setSheet('need')} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, backgroundColor: C.yellowSoft, borderWidth: 1, borderColor: C.yellow }}>
-                  <Text style={{ fontWeight: '900', color: '#7A5600', fontSize: 13 }}>🙋 {tr('Kimdə var?')}</Text>
+                  <Text style={{ fontWeight: '900', color: '#7A5600', fontSize: 13 }}>{tr('Kimdə var?')}</Text>
                 </Pressable>
                 {QUICK.map((q) => (
                   <Pressable key={q} onPress={() => setText(tr(q))} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, backgroundColor: C.bg }}>
@@ -487,13 +487,13 @@ export default function Hall() {
           close();
           Alert.alert(tr('Şikayət edilsin?'), tr('3 qonşu şikayət etsə, mesaj avtomatik gizlədilir və admin yoxlayır.'), [
             { text: tr('Xeyr'), style: 'cancel' },
-            { text: tr('Şikayət et'), style: 'destructive', onPress: () => rpc('hall_report', { p_id: a.id }).then(() => { fetchOne(a.id); Alert.alert('✅ ' + tr('Şikayət göndərildi')); }).catch((e) => Alert.alert(tr('Alınmadı'), errText((e as Error).message))) },
+            { text: tr('Şikayət et'), style: 'destructive', onPress: () => rpc('hall_report', { p_id: a.id }).then(() => { fetchOne(a.id); Alert.alert('' + tr('Şikayət göndərildi')); }).catch((e) => Alert.alert(tr('Alınmadı'), errText((e as Error).message))) },
           ]);
         };
         return (
           <MsgMenu
             visible onClose={close}
-            preview={{ name: a.name, body: a.body || (a.kind === 'voice' ? '🎤 ' + tr('Səsli mesaj') : a.photos?.length ? '📷 ' + tr('Şəkil') : null), mine: isMine }}
+            preview={{ name: a.name, body: a.body || (a.kind === 'voice' ? '' + tr('Səsli mesaj') : a.photos?.length ? '' + tr('Şəkil') : null), mine: isMine }}
             reacts={a.id > 0 && !['notice', 'topic', 'topic_end'].includes(a.kind) ? REACTS : undefined}
             mine={a.mine_react}
             onReact={(e) => { react(a, e); close(); }}
@@ -505,7 +505,7 @@ export default function Hall() {
             ]}
             rows={[
               ...(a.sender_id && !isMine ? [{ icon: 'person-circle-outline' as const, label: `${tr('Kimdir')}: ${a.name || ''}`, onPress: () => { close(); router.push(`/user/${a.sender_id}`); } }] : []),
-              ...(a.kind === 'text' && (a.body || '').length >= 3 ? [{ icon: 'bulb-outline' as const, label: tr('💡 Asistana öyrət'), onPress: () => { close(); rpc('ai_teach', { p_msg: a.id }).then(() => Alert.alert(tr('Təşəkkürlər! 💡'), tr('Admin təsdiqləyəndən sonra asistan bunu biləcək.'))).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)); } }] : []),
+              ...(a.kind === 'text' && (a.body || '').length >= 3 ? [{ icon: 'bulb-outline' as const, label: tr('Asistana öyrət'), onPress: () => { close(); rpc('ai_teach', { p_msg: a.id }).then(() => Alert.alert(tr('Təşəkkürlər!'), tr('Admin təsdiqləyəndən sonra asistan bunu biləcək.'))).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)); } }] : []),
               ...(isMine ? [{ icon: 'trash-outline' as const, label: tr('Geri al — hamıdan silinsin'), danger: true, onPress: () => doAct(async () => { await rpc('hall_delete', { p_id: a.id }); fetchOne(a.id); }) }] : []),
               ...(!isMine && !a.reported && !isAdmin ? [{ icon: 'flag-outline' as const, label: tr('Şikayət et'), danger: true, onPress: report }] : []),
             ]}
@@ -521,8 +521,8 @@ export default function Hall() {
       })() : null}
 
       {/* susdurmaq */}
-      <Sheet visible={!!muteFor} onClose={() => setMuteFor(null)} title={`🔇 ${muteFor?.name || ''} — ${tr('nə qədər?')}`}>
-        {MUTES.map((x) => <SheetBtn key={x.m} icon="⏱" label={tr(x.t)} onPress={() => { const u = muteFor!; setMuteFor(null); rpc('hall_mute', { p_user: u.id, p_minutes: x.m }).then(() => Alert.alert('🔇 ' + tr('Susduruldu'))).catch((e) => Alert.alert(tr('Alınmadı'), errText((e as Error).message))); }} />)}
+      <Sheet visible={!!muteFor} onClose={() => setMuteFor(null)} title={`${muteFor?.name || ''} — ${tr('nə qədər?')}`}>
+        {MUTES.map((x) => <SheetBtn key={x.m} icon="⏱" label={tr(x.t)} onPress={() => { const u = muteFor!; setMuteFor(null); rpc('hall_mute', { p_user: u.id, p_minutes: x.m }).then(() => Alert.alert('' + tr('Susduruldu'))).catch((e) => Alert.alert(tr('Alınmadı'), errText((e as Error).message))); }} />)}
         <SheetBtn icon="🔊" label={tr('Susdurmanı götür')} onPress={() => { const u = muteFor!; setMuteFor(null); rpc('hall_mute', { p_user: u.id, p_minutes: 0 }).catch(logQuiet); }} />
       </Sheet>
 
@@ -556,7 +556,7 @@ export default function Hall() {
       <CloseSheet visible={sheet === 'close'} title={info?.topic?.title || ''} onClose={() => setSheet(null)} onDone={loadInfo} />
 
       {/* onlayn üzvlər */}
-      <Sheet visible={sheet === 'members'} onClose={() => setSheet(null)} title={`🟢 ${tr('İndi onlayn')} · ${isAdmin ? online.length : info?.online ?? 0}`}>
+      <Sheet visible={sheet === 'members'} onClose={() => setSheet(null)} title={`${tr('İndi onlayn')} · ${isAdmin ? online.length : info?.online ?? 0}`}>
         {!isAdmin ? (
           <View style={{ alignItems: 'center', paddingVertical: 14, gap: 4 }}>
             <Text style={{ fontSize: 40, fontWeight: '900', color: C.teal }}>{info?.online ?? 0}</Text>
@@ -570,18 +570,18 @@ export default function Hall() {
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '800', color: C.ink }}>{p.name}{p.admin ? ` · ${tr('admin')}` : ''}</Text>
               {p.building ? <Text style={{ color: C.muted, fontSize: 12 }}>{p.building}</Text> : null}
-              {p.muted_until ? <Text style={{ color: C.red, fontSize: 12, fontWeight: '700' }}>🔇 {tr('susdurulub')}</Text> : null}
+              {p.muted_until ? <Text style={{ color: C.red, fontSize: 12, fontWeight: '700' }}>{tr('susdurulub')}</Text> : null}
             </View>
             {isAdmin && p.id !== me ? (
               <Pressable onPress={() => { setSheet(null); setMuteFor({ id: p.id, name: p.name }); }} hitSlop={8} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: C.redSoft }}>
-                <Text style={{ color: C.red, fontWeight: '900', fontSize: 12 }}>🔇 {tr('Susdur')}</Text>
+                <Text style={{ color: C.red, fontWeight: '900', fontSize: 12 }}>{tr('Susdur')}</Text>
               </Pressable>
             ) : null}
           </Pressable>
         ))}
         {isAdmin && !online.length ? <Text style={{ color: C.muted }}>{tr('Yüklənir…')}</Text> : null}
         <Pressable onPress={() => Share.share({ message: tr('MİDA sakinləri «İcma müzakirəsi» bölməsində. Tətbiqi yükləyin: https://midasakinleri.com') })} style={{ paddingVertical: 10 }}>
-          <Text style={{ color: C.teal, fontWeight: '900', textAlign: 'center' }}>📨 {tr('Qonşunu dəvət et')}</Text>
+          <Text style={{ color: C.teal, fontWeight: '900', textAlign: 'center' }}>{tr('Qonşunu dəvət et')}</Text>
         </Pressable>
       </Sheet>
       <CopySheet text={copyText} onClose={() => setCopyText(null)} />
@@ -612,7 +612,7 @@ function NeedSheet({ visible, onClose, onSend }: { visible: boolean; onClose: ()
     try { await onSend(v.trim()); setV(''); onClose(); } catch (e) { Alert.alert(tr('Alınmadı'), errText((e as Error).message)); } finally { setBusy(false); }
   };
   return (
-    <Sheet visible={visible} onClose={onClose} title={`🙋 ${tr('Kimdə var?')}`}>
+    <Sheet visible={visible} onClose={onClose} title={`${tr('Kimdə var?')}`}>
       <Text style={{ color: C.muted }}>{tr('Qonşulardan bir şey istəyin — «Məndə var» basan dərhal sizə şəxsi yazacaq. Kart 24 saat sonra özü bağlanır.')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {['Kimdə drel var?', 'Kim aptekə gedir?', 'Kimdə nərdivan var?', 'Kim şəhərə gedir?', 'Kimdə şarj kabeli var?'].map((x) => (
@@ -637,7 +637,7 @@ function PollSheet({ visible, onClose, onSend }: { visible: boolean; onClose: ()
     try { await onSend(q.trim(), opts.map((o) => o.trim()).filter(Boolean)); setQ(''); setOpts(['', '']); onClose(); } catch (e) { Alert.alert(tr('Alınmadı'), errText((e as Error).message)); } finally { setBusy(false); }
   };
   return (
-    <Sheet visible={visible} onClose={onClose} title={`🗳 ${tr('Sorğu')}`}>
+    <Sheet visible={visible} onClose={onClose} title={`${tr('Sorğu')}`}>
       <Input value={q} onChange={setQ} placeholder={tr('Sual')} />
       {opts.map((o, i) => <Input key={i} value={o} onChange={(v) => setOpts((x) => x.map((y, j) => (j === i ? v : y)))} placeholder={`${tr('Variant')} ${i + 1}`} />)}
       {opts.length < 6 ? <Pressable onPress={() => setOpts((x) => [...x, ''])}><Text style={{ color: C.teal, fontWeight: '900' }}>+ {tr('Variant əlavə et')}</Text></Pressable> : null}
@@ -663,12 +663,12 @@ function TopicSheet({ visible, onClose, onDone, buildings }: { visible: boolean;
     } catch (e) { Alert.alert(tr('Alınmadı'), errText((e as Error).message)); } finally { setBusy(false); }
   };
   return (
-    <Sheet visible={visible} onClose={onClose} title={`💬 ${tr('Müzakirə mövzusu')}`}>
+    <Sheet visible={visible} onClose={onClose} title={`${tr('Müzakirə mövzusu')}`}>
       <Input value={title} onChange={setTitle} placeholder={tr('Mövzu, məs.: Həyətə nə əkək?')} />
       <Input value={note} onChange={setNote} placeholder={tr('Qısa izah (istəyə görə)')} multiline />
-      <Text style={{ fontWeight: '900', color: C.ink }}>⏳ {tr('Müddət')}</Text>
+      <Text style={{ fontWeight: '900', color: C.ink }}>{tr('Müddət')}</Text>
       <Chips items={[{ k: 0, t: tr('Mən bağlayana qədər') }, { k: 30, t: `30 ${tr('dəq')}` }, { k: 60, t: `1 ${tr('saat')}` }, { k: 180, t: `3 ${tr('saat')}` }, { k: 1440, t: `1 ${tr('gün')}` }]} value={mins} onChange={setMins} />
-      <Text style={{ fontWeight: '900', color: C.ink }}>📣 {tr('Dəvət bildirişi')}</Text>
+      <Text style={{ fontWeight: '900', color: C.ink }}>{tr('Dəvət bildirişi')}</Text>
       <Chips items={[{ k: 'all' as const, t: tr('Hamıya') }, { k: 'some' as const, t: tr('Seçilmiş binalara') }, { k: 'none' as const, t: tr('Göndərmə') }]} value={invite} onChange={setInvite} />
       {invite === 'some' ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -694,9 +694,9 @@ function CloseSheet({ visible, onClose, onDone, title }: { visible: boolean; onC
     try { await rpc('hall_topic_close', { p_decision: d.trim() || null }); setD(''); onClose(); onDone(); } catch (e) { Alert.alert(tr('Alınmadı'), errText((e as Error).message)); } finally { setBusy(false); }
   };
   return (
-    <Sheet visible={visible} onClose={onClose} title={`🔒 ${tr('Mövzunu bağla')}`}>
+    <Sheet visible={visible} onClose={onClose} title={`${tr('Mövzunu bağla')}`}>
       <Text style={{ color: C.ink, fontWeight: '800' }}>«{title}»</Text>
-      <Text style={{ color: C.muted }}>{tr('Söhbətə nəticə kartı düşəcək: ən çox 👍 alan 3 fikir və qərarınız. Ən faydalı fikri mesajı basıb saxlayaraq seçə bilərsiniz (+bonus).')}</Text>
+      <Text style={{ color: C.muted }}>{tr('Söhbətə nəticə kartı düşəcək: ən çox alan 3 fikir və qərarınız. Ən faydalı fikri mesajı basıb saxlayaraq seçə bilərsiniz (+bonus).')}</Text>
       <Input value={d} onChange={setD} placeholder={tr('Qərar (istəyə görə), məs.: Yazda 10 ağac əkiləcək')} multiline />
       <Pressable onPress={go} disabled={busy} style={{ backgroundColor: C.purple, borderRadius: 14, paddingVertical: 13, alignItems: 'center' }}>
         {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ fontWeight: '900', color: '#fff', fontSize: 16 }}>{tr('Bağla və nəticəni göstər')}</Text>}
@@ -719,7 +719,7 @@ function FxSheet({ visible, hasTopic, onClose }: { visible: boolean; hasTopic: b
   };
   const f = FX[fx];
   return (
-    <Sheet visible={visible} onClose={onClose} title={`✨ ${tr('Effektli xəbərdarlıq')}`}>
+    <Sheet visible={visible} onClose={onClose} title={`${tr('Effektli xəbərdarlıq')}`}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {(Object.keys(FX) as FxKind[]).filter((k) => k !== 'topic' || hasTopic).map((k) => {
           const on = fx === k;

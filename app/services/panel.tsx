@@ -106,7 +106,7 @@ export default function ProPanel() {
               </View>
             </>
           ) : (
-            <Text style={s.muted} numberOfLines={2}>✓ {tr('Profil tam doludur')} · {tr('Peşə, haqqımda, təcrübə, işlərin şəkilləri, Instagram, xidmətlər')}</Text>
+            <Text style={s.muted} numberOfLines={2}>{tr('Profil tam doludur')} · {tr('Peşə, haqqımda, təcrübə, işlərin şəkilləri, Instagram, xidmətlər')}</Text>
           )}
         </View>
         <Ionicons name="chevron-forward" size={18} color={C.muted} />
@@ -265,7 +265,7 @@ function ScheduleCard({ pro, busy, act }: { pro: Pro; busy: boolean; act: Act })
       if (v[0].padStart(5, '0') >= v[1].padStart(5, '0')) return Alert.alert(tr('Başlama bitmədən əvvəl olmalıdır'), WEEKDAYS_FULL[Number(d) - 1]);
     }
     const norm = Object.fromEntries(Object.entries(w).map(([d, v]) => [d, v ? [v[0].padStart(5, '0'), v[1].padStart(5, '0')] : null]));
-    act(() => rpc('set_schedule', { p_weekly: norm, p_slot: slot, p_travel: travel }), 'Qrafik yadda saxlandı ✅');
+    act(() => rpc('set_schedule', { p_weekly: norm, p_slot: slot, p_travel: travel }), 'Qrafik yadda saxlandı');
   };
   return (
     <Card>

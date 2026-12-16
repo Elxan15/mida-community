@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
@@ -54,7 +55,7 @@ export default function Card() {
         <View style={{ backgroundColor: C.teal, borderRadius: 28, padding: 22, gap: 12, alignItems: 'center' }}>
           <Text style={{ color: C.yellow, fontWeight: '900', letterSpacing: 2 }}>{tr('İCMA SAKİN KARTI')}</Text>
           <Text style={{ color: '#fff', fontSize: 22, fontWeight: '900', textAlign: 'center' }}>{profile.full_name}</Text>
-          <Text style={{ fontSize: 44 }}>⏳</Text>
+          <Ionicons name="hourglass" size={44} color={C.teal} />
           <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800', textAlign: 'center' }}>{tr('Hesabınız yoxlanılır')}</Text>
           <Text style={{ color: 'rgba(255,255,255,.9)', textAlign: 'center', lineHeight: 21 }}>{tr('Admin ünvanınızı təsdiqləyəndən sonra kart aktiv olacaq və partnyorlarda endirimdən istifadə edə biləcəksiniz. Təsdiqlənəndə bildiriş gələcək.')}</Text>
         </View>
@@ -81,7 +82,7 @@ export default function Card() {
           <View style={{ backgroundColor: '#fff', padding: 14, borderRadius: 18 }}>
             {blur ? (
               <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ textAlign: 'center', fontWeight: '800', color: C.red }}>{tr("Ekran şəkli işləmir 🙂")}{'\n'}{tr("Kartı canlı göstərin")}</Text>
+                <Text style={{ textAlign: 'center', fontWeight: '800', color: C.red }}>{tr("Ekran şəkli işləmir")}{'\n'}{tr("Kartı canlı göstərin")}</Text>
               </View>
             ) : (
               <QRCode value={token} size={size} color={C.ink} backgroundColor="#fff" />
@@ -95,7 +96,7 @@ export default function Card() {
           <View style={{ width: `${(left / CARD_STEP) * 100}%`, height: 6, backgroundColor: C.yellow, borderRadius: 3 }} />
         </View>
         <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 13 }}>{tr("Kod hər ")}{CARD_STEP}{tr(" saniyədən bir yenilənir · ")}{left} san</Text>
-        <Text style={{ color: C.yellow, fontWeight: '900' }}>⭐ {bonusN(profile.points)}</Text>
+        <Text style={{ color: C.yellow, fontWeight: '900' }}>{bonusN(profile.points)}</Text>
       </View>
       {profile.points > 0 ? (
         <View style={{ backgroundColor: '#fff', borderRadius: 20, padding: 16, gap: 10 }}>
@@ -122,7 +123,7 @@ export default function Card() {
               />
             ))}
           </Chips>
-          {redeemOn ? <Text style={{ color: C.green, fontWeight: '800' }}>✅ {profile.redeem_points}{tr(" bonus istifadəyə hazırdır")}</Text> : null}
+          {redeemOn ? <Text style={{ color: C.green, fontWeight: '800' }}>{profile.redeem_points}{tr(" bonus istifadəyə hazırdır")}</Text> : null}
         </View>
       ) : null}
       <Note icon="shield-checkmark-outline">{tr("Kartı İcma partnyorunda və ya xidmət göstərənə göstərin. Kod canlıdır")}{Platform.OS === 'android' ? tr(", ekran şəkli bloklanıb") : ''}{tr(" — köhnə şəkil və ya screenshot işləməyəcək.")}</Note>

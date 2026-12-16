@@ -47,7 +47,7 @@ export function TillQR({ visible, place, onClose, onChanged }: {
           if (!perm.granted) return;
           const uri = await FileSystem.StorageAccessFramework.createFileAsync(perm.directoryUri, `MIDA-kassa-${place.id}`, 'image/png');
           await FileSystem.writeAsStringAsync(uri, b64, { encoding: FileSystem.EncodingType.Base64 });
-          Alert.alert('✅ ' + tr('Şəkil yadda saxlanıldı'), tr('Qalereyadan çap edib kassanın yanına qoyun.'));
+          Alert.alert('' + tr('Şəkil yadda saxlanıldı'), tr('Qalereyadan çap edib kassanın yanına qoyun.'));
         }
       } catch (e) {
         Alert.alert(tr('Alınmadı'), (e as Error).message);

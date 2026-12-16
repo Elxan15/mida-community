@@ -375,7 +375,7 @@ function WalkRow({ w, onChanged }: { w: PetWalk; onChanged: () => void }) {
       </View>
       {w.mine ? null : (
         <Pressable onPress={join} style={({ pressed }) => [{ backgroundColor: w.joined ? '#E3F4EA' : '#2E5E4E', paddingHorizontal: 14, height: 36, borderRadius: 18, justifyContent: 'center' }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-          <Text style={{ color: w.joined ? '#2E7D4F' : '#fff', fontWeight: '900', fontSize: 13 }}>{w.joined ? `✓ ${tr('Qoşuldum')}` : tr('Qoşul')}</Text>
+          <Text style={{ color: w.joined ? '#2E7D4F' : '#fff', fontWeight: '900', fontSize: 13 }}>{w.joined ? `${tr('Qoşuldum')}` : tr('Qoşul')}</Text>
         </Pressable>
       )}
     </View>

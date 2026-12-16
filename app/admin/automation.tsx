@@ -111,11 +111,11 @@ const GROUPS: { title: string; icon: string; items: Item[] }[] = [
 ];
 
 const RULE: Record<string, string> = {
-  incident_activate: '⚡ Problem avtomatik təsdiqləndi', incident_mass: '🔴 Problem kütləvi oldu', incident_cluster: '🔴 Binalar üzrə kütləvi',
-  incident_restored: '✅ Qonşular həll olunduğunu dedi', incident_merge: '🔗 Təkrar problemlər birləşdirildi', incident_still_ask: '❓ "Hələ də var?" soruşuldu', incident_archive_old: '🗄 Köhnə problemlər arxivləndi', incident_close: '🕒 Köhnə problemlər bağlandı', incident_expire: '💤 Siqnallar söndü', incident_reopen: '🔴 Bina yenidən qırmızı oldu',
-  trusted_post: '🛡 Etibarlı sakinin paylaşımı dərc olundu', trusted_listing: '🛡 Etibarlı sakinin elanı dərc olundu', trusted_event: '🛡 Etibarlı sakinin tədbiri yayımlandı',
-  trusted_pet: '🛡 Heyvan elanı dərhal yayımlandı', trusted_help: '🛡 Kömək istəyi açıldı',
-  phonebook_merge: '📒 Nömrə birləşdirildi', password_auto: '🔑 Şifrə avtomatik göndərildi', phonebook_vote: '👥 Nömrəyə səs əlavə olundu', phonebook_approve: '✅ Nömrə avtomatik əlavə olundu',
+  incident_activate: 'Problem avtomatik təsdiqləndi', incident_mass: 'Problem kütləvi oldu', incident_cluster: 'Binalar üzrə kütləvi',
+  incident_restored: 'Qonşular həll olunduğunu dedi', incident_merge: 'Təkrar problemlər birləşdirildi', incident_still_ask: '"Hələ də var?" soruşuldu', incident_archive_old: 'Köhnə problemlər arxivləndi', incident_close: 'Köhnə problemlər bağlandı', incident_expire: 'Siqnallar söndü', incident_reopen: 'Bina yenidən qırmızı oldu',
+  trusted_post: 'Etibarlı sakinin paylaşımı dərc olundu', trusted_listing: 'Etibarlı sakinin elanı dərc olundu', trusted_event: 'Etibarlı sakinin tədbiri yayımlandı',
+  trusted_pet: 'Heyvan elanı dərhal yayımlandı', trusted_help: 'Kömək istəyi açıldı',
+  phonebook_merge: 'Nömrə birləşdirildi', password_auto: 'Şifrə avtomatik göndərildi', phonebook_vote: 'Nömrəyə səs əlavə olundu', phonebook_approve: 'Nömrə avtomatik əlavə olundu',
 };
 
 export default function Automation() {
@@ -136,7 +136,7 @@ export default function Automation() {
     try {
       setCfg(await rpc<Cfg>('admin_set_automation', { p_cfg: cfg }));
       setDirty(false);
-      Alert.alert(tr('Yadda saxlandı ✅'), tr('Qaydalar dərhal işə düşdü.'));
+      Alert.alert(tr('Yadda saxlandı'), tr('Qaydalar dərhal işə düşdü.'));
     } catch (e) {
       Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally {

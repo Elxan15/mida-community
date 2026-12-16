@@ -49,7 +49,7 @@ export function HomeEvents() {
         </Text>
         <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }} numberOfLines={1}>{e.title}</Text>
         <Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={1}>
-          📍 {e.place_name} · {isFree(e) ? tr('Pulsuz') : `${Number(e.price)} ₼`}{e.going ? ` · ${e.going} ${tr('gəlir')}` : ''}{left != null && left <= 3 && left > 0 ? ` · ${left} ${tr('yer qalıb')}` : ''}
+          {e.place_name} · {isFree(e) ? tr('Pulsuz') : `${Number(e.price)} ₼`}{e.going ? ` · ${e.going} ${tr('gəlir')}` : ''}{left != null && left <= 3 && left > 0 ? ` · ${left} ${tr('yer qalıb')}` : ''}
         </Text>
       </View>
       <Pressable onPress={join} disabled={busy} hitSlop={6} style={({ pressed }) => [{ height: 34, paddingHorizontal: 12, borderRadius: 11, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4, backgroundColor: going ? C.greenSoft : k.color }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={going ? tr('Gedirəm') : tr('Gəlirəm')}>

@@ -84,7 +84,7 @@ export default function PartnerShop() {
 
       {f.order_mode !== 'none' ? (
         <Card style={{ gap: 6, borderWidth: 2, borderColor: ready ? C.green : C.yellow }}>
-          <Text style={[s.title, { color: ready ? C.green : '#8A5A00' }]}>{ready ? `✅ ${tr('Sakinlər sizdən sifariş verə bilir')}` : `⚠️ ${tr('Sakinlər hələ sifariş verə bilmir')}`}</Text>
+          <Text style={[s.title, { color: ready ? C.green : '#8A5A00' }]}>{ready ? `${tr('Sakinlər sizdən sifariş verə bilir')}` : `${tr('Sakinlər hələ sifariş verə bilmir')}`}</Text>
           {(sells ? checks : checks.slice(0, 1)).map(([ok, t, fix]) => (
             <Row key={t} style={{ alignItems: 'flex-start' }}>
               <Ionicons name={ok ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={ok ? C.green : C.muted} />
@@ -108,8 +108,8 @@ export default function PartnerShop() {
           <Card style={{ gap: 0 }}>
             <Toggle label={tr('Sifariş qəbul edirəm')} sub={tr('Bağlasanız «Sifariş ver» düyməniz gizlənir')} value={f.orders_on} onChange={(v) => quick({ orders_on: v })} />
             {mods?.voice !== false ? <Toggle label={tr('Səsli sifariş')} sub={tr('Sakin danışır, siz dinləyib karta çevirirsiniz')} value={f.voice_on} onChange={(v) => quick({ voice_on: v })} /> : null}
-            <Toggle label={tr('💵 Nağd ödəniş')} sub={tr('Sakin təhvil zamanı nağd ödəyir')} value={f.pay_cash !== false} onChange={(v) => { if (!v && !f.pay_card) return Alert.alert(tr('Ən azı bir üsul açıq olmalıdır')); quick({ pay_cash: v }); }} />
-            <Toggle label={tr('💳 Kartla ödəniş (kuryerdə terminal)')} sub={tr('Sakin sifarişdə «Nağd» və ya «Kartla» seçir')} value={!!f.pay_card} onChange={(v) => { if (!v && f.pay_cash === false) return Alert.alert(tr('Ən azı bir üsul açıq olmalıdır')); quick({ pay_card: v }); }} />
+            <Toggle label={tr('Nağd ödəniş')} sub={tr('Sakin təhvil zamanı nağd ödəyir')} value={f.pay_cash !== false} onChange={(v) => { if (!v && !f.pay_card) return Alert.alert(tr('Ən azı bir üsul açıq olmalıdır')); quick({ pay_cash: v }); }} />
+            <Toggle label={tr('Kartla ödəniş (kuryerdə terminal)')} sub={tr('Sakin sifarişdə «Nağd» və ya «Kartla» seçir')} value={!!f.pay_card} onChange={(v) => { if (!v && f.pay_cash === false) return Alert.alert(tr('Ən azı bir üsul açıq olmalıdır')); quick({ pay_card: v }); }} />
           </Card>
           <Row>
             <View style={{ flex: 1 }}><Field label={tr('Çatdırılma ₼')} value={f.delivery_fee ? String(f.delivery_fee) : ''} onChangeText={(v) => set({ delivery_fee: num(v) || 0 })} keyboardType="decimal-pad" placeholder="0" /></View>
@@ -179,7 +179,7 @@ function MenuEditor({ placeId, items, onChanged, ordersOn, onOpenOrders }: { pla
     setD(null);
     onChanged();
     if (first && !ordersOn)
-      Alert.alert(tr('Menyuya əlavə olundu ✓'), tr('Sifariş qəbulunu indi açım? Açıq olanda sakinlər «Sifariş ver»də sizi görəcək.'), [{ text: tr('Sonra') }, { text: tr('Aç'), onPress: onOpenOrders }]);
+      Alert.alert(tr('Menyuya əlavə olundu'), tr('Sifariş qəbulunu indi açım? Açıq olanda sakinlər «Sifariş ver»də sizi görəcək.'), [{ text: tr('Sonra') }, { text: tr('Aç'), onPress: onOpenOrders }]);
   };
   const del = (m: Draft) =>
     Alert.alert(tr('Silinsin?'), m.name, [{ text: tr('Xeyr') }, { text: tr('Sil'), style: 'destructive', onPress: async () => { await supabase.from('menu_items').delete().eq('id', m.id); setD(null); onChanged(); } }]);

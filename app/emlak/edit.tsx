@@ -113,7 +113,7 @@ export default function EditListing() {
     const { error } = id ? await supabase.from('listings').update(row).eq('id', Number(id)) : await supabase.from('listings').insert(row);
     setBusy(false);
     if (error) return Alert.alert(tr('Alınmadı'), error.message);
-    if (!id && !isAdmin) Alert.alert(tr('Göndərildi ✅'), agentMode && f.kind === 'estate' ? tr('Elan dərc olundu ✅') : tr('Admin yoxlayıb təsdiqləyən kimi elanınız görünəcək və bildiriş alacaqsınız.'));
+    if (!id && !isAdmin) Alert.alert(tr('Göndərildi'), agentMode && f.kind === 'estate' ? tr('Elan dərc olundu') : tr('Admin yoxlayıb təsdiqləyən kimi elanınız görünəcək və bildiriş alacaqsınız.'));
     goBack();
   };
 
@@ -242,15 +242,15 @@ export default function EditListing() {
       )}
       {id && f.status === 'closed' ? (
         <Btn title={tr('Yenidən aç')} icon="refresh" onPress={() => rpc<string>('listing_reopen', { p_id: Number(id) })
-          .then((st) => { Alert.alert(st === 'active' ? tr('Elan yenidən aktivdir ✅') : tr('Göndərildi ✅'), st === 'active' ? '' : tr('Admin yoxlayıb təsdiqləyən kimi elanınız görünəcək və bildiriş alacaqsınız.')); goBack(); })
+          .then((st) => { Alert.alert(st === 'active' ? tr('Elan yenidən aktivdir') : tr('Göndərildi'), st === 'active' ? '' : tr('Admin yoxlayıb təsdiqləyən kimi elanınız görünəcək və bildiriş alacaqsınız.')); goBack(); })
           .catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message))} />
       ) : null}
       {id && agentMode && !isAdmin && f.status === 'active' ? (
         <Btn
-          title={isFuture(vipUntil) ? tr('VIP-i götür') : `⭐ ${tr('VIP et (7 gün)')} · ${ecfg?.me?.vip_used ?? 0}/${ecfg?.me?.vip ?? 0}`}
+          title={isFuture(vipUntil) ? tr('VIP-i götür') : `${tr('VIP et (7 gün)')} · ${ecfg?.me?.vip_used ?? 0}/${ecfg?.me?.vip ?? 0}`}
           kind="ghost"
           onPress={() => rpc('agent_feature', { p_id: Number(id), p_on: !isFuture(vipUntil) })
-            .then(() => { setVipUntil(isFuture(vipUntil) ? null : daysFromNow(7)); Alert.alert(tr('Yadda saxlandı ✅')); })
+            .then(() => { setVipUntil(isFuture(vipUntil) ? null : daysFromNow(7)); Alert.alert(tr('Yadda saxlandı')); })
             .catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message))}
         />
       ) : null}
@@ -274,7 +274,7 @@ export default function EditListing() {
         </Row>
       ) : null}
       {id && isAdmin ? (
-        <Btn title={tr('Müddəti uzat (+30 gün)')} kind="ghost" icon="time" onPress={() => rpc('admin_listing', { p_id: Number(id), p_action: 'extend', p_days: 30 }).then(() => Alert.alert(tr('Uzadıldı ✅'))).catch((e) => Alert.alert(e.message))} />
+        <Btn title={tr('Müddəti uzat (+30 gün)')} kind="ghost" icon="time" onPress={() => rpc('admin_listing', { p_id: Number(id), p_action: 'extend', p_days: 30 }).then(() => Alert.alert(tr('Uzadıldı'))).catch((e) => Alert.alert(e.message))} />
       ) : null}
     </Screen>
   );

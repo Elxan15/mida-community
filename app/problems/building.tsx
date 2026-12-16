@@ -64,7 +64,7 @@ export default function BuildingHistory() {
       <Segmented<Range> value={range} onChange={setRange} items={[{ key: 'month', label: tr('Bu ay') }, { key: '90', label: tr('90 gün') }]} />
 
       <View style={{ backgroundColor: top ? '#D9731A' : C.green, borderRadius: 26, padding: 18, gap: 6 }}>
-        <Text style={{ color: 'rgba(255,255,255,.9)', fontWeight: '800', fontSize: 12.5 }}>🏢 {[h.area, h.building].filter(Boolean).join(' · ')}</Text>
+        <Text style={{ color: 'rgba(255,255,255,.9)', fontWeight: '800', fontSize: 12.5 }}>{[h.area, h.building].filter(Boolean).join(' · ')}</Text>
         <Text style={{ color: '#fff', fontWeight: '900', fontSize: 20, lineHeight: 26 }}>
           {top
             ? `${where} ${h.building}: ${tr(kindOf(top.kind).label).toLocaleLowerCase('az')} ${top.n} ${tr('dəfə kəsilib')}, ${tr('cəmi')} ${hoursText(top.minutes)}`
@@ -93,7 +93,7 @@ export default function BuildingHistory() {
         </View>
       ) : null}
 
-      <Title>📨 {tr('İdarəyə müraciət')}</Title>
+      <Title>{tr('İdarəyə müraciət')}</Title>
       <Card style={{ gap: 10 }}>
         <Text style={s.muted}>{tr('Hazır mətn — kopyalayın və ya birbaşa göndərin.')}</Text>
         <View style={{ backgroundColor: '#F7F5F0', borderRadius: 14, padding: 12 }}>

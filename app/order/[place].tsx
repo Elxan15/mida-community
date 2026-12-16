@@ -80,13 +80,13 @@ export default function OrderPlace() {
     if (lines.length && !free && p.min_order && sub < Number(p.min_order)) return Alert.alert(tr('Minimum sifariş'), az(p.min_order));
     const summary = [
       ...lines.map((l) => `• ${l.name} ×${l.qty} — ${az(Number(l.price) * l.qty)}`),
-      text.trim() ? `✍️ ${text.trim()}` : '',
-      voice ? `🎙 ${tr('Səsli sifariş')}` : '',
+      text.trim() ? `${text.trim()}` : '',
+      voice ? `${tr('Səsli sifariş')}` : '',
       '',
       lines.length ? `${tr('Cəmi')}: ${az(total)}${fee ? ` (${tr('çatdırılma')} ${az(fee)})` : ''}` : '',
       free ? tr('Yazı/səs üçün qiyməti partnyor yazacaq — siz təsdiqləyəndən sonra hazırlanır.') : '',
-      `📍 ${addr.trim() || tr('Binanız')}`,
-      `${payM === 'card' ? '💳 ' + tr('Kartla (kuryerdə)') : '💵 ' + tr('Nağd')}`,
+      `${addr.trim() || tr('Binanız')}`,
+      `${payM === 'card' ? '' + tr('Kartla (kuryerdə)') : '' + tr('Nağd')}`,
     ].filter((x, i, a) => x || a[i - 1]).join('\n');
     Alert.alert(tr('Əminsiniz?'), summary, [
       { text: tr('Ləğv et'), style: 'cancel' },
@@ -124,11 +124,11 @@ export default function OrderPlace() {
       <Stack.Screen options={{ title: p.name }} />
       {p.photos?.[0] || p.image_url ? <Photo uri={p.photos?.[0] || p.image_url} h={150} /> : null}
       <Row style={{ flexWrap: 'wrap', gap: 6 }}>
-        <Text style={s.pill}>⏱ {p.prep_min} {tr('dəq')}</Text>
-        <Text style={s.pill}>🛵 {fee ? az(fee) : tr('pulsuz çatdırılma')}</Text>
+        <Text style={s.pill}>{p.prep_min} {tr('dəq')}</Text>
+        <Text style={s.pill}>{fee ? az(fee) : tr('pulsuz çatdırılma')}</Text>
         {p.min_order ? <Text style={s.pill}>{tr('min.')} {az(p.min_order)}</Text> : null}
         {p.free_from ? <Text style={s.pill}>{az(p.free_from)}{tr('-dan pulsuz')}</Text> : null}
-        {p.discount_text ? <Text style={[s.pill, { backgroundColor: C.yellowSoft }]}>🎁 {p.discount_text}</Text> : null}
+        {p.discount_text ? <Text style={[s.pill, { backgroundColor: C.yellowSoft }]}>{p.discount_text}</Text> : null}
       </Row>
       {data?.open ? <Note icon="gift-outline">{tr('Tətbiqdən verilən sifarişə 2 qat bonus — çatdırılandan sonra hesabınıza yazılır.')}</Note> : null}
       {!data?.open ? <Note icon="pause-circle-outline">{tr('Bu partnyor hazırda onlayn sifariş qəbul etmir. Zəng edə bilərsiniz.')}</Note> : null}
@@ -169,7 +169,7 @@ export default function OrderPlace() {
           <Field label={tr('Sifarişiniz')} value={text} onChangeText={setText} multiline placeholder={tr('Məs: 2 tantuni, biri acısız + 1 ayran')} />
           {canVoice ? (voice ? (
             <Card style={{ gap: 8 }}>
-              <Text style={s.title}>🎙 {tr('Səsli sifariş hazırdır')}</Text>
+              <Text style={s.title}>{tr('Səsli sifariş hazırdır')}</Text>
               <VoicePlayer url={voice} />
               <Row>
                 <Text onPress={() => setVoice(null)} style={{ color: C.red, fontWeight: '800', padding: 6 }}>{tr('Sil')}</Text>

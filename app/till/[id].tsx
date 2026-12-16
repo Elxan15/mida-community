@@ -76,7 +76,7 @@ export default function Till() {
         <Text style={{ color: C.yellow, fontWeight: '900', letterSpacing: 1 }}>{tr('İCMA PARTNYORU')}</Text>
         <Text style={{ color: '#fff', fontSize: 22, fontWeight: '900', textAlign: 'center' }}>{info.name}</Text>
         {d > 0 ? <Text style={{ color: '#fff', fontSize: 44, fontWeight: '900' }}>−{d}%</Text> : null}
-        {info.discount_text ? <Text style={{ color: 'rgba(255,255,255,.9)', textAlign: 'center' }}>🎁 {info.discount_text}</Text> : null}
+        {info.discount_text ? <Text style={{ color: 'rgba(255,255,255,.9)', textAlign: 'center' }}>{info.discount_text}</Text> : null}
       </View>
 
       {!info.is_partner || !info.card_on ? (
@@ -112,7 +112,7 @@ export default function Till() {
         )
       ) : claim ? (
         <View style={{ backgroundColor: C.yellowSoft, borderRadius: 20, padding: 18, gap: 10, alignItems: 'center' }}>
-          <Text style={{ fontSize: 40 }}>⏳</Text>
+          <Ionicons name="hourglass" size={40} color={C.teal} />
           <Text style={[s.title, { textAlign: 'center' }]}>{tr('Kassir təsdiqləyir...')}</Text>
           <Text style={[s.muted, { textAlign: 'center' }]}>{tr('Kassirə deyin ki, telefonuna gələn «Sakin endirim aldı» bildirişini təsdiqləsin.')}</Text>
         </View>

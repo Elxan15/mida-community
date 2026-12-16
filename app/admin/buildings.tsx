@@ -122,7 +122,7 @@ export default function Buildings() {
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {list.map((b) => (
-          <Chip key={b.id} label={`${b.center_lat == null && !b.polygon?.length ? '⚠ ' : ''}${b.name}${b.is_active ? '' : tr(" (gizli)")}`} onPress={() => setEdit(b)} />
+          <Chip key={b.id} label={`${b.center_lat == null && !b.polygon?.length ? '' : ''}${b.name}${b.is_active ? '' : tr(" (gizli)")}`} onPress={() => setEdit(b)} />
         ))}
       </View>
     </Screen>

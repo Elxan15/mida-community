@@ -77,7 +77,7 @@ export default function ProFaq() {
                 <Switch value={x.enabled} onValueChange={async (v) => { await supabase.from('pro_faq').update({ enabled: v }).eq('id', x.id); reload(); }} trackColor={{ true: C.teal }} />
               </Row>
               <Text style={s.body}>{x.answer}</Text>
-              <Text style={[s.muted, { fontSize: 12 }]}>🔑 {x.keywords.join(', ')}{x.hits ? ` · ${x.hits} ${tr('dəfə cavab verdi')}` : ''}</Text>
+              <Text style={[s.muted, { fontSize: 12 }]}>{x.keywords.join(', ')}{x.hits ? ` · ${x.hits} ${tr('dəfə cavab verdi')}` : ''}</Text>
               <Row style={{ gap: 16 }}>
                 <Text onPress={() => setF({ id: x.id, q: x.question, k: x.keywords.join(', '), a: x.answer })} style={{ color: C.teal, fontWeight: '800' }}>{tr('Düzəlt')}</Text>
                 <Text onPress={() => confirm(tr('Silinsin?'), x.question, async () => { await supabase.from('pro_faq').delete().eq('id', x.id); reload(); })} style={{ color: C.red, fontWeight: '800' }}>{tr('Sil')}</Text>

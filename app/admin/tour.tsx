@@ -6,6 +6,7 @@ import { useLoad } from '@/lib/hooks';
 import { confirm, rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { MiniTourSend } from '@/components/MiniTourSend';
 
 type T = { on: boolean; sent: number; started: number; done: number; not_sent: number; residents: number };
 
@@ -26,7 +27,6 @@ export default function AdminTour() {
     <Screen>
       <Stack.Screen options={{ title: tr('Tanışlıq turu') }} />
       <Card style={{ backgroundColor: C.teal }}>
-        <Text style={{ fontSize: 40 }}>🎮</Text>
         <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{tr('İnteraktiv tur')}</Text>
         <Text style={{ color: 'rgba(255,255,255,.9)' }}>{tr('Yeni sakin tətbiqi ilk dəfə açanda bildiriş gəlir. Toxunanda telefon maketində canlı simulyasiya açılır: problem bildirir, usta çağırır, heyvanını tanış edir, «Gəlirəm» basır — oynayaraq öyrənir. Bağlı bölmələr turda göstərilmir.')}</Text>
         <Btn title={tr('Önizlə — sakin necə görür')} icon="play" kind="yellow" onPress={() => router.push('/tour?preview=1')} />
@@ -49,10 +49,11 @@ export default function AdminTour() {
         <Btn title={`${tr('Göndər')} · ${data.not_sent}`} icon="paper-plane" loading={busy} disabled={!data.on || !data.not_sent}
           onPress={() => confirm(tr('Göndərilsin?'), `${data.not_sent} ${tr('sakinə «2 dəqiqəlik tur» bildirişi gedəcək.')}`, () => {
             setBusy(true);
-            rpc<number>('admin_tour_send').then((n) => { Alert.alert(tr('Göndərildi ✅'), `${n} ${tr('sakinə')}`); reload(); })
+            rpc<number>('admin_tour_send').then((n) => { Alert.alert(tr('Göndərildi'), `${n} ${tr('sakinə')}`); reload(); })
               .catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)).finally(() => setBusy(false));
           }, tr('Göndər'), false)} />
       </Card>
+      <Card><MiniTourSend /></Card>
       <Note icon="information-circle-outline">{tr('Sakinlər turu istənilən vaxt Profil → «Tətbiqlə tanışlıq» bölməsindən yenidən aça bilər.')}</Note>
     </Screen>
   );

@@ -184,7 +184,7 @@ export default function Profile() {
               { text: profile.asst_off ? tr('Yandır') : tr('Söndür'), onPress: () => rpc('asst_toggle', { p_off: !profile.asst_off }).then(() => refresh()).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
             ])} />
           {widgetsSupported ? <ListRow icon="apps" iconColor={C.icon} iconBg={C.iconBg} title={tr('Ana ekran widgetləri')} sub={tr('Bina, sifarişlər, elanlar — tətbiqi açmadan')} onPress={() => { const open = !wForce; setWForce(open); if (open) setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, wY - 12), animated: true }), 50); }} /> : null}
-          <ListRow icon="trash-bin" iconColor={C.icon} iconBg={C.iconBg} title={tr('Keşi təmizlə')} sub={tr('Telefonda yer boşaldır, məlumatlarınız qalır')} onPress={async () => { const n = await clearLocalCache().catch(() => 0); Alert.alert(tr('Təmizləndi ✅'), n ? `${n} ${tr('müvəqqəti fayl silindi')}` : tr("Keş artıq təmizdir")); }} />
+          <ListRow icon="trash-bin" iconColor={C.icon} iconBg={C.iconBg} title={tr('Keşi təmizlə')} sub={tr('Telefonda yer boşaldır, məlumatlarınız qalır')} onPress={async () => { const n = await clearLocalCache().catch(() => 0); Alert.alert(tr('Təmizləndi'), n ? `${n} ${tr('müvəqqəti fayl silindi')}` : tr("Keş artıq təmizdir")); }} />
           <ListRow icon="person-remove" iconColor={C.danger} iconBg={C.dangerSoft} title={tr('Hesabımı sil')} sub={tr('Bütün məlumatlarınız birdəfəlik silinir')} onPress={deleteAccount} />
         </Card>
 

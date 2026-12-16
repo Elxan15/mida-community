@@ -54,7 +54,7 @@ export default function PetCare() {
     <Screen footer={<Btn title={tr('Yadda saxla')} icon="checkmark" loading={busy} disabled={!dirty} onPress={() => save()} />}>
       <Stack.Screen options={{ title: `${speciesOf(pet.species).emoji} ${pet.name}` }} />
       <View style={{ backgroundColor: '#FFF8EE', borderRadius: 20, padding: 14, gap: 4, borderWidth: 1, borderColor: '#F3DFC4' }}>
-        <Text style={{ fontWeight: '900', color: '#A55C12', fontSize: 16 }}>⏰ {pet.name}{tr('-in qayğı vaxtları')}</Text>
+        <Text style={{ fontWeight: '900', color: '#A55C12', fontSize: 16 }}>{pet.name}{tr('-in qayğı vaxtları')}</Text>
         <Text style={{ color: C.ink2, fontSize: 13 }}>{tr('Vaxt çatanda real heyvanınızın adından xatırlatma gələcək: «Acmışam, yeməyimi ver». Vaxtları öz rejiminizə uyğunlaşdırın.')}</Text>
       </View>
 
@@ -84,7 +84,7 @@ export default function PetCare() {
       {data?.custom ? (
         <Btn title={tr('Standart cədvələ qaytar')} icon="refresh" kind="ghost" onPress={() => confirm(tr('Standart cədvəl?'), tr('Öz vaxtlarınız silinəcək.'), () => save(true), tr('Qaytar'))} />
       ) : null}
-      <Note icon="information-circle-outline">{tr('Bildirişləri «MİDA Asistan → 🐾 → Heyvanımın bildirişləri» bölməsində aça və ya bağlaya bilərsiniz.')}</Note>
+      <Note icon="information-circle-outline">{tr('Bildirişləri «MİDA Asistan → → Heyvanımın bildirişləri» bölməsində aça və ya bağlaya bilərsiniz.')}</Note>
 
       <Sheet visible={!!edit} onClose={() => setEdit(null)} title={edit ? `${KIND[edit.it.kind]?.e || '🐾'} ${tr(KIND[edit.it.kind]?.t || '')}` : ''}
         footer={edit ? (

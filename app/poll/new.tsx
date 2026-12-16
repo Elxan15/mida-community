@@ -48,7 +48,7 @@ export default function NewPoll() {
           <Note icon="lock-closed-outline">{tr('Sorğu açmaq hazırda bağlıdır.')}</Note>
         ) : poor ? (
           <Card style={{ backgroundColor: C.yellowSoft }}>
-            <Text style={{ fontWeight: '900', color: '#8A5A00' }}>⭐ {tr('Sorğu açmaq')} {cost} {tr('bonusdur, sizdə')} {t?.points}</Text>
+            <Text style={{ fontWeight: '900', color: '#8A5A00' }}>{tr('Sorğu açmaq')} {cost} {tr('bonusdur, sizdə')} {t?.points}</Text>
             <Text style={{ color: C.ink2 }}>{tr('Problem bildirin, qonşulara kömək edin, məsləhət verin — bonus yığılacaq.')}</Text>
             <Btn title={tr('Bonus dükanı')} kind="ghost" onPress={() => router.push('/shop')} />
           </Card>

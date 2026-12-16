@@ -56,7 +56,7 @@ export default function ProfileEdit() {
     const { error } = await supabase.auth.updateUser({ password: pw });
     if (error) return Alert.alert(tr('Alınmadı'), error.message);
     setPw('');
-    Alert.alert(tr('Şifrə dəyişdi ✅'));
+    Alert.alert(tr('Şifrə dəyişdi'));
   };
 
   return (

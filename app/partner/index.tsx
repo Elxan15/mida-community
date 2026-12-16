@@ -124,7 +124,7 @@ function Panel({ place, pkgs, onSaved }: { place: Place; pkgs: Package[]; onSave
         <Text style={{ color: 'rgba(255,255,255,.9)' }}>
           {pkg ? `${tr(pkg.name)} ${tr('paketi')}` : tr("Paket yoxdur")}
           {place.package_until ? ` · ${expired ? tr('bitib') : `${tr('qədər')} ${dateStr(place.package_until)}`}` : ''}
-          {isFuture(place.featured_until) ? tr(" · ⭐ Seçilmiş") : ''}
+          {isFuture(place.featured_until) ? tr(" · Seçilmiş") : ''}
         </Text>
         <Text style={{ color: C.yellow, fontWeight: '900', fontSize: 12, letterSpacing: 0.6, marginTop: 4 }}>{tr('HƏR GÜN')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -308,20 +308,20 @@ function Rules({ place, onSaved }: { place: Place; onSaved: () => void }) {
     }).eq('id', place.id);
     setBusy(false);
     if (error) return Alert.alert(tr('Alınmadı'), error.message);
-    Alert.alert(tr('Yadda saxlandı ✅'));
+    Alert.alert(tr('Yadda saxlandı'));
     onSaved();
   };
 
   if (!cardOn)
     return (
       <Card>
-        <Toggle label={tr('🪪 Sakin kartı')} sub={tr('Bağlıdır: kassada endirim və bonus vermirsiniz')} value={cardOn} onChange={toggleCard} />
+        <Toggle label={tr('Sakin kartı')} sub={tr('Bağlıdır: kassada endirim və bonus vermirsiniz')} value={cardOn} onChange={toggleCard} />
       </Card>
     );
   return (
     <>
       <Card>
-        <Toggle label={tr('🪪 Sakin kartı')} sub={tr('Açıqdır: sakin QR kartını göstərir, endirim və bonus alır')} value={cardOn} onChange={toggleCard} />
+        <Toggle label={tr('Sakin kartı')} sub={tr('Açıqdır: sakin QR kartını göstərir, endirim və bonus alır')} value={cardOn} onChange={toggleCard} />
       </Card>
       <Card>
         <Text style={s.title}>{tr('Sakinə endirim')}</Text>
@@ -377,7 +377,7 @@ function Info({ place, pkg, onSaved }: { place: Place; pkg?: Package; onSaved: (
     setBusy(false);
     if (error) return Alert.alert(tr('Alınmadı'), error.message);
     if (stop) setFlash('');
-    Alert.alert(stop ? 'Təklif dayandırıldı' : 'Təklif yayımlandı 🔥', stop ? '' : 'Sakinlər "İcma partnyorları" səhifəsində ən yuxarıda görəcək.');
+    Alert.alert(stop ? 'Təklif dayandırıldı' : 'Təklif yayımlandı', stop ? '' : 'Sakinlər "İcma partnyorları" səhifəsində ən yuxarıda görəcək.');
     onSaved();
   };
   const limit = pkg?.photo_limit ?? 3;
@@ -389,14 +389,14 @@ function Info({ place, pkg, onSaved }: { place: Place; pkg?: Package; onSaved: (
     }).eq('id', place.id);
     setBusy(false);
     if (error) return Alert.alert(tr('Alınmadı'), error.message);
-    Alert.alert(tr('Yadda saxlandı ✅'));
+    Alert.alert(tr('Yadda saxlandı'));
     onSaved();
   };
   return (
     <>
       {place.is_partner ? (
         <View style={{ backgroundColor: '#FFF4E5', borderRadius: 18, padding: 14, gap: 8, borderWidth: 2, borderColor: '#F2994A' }}>
-          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>{tr('🔥 Flash təklif')}</Text>
+          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>{tr('Flash təklif')}</Text>
           <Text style={s.muted}>{tr("Qısa müddətli xüsusi təklif — partnyorlar səhifəsində ən yuxarıda, geri sayımla görünür.")}{flashActive ? ` ${tr('İndi aktivdir')}: ${tr('qədər')} ${timeStr(place.flash_until!)}.` : ''}</Text>
           <Field label={tr('Təklif')} value={flash} onChangeText={setFlash} placeholder={tr('Məs.: Bu gün 18:00-a qədər bütün tortlara 20%')} maxLength={120} />
           <Chips>{[2, 6, 12, 24].map((h) => <Chip key={h} label={`${h} saat`} active={flashH === h} onPress={() => setFlashH(h)} />)}</Chips>
@@ -429,7 +429,7 @@ function PushModal({ visible, place, pkg, left, onClose, onSent }: { visible: bo
     setBusy(true);
     try {
       const n = await rpc<number>('partner_push', { p_place: place.id, p_title: title, p_body: body, p_area: area });
-      Alert.alert(tr('Göndərildi ✅'), `${n} ${tr('sakinə çatdırıldı')}`);
+      Alert.alert(tr('Göndərildi'), `${n} ${tr('sakinə çatdırıldı')}`);
       setTitle('');
       setBody('');
       onSent();
@@ -491,7 +491,7 @@ function ShopCard({ placeId }: { placeId: number }) {
   return (
     <View style={{ backgroundColor: '#fff', borderRadius: 22, borderWidth: 2, borderColor: ready ? C.green : C.yellow, padding: 14, gap: 10 }}>
       <Row>
-        <Text style={{ fontSize: 28 }}>🛍</Text>
+        <Ionicons name="bag-handle" size={28} color={C.teal} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>{tr('Onlayn mağazam')}</Text>
           <Text style={{ color: ready ? C.green : '#8A5A00', fontWeight: '800', fontSize: 12.5 }}>

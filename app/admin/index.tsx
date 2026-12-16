@@ -42,7 +42,8 @@ export default function AdminHome() {
     ['İdarə', [
       ['calendar', 'Bu həftə', 'Aktiv sakinlər, cavabsız usta sorğuları və asistan sualları, partnyor müraciətləri, yeni problemlər — bir ekranda', '/admin/week'],
       ['analytics', 'Statistika', 'Bu həftə · gündəlik istifadə · hesabatlar · tətbiq xətaları', '/admin/usage'],
-      ['game-controller', 'Tanışlıq turu', 'Yeni sakinlərə interaktiv tur: önizlə, söndür/yandır, köhnələrə göndər', '/admin/tour'],
+      ['phone-portrait', 'Versiyalar', 'Kim hansı versiyadadır — iPhone və Android, kim yeniləməyib', '/admin/versions'],
+      ['game-controller', 'Turlar', 'Tam tur və hər imkanın mini turu: önizlə, seçdiyinə göndər, statistika', '/admin/tour'],
       ['chatbubbles', 'İcma müzakirəsi', 'Aç/bağla, link qadağası, söz növbəsi, açar sözlər, şikayətlər, susdurulanlar, mövzu statistikası', '/admin/hall'],
       ['options', 'İdarə mərkəzi', 'Hər bölməni aç / yalnız admin / bağla: sifariş, əmlak, avto, xidmət, icma, yolüstü…', '/admin/modules'],
     ]],
@@ -82,11 +83,11 @@ export default function AdminHome() {
   const all = sections.flatMap(([, items]) => items);
   const pick = (...routes: string[]) => routes.map((r) => all.find((x) => x[3] === r)).filter(Boolean) as Item[];
   const groups: [string, Item[]][] = [
-    ['İnsanlar', pick(...(q.trim() ? ['/admin/activity'] : []), '/admin/week', '/admin/users', '/admin/trust', '/admin/testers', '/admin/complaints')],
+    ['İnsanlar', pick(...(q.trim() ? ['/admin/activity'] : []), '/admin/week', '/admin/users', '/admin/tour', '/admin/trust', '/admin/testers', '/admin/complaints')],
     ['Məzmun', pick('/admin/hall', '/admin/polls', '/admin/phonebook', '/admin/categories', '/events', '/pets', '/admin/push')],
     ['Biznes', pick('/admin/services-report', '/admin/partners', '/admin/orders', '/emlak', '/admin/estate')],
-    ['Ərazi', pick('/admin/buildings', '/admin/tour')],
-    ['Sistem', pick('/admin/modules', '/admin/settings', '/admin/automation', '/admin/ai', '/admin/usage', '/admin/storage')],
+    ['Ərazi', pick('/admin/buildings')],
+    ['Sistem', pick('/admin/versions', '/admin/modules', '/admin/settings', '/admin/automation', '/admin/ai', '/admin/usage', '/admin/storage')],
   ];
   // heç bir bölmə itməsin: qruplara düşməyənlər «Digər»ə
   const placed = new Set(groups.flatMap(([, it]) => it.map((x) => x[3] + x[1])));

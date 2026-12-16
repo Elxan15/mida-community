@@ -18,9 +18,9 @@ import { speciesOf, type Pet } from '@/lib/pets';
 import { logQuiet } from '@/lib/errors';
 
 const SECTIONS: { key: ShopItem['section']; title: string; sub: string }[] = [
-  { key: 'look', title: '✨ Görünüş', sub: 'Profilinizi və heyvanınızı fərqləndirin' },
-  { key: 'voice', title: '📣 Səsinizi çatdırın', sub: 'Vacib sözünüz hamıya çatsın' },
-  { key: 'kind', title: '🤝 Qonşuluq', sub: 'Bonusla təşəkkür edin' },
+  { key: 'look', title: 'Görünüş', sub: 'Profilinizi və heyvanınızı fərqləndirin' },
+  { key: 'voice', title: 'Səsinizi çatdırın', sub: 'Vacib sözünüz hamıya çatsın' },
+  { key: 'kind', title: 'Qonşuluq', sub: 'Bonusla təşəkkür edin' },
 ];
 
 type Ask = null | 'pet_star' | 'push_building' | 'pin_post' | 'incident_now' | 'gift';
@@ -55,7 +55,7 @@ export default function Shop() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       setAsk(null); setText(''); setTo(null);
       reload(); refresh();
-      Alert.alert(tr('Hazırdır ✅'), okText || tr('Alış uğurla tamamlandı.'));
+      Alert.alert(tr('Hazırdır'), okText || tr('Alış uğurla tamamlandı.'));
     } catch (e) {
       Alert.alert(tr('Alınmadı'), (e as Error).message);
     } finally { setBusy(false); }
@@ -72,7 +72,7 @@ export default function Shop() {
       }
       return confirmBuy(it, tr('Çərçivə profil şəklinizə taxıldı.'));
     }
-    if (it.key === 'premium' || it.key === 'skip_ticket') return confirmBuy(it, it.key === 'premium' ? tr('30 gün Premium aktivdir 💎') : tr('Növbəti icma yazınız təsdiqsiz çıxacaq 🎫'));
+    if (it.key === 'premium' || it.key === 'skip_ticket') return confirmBuy(it, it.key === 'premium' ? tr('30 gün Premium aktivdir') : tr('Növbəti icma yazınız təsdiqsiz çıxacaq'));
     if (it.key === 'poll') return router.push('/poll/new');
     if (it.key === 'pet_star') setPets((await rpc<Pet[]>('pets_mine').catch(() => [])) || []);
     if (it.key === 'pin_post') {
@@ -110,7 +110,7 @@ export default function Shop() {
         {note ? <Text style={{ color: C.green, fontWeight: '800', fontSize: 11 }}>{note}</Text> : null}
         <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: owned ? (worn ? C.greenSoft : C.tealSoft) : poor ? '#F1EEE7' : C.yellowSoft }}>
           <Text style={{ fontWeight: '900', fontSize: 12.5, color: owned ? (worn ? C.green : C.teal) : poor ? C.muted : '#8A5A00' }}>
-            {owned ? (worn ? `✓ ${tr('Taxılıb')}` : tr('Tax')) : it.key === 'gift' ? tr('İstədiyin qədər') : `⭐ ${it.price}`}
+            {owned ? (worn ? `${tr('Taxılıb')}` : tr('Tax')) : it.key === 'gift' ? tr('İstədiyin qədər') : `${it.price}`}
           </Text>
         </View>
       </Pressable>
@@ -124,8 +124,8 @@ export default function Shop() {
         <View style={{ backgroundColor: C.dark, borderRadius: 24, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <FramedAvatar name={profile?.full_name} url={profile?.avatar_url} size={56} look={{ frame: s.frame, premium: !!premium, level: s.level }} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12, fontWeight: '800' }}>{lv.emoji} {tr(lv.name)}{premium ? tr(" · 💎 Premium") : ''}</Text>
-            <Text style={{ color: '#fff', fontSize: 30, fontWeight: '900' }}>⭐ {s.points}</Text>
+            <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12, fontWeight: '800' }}>{lv.emoji} {tr(lv.name)}{premium ? tr(" · Premium") : ''}</Text>
+            <Text style={{ color: '#fff', fontSize: 30, fontWeight: '900' }}>{s.points}</Text>
             <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12 }}>{tr('bonusunuz var')}</Text>
           </View>
           <Pressable onPress={() => router.push('/points')} hitSlop={8} accessibilityLabel={tr('Bonuslarım')}><Ionicons name="time-outline" size={24} color="#fff" /></Pressable>
@@ -147,7 +147,7 @@ export default function Shop() {
 
         {s.history.length ? (
           <View style={{ gap: 6 }}>
-            <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>🧾 {tr('Alışlarım')}</Text>
+            <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>{tr('Alışlarım')}</Text>
             {s.history.slice(0, 8).map((h, i) => {
               const it = items.find((x) => x.key === h.item);
               return (
@@ -165,27 +165,27 @@ export default function Shop() {
       </Screen>
 
       {/* heyvana ulduz */}
-      <Sheet visible={ask === 'pet_star'} onClose={() => setAsk(null)} title={`⭐ ${tr('Hansı heyvana?')}`} sub={`${priceOf('pet_star')} ${tr('bonus · 7 gün qalereyada ən yuxarıda')}`}>
+      <Sheet visible={ask === 'pet_star'} onClose={() => setAsk(null)} title={`${tr('Hansı heyvana?')}`} sub={`${priceOf('pet_star')} ${tr('bonus · 7 gün qalereyada ən yuxarıda')}`}>
         {pets.length ? pets.map((p) => (
-          <Pressable key={p.id} onPress={() => buy('pet_star', { pet_id: p.id }, `${p.name} ${tr('7 gün ulduzlu olacaq ⭐')}`)} disabled={busy} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: C.line }, pressed && { opacity: 0.8 }]}>
+          <Pressable key={p.id} onPress={() => buy('pet_star', { pet_id: p.id }, `${p.name} ${tr('7 gün ulduzlu olacaq')}`)} disabled={busy} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: C.line }, pressed && { opacity: 0.8 }]}>
             <Image source={{ uri: thumbOf(p.photos[0]) }} style={{ width: 44, height: 44, borderRadius: 22 }} />
             <Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>{speciesOf(p.species).emoji} {p.name}</Text>
-            <Text style={{ fontWeight: '900', color: '#8A5A00' }}>⭐ {priceOf('pet_star')}</Text>
+            <Text style={{ fontWeight: '900', color: '#8A5A00' }}>{priceOf('pet_star')}</Text>
           </Pressable>
         )) : <Btn title={tr('Əvvəlcə heyvanınızı əlavə edin')} icon="paw" onPress={() => { setAsk(null); router.push('/pets/new'); }} />}
       </Sheet>
 
       {/* binaya bildiriş */}
-      <Sheet visible={ask === 'push_building'} onClose={() => setAsk(null)} title={`📣 ${tr('Binaya bildiriş')}`} sub={`${priceOf('push_building')} ${tr('bonus · binanızdakı hər kəsin telefonuna düşəcək · gündə 1 dəfə')}`}
-        footer={<Btn title={`${tr('Göndər')} · ⭐ ${priceOf('push_building')}`} icon="megaphone" loading={busy} disabled={text.trim().length < 10} onPress={() => buy('push_building', { text }, tr('Mesajınız binaya göndərildi 📣'))} />}>
+      <Sheet visible={ask === 'push_building'} onClose={() => setAsk(null)} title={`${tr('Binaya bildiriş')}`} sub={`${priceOf('push_building')} ${tr('bonus · binanızdakı hər kəsin telefonuna düşəcək · gündə 1 dəfə')}`}
+        footer={<Btn title={`${tr('Göndər')} · ⭐ ${priceOf('push_building')}`} icon="megaphone" loading={busy} disabled={text.trim().length < 10} onPress={() => buy('push_building', { text }, tr('Mesajınız binaya göndərildi'))} />}>
         <Field label={tr('Mesajınız')} value={text} onChangeText={setText} multiline maxLength={200} placeholder={tr('Məsələn: Sabah 10:00-da girişdə iclas var, hamınızı gözləyirik')} style={{ minHeight: 90, textAlignVertical: 'top' }} />
         <Text style={{ color: C.muted, fontSize: 12 }}>{text.length}/200 · {tr('Reklam və təhqir qadağandır — admin görür.')}</Text>
       </Sheet>
 
       {/* yazını yuxarıda saxla */}
-      <Sheet visible={ask === 'pin_post'} onClose={() => setAsk(null)} title={`📌 ${tr('Hansı yazınız?')}`} sub={`${priceOf('pin_post')} ${tr('bonus · 24 saat lentin başında')}`}>
+      <Sheet visible={ask === 'pin_post'} onClose={() => setAsk(null)} title={`${tr('Hansı yazınız?')}`} sub={`${priceOf('pin_post')} ${tr('bonus · 24 saat lentin başında')}`}>
         {posts.length ? posts.map((p) => (
-          <Pressable key={p.id} onPress={() => buy('pin_post', { post_id: p.id }, tr('Yazınız 24 saat yuxarıda qalacaq 📌'))} disabled={busy} style={({ pressed }) => [{ padding: 12, borderRadius: 14, borderWidth: 1, borderColor: C.line, gap: 2 }, pressed && { opacity: 0.8 }]}>
+          <Pressable key={p.id} onPress={() => buy('pin_post', { post_id: p.id }, tr('Yazınız 24 saat yuxarıda qalacaq'))} disabled={busy} style={({ pressed }) => [{ padding: 12, borderRadius: 14, borderWidth: 1, borderColor: C.line, gap: 2 }, pressed && { opacity: 0.8 }]}>
             <Text style={{ fontWeight: '800', color: C.ink }} numberOfLines={2}>{p.title || p.body}</Text>
             <Text style={{ color: C.muted, fontSize: 12 }}>{ago(p.created_at)}</Text>
           </Pressable>
@@ -193,9 +193,9 @@ export default function Shop() {
       </Sheet>
 
       {/* problemi dərhal təsdiqlə */}
-      <Sheet visible={ask === 'incident_now'} onClose={() => setAsk(null)} title={`🚨 ${tr('Hansı problem?')}`} sub={`${priceOf('incident_now')} ${tr('bonus · qonşuları gözləmədən təsdiqlənir, hamıya bildiriş gedir. Yalan bildiriş üçün admin cəza verə bilər.')}`}>
+      <Sheet visible={ask === 'incident_now'} onClose={() => setAsk(null)} title={`${tr('Hansı problem?')}`} sub={`${priceOf('incident_now')} ${tr('bonus · qonşuları gözləmədən təsdiqlənir, hamıya bildiriş gedir. Yalan bildiriş üçün admin cəza verə bilər.')}`}>
         {incs.length ? incs.map((i) => (
-          <Pressable key={i.id} onPress={() => buy('incident_now', { incident_id: i.id }, tr('Problem təsdiqləndi və hamıya bildiriş getdi 🚨'))} disabled={busy} style={({ pressed }) => [{ padding: 12, borderRadius: 14, borderWidth: 1, borderColor: C.line }, pressed && { opacity: 0.8 }]}>
+          <Pressable key={i.id} onPress={() => buy('incident_now', { incident_id: i.id }, tr('Problem təsdiqləndi və hamıya bildiriş getdi'))} disabled={busy} style={({ pressed }) => [{ padding: 12, borderRadius: 14, borderWidth: 1, borderColor: C.line }, pressed && { opacity: 0.8 }]}>
             <Text style={{ fontWeight: '800', color: C.ink }}>{i.title || i.kind}</Text>
             <Text style={{ color: C.muted, fontSize: 12 }}>{ago(i.created_at)}</Text>
           </Pressable>
@@ -203,8 +203,8 @@ export default function Shop() {
       </Sheet>
 
       {/* qonşuya təşəkkür */}
-      <Sheet visible={ask === 'gift'} onClose={() => { setAsk(null); setTo(null); }} title={`🙏 ${tr('Qonşuya təşəkkür')}`} sub={tr('Öz bonusunuzdan hədiyyə edin · gündə ən çoxu 1000')}
-        footer={to ? <Btn title={`${to.full_name.split(' ')[0]} ${tr('üçün')} ⭐ ${amount} ${tr('göndər')}`} icon="heart" loading={busy} disabled={amount > s.points} onPress={() => buy('gift', { user_id: to.id, amount, note: text }, `${to.full_name.split(' ')[0]} ${tr('sizin hədiyyənizi aldı ❤️')}`)} /> : undefined}>
+      <Sheet visible={ask === 'gift'} onClose={() => { setAsk(null); setTo(null); }} title={`${tr('Qonşuya təşəkkür')}`} sub={tr('Öz bonusunuzdan hədiyyə edin · gündə ən çoxu 1000')}
+        footer={to ? <Btn title={`${to.full_name.split(' ')[0]} ${tr('üçün')} ⭐ ${amount} ${tr('göndər')}`} icon="heart" loading={busy} disabled={amount > s.points} onPress={() => buy('gift', { user_id: to.id, amount, note: text }, `${to.full_name.split(' ')[0]} ${tr('sizin hədiyyənizi aldı')}`)} /> : undefined}>
         {to ? (
           <>
             <Row>
@@ -213,7 +213,7 @@ export default function Shop() {
               <Text onPress={() => setTo(null)} style={{ color: C.muted, fontWeight: '800' }}>{tr('Dəyiş')}</Text>
             </Row>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {[10, 50, 100, 200, 500].map((n) => <Chip key={n} label={`⭐ ${n}`} active={amount === n} onPress={() => setAmount(n)} />)}
+              {[10, 50, 100, 200, 500].map((n) => <Chip key={n} label={`${n}`} active={amount === n} onPress={() => setAmount(n)} />)}
             </View>
             <Field label={tr('Qeyd (könüllü)')} value={text} onChangeText={setText} maxLength={120} placeholder={tr('Kömək etdiyin üçün sağ ol!')} />
           </>

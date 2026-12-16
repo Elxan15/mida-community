@@ -16,7 +16,7 @@ import { tr } from '@/lib/i18n';
 const TEMPLATES: { key: string; e: string; label: string; kind: Post['kind']; title: string; body: string }[] = [
   { key: 'rent', e: '🏠', label: 'Kirayə', kind: 'fikir', title: 'Kirayə verilir: ', body: 'Neçə otaq: \nMərtəbə: \nQiymət (ay): \nNə vaxtdan: \nƏlaqə: ' },
   { key: 'sale', e: '🏷', label: 'Satış', kind: 'fikir', title: 'Satıram: ', body: 'Nə: \nVəziyyəti: \nQiymət: \nHaradan götürmək olar: ' },
-  { key: 'lost', e: '🔎', label: 'İtən əşya', kind: 'itdi', title: 'İtib: ', body: 'Nə itib: \nHarada və nə vaxt: \nTapan zəng etsin və ya yazsın 🙏' },
+  { key: 'lost', e: '🔎', label: 'İtən əşya', kind: 'itdi', title: 'İtib: ', body: 'Nə itib: \nHarada və nə vaxt: \nTapan zəng etsin və ya yazsın' },
   { key: 'gift', e: '🎁', label: 'Hədiyyə', kind: 'paylas', title: 'Hədiyyə: ', body: 'Nə: \nVəziyyəti: \nHaradan götürmək olar: ' },
 ];
 
@@ -116,7 +116,7 @@ export default function NewPost() {
     setBusy(false);
     if (error) return Alert.alert(tr('Göndərilmədi'), error.message);
     const d = data as { id: number; status: string };
-    if (d.status === 'pending') Alert.alert(tr('Göndərildi ✓'), tr('Admin baxandan sonra hamıya görünəcək. Nəticə barədə bildiriş alacaqsınız.'));
+    if (d.status === 'pending') Alert.alert(tr('Göndərildi'), tr('Admin baxandan sonra hamıya görünəcək. Nəticə barədə bildiriş alacaqsınız.'));
     router.replace(`/community/${d.id}`);
   };
 
@@ -165,7 +165,7 @@ export default function NewPost() {
       <Btn title={photo ? tr("Şəkli dəyiş") : tr("Şəkil əlavə et")} kind="ghost" icon="camera" onPress={() => profile && askPhoto(profile.id, 'post', setPhoto)} />
       {isAdmin ? (
         <View style={{ backgroundColor: urgent ? C.redSoft : '#F7F5F0', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 4 }}>
-          <Toggle label={`📣 ${tr('Vacib — hamıya bildiriş')}`} sub={tr('Bildiriş bütün sakinlərə gedir, İcma bildirişlərini söndürənlərə də. Yalnız həqiqətən vacib hallarda.')} value={urgent} onChange={setUrgent} />
+          <Toggle label={`${tr('Vacib — hamıya bildiriş')}`} sub={tr('Bildiriş bütün sakinlərə gedir, İcma bildirişlərini söndürənlərə də. Yalnız həqiqətən vacib hallarda.')} value={urgent} onChange={setUrgent} />
         </View>
       ) : null}
       <Text style={s.muted}>{tr('Hörmətli olun. Admin qaydalara uyğun olmayan yazıları silə bilər.')}</Text>

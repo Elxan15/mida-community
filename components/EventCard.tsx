@@ -48,7 +48,7 @@ export function EventCard({ e, onRsvp, compact }: { e: MidaEvent; onRsvp?: (e: M
   const past = isPast(e);
   const left = spotsLeft(e);
   const going = e.my === 'going';
-  const btn = past ? null : going ? { t: '✓ ' + tr('Gedirəm'), bg: C.greenSoft, c: C.green } : e.my === 'wait' ? { t: tr('Növbədəsiniz'), bg: C.yellowSoft, c: '#7A5B00' } : left === 0 ? { t: tr('Növbəyə yazıl'), bg: C.sand, c: C.ink } : { t: tr('Gəlirəm'), bg: k.color, c: '#fff' };
+  const btn = past ? null : going ? { t: '' + tr('Gedirəm'), bg: C.greenSoft, c: C.green } : e.my === 'wait' ? { t: tr('Növbədəsiniz'), bg: C.yellowSoft, c: '#7A5B00' } : left === 0 ? { t: tr('Növbəyə yazıl'), bg: C.sand, c: C.ink } : { t: tr('Gəlirəm'), bg: k.color, c: '#fff' };
   return (
     <Pressable onPress={() => router.push(`/events/${e.id}`)} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: e.official ? C.yellow : C.line, overflow: 'hidden', opacity: e.status === 'cancelled' ? 0.55 : 1 }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={e.title}>
       {compact ? null : (
@@ -59,7 +59,7 @@ export function EventCard({ e, onRsvp, compact }: { e: MidaEvent; onRsvp?: (e: M
           <Text style={{ position: 'absolute', right: 16, fontSize: 44 }}>{k.emoji}</Text>
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
             {live ? <Text style={{ backgroundColor: C.red, color: '#fff', fontSize: 10.5, fontWeight: '900', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' }}>● {tr('İNDİ GEDİR')}</Text> : null}
-            {e.official ? <Text style={{ backgroundColor: C.yellow, color: C.ink, fontSize: 10.5, fontWeight: '900', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' }}>📣 {tr('RƏSMİ')}</Text> : null}
+            {e.official ? <Text style={{ backgroundColor: C.yellow, color: C.ink, fontSize: 10.5, fontWeight: '900', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' }}>{tr('RƏSMİ')}</Text> : null}
             {e.status === 'cancelled' ? <Text style={{ backgroundColor: '#fff', color: C.red, fontSize: 10.5, fontWeight: '900', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' }}>{tr('LƏĞV OLUNUB')}</Text> : null}
           </View>
           <Text style={{ position: 'absolute', left: 14, bottom: 9, color: 'rgba(255,255,255,.88)', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>{tr(k.label).toLocaleUpperCase('az')}{e.repeat_weekly ? ' · ' + tr('HƏR HƏFTƏ') : ''}</Text>
@@ -70,8 +70,8 @@ export function EventCard({ e, onRsvp, compact }: { e: MidaEvent; onRsvp?: (e: M
           {compact ? <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: k.color + '1A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 21 }}>{k.emoji}</Text></View> : null}
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ fontSize: 15.5, fontWeight: '900', color: C.ink }} numberOfLines={2}>{e.title}</Text>
-            <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>🕒 {whenText(e)}</Text>
-            <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>📍 {e.place_name}</Text>
+            <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>{whenText(e)}</Text>
+            <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>{e.place_name}</Text>
           </View>
           <PricePill e={e} />
         </View>

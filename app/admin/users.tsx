@@ -86,7 +86,7 @@ export default function Users() {
               <Text style={s.muted}>{prettyPhone(u.phone)} · {g.address(u.building_id, u.apartment) || 'ünvansız'}</Text>
             </View>
             {u.role !== 'resident' ? <Badge text={u.role === 'superadmin' ? tr("Baş admin") : tr("Admin")} tone="red" /> : null}
-            {strikes?.[u.id] ? <Badge text={`⚠️ ${strikes[u.id]}`} tone="yellow" /> : null}
+            {strikes?.[u.id] ? <Badge text={`${strikes[u.id]}`} tone="yellow" /> : null}
             {u.status === 'blocked' ? <Badge text={u.block_kind === 'complaints' ? tr('Şikayətə görə blok') : tr('Blok')} tone={u.block_kind === 'complaints' ? 'red' : 'gray'} /> : null}
           </Row>
         </Card>
@@ -104,15 +104,15 @@ export default function Users() {
               </View>
               <Ionicons name="close-circle" size={30} color={C.muted} onPress={() => setSel(null)} />
             </Row>
-            <Text style={s.body}>📍 {g.address(sel.building_id, sel.apartment) || 'ünvan yoxdur'}</Text>
-            <Text style={s.body}>⭐ {sel.points} bonus · {sel.hide_phone ? tr("nömrə gizli") : tr("nömrə açıq")} · {sel.hide_address ? tr("ünvan gizli") : tr("ünvan açıq")}</Text>
+            <Text style={s.body}>{g.address(sel.building_id, sel.apartment) || 'ünvan yoxdur'}</Text>
+            <Text style={s.body}>{sel.points} bonus · {sel.hide_phone ? tr("nömrə gizli") : tr("nömrə açıq")} · {sel.hide_address ? tr("ünvan gizli") : tr("ünvan açıq")}</Text>
             <Row>
               <Btn title={tr('Zəng')} icon="call" kind="ghost" onPress={() => call(sel.phone)} style={{ flex: 1 }} />
               <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(sel.phone)} style={{ flex: 1 }} />
             </Row>
             {sel.status === 'blocked' ? (
               <Card style={{ backgroundColor: C.redSoft, borderColor: C.redSoft }}>
-                <Text style={{ fontWeight: '900', color: C.red }}>⛔ {sel.block_kind === 'complaints' ? tr('Çoxlu şikayətə görə avtomatik bloklanıb') : tr('Admin bloklayıb')}</Text>
+                <Text style={{ fontWeight: '900', color: C.red }}>{sel.block_kind === 'complaints' ? tr('Çoxlu şikayətə görə avtomatik bloklanıb') : tr('Admin bloklayıb')}</Text>
                 {sel.block_note ? <Text style={s.body}>{sel.block_note}</Text> : null}
               </Card>
             ) : null}
@@ -140,7 +140,7 @@ export default function Users() {
                 <Text style={s.muted}>{pc.on ? `${pc.limit} ${tr('fərqli sakinə çatanda hesab avtomatik bloklanır')}` : tr('Avtomatik blok söndürülüb')}</Text>
                 {pc.complaints.map((c) => (
                   <View key={`c${c.id}`} style={{ gap: 2, opacity: c.status === 'dismissed' ? 0.5 : 1 }}>
-                    <Text style={{ fontWeight: '800', color: C.red }}>⚠️ {c.reason} <Text style={s.muted}>· {c.name} · {dateStr(c.at)}</Text></Text>
+                    <Text style={{ fontWeight: '800', color: C.red }}>{c.reason} <Text style={s.muted}>· {c.name} · {dateStr(c.at)}</Text></Text>
                     {c.body ? <Text style={s.body}>{c.body}</Text> : null}
                     {c.status !== 'dismissed' ? <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => act(async () => { await rpc('admin_complaint_set', { p_id: c.id, p_status: 'dismissed' }); setPc(await rpc<PC>('admin_pro_complaints', { p_pro: sel.id })); }, false)}>{tr('Əsassızdır — sayılmasın')}</Text> : <Text style={s.muted}>{tr('Əsassız sayılıb')}</Text>}
                   </View>

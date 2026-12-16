@@ -116,7 +116,7 @@ export default function EventPage() {
     <Btn title={tr('Növbədən çıx')} kind="ghost" loading={busy} onPress={() => rsvp(null)} />
   ) : (
     <Row>
-      <Btn title={e.my === 'maybe' ? '✓ ' + tr('Bəlkə') : tr('Bəlkə')} kind="ghost" disabled={busy} onPress={() => rsvp(e.my === 'maybe' ? null : 'maybe')} style={{ flex: 1 }} />
+      <Btn title={e.my === 'maybe' ? '' + tr('Bəlkə') : tr('Bəlkə')} kind="ghost" disabled={busy} onPress={() => rsvp(e.my === 'maybe' ? null : 'maybe')} style={{ flex: 1 }} />
       <Btn title={left === 0 ? tr('Növbəyə yazıl') : tr('Gəlirəm') + ' 🙌'} loading={busy} onPress={() => rsvp('going')} style={{ flex: 2, backgroundColor: k.color }} />
     </Row>
   );
@@ -132,12 +132,12 @@ export default function EventPage() {
         {e.cover_url ? <Image source={{ uri: e.cover_url }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, opacity: 0.3 }} /> : null}
         <Text style={{ position: 'absolute', right: 18, top: 18, fontSize: 64 }}>{k.emoji}</Text>
         <Text style={{ color: 'rgba(255,255,255,.88)', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>
-          {e.official ? '📣 ' + tr('RƏSMİ') + ' · ' : ''}{tr(k.label).toLocaleUpperCase('az')}{e.repeat_weekly ? ' · ' + tr('HƏR HƏFTƏ') : ''}
+          {e.official ? '' + tr('RƏSMİ') + ' · ' : ''}{tr(k.label).toLocaleUpperCase('az')}{e.repeat_weekly ? ' · ' + tr('HƏR HƏFTƏ') : ''}
         </Text>
         <Text style={{ color: '#fff', fontSize: 24, fontWeight: '900', paddingRight: 70 }}>{e.title}</Text>
         {e.status === 'published' ? (
           <View style={{ alignSelf: 'flex-start', marginTop: 6, backgroundColor: live ? C.red : 'rgba(0,0,0,.25)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 }}>
-            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12.5 }}>{live ? '● ' + tr('İndi gedir') : past ? tr('Tədbir bitib') : `⏳ ${tr('Başlamağa')} ${cd}`}</Text>
+            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12.5 }}>{live ? '● ' + tr('İndi gedir') : past ? tr('Tədbir bitib') : `${tr('Başlamağa')} ${cd}`}</Text>
           </View>
         ) : null}
       </View>
@@ -254,7 +254,7 @@ export default function EventPage() {
       {/* bitəndən sonra: necə keçdi */}
       {past && e.status === 'published' ? (
         <Card>
-          <Row><Text style={[s.title, { flex: 1 }]}>{tr('Necə keçdi?')}</Text>{e.rating ? <Text style={s.muted}>⭐ {e.rating} · {e.rating_n} {tr('rəy')}</Text> : null}</Row>
+          <Row><Text style={[s.title, { flex: 1 }]}>{tr('Necə keçdi?')}</Text>{e.rating ? <Text style={s.muted}>{e.rating} · {e.rating_n} {tr('rəy')}</Text> : null}</Row>
           {e.my === 'going' ? (
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {[1, 2, 3, 4, 5].map((n) => (

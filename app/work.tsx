@@ -24,7 +24,7 @@ export default function Work() {
       const r = await rpc<{ place_id: number; name: string }>('staff_join', { p_code: code.trim() });
       setCode('');
       await reload();
-      Alert.alert(tr('Qoşuldunuz ✅'), `${r.name} — ${tr('artıq sifarişləri görürsünüz.')}`);
+      Alert.alert(tr('Qoşuldunuz'), `${r.name} — ${tr('artıq sifarişləri görürsünüz.')}`);
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
   };
   const leave = (w: W) => Alert.alert(tr('Bu iş yerindən çıxılsın?'), w.name, [
@@ -36,10 +36,10 @@ export default function Work() {
   return (
     <Screen onRefresh={reload}>
       <Stack.Screen options={{ title: staffOnly ? tr('İş yerim') : tr('İşçi girişi'), headerBackVisible: !staffOnly }} />
-      {staffOnly ? <Text style={s.muted}>👋 {profile?.full_name}</Text> : null}
+      {staffOnly ? <Text style={s.muted}>{profile?.full_name}</Text> : null}
       {mine.map((w) => (
         <Card key={w.id}>
-          <Text style={s.title}>🏪 {w.name}</Text>
+          <Text style={s.title}>{w.name}</Text>
           <Row>
             <Btn title={tr('Sifarişlər')} icon="bag-handle" onPress={() => router.push({ pathname: '/partner/orders', params: { place: String(w.id) } })} style={{ flex: 2 }} />
             <Btn title={tr('QR oxut')} icon="scan" kind="soft" onPress={() => router.push({ pathname: '/scan', params: { mode: 'partner', place: String(w.id) } })} style={{ flex: 1 }} />
@@ -49,7 +49,7 @@ export default function Work() {
         </Card>
       ))}
       <Card>
-        <Text style={s.title}>🔑 {mine.length ? tr('Başqa iş yerinə qoşul') : tr('İş yerinə qoşul')}</Text>
+        <Text style={s.title}>{mine.length ? tr('Başqa iş yerinə qoşul') : tr('İş yerinə qoşul')}</Text>
         <Text style={s.muted}>{tr('İşlədiyiniz partnyor sizin nömrənizi əlavə edib 6 rəqəmli kod verir. Kodu buraya yazın.')}</Text>
         <View style={{ alignItems: 'center' }}>
           <TextInput value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} {...kbDoneProps} keyboardType="number-pad" placeholder="000000" placeholderTextColor="#B8C2C1" maxLength={6}

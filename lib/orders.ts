@@ -52,16 +52,16 @@ export const courierLink = (token: string) => COURIER_BASE + encodeURIComponent(
 export function courierMessage(o: PartnerOrder, placeName: string) {
   const lines = [
     `🛍 ${placeName} · sifariş #${o.id}`,
-    `📍 ${o.building ? `Bina ${o.building}` : 'MİDA'}${o.addr_note ? ` · ${o.addr_note}` : ''}`,
+    `${o.building ? `Bina ${o.building}` : 'MİDA'}${o.addr_note ? ` · ${o.addr_note}` : ''}`,
     `👤 ${o.customer}${o.phone ? ` · ${prettyPhone(o.phone)}` : ''}`,
     '',
     ...(o.items || []).map((i) => `• ${i.name} ×${i.qty} — ${az(i.price * i.qty)}`),
     o.free_text ? `✍️ ${o.free_text}` : '',
     '',
     `${o.pay_method === 'card' ? '💳' : '💵'} Alınacaq: ${az(o.total)} (${o.pay_method === 'card' ? 'kartla, terminal götürün' : 'nağd'})`,
-    '🔐 Təhvil kodu müştəridədir — QR-ı oxudun və ya kodu soruşun.',
+    'Təhvil kodu müştəridədir — QR-ı oxudun və ya kodu soruşun.',
     '',
-    `👉 Linki açın: ${courierLink(o.courier_token)}`,
+    `Linki açın: ${courierLink(o.courier_token)}`,
     'Götürəndə «Götürdüm, gəlirəm», binaya çatanda «Çatdım», verəndə «Təhvil verdim» basın.',
   ];
   return lines.filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n');

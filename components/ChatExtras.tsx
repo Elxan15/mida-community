@@ -114,7 +114,7 @@ export function MeetBubble({ m, mine, onChanged }: { m: Msg; mine: boolean; onCh
           </Pressable>
         ) : null}
         <View style={{ padding: 12, gap: 6 }}>
-          <Text style={{ fontSize: 11.5, fontWeight: '800', color: C.muted }}>📍 {tr('GÖRÜŞ')}</Text>
+          <Text style={{ fontSize: 11.5, fontWeight: '800', color: C.muted }}>{tr('GÖRÜŞ')}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
             <Text style={{ fontSize: 17, fontWeight: '900', color: C.ink }}>{whenStr(m.meta?.at)}</Text>
             {m.meta?.price ? <Text style={{ fontSize: 17, fontWeight: '900', color: C.teal }}>· {m.meta.price} ₼</Text> : null}
@@ -150,7 +150,7 @@ export function MeetBubble({ m, mine, onChanged }: { m: Msg; mine: boolean; onCh
           <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line }}>
             <Pressable onPress={() => answer(false)} style={{ flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.red, fontWeight: '900' }}>{tr('Rədd et')}</Text></Pressable>
             <View style={{ width: 1, backgroundColor: C.line }} />
-            <Pressable onPress={() => answer(true)} style={{ flex: 1.3, minHeight: 46, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.green, fontWeight: '900' }}>✓ {tr('Təsdiqlə')}</Text></Pressable>
+            <Pressable onPress={() => answer(true)} style={{ flex: 1.3, minHeight: 46, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.green, fontWeight: '900' }}>{tr('Təsdiqlə')}</Text></Pressable>
           </View>
         ) : next ? (
           <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line }}>
@@ -161,7 +161,7 @@ export function MeetBubble({ m, mine, onChanged }: { m: Msg; mine: boolean; onCh
         ) : mine && !closed ? (
           <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line }}>
             {step === 'arrived' ? (
-              <Pressable onPress={() => go('done')} style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.green, fontWeight: '900' }}>✅ {tr('Bitdi')}</Text></Pressable>
+              <Pressable onPress={() => go('done')} style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.green, fontWeight: '900' }}>{tr('Bitdi')}</Text></Pressable>
             ) : null}
             <Pressable onPress={() => Alert.alert(tr('Görüş ləğv edilsin?'), '', [{ text: tr('Xeyr'), style: 'cancel' }, { text: tr('Ləğv et'), style: 'destructive', onPress: () => go('cancel') }])}
               style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.muted, fontWeight: '800' }}>{tr('Ləğv et')}</Text></Pressable>
@@ -201,7 +201,7 @@ export function MeetSheet({ visible, onClose, onSend }: { visible: boolean; onCl
         <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(16,32,31,.45)' }} />
         <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '88%' }}>
           <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
-            <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink }}>📍 {tr('Görüş təklif et')}</Text>
+            <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink }}>{tr('Görüş təklif et')}</Text>
             <Text style={{ color: C.muted, fontSize: 13 }}>{tr('Yer, vaxt və qiyməti göndərin. Qarşı tərəf təsdiqləyəndən sonra «Yola çıxdım» və «Çatdım» qeyd edə biləcək.')}</Text>
             {loc ? <MapPreview lat={loc.lat} lng={loc.lng} w={330} h={130} /> : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>

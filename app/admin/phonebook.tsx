@@ -130,13 +130,13 @@ function SubCard({ x, cats, items, person, onDone }: { x: Sub; cats: PhoneCatego
       <Row>
         <Text style={[s.title, { flex: 1 }]}>{x.name}</Text>
         {x.new_category ? <Badge text={tr('Yeni kateqoriya')} tone="yellow" /> : null}
-        {(x.votes || 1) > 1 ? <Badge text={`👥 ${x.votes} sakin təklif edib`} tone="teal" /> : null}
+        {(x.votes || 1) > 1 ? <Badge text={`${x.votes} sakin təklif edib`} tone="teal" /> : null}
       </Row>
       <Text style={s.body}>{prettyPhone(x.phone)}{x.whatsapp ? ` · WA ${prettyPhone(x.whatsapp)}` : ''}</Text>
       {x.description ? <Text style={s.body}>{x.description}</Text> : null}
-      {x.work_hours ? <Text style={s.muted}>🕒 {x.work_hours}</Text> : null}
+      {x.work_hours ? <Text style={s.muted}>{x.work_hours}</Text> : null}
       <Text style={s.muted}>{tr("Göndərən: ")}{person?.full_name || '—'} · {prettyPhone(person?.phone)} · {ago(x.created_at)}</Text>
-      {dup ? <Text style={{ color: C.red, fontWeight: '800' }}>{tr("⚠️ Bu nömrə artıq var: ")}{dup.name}</Text> : null}
+      {dup ? <Text style={{ color: C.red, fontWeight: '800' }}>{tr("Bu nömrə artıq var: ")}{dup.name}</Text> : null}
 
       <Field label={tr('Kitabçada görünəcək ad')} value={name} onChangeText={setName} />
       <Text style={s.label}>{tr('Kateqoriya')}</Text>
@@ -176,7 +176,7 @@ function ClaimCard({ c, entry, person, onDone }: { c: Claim; entry?: PhoneEntry;
       <Text style={s.title}>{entry?.name || `#${c.entry_id}`}</Text>
       <Text style={s.body}>{tr("Kitabçadakı nömrə: ")}{prettyPhone(entry?.phone)}</Text>
       <Text style={s.body}>{tr("Müraciət edən: ")}<Text style={{ fontWeight: '800' }}>{person?.full_name}</Text> · {prettyPhone(person?.phone)}</Text>
-      <Badge text={c.phone_match ? tr("Nömrə uyğundur ✅") : tr("Nömrə uyğun deyil — zəng edib yoxlayın")} tone={c.phone_match ? 'green' : 'red'} />
+      <Badge text={c.phone_match ? tr("Nömrə uyğundur") : tr("Nömrə uyğun deyil — zəng edib yoxlayın")} tone={c.phone_match ? 'green' : 'red'} />
       {c.note ? <Text style={s.body}>“{c.note}”</Text> : null}
       <Field label={tr('Qeyd')} value={note} onChangeText={setNote} placeholder={tr('Rədd edəndə səbəb')} />
       <Row>

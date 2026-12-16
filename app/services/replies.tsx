@@ -38,7 +38,7 @@ export default function Replies() {
     if (error) return err(error);
     reload();
   };
-  const saveAuto = () => rpc('pro_set_auto_reply', { p_on: auto, p_text: autoText }).then(() => { refreshMe(); Alert.alert(tr('Yadda saxlandı ✅')); }).catch(err);
+  const saveAuto = () => rpc('pro_set_auto_reply', { p_on: auto, p_text: autoText }).then(() => { refreshMe(); Alert.alert(tr('Yadda saxlandı')); }).catch(err);
 
   return (
     <Screen>

@@ -43,17 +43,17 @@ export default function Question() {
               <Text style={{ fontWeight: '900', color: C.ink }}>{q.user?.name}</Text>
               <Text style={{ color: C.muted, fontSize: 12 }}>{q.user?.building ? `${q.user.building} · ` : ''}{ago(q.created_at)}{q.species ? ` · ${speciesOf(q.species).emoji}` : ''}</Text>
             </View>
-            {q.solved ? <Text style={{ color: C.green, fontWeight: '900', fontSize: 12 }}>✅ {tr('Həll olunub')}</Text> : null}
+            {q.solved ? <Text style={{ color: C.green, fontWeight: '900', fontSize: 12 }}>{tr('Həll olunub')}</Text> : null}
           </Row>
           <Text style={{ color: C.ink, fontSize: 16, lineHeight: 23 }}>{q.body}</Text>
           {q.photo ? <Image source={{ uri: q.photo }} style={{ width: '100%', height: 220, borderRadius: 14 }} /> : null}
           {q.mine || isAdmin ? <Text onPress={() => confirm(tr('Sual silinsin?'), '', () => rpc('pet_q_delete', { p_id: q.id }).then(() => router.back()))} style={{ color: C.muted, fontWeight: '800', alignSelf: 'flex-end' }}>{tr('Sil')}</Text> : null}
         </Card>
 
-        <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>💬 {q.answers_list?.length || 0} {tr('cavab')}</Text>
+        <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>{q.answers_list?.length || 0} {tr('cavab')}</Text>
         {(q.answers_list || []).map((a) => (
           <View key={a.id} style={{ backgroundColor: a.best ? C.greenSoft : '#fff', borderRadius: 16, borderWidth: a.best ? 1.5 : 1, borderColor: a.best ? C.green : C.line, padding: 12, gap: 6 }}>
-            {a.best ? <Text style={{ color: C.green, fontWeight: '900', fontSize: 12 }}>✅ {tr('KÖMƏK ETDİ')}</Text> : null}
+            {a.best ? <Text style={{ color: C.green, fontWeight: '900', fontSize: 12 }}>{tr('KÖMƏK ETDİ')}</Text> : null}
             <Row>
               <Avatar name={a.user?.name} url={a.user?.avatar} size={30} />
               <Text style={{ flex: 1, fontWeight: '800', color: C.ink }} numberOfLines={1}>{a.user?.name} <Text style={{ color: C.muted, fontWeight: '600', fontSize: 12 }}>· {ago(a.created_at)}</Text></Text>
@@ -65,7 +65,7 @@ export default function Question() {
                 <Text style={{ color: a.liked ? C.teal : C.muted, fontWeight: '800', fontSize: 12.5 }}>{a.likes || ''} {tr('Faydalıdır')}</Text>
               </Pressable>
               {q.mine && !q.solved && !a.mine ? (
-                <Text onPress={() => confirm(tr('Bu cavab kömək etdi?'), tr('Cavab verən qonşuya +10 bonus və təşəkkür gedəcək.'), () => rpc('pet_q_solve', { p_answer: a.id }).then(reload).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)), tr('Bəli'), false)} style={{ color: C.green, fontWeight: '900', fontSize: 12.5 }}>✅ {tr('Kömək etdi')}</Text>
+                <Text onPress={() => confirm(tr('Bu cavab kömək etdi?'), tr('Cavab verən qonşuya +10 bonus və təşəkkür gedəcək.'), () => rpc('pet_q_solve', { p_answer: a.id }).then(reload).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)), tr('Bəli'), false)} style={{ color: C.green, fontWeight: '900', fontSize: 12.5 }}>{tr('Kömək etdi')}</Text>
               ) : null}
               <View style={{ flex: 1 }} />
               {a.mine || isAdmin ? <Text onPress={() => confirm(tr('Cavab silinsin?'), '', () => rpc('pet_q_delete', { p_id: a.id, p_answer: true }).then(reload))} style={{ color: C.muted, fontSize: 12 }}>{tr('Sil')}</Text> : null}

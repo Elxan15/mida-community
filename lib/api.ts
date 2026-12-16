@@ -132,7 +132,7 @@ export async function shareItem(text: string, path?: string, viaWhatsapp = false
   const s = await settings().catch(() => ({} as Record<string, string>));
   const link = path ? `midacommunity://${path.replace(/^\//, '')}` : '';
   const site = s.share_url || 'https://midasakinleri.com';
-  const message = [text, link ? `📲 Tətbiqdə aç: ${link}` : '', `🌐 ${site}`].filter(Boolean).join('\n\n');
+  const message = [text, link ? `Tətbiqdə aç: ${link}` : '', `🌐 ${site}`].filter(Boolean).join('\n\n');
   if (viaWhatsapp) {
     const url = `whatsapp://send?text=${encodeURIComponent(message)}`;
     const ok = await Linking.canOpenURL(url).catch(() => false);
@@ -143,7 +143,7 @@ export async function shareItem(text: string, path?: string, viaWhatsapp = false
 
 export async function shareApp() {
   const s = await settings().catch(() => ({} as Record<string, string>));
-  return Share.share({ message: `${s.share_text || 'MIDA Community'}\n\n🌐 ${s.share_url || 'https://midasakinleri.com'}` });
+  return Share.share({ message: `${s.share_text || 'MIDA Community'}\n\n${s.share_url || 'https://midasakinleri.com'}` });
 }
 
 export function confirm(title: string, msg: string, onYes: () => void, yes = 'Bəli', destructive = true) {

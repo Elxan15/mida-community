@@ -82,7 +82,7 @@ export function BuildingCard({ stamp, onChange }: { stamp?: unknown; onChange?: 
     >
       {data?.building ? (
         <Text style={bs.head} numberOfLines={1}>
-          🏢 {data.area ? `${data.area} · ` : ''}{data.building}{data.residents ? ` · ${data.residents} ${tr('sakin tətbiqdə')}` : ''}
+          {data.area ? `${data.area} · ` : ''}{data.building}{data.residents ? ` · ${data.residents} ${tr('sakin tətbiqdə')}` : ''}
         </Text>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -114,14 +114,14 @@ export function BuildingCard({ stamp, onChange }: { stamp?: unknown; onChange?: 
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           {!top.mine ? (
             <Pressable onPress={meToo} disabled={busy} hitSlop={6} style={({ pressed }) => [bs.btn, { backgroundColor: '#fff' }, pressed && { opacity: 0.8 }]} accessibilityRole="button">
-              {busy ? <ActivityIndicator color={ORANGE} /> : <Text style={[bs.btnT, { color: ORANGE }]}>✋ {tr('Məndə də')}</Text>}
+              {busy ? <ActivityIndicator color={ORANGE} /> : <Text style={[bs.btnT, { color: ORANGE }]}>{tr('Məndə də')}</Text>}
             </Pressable>
           ) : null}
           {top.mine_up ? (
-            <View style={[bs.btn, bs.ghost]}><Text style={bs.btnT}>✓ {tr('Siz "gəldi" dediniz')}</Text></View>
+            <View style={[bs.btn, bs.ghost]}><Text style={bs.btnT}>{tr('Siz "gəldi" dediniz')}</Text></View>
           ) : (
             <Pressable onPress={() => askRestored(top.kind, top.id, () => changed())} hitSlop={6} style={({ pressed }) => [bs.btn, bs.ghost, pressed && { opacity: 0.8 }]} accessibilityRole="button">
-              <Text style={bs.btnT}>✓ {restoreLabel(top.kind)}</Text>
+              <Text style={bs.btnT}>{restoreLabel(top.kind)}</Text>
             </Pressable>
           )}
           {live.length > 1 ? <View style={[bs.btn, bs.soft]}><Text style={bs.btnT}>+{live.length - 1} {tr('problem')}</Text></View> : null}
@@ -130,7 +130,7 @@ export function BuildingCard({ stamp, onChange }: { stamp?: unknown; onChange?: 
 
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         <Pressable onPress={() => router.push('/problems/building')} hitSlop={6} style={({ pressed }) => [bs.btn, bs.soft, pressed && { opacity: 0.8 }]} accessibilityRole="button">
-          <Text style={bs.btnT}>📊 {tr('Bu ayın tarixçəsi')}</Text>
+          <Text style={bs.btnT}>{tr('Bu ayın tarixçəsi')}</Text>
         </Pressable>
         <Pressable onPress={() => router.push('/problems/new')} hitSlop={6} style={({ pressed }) => [bs.btn, { backgroundColor: '#fff' }, pressed && { opacity: 0.8 }]} accessibilityRole="button">
           <Text style={[bs.btnT, { color }]}>{tr('Problem bildir')} +</Text>

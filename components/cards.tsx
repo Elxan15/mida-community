@@ -26,7 +26,7 @@ export function IncidentCard({ i, onChanged }: { i: Incident; onChanged?: () => 
   const restorePill = (light: boolean) =>
     canRestore ? (
       up ? (
-        <Text style={{ fontSize: 12, fontWeight: '800', color: light ? '#fff' : C.green }}>✓ {tr('Siz "gəldi" dediniz')}</Text>
+        <Text style={{ fontSize: 12, fontWeight: '800', color: light ? '#fff' : C.green }}>{tr('Siz "gəldi" dediniz')}</Text>
       ) : (
         <Pressable
           onPress={() => askRestored(i.kind, i.id, (st) => { setUp(st !== 'red'); onChanged?.(); })}
@@ -102,7 +102,7 @@ export function IncidentCard({ i, onChanged }: { i: Incident; onChanged?: () => 
           <Text style={{ color: '#fff', fontSize: 12, fontWeight: '900' }}>{i.confirm_count} {tr('qonşu')}{i.mine ? ` · ${tr('siz də')}` : ''}</Text>
         </Row>
         {i.admin_message || i.eta ? <Text style={{ color: '#FFE9A8', fontSize: 13 }} numberOfLines={2}>{i.admin_message || ''}{i.eta ? `  ⏱ ${i.eta}` : ''}</Text> : null}
-        {i.restored_count > 0 && !up ? <Text style={{ color: '#fff', fontSize: 12.5, fontWeight: '800' }}>🟡 {i.restored_count} {tr('qonşu "gəldi" deyir')}</Text> : null}
+        {i.restored_count > 0 && !up ? <Text style={{ color: '#fff', fontSize: 12.5, fontWeight: '800' }}>{i.restored_count} {tr('qonşu "gəldi" deyir')}</Text> : null}
         {restorePill(true)}
       </Pressable>
     );
@@ -158,8 +158,8 @@ export function IncidentCard({ i, onChanged }: { i: Incident; onChanged?: () => 
       {i.note && i.note.trim() !== incTitle(i) ? <Text style={{ color: C.ink2, fontSize: 13.5 }} numberOfLines={3}>{i.note}</Text> : null}
       {i.admin_message || i.eta ? <Text style={{ color: C.ink2, fontSize: 13.5 }} numberOfLines={2}>{i.admin_message || ''}{i.eta ? `  ⏱ ${i.eta}` : ''}</Text> : null}
       {faded ? <Text style={{ color: C.ink2, fontSize: 12.5, fontWeight: '800' }}>{tr('Hələ də var? Təsdiqləyin, yoxsa özü bağlanacaq')}</Text> : null}
-      {i.restored_count > 0 && !resolved && !up ? <Text style={{ color: '#9A6B00', fontSize: 12.5, fontWeight: '800' }}>🟡 {i.restored_count} {tr('qonşu "gəldi" deyir')}</Text> : null}
-      {i.comments_count ? <Text style={s.muted}>💬 {i.comments_count}</Text> : null}
+      {i.restored_count > 0 && !resolved && !up ? <Text style={{ color: '#9A6B00', fontSize: 12.5, fontWeight: '800' }}>{i.restored_count} {tr('qonşu "gəldi" deyir')}</Text> : null}
+      {i.comments_count ? <Text style={s.muted}>{i.comments_count}</Text> : null}
       {restorePill(false)}
     </Pressable>
   );
@@ -199,7 +199,7 @@ export function PostCard({ p, author, verified, top }: { p: Post; author?: strin
           <Text style={s.muted}>{author ? ' · ' : ''}{ago(p.created_at)}</Text>
         </Row>
         <View style={{ flex: 1 }} />
-        <Text style={s.muted}>👍 {p.likes_count}</Text>
+        <Text style={s.muted}>{p.likes_count}</Text>
         <Pressable onPress={() => open(true)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.tealSoft, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5 }} accessibilityRole="button" accessibilityLabel={tr('Şərh yaz')}>
           <Ionicons name="chatbubble-outline" size={14} color={C.teal} />
           <Text style={{ color: C.teal, fontWeight: '800', fontSize: 12 }}>{p.comments_count ? p.comments_count : tr('Şərh yaz')}</Text>
@@ -251,7 +251,7 @@ export function PollCard({ poll, full }: { poll: Poll; full?: boolean }) {
           <Pressable key={i} onPress={() => vote(i)} style={{ borderRadius: 12, borderWidth: 1.5, borderColor: mine ? C.purple : C.line, overflow: 'hidden' }}>
             {voted || closed ? <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: C.purpleSoft }} /> : null}
             <Row style={{ padding: 12 }}>
-              <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{mine ? '✓ ' : ''}{o}</Text>
+              <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{mine ? '' : ''}{o}</Text>
               {voted || closed ? <Text style={{ fontWeight: '800', color: C.purple }}>{pct}%</Text> : null}
             </Row>
           </Pressable>

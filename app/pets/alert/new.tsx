@@ -75,7 +75,7 @@ export default function NewAlert() {
   return (
     <>
       <Stack.Screen options={{ title: adopt ? tr('Yuva axtarır') : lost ? tr('İtib — hamıya xəbər ver') : tr('Sahibsiz heyvan tapdım') }} />
-      <Screen footer={<Btn title={adopt ? `🏡 ${tr('Ona yuva tapaq')}` : lost ? `🚨 ${tr('Bütün kompleksə göndər')}` : `🐾 ${tr('Sahibini tapaq')}`} kind={lost ? 'danger' : 'primary'} loading={busy} disabled={up} onPress={send} />}>
+      <Screen footer={<Btn title={adopt ? `${tr('Ona yuva tapaq')}` : lost ? `${tr('Bütün kompleksə göndər')}` : `${tr('Sahibini tapaq')}`} kind={lost ? 'danger' : 'primary'} loading={busy} disabled={up} onPress={send} />}>
         {!q.pet && !adopt ? <Segmented value={kind} onChange={setKind} items={[{ key: 'lost', label: tr('Heyvanım itib') }, { key: 'found', label: tr('Heyvan tapdım') }]} /> : null}
 
         {lost && mine.length && !pet ? (
@@ -95,7 +95,7 @@ export default function NewAlert() {
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>{speciesOf(pet.species).emoji} {pet.name}</Text>
                 <Text style={{ color: C.muted, fontSize: 12.5 }}>{[pet.breed, pet.color, ageText(pet.born)].filter(Boolean).join(' · ')}</Text>
-                <Text style={{ color: C.green, fontSize: 12, fontWeight: '800' }}>✓ {tr('Şəkil və məlumat profildən götürülür')}</Text>
+                <Text style={{ color: C.green, fontSize: 12, fontWeight: '800' }}>{tr('Şəkil və məlumat profildən götürülür')}</Text>
               </View>
               {!q.pet ? <Text onPress={() => setPet(null)} style={{ color: C.muted, fontWeight: '800' }}>{tr('Dəyiş')}</Text> : null}
             </Row>
@@ -116,17 +116,17 @@ export default function NewAlert() {
         )}
 
         {adopt ? null : <Card>
-          <Text style={{ fontWeight: '800', color: C.ink2 }}>📍 {lost ? tr('Son harada görülüb?') : tr('Harada tapdınız?')}</Text>
+          <Text style={{ fontWeight: '800', color: C.ink2 }}>{lost ? tr('Son harada görülüb?') : tr('Harada tapdınız?')}</Text>
           <Field label={tr('Yer')} value={place} onChangeText={setPlace} placeholder={tr('5-ci binanın həyəti, park, uşaq meydançası…')} maxLength={80} />
-          <Btn title={pt ? `✓ ${tr('Xəritədə qeyd olunub')}` : tr('Xəritədə göstər (könüllü)')} icon="map-outline" kind={pt ? 'soft' : 'ghost'} onPress={() => setPick(true)} />
-          <Text style={{ fontWeight: '800', color: C.ink2 }}>🕒 {tr('Nə vaxt?')}</Text>
+          <Btn title={pt ? `${tr('Xəritədə qeyd olunub')}` : tr('Xəritədə göstər (könüllü)')} icon="map-outline" kind={pt ? 'soft' : 'ghost'} onPress={() => setPick(true)} />
+          <Text style={{ fontWeight: '800', color: C.ink2 }}>{tr('Nə vaxt?')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {WHEN.map((w) => <Chip key={w.m} label={tr(w.l)} active={when === w.m} onPress={() => setWhen(w.m)} />)}
           </View>
         </Card>}
 
         <Card>
-          {lost ? <Field label={`🎁 ${tr('Mükafat, ₼ (könüllü)')}`} value={reward} onChangeText={(v) => setReward(v.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={5} /> : null}
+          {lost ? <Field label={`${tr('Mükafat, ₼ (könüllü)')}`} value={reward} onChangeText={(v) => setReward(v.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={5} /> : null}
           <Field label={adopt ? tr('Onun haqqında') : tr('Əlavə qeyd')} value={body} onChangeText={setBody} multiline maxLength={600} placeholder={adopt ? tr('Niyə yuva axtarır, xasiyyəti necədir, peyvənd olunubmu, tualetə öyrəşibmi…') : lost ? tr('Adına reaksiya verir, qorxaqdır — yaxınlaşmayın, zəng edin…') : tr('Hazırda məndədir, yeməyini verdim…')} style={{ minHeight: 70, textAlignVertical: 'top' }} />
           <Toggle label={tr('Nömrəm elanda görünsün')} sub={tr('Söndürülsə, qonşular sizə tətbiqdən yazacaq və «Gördüm» basacaq')} value={phone} onChange={setPhone} />
         </Card>

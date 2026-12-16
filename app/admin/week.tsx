@@ -46,7 +46,7 @@ export default function AdminWeek() {
       </View>
 
       <View style={{ backgroundColor: waiting ? C.yellowSoft : C.greenSoft, borderRadius: 16, padding: 12 }}>
-        <Text style={{ fontWeight: '800', color: C.ink }}>{waiting ? `⏳ ${waiting} ${tr('iş sizi gözləyir')}` : `✅ ${tr('Gözləyən iş yoxdur')}`}</Text>
+        <Text style={{ fontWeight: '800', color: C.ink }}>{waiting ? `${waiting} ${tr('iş sizi gözləyir')}` : `${tr('Gözləyən iş yoxdur')}`}</Text>
       </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

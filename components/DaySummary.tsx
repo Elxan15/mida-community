@@ -24,7 +24,7 @@ export function DaySummary({ d }: { d: DaySum }) {
   return (
     <View style={{ width: '94%', backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: '#EEEAE1', overflow: 'hidden' }}>
       <View style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 8 }}>
-        <Text style={{ fontSize: 12, fontWeight: '800', color: C.muted, letterSpacing: 0.4 }}>☀️ {tr('BU GÜN')}{d.building ? ` · ${d.area ? `${d.area}, ` : ''}${d.building}` : ''}</Text>
+        <Text style={{ fontSize: 12, fontWeight: '800', color: C.muted, letterSpacing: 0.4 }}>{tr('BU GÜN')}{d.building ? ` · ${d.area ? `${d.area}, ` : ''}${d.building}` : ''}</Text>
       </View>
 
       {/* bir cümləlik nəticə — dəqiq və aydın */}
@@ -36,7 +36,7 @@ export function DaySummary({ d }: { d: DaySum }) {
         const k = kindOf(i.kind);
         return (
           <Line key={i.id} dot={i.up > 0 ? '#E0A100' : C.red} onPress={() => router.push(`/problems/${i.id}`)}
-            title={`${tr('İndi')}: ${tr(k.down).toLowerCase()}`} sub={[`${tr('başladı')} ${hm(i.at)}`, `${i.n} ${tr('nəfər bildirib')}`, i.up > 0 ? `🟡 ${i.up} ${tr('"gəldi" deyir')}` : '', i.eta ? `⏱ ${i.eta}` : ''].filter(Boolean).join(' · ')} />
+            title={`${tr('İndi')}: ${tr(k.down).toLowerCase()}`} sub={[`${tr('başladı')} ${hm(i.at)}`, `${i.n} ${tr('nəfər bildirib')}`, i.up > 0 ? `${i.up} ${tr('"gəldi" deyir')}` : '', i.eta ? `${i.eta}` : ''].filter(Boolean).join(' · ')} />
         );
       })}
       {(d.today || []).map((i) => {
@@ -67,7 +67,7 @@ export function DaySummary({ d }: { d: DaySum }) {
       ))}
 
       {d.polls ? <Line icon="stats-chart-outline" title={`${d.polls} ${tr('sorğu səsinizi gözləyir')}`} onPress={() => router.push('/community')} /> : null}
-      {empty ? <Text style={{ padding: 14, paddingTop: 0, color: C.muted }}>{tr('Hər şey sakitdir 🌿')}</Text> : null}
+      {empty ? <Text style={{ padding: 14, paddingTop: 0, color: C.muted }}>{tr('Hər şey sakitdir')}</Text> : null}
       <View style={{ height: 6 }} />
     </View>
   );

@@ -170,6 +170,7 @@ export function Btn({
   loading,
   disabled,
   style,
+  accessibilityLabel,
 }: {
   title: string;
   onPress?: () => void;
@@ -178,12 +179,14 @@ export function Btn({
   loading?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
+  accessibilityLabel?: string;
 }) {
   const bg = { primary: C.teal, ghost: '#fff', danger: C.red, yellow: C.yellow, soft: C.tealSoft }[kind];
   const fg = { primary: '#fff', ghost: C.ink, danger: '#fff', yellow: C.ink, soft: C.teal }[kind];
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       disabled={disabled || loading}
       style={({ pressed }) => [
@@ -197,7 +200,7 @@ export function Btn({
       ) : (
         <>
           {icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
-          <Text style={[s.btnText, { color: fg }]}>{title}</Text>
+          {title ? <Text style={[s.btnText, { color: fg }]}>{title}</Text> : null}
         </>
       )}
     </Pressable>

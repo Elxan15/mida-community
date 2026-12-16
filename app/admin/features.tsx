@@ -51,7 +51,7 @@ export default function AdminFeatures() {
       setBusy(true);
       try {
         const r = await rpc<number>('admin_feature_push', { p_feature: f, p_mode: m, p_users: m === 'users' ? picked.map((x) => x.id) : null, p_title: title || null, p_body: body || null });
-        Alert.alert(tr('Göndərildi ✅'), `${r} ${tr('nəfərə')}`);
+        Alert.alert(tr('Göndərildi'), `${r} ${tr('nəfərə')}`);
         reload();
       } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
     });

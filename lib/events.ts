@@ -193,8 +193,8 @@ export function inviteText(e: MidaEvent) {
     `🗓 ${dayTitle(e.starts_at)} · ${whenText(e)}`,
     `📍 ${e.place_name}${e.address ? ', ' + e.address : ''}`,
     `💵 ${priceText(e)}`,
-    e.lat && e.lng ? `🗺 https://maps.google.com/?q=${e.lat},${e.lng}` : '',
+    e.lat && e.lng ? `https://maps.google.com/?q=${e.lat},${e.lng}` : '',
     '',
-    tr('Gəlirsənsə, MİDA İcma tətbiqində «Gəlirəm» bas 🙌'),
+    tr('Gəlirsənsə, MİDA İcma tətbiqində «Gəlirəm» bas'),
   ].filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n');
 }

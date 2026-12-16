@@ -37,15 +37,15 @@ export function PlaceReviews({ placeId, owner, autoOpen }: { placeId: number; ow
   const send = () => {
     if (!stars) return Alert.alert(tr('Ulduz seçin'));
     rpc('review_place', { p_place: placeId, p_stars: stars, p_body: body })
-      .then(() => { setOpen(false); Alert.alert(tr('Təşəkkürlər ⭐'), tr('Rəyiniz qonşulara kömək edəcək.')); reload(); })
+      .then(() => { setOpen(false); Alert.alert(tr('Təşəkkürlər'), tr('Rəyiniz qonşulara kömək edəcək.')); reload(); })
       .catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
   };
   return (
     <View style={{ gap: 10 }}>
       <Title>{tr("Rəylər ")}{data.count ? `· ${Number(data.avg).toFixed(1)} ★ (${data.count})` : ''}</Title>
-      {Number(data.avg) >= 4.5 && data.count >= 5 ? <Text style={{ color: C.green, fontWeight: '900' }}>🏅 {tr('MİDA sakinlərinin seçimi')}</Text> : null}
+      {Number(data.avg) >= 4.5 && data.count >= 5 ? <Text style={{ color: C.green, fontWeight: '900' }}>{tr('MİDA sakinlərinin seçimi')}</Text> : null}
       {!owner && data.can_review && !open ? (
-        <Btn title={data.mine ? tr("Rəyimi dəyiş") : tr("⭐ Rəy yaz")} kind="ghost" onPress={() => { setOpen(true); setStars(data.mine?.stars || 0); setBody(data.mine?.body || ''); }} />
+        <Btn title={data.mine ? tr("Rəyimi dəyiş") : tr("Rəy yaz")} kind="ghost" onPress={() => { setOpen(true); setStars(data.mine?.stars || 0); setBody(data.mine?.body || ''); }} />
       ) : null}
       {!owner && !data.can_review && data.resident_ok === false ? <Text style={s.muted}>{tr('Qiymət vermək üçün hesabınız təsdiqlənməlidir (admin ünvanınızı yoxlayır).')}</Text> : null}
       {open ? (

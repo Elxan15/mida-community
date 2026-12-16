@@ -42,7 +42,7 @@ export default function NewProblem() {
         p_kind: kind, p_scope: scope, p_area: areaId, p_building: buildingId, p_title: title.trim() || (weak ? kindOf(kind).weak : '') || note.trim().split('\n')[0].slice(0, 90), p_note: note, p_photo: photo,
       });
       Alert.alert(
-        r.merged ? 'Qeydə alındı 👥' : 'Göndərildi ✅',
+        r.merged ? 'Qeydə alındı' : 'Göndərildi',
         r.merged ? 'Bu problem artıq bildirilib — sizin səsiniz əlavə olundu.' : isAdmin ? 'Problem yaradıldı.' : 'Admin yoxlayıb təsdiqləyəndən sonra hamıya bildiriş gedəcək.',
       );
       router.replace(`/problems/${r.id}`);

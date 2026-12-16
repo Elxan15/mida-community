@@ -42,7 +42,7 @@ export default function AppErrors() {
           {open === g.sig && g.stack ? <Text style={{ fontFamily: 'Courier', fontSize: 10.5, color: C.ink2 }} selectable numberOfLines={30}>{g.stack}</Text> : null}
         </Card>
       ))}
-      {!data.groups.length ? <Empty icon="checkmark-done-outline" text={tr('Xəta yoxdur 🎉')} /> : null}
+      {!data.groups.length ? <Empty icon="checkmark-done-outline" text={tr('Xəta yoxdur')} /> : null}
       <Note icon="information-circle-outline">{tr('Tətbiq çökəndə və ya ekran açılmayanda bura avtomatik yazılır. Çökmə olanda adminlərə bildiriş gedir.')}</Note>
       <Pressable onPress={refresh}><Text style={{ color: C.teal, fontWeight: '800', textAlign: 'center' }}>{tr('Yenilə')}</Text></Pressable>
     </Screen>

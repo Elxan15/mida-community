@@ -31,7 +31,7 @@ export function FreeTodayToggle({ pro, onChange, dark }: { pro: { free_on?: stri
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: bg, borderWidth: on || dark ? 0 : 1, borderColor: C.line, opacity: pressed || busy ? 0.8 : 1 })}>
       <Ionicons name={on ? 'checkmark-circle' : 'sunny-outline'} size={24} color={on ? '#fff' : dark ? C.yellow : C.green} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontWeight: '900', fontSize: 15.5, color: fg }}>{on ? tr('Bu gün boşam ✓') : tr('Bu gün boşam')}</Text>
+        <Text style={{ fontWeight: '900', fontSize: 15.5, color: fg }}>{on ? tr('Bu gün boşam') : tr('Bu gün boşam')}</Text>
         <Text style={{ fontSize: 12, color: on || dark ? 'rgba(255,255,255,.8)' : C.muted }} numberOfLines={2}>
           {on ? tr('Sakinlər sizi siyahıda ən yuxarıda görür · gün sonu sönür') : tr('Toxunun — sakinlərin siyahısında ən yuxarıda görünün')}
         </Text>

@@ -185,7 +185,7 @@ export function FrameSheet({ pick, onDone }: { pick: Picked | null; onDone: (p: 
             <Text style={{ color: '#fff', fontWeight: '800' }}>{tr('Olduğu kimi')}</Text>
           </Pressable>
           <Pressable onPress={done} disabled={!img || busy} style={{ flex: 1.4, height: 50, borderRadius: 14, backgroundColor: '#E8963F', alignItems: 'center', justifyContent: 'center', opacity: !img || busy ? 0.6 : 1 }}>
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '900' }}>✓ {tr('Hazırdır')}</Text>}
+            {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '900' }}>{tr('Hazırdır')}</Text>}
           </Pressable>
         </View>
       </View>

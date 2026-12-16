@@ -62,7 +62,7 @@ export default function PhoneEntryScreen() {
     setBusy(true);
     try {
       const r = await rpc<{ phone_match: boolean }>('claim_phone', { p_entry: entry.id, p_note: claimNote });
-      Alert.alert(tr('Müraciət göndərildi ✅'), r.phone_match
+      Alert.alert(tr('Müraciət göndərildi'), r.phone_match
         ? 'Hesabınızın nömrəsi bu nömrə ilə uyğun gəlir. Admin qısa zamanda təsdiqləyəcək.'
         : 'Hesabınızın nömrəsi bu nömrədən fərqlidir — admin sizinlə əlaqə saxlayıb yoxlayacaq.');
       setClaiming(false);
@@ -92,13 +92,13 @@ export default function PhoneEntryScreen() {
         <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{prettyPhone(entry.phone)}</Text>
         {entry.phone2 ? <Text style={s.body}>{prettyPhone(entry.phone2)}</Text> : null}
         {entry.description ? <Text style={s.body}>{entry.description}</Text> : null}
-        {entry.work_hours ? <Text style={s.muted}>🕒 {entry.work_hours}</Text> : null}
-        {entry.address ? <Text style={s.muted}>📍 {entry.address}</Text> : null}
+        {entry.work_hours ? <Text style={s.muted}>{entry.work_hours}</Text> : null}
+        {entry.address ? <Text style={s.muted}>{entry.address}</Text> : null}
         <Row>
           <Btn title={tr('Zəng')} icon="call" onPress={() => { rpc('log_phonebook_call', { p_entry: entry.id, p_kind: 'call' }).catch(logQuiet); call(entry.phone); }} style={{ flex: 1 }} />
           <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => { rpc('log_phonebook_call', { p_entry: entry.id, p_kind: 'whatsapp' }).catch(logQuiet); whatsapp(entry.whatsapp || entry.phone); }} style={{ flex: 1 }} />
         </Row>
-        <Btn title={tr('Paylaş')} kind="soft" icon="share-social" onPress={() => shareItem(`📞 ${entry.name}: ${prettyPhone(entry.phone)}`)} />
+        <Btn title={tr('Paylaş')} kind="soft" icon="share-social" onPress={() => shareItem(`${entry.name}: ${prettyPhone(entry.phone)}`)} />
       </Card>
 
       {data.ownerIsPro && entry.owner_id && !mine ? (
@@ -117,7 +117,7 @@ export default function PhoneEntryScreen() {
       {/* --- sahib --- */}
       {mine ? (
         <Card>
-          <Text style={s.title}>{tr('Bu sizin profilinizdir ✅')}</Text>
+          <Text style={s.title}>{tr('Bu sizin profilinizdir')}</Text>
           {edit ? <OwnerEdit entry={entry} onDone={() => { setEdit(false); reload(); }} /> : (
             <>
               <Btn title={tr('Məlumatları redaktə et')} icon="create" kind="soft" onPress={() => setEdit(true)} />
@@ -168,7 +168,7 @@ function OwnerEdit({ entry, onDone }: { entry: PhoneEntry; onDone: () => void })
     setBusy(true);
     try {
       await rpc('update_my_phone', { p_entry: entry.id, p_name: name, p_whatsapp: wa, p_desc: desc, p_hours: hours });
-      Alert.alert(tr('Yadda saxlandı ✅'));
+      Alert.alert(tr('Yadda saxlandı'));
       onDone();
     } catch (e) {
       Alert.alert(tr('Alınmadı'), (e as Error).message);

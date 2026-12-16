@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -39,7 +40,7 @@ export function ProInviteCard() {
       await refreshProfile().catch(logQuiet);
       setHide(true);
       if (yes) {
-        Alert.alert(tr('Təbriklər! 🎉'), r === 'need_category' ? tr('Siz artıq xidmət göstərənsiniz. İndi xidmət növlərinizi seçin.') : tr('Siz artıq xidmət göstərənsiniz. Sakinlər sizə tətbiqdən müraciət edə bilər.'));
+        Alert.alert(tr('Təbriklər!'), r === 'need_category' ? tr('Siz artıq xidmət göstərənsiniz. İndi xidmət növlərinizi seçin.') : tr('Siz artıq xidmət göstərənsiniz. Sakinlər sizə tətbiqdən müraciət edə bilər.'));
         router.push('/services/panel');
       }
     } catch (e) {
@@ -53,7 +54,7 @@ export function ProInviteCard() {
   return (
     <Card style={{ borderWidth: 2, borderColor: C.teal }}>
       <Row>
-        <Text style={{ fontSize: 26 }}>🛠</Text>
+        <Ionicons name="construct" size={26} color={C.teal} />
         <View style={{ flex: 1 }}>
           <Text style={s.title}>{inv ? tr('Xidmət göstərən kimi qeyd olunmaq istəyirsiniz?') : tr('Siz telefon kitabçasında varsınız')}</Text>
           <Text style={s.muted}>

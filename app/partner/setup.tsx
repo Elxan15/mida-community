@@ -82,7 +82,7 @@ function Wizard({ p, userId }: { p: Place; userId: string }) {
     setBusy(false);
     if (error) return Alert.alert(tr('Alınmadı'), error.message);
     if (sells) {
-      Alert.alert(tr('Hazırdır ✅'), tr('İndi menyuya məhsullarınızı əlavə edin — sonra «Sifariş qəbul edirəm» açarını yandırın.'), [
+      Alert.alert(tr('Hazırdır'), tr('İndi menyuya məhsullarınızı əlavə edin — sonra «Sifariş qəbul edirəm» açarını yandırın.'), [
         { text: tr('Menyuya keç'), onPress: () => router.replace({ pathname: '/partner/shop', params: { place: String(p.id) } }) },
       ]);
     } else router.replace('/partner');
@@ -191,7 +191,7 @@ function Wizard({ p, userId }: { p: Place; userId: string }) {
 
       {step === 'done' ? (
         <>
-          <H t={tr('Hər şey hazırdır 🎉')} sub={tr('Yoxlayın və «Bitir» basın.')} />
+          <H t={tr('Hər şey hazırdır')} sub={tr('Yoxlayın və «Bitir» basın.')} />
           <Sum e={MODES.find((m) => m.k === mode)?.e || ''} t={tr(MODES.find((m) => m.k === mode)?.t || '')} />
           {sells ? <Sum e="🛵" t={`${prep} ${tr('dəq')} · ${fee ? money(fee) : tr('pulsuz çatdırılma')}${minO ? ` · ${tr('min.')} ${money(minO)}` : ''}`} /> : null}
           {sells ? <Sum e="💰" t={[cash ? tr('Nağd') : '', card ? tr('Kart') : ''].filter(Boolean).join(' + ')} /> : null}

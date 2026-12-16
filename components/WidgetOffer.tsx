@@ -102,7 +102,7 @@ export function WidgetOffer({ isPro, force, onClose }: { isPro: boolean; force?:
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: '#fff', fontWeight: '800' }}>{o.t}</Text>
-              <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12 }}>{added.includes(o.k) ? `✓ ${tr('əlavə olunub')}` : o.sub}</Text>
+              <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12 }}>{added.includes(o.k) ? `${tr('əlavə olunub')}` : o.sub}</Text>
             </View>
             <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? C.yellow : '#fff'} />
           </Pressable>

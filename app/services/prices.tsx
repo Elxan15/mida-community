@@ -49,7 +49,7 @@ export default function Prices() {
     setBusy(false);
     if (error) return err(error);
     reload();
-    Alert.alert(tr('Əlavə olundu ✅'), tr('Qiymətləri öz qiymətinizə uyğun dəyişin — qələm işarəsinə toxunun.'));
+    Alert.alert(tr('Əlavə olundu'), tr('Qiymətləri öz qiymətinizə uyğun dəyişin — qələm işarəsinə toxunun.'));
   };
   const err = (e: unknown) => Alert.alert(tr('Alınmadı'), (e as Error).message);
   const save = async () => {

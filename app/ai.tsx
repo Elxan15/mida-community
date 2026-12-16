@@ -308,7 +308,7 @@ export default function Ai() {
   const doAction = (a: Action) => {
     if (a.wa) return settings().then((st) => whatsapp(st.admin_phone, `${tr('Salam! MİDA tətbiqindən yazıram.')} `)).catch(() => Alert.alert(tr('Alınmadı')));
     if (a.ask) return ask(a.ask);
-    if (a.rpc) return rpc(a.rpc, a.args || {}).then(() => Alert.alert(a.ok || 'Hazırdır ✅')).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
+    if (a.rpc) return rpc(a.rpc, a.args || {}).then(() => Alert.alert(a.ok || 'Hazırdır')).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
     if (a.route) router.push((a.params ? { pathname: a.route, params: a.params } : a.route) as never);
   };
   const removeMsg = (id: number) =>
@@ -433,7 +433,7 @@ export default function Ai() {
               </View>
             ) : null}
             {!m.me && m.q && !m.pet ? (
-              m.fb ? <Text style={{ color: C.muted, fontSize: 11.5, marginLeft: 6 }}>{tr('Təşəkkürlər, öyrənirəm 🙏')}</Text> : (
+              m.fb ? <Text style={{ color: C.muted, fontSize: 11.5, marginLeft: 6 }}>{tr('Təşəkkürlər, öyrənirəm')}</Text> : (
                 <View style={{ flexDirection: 'row', gap: 14, marginLeft: 8 }}>
                   <Text onPress={() => feedback(m, true)} style={{ fontSize: 15 }} accessibilityLabel={tr('Cavab faydalı oldu')}>👍</Text>
                   <Text onPress={() => feedback(m, false)} style={{ fontSize: 15 }} accessibilityLabel={tr('Cavab düz deyil')}>👎</Text>
@@ -540,11 +540,11 @@ export default function Ai() {
             <Text style={{ fontWeight: '900', fontSize: 20, color: C.ink, textAlign: 'center' }}>{KIND[need.kind]?.e} {pet.name} {tr(NEED[need.kind]?.t || 'səni gözləyir')}</Text>
             <Text style={{ color: '#8A4B0F', fontSize: 15, textAlign: 'center', fontStyle: 'italic' }}>«{need.body}»</Text>
             <View style={{ backgroundColor: '#FFF6EC', borderRadius: 14, padding: 12, width: '100%' }}>
-              <Text style={{ color: C.ink2, textAlign: 'center' }}>🏠 {tr('Bu, real')} {pet.name} {tr('üçündür')}: <Text style={{ fontWeight: '900', color: C.ink }}>{tr(NEED[need.kind]?.a || 'ehtiyacını ödə')}</Text></Text>
+              <Text style={{ color: C.ink2, textAlign: 'center' }}>{tr('Bu, real')} {pet.name} {tr('üçündür')}: <Text style={{ fontWeight: '900', color: C.ink }}>{tr(NEED[need.kind]?.a || 'ehtiyacını ödə')}</Text></Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, width: '100%' }}>
               <Btn title={tr('Sonra')} kind="ghost" onPress={closeNeed} style={{ flex: 1 }} />
-              <Btn title={`✓ ${tr(careOf(need.kind).t)}`} onPress={() => { const k = need.kind; closeNeed(); setMode('pet'); care(careOf(k)); }} style={{ flex: 1.5, backgroundColor: '#E8963F' }} />
+              <Btn title={`${tr(careOf(need.kind).t)}`} onPress={() => { const k = need.kind; closeNeed(); setMode('pet'); care(careOf(k)); }} style={{ flex: 1.5, backgroundColor: '#E8963F' }} />
             </View>
           </Pressable>
         ) : null}

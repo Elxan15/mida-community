@@ -3,7 +3,7 @@ import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from 're
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { rpc } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { modOn, useModules } from '@/lib/orders';
@@ -43,7 +43,7 @@ function Hand({ style }: { style?: object }) {
   }, [v]);
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', zIndex: 20 }, style, { transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, 10] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.9] }) }] }]}>
-      <Text style={{ fontSize: 34 }}>👆</Text>
+      <MaterialCommunityIcons name="gesture-tap" size={40} color={C.ink} style={{ textShadowColor: '#fff', textShadowRadius: 6 }} />
     </Animated.View>
   );
 }
@@ -92,7 +92,7 @@ function Push({ icon, title, body }: { icon: string; title: string; body: string
     <Animated.View style={{ position: 'absolute', top: 8, left: 8, right: 8, zIndex: 25, backgroundColor: 'rgba(250,250,250,.98)', borderRadius: 16, padding: 10, flexDirection: 'row', gap: 8, alignItems: 'center',
       shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8,
       opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-80, 0] }) }] }}>
-      <View style={{ width: 34, height: 34, borderRadius: 9, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 17 }}>{icon}</Text></View>
+      <View style={{ width: 34, height: 34, borderRadius: 9, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="notifications" size={18} color="#fff" /></View>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 10.5, color: C.muted, fontWeight: '700' }}>{tr("MİDA İcma · ")}{tr('indi')}</Text>
         <Text style={{ fontWeight: '900', color: C.ink, fontSize: 13 }} numberOfLines={1}>{title}</Text>
@@ -110,8 +110,9 @@ function Btn2({ label, onPress, color = C.teal, light, style }: { label: string;
   );
 }
 
+const FACE_C = [C.teal, '#D9662B', '#7F4FC9', '#2F6FED', '#D9466F'];
 const Face = ({ e, bg, size = 34, ml = 0 }: { e: string; bg: string; size?: number; ml?: number }) => (
-  <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff', marginLeft: ml }}><Text style={{ fontSize: size * 0.5 }}>{e}</Text></View>
+  <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff', marginLeft: ml }}><Ionicons name="person" size={size * 0.5} color={FACE_C[(e.codePointAt(0) || 0) % FACE_C.length]} /></View>
 );
 
 /* ───────── səhnələr ───────── */
@@ -122,17 +123,17 @@ function SWelcome({ done, w }: SceneP) {
   const faces = ['👩', '👨‍🦱', '👵', '🧑', '👧', '👴', '👩‍🦰', '🧔'];
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-      <Pop><Text style={{ fontSize: 70 }}>🏘️</Text></Pop>
+      <Pop><Ionicons name="people" size={70} color={C.teal} /></Pop>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', width: 240, gap: 6 }}>
         {faces.map((f, i) => <Pop key={f} delay={250 + i * 110}><Face e={f} bg={['#FFE3C2', '#D8EEF0', '#E9E0FA', '#E2F2E7'][i % 4]} size={44} /></Pop>)}
       </View>
       <Slide delay={1200}><Text style={{ fontWeight: '900', color: C.ink, fontSize: 16, textAlign: 'center' }}>{tr('Qonşularınız artıq buradadır')}</Text></Slide>
       {!hi ? (
         <View>
-          <Btn2 label={`👋 ${tr('Salam de!')}`} onPress={() => { setHi(true); ok(); done(); }} />
+          <Btn2 label={`${tr('Salam de!')}`} onPress={() => { setHi(true); ok(); done(); }} />
           <Hand style={{ right: -26, top: 24 }} />
         </View>
-      ) : <Pop><Text style={{ fontWeight: '900', color: C.teal, fontSize: 15 }}>{tr('Xoş gəldiniz! 💛')}</Text></Pop>}
+      ) : <Pop><Text style={{ fontWeight: '900', color: C.teal, fontSize: 15 }}>{tr('Xoş gəldiniz!')}</Text></Pop>}
       {hi ? <Confetti emojis={['👋', '💛', '✨', '🏠']} w={w} /> : null}
     </View>
   );
@@ -152,7 +153,7 @@ function SProblem({ done }: SceneP) {
     <View style={{ flex: 1, padding: 14, gap: 12 }}>
       {st === 2 ? <Push icon="💧" title={tr('Binanızda su yoxdur')} body={tr('5 qonşu təsdiqlədi · rəhbərliyə çatdı')} /> : null}
       <View style={{ backgroundColor: col, borderRadius: 20, padding: 14, gap: 4, marginTop: st === 2 ? 70 : 0 }}>
-        <Text style={{ color: 'rgba(255,255,255,.9)', fontWeight: '800', fontSize: 11.5 }}>{tr("🏢 MİDA 1 · 5-ci bina")}</Text>
+        <Text style={{ color: 'rgba(255,255,255,.9)', fontWeight: '800', fontSize: 11.5 }}>{tr("MİDA 1 · 5-ci bina")}</Text>
         <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{st === 0 ? tr('Binanızda problem yoxdur') : st === 1 ? tr('Siz bildirdiniz: su yoxdur') : tr('Binanızda su yoxdur')}</Text>
         <Text style={{ color: 'rgba(255,255,255,.92)', fontSize: 12.5 }}>{st === 0 ? tr('Su · İşıq · Qaz · İnternet — qaydasındadır') : `${n} ${tr('qonşu «məndə də» dedi')}`}</Text>
       </View>
@@ -165,11 +166,11 @@ function SProblem({ done }: SceneP) {
         <View style={{ gap: 8 }}>
           <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12.5 }}>{tr('Su gəlmir? Bir toxunuş:')}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View><Btn2 label={`💧 ${tr('Su yoxdur')}`} onPress={go} color={C.blue} /><Hand style={{ right: -14, top: 26 }} /></View>
-            <Btn2 label={`⚡ ${tr('İşıq')}`} light color={C.muted} />
+            <View><Btn2 label={`${tr('Su yoxdur')}`} onPress={go} color={C.blue} /><Hand style={{ right: -14, top: 26 }} /></View>
+            <Btn2 label={`${tr('İşıq')}`} light color={C.muted} />
           </View>
         </View>
-      ) : st === 2 ? <Slide><Text style={{ textAlign: 'center', color: C.ink2, fontWeight: '700' }}>{tr('Su gələndə qonşular «gəldi» basır — zolaq yaşıllaşır ✓')}</Text></Slide> : null}
+      ) : st === 2 ? <Slide><Text style={{ textAlign: 'center', color: C.ink2, fontWeight: '700' }}>{tr('Su gələndə qonşular «gəldi» basır — zolaq yaşıllaşır')}</Text></Slide> : null}
     </View>
   );
 }
@@ -181,7 +182,7 @@ function SService({ done }: SceneP) {
   return (
     <View style={{ flex: 1, padding: 14, gap: 10 }}>
       <View style={{ backgroundColor: C.tealSoft, borderRadius: 18, padding: 12, gap: 6 }}>
-        <Text style={{ fontWeight: '900', color: C.teal }}>🔧 {tr('Santexnik lazımdır')}</Text>
+        <Text style={{ fontWeight: '900', color: C.teal }}>{tr('Santexnik lazımdır')}</Text>
         <Text style={{ color: C.ink2, fontSize: 13 }}>{tr('Mətbəxdə kran axır, bu gün gələ bilən?')}</Text>
         {st === 0 ? <View><Btn2 label={tr('Sifariş ver')} onPress={() => { tap(); setSt(1); }} /><Hand style={{ right: 20, top: 22 }} /></View> : null}
       </View>
@@ -190,15 +191,15 @@ function SService({ done }: SceneP) {
           <Pressable onPress={() => { if (pick != null) return; setPick(i); ok(); done(); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 16, padding: 10, borderWidth: 2, borderColor: pick === i ? C.green : C.line }}>
             <Face e={o.e} bg="#E3EFEE" size={38} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '900', color: C.ink }}>{o.n} <Text style={{ color: '#C08A00' }}>★ {o.s}</Text></Text>
-              <Text style={{ color: C.muted, fontSize: 12 }}>⏱ {o.t} · {o.p}</Text>
+              <Text style={{ fontWeight: '900', color: C.ink }}>{o.n} <Text style={{ color: '#C08A00' }}>{o.s}</Text></Text>
+              <Text style={{ color: C.muted, fontSize: 12 }}>{o.t} · {o.p}</Text>
             </View>
             {pick === i ? <Ionicons name="checkmark-circle" size={24} color={C.green} /> : <Text style={{ color: C.teal, fontWeight: '900' }}>{tr('Seç')}</Text>}
           </Pressable>
         </Slide>
       )) : null}
-      {st >= 1 && pick == null ? <Slide delay={1500}><Text style={{ textAlign: 'center', color: C.muted, fontSize: 12.5 }}>{tr('Mütəxəssislər təklif göndərir — birini seçin 👆')}</Text></Slide> : null}
-      {pick != null ? <Pop><Text style={{ textAlign: 'center', fontWeight: '900', color: C.green }}>🚗 {offers[pick].n} {tr('yoldadır!')}</Text></Pop> : null}
+      {st >= 1 && pick == null ? <Slide delay={1500}><Text style={{ textAlign: 'center', color: C.muted, fontSize: 12.5 }}>{tr('Mütəxəssislər təklif göndərir — birini seçin')}</Text></Slide> : null}
+      {pick != null ? <Pop><Text style={{ textAlign: 'center', fontWeight: '900', color: C.green }}>{offers[pick].n} {tr('yoldadır!')}</Text></Pop> : null}
     </View>
   );
 }
@@ -217,19 +218,19 @@ function SCommunity({ done, w }: SceneP) {
     <View style={{ flex: 1, padding: 14, gap: 10 }}>
       <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 12, borderWidth: 1, borderColor: C.line, gap: 8 }}>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Face e="🙋‍♀️" bg="#FFE3C2" /><Text style={{ fontWeight: '900', color: C.ink }}>{tr('Siz')}</Text></View>
-        <Text style={{ color: C.ink, fontSize: 14 }}>{tr('Kimdə drel var? 10 dəqiqəlik lazımdır 🙏')}</Text>
+        <Text style={{ color: C.ink, fontSize: 14 }}>{tr('Kimdə drel var? 10 dəqiqəlik lazımdır')}</Text>
         {st === 0 ? <View><Btn2 label={tr('İcmada paylaş')} onPress={go} /><Hand style={{ right: 26, top: 22 }} /></View>
-          : <Text style={{ color: C.muted, fontSize: 12.5 }}>👁 {seen} {tr('qonşu gördü')}{st === 2 ? ' · 💬 3 ' + tr('cavab') : ''}</Text>}
+          : <Text style={{ color: C.muted, fontSize: 12.5 }}>{seen} {tr('qonşu gördü')}{st === 2 ? ' · 3 ' + tr('cavab') : ''}</Text>}
       </View>
       {st >= 1 ? phones.map((p, i) => (
         <Pop key={i} delay={i * 180} style={{ position: 'absolute', left: p.x * (w - 28) + 14, top: p.y * 360 }}>
           <View style={{ width: 54, height: 82, borderRadius: 12, backgroundColor: C.dark, padding: 4 }}>
-            <View style={{ flex: 1, borderRadius: 8, backgroundColor: '#E8EFEF', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 20 }}>🔔</Text></View>
+            <View style={{ flex: 1, borderRadius: 8, backgroundColor: '#E8EFEF', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="notifications" size={20} color={C.teal} /></View>
             <View style={{ position: 'absolute', top: -6, right: -6, width: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>1</Text></View>
           </View>
         </Pop>
       )) : null}
-      {st === 2 ? <View style={{ position: 'absolute', bottom: 14, left: 14, right: 14 }}><Slide><View style={{ backgroundColor: C.greenSoft, borderRadius: 14, padding: 10 }}><Text style={{ color: C.green, fontWeight: '900' }}>🤝 Rauf: {tr('Məndə var, 3-cü bina, gəl götür!')}</Text></View></Slide></View> : null}
+      {st === 2 ? <View style={{ position: 'absolute', bottom: 14, left: 14, right: 14 }}><Slide><View style={{ backgroundColor: C.greenSoft, borderRadius: 14, padding: 10 }}><Text style={{ color: C.green, fontWeight: '900' }}>Rauf: {tr('Məndə var, 3-cü bina, gəl götür!')}</Text></View></Slide></View> : null}
     </View>
   );
 }
@@ -246,7 +247,7 @@ function SPets({ done, w }: SceneP) {
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
           <Text style={{ fontSize: 54 }}>🐶🐱🦜</Text>
           <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16, textAlign: 'center' }}>{tr('Evinizdə balaca sakin var?')}</Text>
-          <View><Btn2 label={`🐾 ${tr('Tanış et')}`} onPress={add} color="#E8963F" /><Hand style={{ right: -20, top: 24 }} /></View>
+          <View><Btn2 label={`${tr('Tanış et')}`} onPress={add} color="#E8963F" /><Hand style={{ right: -20, top: 24 }} /></View>
         </View>
       ) : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: st === 3 ? 60 : 0 }}>
@@ -254,7 +255,7 @@ function SPets({ done, w }: SceneP) {
             {st === 2 ? <Ripple color={C.red} size={110} /> : null}
             <Pop>
               <View style={{ width: 150, backgroundColor: '#fff', borderRadius: 20, overflow: 'hidden', borderWidth: st >= 2 && st < 4 ? 3 : 1, borderColor: st >= 2 && st < 4 ? C.red : st === 4 ? C.green : C.line }}>
-                <View style={{ height: 110, backgroundColor: '#FFE3C2', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 64 }}>🐶</Text></View>
+                <View style={{ height: 110, backgroundColor: '#FFE3C2', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="paw" size={64} color={C.teal} /></View>
                 <View style={{ padding: 8 }}>
                   <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }}>Toplan</Text>
                   <Text style={{ color: C.muted, fontSize: 11.5 }}>Haski · 2 {tr('yaş')} · ❤️ 24</Text>
@@ -263,10 +264,10 @@ function SPets({ done, w }: SceneP) {
               </View>
             </Pop>
           </View>
-          {st === 1 ? <Slide><View><Btn2 label={`🚨 ${tr('Toplan itib!')}`} onPress={lost} color={C.red} /><Hand style={{ right: -18, top: 24 }} /></View></Slide> : null}
-          {st === 2 ? <Text style={{ color: C.red, fontWeight: '900' }}>📣 {tr('Bütün kompleksə gedir…')}</Text> : null}
-          {st === 3 ? <Slide><View><Btn2 label={`🎉 ${tr('Tapıldı!')}`} onPress={found} color={C.green} /><Hand style={{ right: -18, top: 24 }} /></View></Slide> : null}
-          {st === 4 ? <Pop><Text style={{ color: C.green, fontWeight: '900', textAlign: 'center' }}>{tr('Leylaya +30 bonus və təşəkkür getdi 🏅')}</Text></Pop> : null}
+          {st === 1 ? <Slide><View><Btn2 label={`${tr('Toplan itib!')}`} onPress={lost} color={C.red} /><Hand style={{ right: -18, top: 24 }} /></View></Slide> : null}
+          {st === 2 ? <Text style={{ color: C.red, fontWeight: '900' }}>{tr('Bütün kompleksə gedir…')}</Text> : null}
+          {st === 3 ? <Slide><View><Btn2 label={`${tr('Tapıldı!')}`} onPress={found} color={C.green} /><Hand style={{ right: -18, top: 24 }} /></View></Slide> : null}
+          {st === 4 ? <Pop><Text style={{ color: C.green, fontWeight: '900', textAlign: 'center' }}>{tr('Leylaya +30 bonus və təşəkkür getdi')}</Text></Pop> : null}
         </View>
       )}
       {st === 4 ? <Confetti emojis={['🐶', '🎉', '💛', '🦴']} w={w} /> : null}
@@ -290,14 +291,14 @@ function SEvents({ done }: SceneP) {
         <View style={{ padding: 12, gap: 6 }}>
           <Text style={{ color: '#D9466F', fontWeight: '900', fontSize: 12 }}>{tr('ŞƏNBƏ')} · 10:00</Text>
           <Text style={{ fontWeight: '900', color: C.ink, fontSize: 17 }}>{tr('Qonşular arası futbol')}</Text>
-          <Text style={{ color: C.muted, fontSize: 12.5 }}>📍 {tr('Mini-stadion')} · {tr('Pulsuz')}</Text>
+          <Text style={{ color: C.muted, fontSize: 12.5 }}>{tr('Mini-stadion')} · {tr('Pulsuz')}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             {['👨', '🧑', '👦', '🧔', '👨‍🦱'].map((e, i) => <Face key={e} e={e} bg="#E2F2E7" size={30} ml={i ? -8 : 0} />)}
             {go ? <Pop><Face e="🙋" bg="#FFE3C2" size={30} ml={-8} /></Pop> : null}
             <Text style={{ marginLeft: 8, fontWeight: '800', color: C.ink2 }}>{n} {tr('gəlir')}</Text>
           </View>
           {!go ? <View><Btn2 label={tr('Gəlirəm')} onPress={join} color="#D9466F" /><Hand style={{ right: 30, top: 22 }} /></View>
-            : <Pop><View style={{ backgroundColor: C.greenSoft, borderRadius: 12, padding: 10, flexDirection: 'row', gap: 6, alignItems: 'center' }}><Text style={{ fontSize: 18 }}>🔔</Text><Text style={{ flex: 1, color: C.green, fontWeight: '800', fontSize: 12.5 }}>{tr('Siz də gedirsiniz! 1 saat qalmış xatırladacağıq')}</Text></View></Pop>}
+            : <Pop><View style={{ backgroundColor: C.greenSoft, borderRadius: 12, padding: 10, flexDirection: 'row', gap: 6, alignItems: 'center' }}><Ionicons name="notifications" size={18} color={C.teal} /><Text style={{ flex: 1, color: C.green, fontWeight: '800', fontSize: 12.5 }}>{tr('Siz də gedirsiniz! 1 saat qalmış xatırladacağıq')}</Text></View></Pop>}
         </View>
       </View>
     </View>
@@ -329,12 +330,12 @@ function SCard({ done }: SceneP) {
             {Array.from({ length: 36 }).map((_, i) => <View key={i} style={{ width: 12.6, height: 12.6, backgroundColor: (i * 7 + (i % 5)) % 3 ? '#fff' : C.ink }} />)}
           </View>
           <View style={{ flex: 1, gap: 5 }}>
-            {['☕ -10%', '💊 -5%', '🥖 -7%'].map((d) => <View key={d} style={{ backgroundColor: C.yellowSoft, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}><Text style={{ fontWeight: '900', color: '#9A6B00', fontSize: 12 }}>{d}</Text></View>)}
+            {['-10%', '-5%', '-7%'].map((d) => <View key={d} style={{ backgroundColor: C.yellowSoft, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}><Text style={{ fontWeight: '900', color: '#9A6B00', fontSize: 12 }}>{d}</Text></View>)}
           </View>
         </Animated.View>
         {!flipped ? <Hand style={{ right: 10, bottom: -20 }} /> : null}
       </Pressable>
-      <Text style={{ color: C.muted, textAlign: 'center', fontSize: 12.5, paddingHorizontal: 20 }}>{flipped ? tr('Kassada QR-ı göstərin — endirim və bonus avtomatik') : tr('Karta toxunun 👆')}</Text>
+      <Text style={{ color: C.muted, textAlign: 'center', fontSize: 12.5, paddingHorizontal: 20 }}>{flipped ? tr('Kassada QR-ı göstərin — endirim və bonus avtomatik') : tr('Karta toxunun')}</Text>
     </View>
   );
 }
@@ -345,15 +346,15 @@ function SAsk({ done }: SceneP) {
   const go = async () => {
     if (st) return;
     tap(); setSt(1);
-    const list = [{ e: '👩', t: 'Bəli, gəlir 💧', c: C.greenSoft }, { e: '👴', t: '7-ci mərtəbədə zəifdir', c: '#FFF1E2' }, { e: '🧑', t: 'Bizdə də gəlir ✓', c: C.greenSoft }];
+    const list = [{ e: '👩', t: 'Bəli, gəlir', c: C.greenSoft }, { e: '👴', t: '7-ci mərtəbədə zəifdir', c: '#FFF1E2' }, { e: '🧑', t: 'Bizdə də gəlir', c: C.greenSoft }];
     for (const a of list) { await wait(650); setAns((x) => [...x, a]); tap(); }
     setSt(2); ok(); done();
   };
   return (
     <View style={{ flex: 1, padding: 14, gap: 10 }}>
-      <Text style={{ fontWeight: '900', color: C.muted, fontSize: 12 }}>🏢 5-ci bina · 64 {tr('qonşu')}</Text>
+      <Text style={{ fontWeight: '900', color: C.muted, fontSize: 12 }}>5-ci bina · 64 {tr('qonşu')}</Text>
       <View style={{ alignSelf: 'flex-end', maxWidth: '80%', backgroundColor: C.teal, borderRadius: 16, borderBottomRightRadius: 4, padding: 10 }}>
-        <Text style={{ color: '#fff', fontWeight: '700' }}>{tr('Binada su gəlir? Mən işdəyəm 🙏')}</Text>
+        <Text style={{ color: '#fff', fontWeight: '700' }}>{tr('Binada su gəlir? Mən işdəyəm')}</Text>
       </View>
       {st === 0 ? <View style={{ alignSelf: 'flex-end' }}><Btn2 label={tr('Binamdan soruş')} onPress={go} /><Hand style={{ right: 10, top: 24 }} /></View> : null}
       {ans.map((a, i) => (
@@ -364,7 +365,7 @@ function SAsk({ done }: SceneP) {
           </View>
         </Slide>
       ))}
-      {st === 2 ? <Pop><Text style={{ textAlign: 'center', color: C.teal, fontWeight: '900' }}>{tr('Sual yalnız öz binanıza gedir — 1 dəqiqədə cavab ✓')}</Text></Pop> : null}
+      {st === 2 ? <Pop><Text style={{ textAlign: 'center', color: C.teal, fontWeight: '900' }}>{tr('Sual yalnız öz binanıza gedir — 1 dəqiqədə cavab')}</Text></Pop> : null}
     </View>
   );
 }
@@ -387,9 +388,9 @@ function SRides({ done }: SceneP) {
       <View style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 12, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Face e="🧔" bg="#E8EFFE" /><Text style={{ fontWeight: '900', color: C.ink, flex: 1 }}>{tr("Rauf · 3-cü bina")}</Text><Text style={{ color: C.blue, fontWeight: '900' }}>18:30</Text></View>
         <Text style={{ color: C.ink, fontWeight: '700' }}>{tr("MİDA → ")}{tr('28 May metrosu')}</Text>
-        <Text style={{ color: C.muted, fontSize: 12.5 }}>💺 {seats} {tr('boş yer')} · {tr('yol pulu bölünür')}</Text>
+        <Text style={{ color: C.muted, fontSize: 12.5 }}>{seats} {tr('boş yer')} · {tr('yol pulu bölünür')}</Text>
         {!joined ? <View><Btn2 label={tr('Mən də gəlirəm')} onPress={join} color={C.blue} /><Hand style={{ right: 30, top: 22 }} /></View>
-          : <Pop><View style={{ backgroundColor: C.greenSoft, borderRadius: 12, padding: 10 }}><Text style={{ color: C.green, fontWeight: '900' }}>✓ {tr('Rauf sizi götürəcək — çıxanda bildiriş gələcək')}</Text></View></Pop>}
+          : <Pop><View style={{ backgroundColor: C.greenSoft, borderRadius: 12, padding: 10 }}><Text style={{ color: C.green, fontWeight: '900' }}>{tr('Rauf sizi götürəcək — çıxanda bildiriş gələcək')}</Text></View></Pop>}
       </View>
     </View>
   );
@@ -424,14 +425,14 @@ function SLevel({ done, w }: SceneP) {
       {st === 0 ? (
         <View style={{ gap: 6 }}>
           <Text style={{ color: C.muted, textAlign: 'center', fontSize: 12.5 }}>{tr('Qonşunun itən pişiyini tapmağa kömək etdiniz:')}</Text>
-          <View style={{ alignSelf: 'center' }}><Btn2 label={`🐱 ${tr('Tapdım!')}`} onPress={go} color="#E8963F" /><Hand style={{ right: -18, top: 24 }} /></View>
+          <View style={{ alignSelf: 'center' }}><Btn2 label={`${tr('Tapdım!')}`} onPress={go} color="#E8963F" /><Hand style={{ right: -18, top: 24 }} /></View>
         </View>
       ) : null}
       {st === 2 ? (
         <Slide>
           <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 12, gap: 6, borderWidth: 1, borderColor: C.line }}>
-            <Text style={{ fontWeight: '900', color: C.teal }}>🏅 {tr('Yeni titul: Etibarlı qonşu')}</Text>
-            <Text style={{ color: C.ink }}>🛍 {tr('Bonusla dükandan çərçivə, Premium, binaya bildiriş ala bilərsiniz')}</Text>
+            <Text style={{ fontWeight: '900', color: C.teal }}>{tr('Yeni titul: Etibarlı qonşu')}</Text>
+            <Text style={{ color: C.ink }}>{tr('Bonusla dükandan çərçivə, Premium, binaya bildiriş ala bilərsiniz')}</Text>
           </View>
         </Slide>
       ) : null}
@@ -454,14 +455,14 @@ function SPoll({ done }: SceneP) {
   return (
     <View style={{ flex: 1, padding: 14, gap: 10, justifyContent: 'center' }}>
       <View style={{ backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 12, gap: 8 }}>
-        <Text style={{ color: C.purple, fontWeight: '900', fontSize: 11.5 }}>🗳 {tr('QONŞU SORĞUSU')} · Aysel</Text>
+        <Text style={{ color: C.purple, fontWeight: '900', fontSize: 11.5 }}>{tr('QONŞU SORĞUSU')} · Aysel</Text>
         <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>{tr('Girişə kamera quraşdıraq?')}</Text>
         {opts.map((o, i) => {
           const pc = Math.round((votes[i] / total) * 100);
           return (
             <Pressable key={o} onPress={() => vote(i)} style={{ borderRadius: 12, borderWidth: 1.5, borderColor: mine === i ? C.purple : C.line, overflow: 'hidden' }}>
               {mine != null ? <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pc}%`, backgroundColor: C.purpleSoft }} /> : null}
-              <View style={{ flexDirection: 'row', padding: 11 }}><Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>{mine === i ? '✓ ' : ''}{o}</Text>{mine != null ? <Text style={{ fontWeight: '900', color: C.purple }}>{pc}%</Text> : null}</View>
+              <View style={{ flexDirection: 'row', padding: 11 }}><Text style={{ flex: 1, fontWeight: '800', color: C.ink }}>{mine === i ? '' : ''}{o}</Text>{mine != null ? <Text style={{ fontWeight: '900', color: C.purple }}>{pc}%</Text> : null}</View>
             </Pressable>
           );
         })}
@@ -476,7 +477,7 @@ function SFinal({ done, w }: SceneP) {
   useEffect(() => { ok(); done(); }, [done]);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 16 }}>
-      <Pop><Text style={{ fontSize: 76 }}>🏆</Text></Pop>
+      <Pop><Ionicons name="trophy" size={76} color={C.teal} /></Pop>
       <Slide delay={300}><Text style={{ fontSize: 22, fontWeight: '900', color: C.ink, textAlign: 'center' }}>{tr('Siz artıq MİDA ustasısınız!')}</Text></Slide>
       <Slide delay={450}><View style={{ backgroundColor: C.yellowSoft, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 }}><Text style={{ fontWeight: '900', color: '#8A5A00' }}>⭐ +20 {tr('bonus hədiyyə')}</Text></View></Slide>
       <Slide delay={650}><Text style={{ color: C.muted, textAlign: 'center' }}>{tr('Turu istənilən vaxt Profil → «Tətbiqlə tanışlıq» bölməsindən yenidən baxa bilərsiniz.')}</Text></Slide>
@@ -491,8 +492,8 @@ function SRemind({ done }: SceneP) {
   const on = async () => { if (st) return; tap(); setSt(1); await wait(1400); ok(); setSt(2); done(); };
   return (
     <View style={{ flex: 1, padding: 14, gap: 10, justifyContent: 'center' }}>
-      {st === 2 ? <Push icon="💧" title={tr('💧 Su gəldi')} body={tr('Bildirməyimi istəmişdiniz — Bina 7. Bəli, artıq var 🙌')} /> : null}
-      <Text style={{ fontWeight: '900', color: C.ink, textAlign: 'center', marginTop: st === 2 ? 50 : 0 }}>⏰ {tr('Binamda — xəbər ver')}</Text>
+      {st === 2 ? <Push icon="💧" title={tr('Su gəldi')} body={tr('Bildirməyimi istəmişdiniz — Bina 7. Bəli, artıq var')} /> : null}
+      <Text style={{ fontWeight: '900', color: C.ink, textAlign: 'center', marginTop: st === 2 ? 50 : 0 }}>{tr('Binamda — xəbər ver')}</Text>
       <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
         {[['💧', 'Su'], ['⚡', 'İşıq'], ['🔥', 'Qaz']].map(([e, t], n) => (
           <Pressable key={t} onPress={n === 0 ? on : undefined} style={{ width: 86, borderRadius: 16, paddingVertical: 12, alignItems: 'center', gap: 2, borderWidth: 2, borderColor: n === 0 && st ? '#2F80ED' : C.line, backgroundColor: '#fff' }}>
@@ -505,12 +506,12 @@ function SRemind({ done }: SceneP) {
       </View>
       <Slide delay={200}>
         <View style={{ backgroundColor: '#fff', borderRadius: 14, padding: 10, flexDirection: 'row', gap: 10, alignItems: 'center', borderWidth: 1, borderColor: C.line }}>
-          <Text style={{ fontSize: 22 }}>💊</Text>
+          <Ionicons name="medkit" size={22} color={C.teal} />
           <View style={{ flex: 1 }}><Text style={{ fontWeight: '900', color: C.ink }}>{tr('Dərmanı iç')}</Text><Text style={{ color: C.muted, fontSize: 12 }}>21:00 · {tr('Hər gün')}</Text></View>
           <View style={{ width: 38, height: 22, borderRadius: 11, backgroundColor: C.teal, alignItems: 'flex-end', padding: 2 }}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: '#fff' }} /></View>
         </View>
       </Slide>
-      {st === 2 ? <Pop><Text style={{ color: C.green, fontWeight: '900', textAlign: 'center' }}>{tr('Problemi «İzlə» — həll olunanda da xəbər gəlir 🔔')}</Text></Pop> : null}
+      {st === 2 ? <Pop><Text style={{ color: C.green, fontWeight: '900', textAlign: 'center' }}>{tr('Problemi «İzlə» — həll olunanda da xəbər gəlir')}</Text></Pop> : null}
     </View>
   );
 }
@@ -523,17 +524,17 @@ function SBuddy({ done }: SceneP) {
       {st === 0 ? (
         <Slide from={120}>
           <View style={{ backgroundColor: '#fff', borderRadius: 22, padding: 16, alignItems: 'center', gap: 8, borderWidth: 1, borderColor: '#F3DFC4' }}>
-            <View style={{ width: 70, height: 70, borderRadius: 35, backgroundColor: '#FFE3C2', borderWidth: 3, borderColor: '#E8963F', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 38 }}>🐶</Text></View>
-            <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>🍽 Toplan {tr('acdır')}</Text>
-            <Text style={{ color: '#8A4B0F', fontStyle: 'italic', textAlign: 'center' }}>«{tr('Hav! Kasama bax, boşdur 🥺')}»</Text>
-            <Text style={{ color: C.ink2, fontSize: 12.5, textAlign: 'center' }}>🏠 {tr('Bu, real Toplan üçündür: kasasına yeməyini tök')}</Text>
-            <View><Btn2 label={`✓ ${tr('Yedizdirdim')}`} onPress={fed} color="#E8963F" /><Hand style={{ right: -18, top: 24 }} /></View>
+            <View style={{ width: 70, height: 70, borderRadius: 35, backgroundColor: '#FFE3C2', borderWidth: 3, borderColor: '#E8963F', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="paw" size={38} color={C.teal} /></View>
+            <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>Toplan {tr('acdır')}</Text>
+            <Text style={{ color: '#8A4B0F', fontStyle: 'italic', textAlign: 'center' }}>«{tr('Hav! Kasama bax, boşdur')}»</Text>
+            <Text style={{ color: C.ink2, fontSize: 12.5, textAlign: 'center' }}>{tr('Bu, real Toplan üçündür: kasasına yeməyini tök')}</Text>
+            <View><Btn2 label={`${tr('Yedizdirdim')}`} onPress={fed} color="#E8963F" /><Hand style={{ right: -18, top: 24 }} /></View>
           </View>
         </Slide>
       ) : (
         <View style={{ gap: 8 }}>
-          <Slide><View style={{ alignSelf: 'flex-end', backgroundColor: C.dark, borderRadius: 16, padding: 10 }}><Text style={{ color: '#fff' }}>🍖 {tr('Yedizdirdim')}</Text></View></Slide>
-          <Slide delay={300}><View style={{ alignSelf: 'flex-start', backgroundColor: '#FFF6EC', borderRadius: 16, padding: 10, maxWidth: '88%', borderWidth: 1, borderColor: '#F3DFC4' }}><Text style={{ color: C.ink }}>{tr('Hav-hav! Sən ən yaxşı sahibsən 🐶❤️')}{'\n\n'}💡 {tr('Şokolad, üzüm və soğan itlər üçün zəhərlidir.')}</Text></View></Slide>
+          <Slide><View style={{ alignSelf: 'flex-end', backgroundColor: C.dark, borderRadius: 16, padding: 10 }}><Text style={{ color: '#fff' }}>{tr('Yedizdirdim')}</Text></View></Slide>
+          <Slide delay={300}><View style={{ alignSelf: 'flex-start', backgroundColor: '#FFF6EC', borderRadius: 16, padding: 10, maxWidth: '88%', borderWidth: 1, borderColor: '#F3DFC4' }}><Text style={{ color: C.ink }}>{tr('Hav-hav! Sən ən yaxşı sahibsən')}{'\n\n'}💡 {tr('Şokolad, üzüm və soğan itlər üçün zəhərlidir.')}</Text></View></Slide>
           <Slide delay={600}><Text style={{ color: C.muted, textAlign: 'center', fontSize: 12.5 }}>{tr('Yemək, gəzinti vaxtlarını özünüz dəyişə bilərsiniz')}</Text></Slide>
         </View>
       )}
@@ -560,9 +561,9 @@ function SNotif({ done }: SceneP) {
         );
       })}
       <View style={{ backgroundColor: C.tealSoft, borderRadius: 14, padding: 10 }}>
-        <Text style={{ color: C.teal, fontWeight: '800', textAlign: 'center' }}>🌙 {tr('Gecə 23:00–08:00 — səssiz')}</Text>
+        <Text style={{ color: C.teal, fontWeight: '800', textAlign: 'center' }}>{tr('Gecə 23:00–08:00 — səssiz')}</Text>
       </View>
-      {quiet.length ? <Pop><Text style={{ color: C.green, fontWeight: '900', textAlign: 'center' }}>{tr('Səssiz bildiriş yenə gəlir — sadəcə səs çıxarmır 🤫')}</Text></Pop> : null}
+      {quiet.length ? <Pop><Text style={{ color: C.green, fontWeight: '900', textAlign: 'center' }}>{tr('Səssiz bildiriş yenə gəlir — sadəcə səs çıxarmır')}</Text></Pop> : null}
     </View>
   );
 }
@@ -590,16 +591,16 @@ function SHall({ done }: SceneP) {
       {st < 2 ? (
         <Slide>
           <View style={{ backgroundColor: C.red, borderRadius: 14, padding: 10, gap: 6 }}>
-            <Text style={{ color: '#fff', fontWeight: '900' }}>⚠️ {tr('İnternet yoxdur')}? · {st ? 8 : 7} {tr('nəfər bildirir')}</Text>
+            <Text style={{ color: '#fff', fontWeight: '900' }}>{tr('İnternet yoxdur')}? · {st ? 8 : 7} {tr('nəfər bildirir')}</Text>
             {st === 0 ? (
-              <View><Btn2 label={`🙋 ${tr('Məndə də')}`} onPress={join} color={C.red} light /><Hand style={{ right: -6, top: 26 }} /></View>
-            ) : <Text style={{ color: '#fff', fontWeight: '800' }}>✓ {tr('Qoşuldunuz')}</Text>}
+              <View><Btn2 label={`${tr('Məndə də')}`} onPress={join} color={C.red} light /><Hand style={{ right: -6, top: 26 }} /></View>
+            ) : <Text style={{ color: '#fff', fontWeight: '800' }}>{tr('Qoşuldunuz')}</Text>}
           </View>
         </Slide>
       ) : null}
       <Msg n="Rauf · 3-cü bina" b={tr('Sizdə də internet yoxdur?')} t="red" />
       <Msg n="Aysel" b={tr('Bizdə də yoxdur, 6-cı bina')} t="red" />
-      {st === 2 ? <Pop><Msg n="Admin · RƏSMİ" b={tr('İnternet gəldi ✅')} t="green" /></Pop> : null}
+      {st === 2 ? <Pop><Msg n="Admin · RƏSMİ" b={tr('İnternet gəldi')} t="green" /></Pop> : null}
       {st === 2 ? <Pop><Text style={{ color: C.muted, textAlign: 'center', fontSize: 12.5 }}>{tr('@ ilə qonşunu və ya bütöv binanı çağırın, «Kimdə var?» deyə kömək istəyin')}</Text></Pop> : null}
     </View>
   );
@@ -610,7 +611,7 @@ function SAssistant({ done }: SceneP) {
   const { profile, refresh } = useAuth();
   // tətbiqdəki real köməkçilər; seçim yadda saxlanır (artıq seçibsə — dəyişmir)
   const NM = [['👴', 'eflatun', 'Əflatun baba'], ['👵', 'leyla_nene', 'Leyla nənə'], ['🧑', 'elxan', 'Elxan']] as const;
-  const ST = [['😊', 'dost', 'Dost kimi', 'Salam, qonşu! Su var, narahat olma 🙂'], ['😄', 'yumor', 'Zarafatcıl', 'Sual əla, cavab daha əla 😎 Su var!']] as const;
+  const ST = [['😊', 'dost', 'Dost kimi', 'Salam, qonşu! Su var, narahat olma'], ['😄', 'yumor', 'Zarafatcıl', 'Sual əla, cavab daha əla Su var!']] as const;
   const [n, setN] = useState<number | null>(null);
   const [t, setT] = useState<number | null>(null);
   const save = (ni: number, ti: number) => {
@@ -661,14 +662,14 @@ function SOrder({ done }: SceneP) {
   return (
     <View style={{ flex: 1, padding: 14, gap: 10, justifyContent: 'center' }}>
       <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 12, gap: 6, borderWidth: 1, borderColor: C.line }}>
-        <Text style={{ fontWeight: '900', color: C.ink }}>🛒 {tr('Market · 2-ci bina')}</Text>
+        <Text style={{ fontWeight: '900', color: C.ink }}>{tr('Market · 2-ci bina')}</Text>
         {[['🥛', 'Süd 1 l', '1.80'], ['🍞', 'Çörək', '0.60'], ['🍎', 'Alma 1 kq', '2.20']].map(([e, x, p]) => (
           <View key={x} style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: C.ink }}>{e} {tr(x)}</Text><Text style={{ fontWeight: '800', color: C.ink }}>{p} ₼</Text></View>
         ))}
         {st === 0 ? <View><Btn2 label={tr('Sifariş ver · 4.60 ₼')} onPress={go} color="#D9662B" /><Hand style={{ right: 24, top: 22 }} /></View> : null}
       </View>
       {st >= 1 ? <Pop><View style={{ flexDirection: 'row', gap: 4 }}>{[0, 1, 2, 3].map((i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i <= st ? C.yellow : C.line }} />)}</View></Pop> : null}
-      {st === 2 ? <Pop><View style={{ backgroundColor: C.greenSoft, borderRadius: 12, padding: 10 }}><Text style={{ color: C.green, fontWeight: '900' }}>🛵 {tr('Kuryer yoldadır — təhvil kodu: 4821')}</Text></View></Pop> : null}
+      {st === 2 ? <Pop><View style={{ backgroundColor: C.greenSoft, borderRadius: 12, padding: 10 }}><Text style={{ color: C.green, fontWeight: '900' }}>{tr('Kuryer yoldadır — təhvil kodu: 4821')}</Text></View></Pop> : null}
     </View>
   );
 }
@@ -709,13 +710,13 @@ function SPhone({ done }: SceneP) {
       {st === 2 ? (
         <Pop>
           <View style={{ backgroundColor: '#fff', borderRadius: 14, padding: 10, flexDirection: 'row', gap: 8, alignItems: 'center', borderWidth: 1, borderColor: C.line }}>
-            <Text style={{ fontSize: 20 }}>📞</Text>
+            <Ionicons name="call" size={20} color={C.teal} />
             <View style={{ flex: 1 }}><Text style={{ fontWeight: '800', color: C.ink }}>{tr('Gülnarə — tibb bacısı')}</Text><Text style={{ color: C.muted }}>{tr('Evə gəlir, iynə vurur')}</Text></View>
             <Text style={{ color: C.teal, fontWeight: '900' }}>{tr('Zəng')}</Text>
           </View>
         </Pop>
       ) : null}
-      {st === 0 ? <View><Btn2 label={`💊 ${tr('Tibb bacısı lazımdır')}`} onPress={go} /><Hand style={{ right: 40, top: 22 }} /></View> : null}
+      {st === 0 ? <View><Btn2 label={`${tr('Tibb bacısı lazımdır')}`} onPress={go} /><Hand style={{ right: 40, top: 22 }} /></View> : null}
       <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>{tr('Asistan kitabçadan, ustalardan və dükanlardan özü tapır')}</Text>
     </View>
   );
@@ -727,20 +728,87 @@ function SPro({ done }: SceneP) {
   return (
     <View style={{ flex: 1, padding: 14, gap: 8, justifyContent: 'center' }}>
       <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 12, gap: 4, borderWidth: 1, borderColor: C.line }}>
-        <Text style={{ fontWeight: '900', color: C.ink }}>📸 {tr('Fotoqraf Nihad')} · ★4.9</Text>
+        <Text style={{ fontWeight: '900', color: C.ink }}>{tr('Fotoqraf Nihad')} · ★4.9</Text>
         {[['Fotosessiya', '80 ₼ / 1 saat'], ['Toy çəkilişi', '300 ₼-dan']].map(([x, p]) => (
           <View key={x} style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: C.ink }}>{tr(x)}</Text><Text style={{ fontWeight: '800', color: C.teal }}>{tr(p)}</Text></View>
         ))}
       </View>
       {st === 0 ? <View><Btn2 label={tr('«Hansı ərazilərə gəlirsiz?»')} onPress={go} /><Hand style={{ right: 30, top: 22 }} /></View> : null}
       {st >= 1 ? <Slide><View style={{ alignSelf: 'flex-end', backgroundColor: C.dark, borderRadius: 16, padding: 10 }}><Text style={{ color: '#fff' }}>{tr('Hansı ərazilərə gəlirsiz?')}</Text></View></Slide> : null}
-      {st === 2 ? <Pop><View style={{ alignSelf: 'flex-start', backgroundColor: '#fff', borderRadius: 16, padding: 10, maxWidth: '90%', borderWidth: 1, borderColor: C.line }}><Text style={{ color: C.ink }}>⚡ {tr('Bütün MİDA ərazilərinə gəlirəm. Ünvanı yazın!')}</Text><Text style={{ color: C.muted, fontSize: 11 }}>{tr('avtomatik cavab · dərhal')}</Text></View></Pop> : null}
+      {st === 2 ? <Pop><View style={{ alignSelf: 'flex-start', backgroundColor: '#fff', borderRadius: 16, padding: 10, maxWidth: '90%', borderWidth: 1, borderColor: C.line }}><Text style={{ color: C.ink }}>{tr('Bütün MİDA ərazilərinə gəlirəm. Ünvanı yazın!')}</Text><Text style={{ color: C.muted, fontSize: 11 }}>{tr('avtomatik cavab · dərhal')}</Text></View></Pop> : null}
     </View>
   );
 }
 
+/** addım-addım sihirbaz (partnyor / usta qeydiyyatı) */
+function Wizard({ done, steps, color, result }: SceneP & { steps: { q: string; opts: string[] }[]; color: string; result: ReactNode }) {
+  const [i, setI] = useState(0);
+  const [pick, setPick] = useState<number | null>(null);
+  const fin = i >= steps.length;
+  const choose = (n: number) => { tap(); setPick(n); setTimeout(() => { setPick(null); setI((x) => x + 1); if (i + 1 >= steps.length) { ok(); done(); } }, 450); };
+  return (
+    <View style={{ flex: 1, padding: 14, gap: 10, justifyContent: 'center' }}>
+      {!fin ? (
+        <Slide key={i}>
+          <View style={{ gap: 10 }}>
+            <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12 }}>{tr('Addım')} {i + 1} / {steps.length}</Text>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}><View style={{ width: `${((i + 1) / steps.length) * 100}%`, height: 6, backgroundColor: color }} /></View>
+            <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>{tr(steps[i].q)}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {steps[i].opts.map((o, n) => (
+                <Pressable key={o} onPress={() => choose(n)} style={{ paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, borderColor: pick === n ? color : C.line, backgroundColor: pick === n ? color : '#fff' }}>
+                  <Text style={{ fontWeight: '800', color: pick === n ? '#fff' : C.ink }}>{tr(o)}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {pick == null ? <Hand style={{ left: 30, top: 118 }} /> : null}
+          </View>
+        </Slide>
+      ) : <Pop>{result}</Pop>}
+    </View>
+  );
+}
+
+function SPartner(p: SceneP) {
+  return <Wizard {...p} color="#B8860B" steps={[
+    { q: 'Məkanınızın növü?', opts: ['Kafe', 'Market', 'Aptek', 'Gözəllik'] },
+    { q: 'Harada yerləşir?', opts: ['MİDA 1', 'MİDA 2', 'Kristal'] },
+    { q: 'Sakinlərə nə təklif edirsiniz?', opts: ['10% endirim', 'Bonus', 'Pulsuz çatdırılma'] },
+    { q: 'Tətbiqdən sifariş qəbul edəsiniz?', opts: ['Bəli', 'Hələlik yox'] },
+  ]} result={(
+    <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 14, gap: 8, borderWidth: 1, borderColor: C.line }}>
+      <Row2 icon="checkmark-circle" color={C.green} text={tr('Müraciət adminə getdi')} />
+      <Row2 icon="qr-code" color={C.teal} text={tr('Sakin kartını göstərən hər kəs sizdə endirim alır')} />
+      <Row2 icon="cart" color="#D9662B" text={tr('Sifarişlər panelinizə düşür, bir toxunuşla qəbul edirsiniz')} />
+    </View>
+  )} />;
+}
+
+function SProReg(p: SceneP) {
+  return <Wizard {...p} color={C.teal} steps={[
+    { q: 'Hansı işi görürsünüz?', opts: ['Santexnik', 'Elektrik', 'Təmizlik', 'Müəllim'] },
+    { q: 'Nə vaxt işləyirsiniz?', opts: ['Hər gün', 'Həftə içi', 'Axşamlar'] },
+    { q: 'Hansı ərazilərə gəlirsiniz?', opts: ['Hamısı', 'Yalnız MİDA'] },
+    { q: 'Qiymət cədvəli əlavə edək?', opts: ['Bəli', 'Sonra'] },
+    { q: 'Profil şəkli', opts: ['Şəkil seç', 'Keç'] },
+  ]} result={(
+    <View style={{ backgroundColor: '#fff', borderRadius: 18, padding: 14, gap: 8, borderWidth: 1, borderColor: C.line }}>
+      <Row2 icon="checkmark-circle" color={C.green} text={tr('Admin təsdiqləyəndən sonra sorğular sizə gəlir')} />
+      <Row2 icon="pricetags" color={C.teal} text={tr('Sakin qiyməti əvvəlcədən görür')} />
+      <Row2 icon="star" color="#E8A317" text={tr('Reytinq yalnız tətbiqdən gələn işlərə yazılır')} />
+    </View>
+  )} />;
+}
+
+const Row2 = ({ icon, color, text }: { icon: string; color: string; text: string }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <Ionicons name={icon as never} size={20} color={color} />
+    <Text style={{ flex: 1, color: C.ink, fontWeight: '700' }}>{text}</Text>
+  </View>
+);
+
 /* ───────── ssenari ───────── */
-type Step = { key: string; title: string; text: string; color: string; Scene: (p: SceneP) => ReactNode; mod?: string; to?: string; cta?: string };
+type Step = { key: string; title: string; text: string; color: string; Scene: (p: SceneP) => ReactNode; mod?: string; to?: string; cta?: string; mini?: boolean };
 const STEPS: Step[] = [
   { key: 'hi', title: 'MİDA-ya xoş gəldiniz!', text: 'Kompleksin rəqəmsal həyəti: qonşular, xidmətlər, xəbərlər — hamısı bir yerdə. Gəlin 2 dəqiqədə oynayaraq tanış olaq.', color: C.teal, Scene: SWelcome },
   { key: 'problem', title: 'Su, işıq, qaz — bir toxunuşla', text: 'Problem olanda bildirirsiniz, qonşular təsdiqləyir, hamı dərhal bilir. Zəng-zəng gəzməyə ehtiyac yoxdur.', color: C.red, Scene: SProblem, to: '/problems', cta: 'Problemlərə bax' },
@@ -762,16 +830,29 @@ const STEPS: Step[] = [
   { key: 'level', title: 'Bonus = etibar', text: 'Kömək etdikcə bonus qazanırsınız və titulunuz qalxır: Yeni qonşu → Etibarlı qonşu → Fəal qonşu → MİDA əfsanəsi. Bonusu dükanda xərcləyin.', color: C.teal, Scene: SLevel, mod: 'bonus', to: '/shop', cta: 'Bonus dükanına bax' },
   { key: 'poll', title: 'Qərarı birlikdə verin', text: 'Kamera, skamya, təmir… Sorğuda səs verin, şərh yazın, nəticəni canlı görün. Bonusla öz sorğunuzu da aça bilərsiniz.', color: C.purple, Scene: SPoll, mod: 'polls', to: '/poll/new', cta: 'Sorğu aç' },
   { key: 'notif', title: 'Bildirişlər — sizin qaydanızla', text: 'Hansı mövzu gəlsin, hansı səssiz olsun — özünüz seçin. Gecə sakit saatları qurun. «Test bildirişi» ilə telefonda işlədiyini yoxlayın.', color: C.teal, Scene: SNotif, to: '/notif-settings', cta: 'Bildiriş ayarları' },
-  { key: 'end', title: 'Hazırsınız! 🎉', text: 'Bildirişləri açıq saxlayın ki, su kəsiləndə, qonşunuz kömək istəyəndə və ya tədbir başlayanda ilk siz biləsiniz.', color: C.green, Scene: SFinal },
+  { key: 'partner', title: 'Partnyor olun', text: 'Kafe, market, aptek sahibisiniz? 4 sadə addımla müraciət edin: sakinlərə endirim verin, tətbiqdən sifariş qəbul edin.', color: '#B8860B', Scene: SPartner, mini: true, to: '/partner/apply', cta: 'Partnyor ol' },
+  { key: 'proreg', title: 'Xidmət göstərin', text: 'Usta, müəllim, təmizlikçi? 5 addımla qeydiyyatdan keçin, qonşulardan sorğular birbaşa sizə gəlsin.', color: C.teal, Scene: SProReg, mini: true, to: '/services/pro-setup', cta: 'Qeydiyyatdan keç' },
+  { key: 'end', title: 'Hazırsınız!', text: 'Bildirişləri açıq saxlayın ki, su kəsiləndə, qonşunuz kömək istəyəndə və ya tədbir başlayanda ilk siz biləsiniz.', color: C.green, Scene: SFinal },
 ];
 
 /** Tətbiqlə tanışlıq — interaktiv simulyasiya. ?preview=1 — admin baxışı (irəliləyiş yazılmır). */
 export default function Tour() {
-  const { preview } = useLocalSearchParams<{ preview?: string }>();
+  const { preview, only } = useLocalSearchParams<{ preview?: string; only?: string }>();
+  const keys = only ? String(only).split(',') : null;
   const { profile } = useAuth();
   const mods = useModules();
   const { width, height } = useWindowDimensions();
-  const steps = useMemo(() => STEPS.filter((s) => !s.mod || modOn(mods, s.mod as never)), [mods]);
+  const steps = useMemo(() => {
+    if (keys) {
+      // mini tur: yalnız seçilmiş imkan(lar) — sonda «Sına» düyməsi bölməni açır
+      const ex: Record<string, string[]> = { pets: ['pets', 'buddy'], assistant: ['assistant', 'phonebook'], services: ['services', 'pro'] };
+      const want = keys.flatMap((k) => ex[k] || [k]);
+      const r = STEPS.filter((s) => want.includes(s.key));
+      if (r.length) return r;
+    }
+    return STEPS.filter((s) => !s.mini && (!s.mod || modOn(mods, s.mod as never)));
+  }, [mods, only]);
+  useEffect(() => { if (keys && !preview && profile) keys.forEach((k) => rpc('minitour_seen', { p_key: k }).catch(logQuiet)); }, [only]);
   const [i, setI] = useState(0);
   const [doneMap, setDoneMap] = useState<Record<string, boolean>>({});
   const fade = useRef(new Animated.Value(1)).current;
@@ -779,7 +860,8 @@ export default function Tour() {
   const last = i >= steps.length - 1;
   const w = Math.min(width - 40, 360);
   const h = Math.min(Math.max(height * 0.46, 330), 420);
-  const save = (n: number, fin = false) => { if (!preview && profile) rpc('tour_progress', { p_step: n, p_done: fin }).catch(logQuiet); };
+  const save = (n: number, fin = false) => { if (!preview && profile && !keys) rpc('tour_progress', { p_step: n, p_done: fin }).catch(logQuiet); };
+  const tried = () => { if (keys && !preview && profile) keys.forEach((k) => rpc('minitour_seen', { p_key: k, p_tried: true }).catch(logQuiet)); };
 
   const go = (n: number) => {
     Animated.timing(fade, { toValue: 0, duration: 140, useNativeDriver: true }).start(() => {
@@ -789,6 +871,7 @@ export default function Tour() {
   };
   const next = () => {
     tap();
+    if (last && keys && st.to && !preview) { tried(); return router.replace(st.to as never); }
     if (last) { save(steps.length, true); return router.canGoBack() ? router.back() : router.replace('/(tabs)'); }
     save(i + 1);
     go(i + 1);
@@ -826,12 +909,12 @@ export default function Tour() {
 
       <View style={{ paddingHorizontal: 20, paddingBottom: 14, gap: 8, width: '100%', maxWidth: 460, alignSelf: 'center' }}>
         <Pressable onPress={next} style={({ pressed }) => [{ height: 54, borderRadius: 17, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, opacity: isDone || last ? 1 : 0.92 }, pressed && { transform: [{ scale: 0.98 }] }]} accessibilityRole="button">
-          <Text style={{ color: st.color, fontWeight: '900', fontSize: 17 }}>{last ? tr('Başlayaq!') : isDone ? tr('Növbəti') : tr('Sınamadan keç')}</Text>
+          <Text style={{ color: st.color, fontWeight: '900', fontSize: 17 }}>{last ? (keys ? tr(st.cta || 'Sına') : tr('Başlayaq!')) : isDone ? tr('Növbəti') : tr('Sınamadan keç')}</Text>
           <Ionicons name={last ? 'rocket' : 'arrow-forward'} size={19} color={st.color} />
         </Pressable>
         {st.to && isDone && !preview ? (
-          <Text onPress={() => { save(i + 1, true); router.replace(st.to as never); }} style={{ color: '#fff', textAlign: 'center', fontWeight: '800', textDecorationLine: 'underline' }}>{tr(st.cta || 'Aç')}</Text>
-        ) : <Text style={{ color: 'rgba(255,255,255,.75)', textAlign: 'center', fontSize: 12.5 }}>{isDone || last ? ' ' : tr('Ekrandakı düyməyə toxunun 👆')}</Text>}
+          <Text onPress={() => { save(i + 1, true); tried(); router.replace(st.to as never); }} style={{ color: '#fff', textAlign: 'center', fontWeight: '800', textDecorationLine: 'underline' }}>{tr(st.cta || 'Aç')}</Text>
+        ) : <Text style={{ color: 'rgba(255,255,255,.75)', textAlign: 'center', fontSize: 12.5 }}>{isDone || last ? ' ' : tr('Ekrandakı düyməyə toxunun')}</Text>}
       </View>
     </SafeAreaView>
   );

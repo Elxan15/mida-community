@@ -97,7 +97,7 @@ export default function NewEvent() {
       };
       const eid = await rpc<number>('event_save', { p_id: id ? Number(id) : null, p });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
-      if (!isAdmin) Alert.alert(tr('Təsdiqə göndərildi 🎉'), tr('Admin baxandan sonra tədbir təqvimdə görünəcək. Sizə bildiriş gələcək.'));
+      if (!isAdmin) Alert.alert(tr('Təsdiqə göndərildi'), tr('Admin baxandan sonra tədbir təqvimdə görünəcək. Sizə bildiriş gələcək.'));
       router.replace(`/events/${eid}`);
     } catch (err) {
       Alert.alert(tr('Alınmadı'), (err as Error).message);
@@ -196,7 +196,7 @@ export default function NewEvent() {
             <Pressable key={d.m} onPress={() => setDur(d.m)} style={[st.chip, dur === d.m && { backgroundColor: k.color, borderColor: k.color }]}><Text style={[st.chipT, dur === d.m && { color: '#fff' }]}>{tr(d.l)}</Text></Pressable>
           ))}
         </View>
-        <Text style={{ fontWeight: '800', color: k.color }}>🗓 {dayTitle(startISO)} · {hm(h, mi)}{dur ? '–' + hm(baku(new Date(startISO).getTime() + dur * 60000).h, baku(new Date(startISO).getTime() + dur * 60000).mi) : ''}</Text>
+        <Text style={{ fontWeight: '800', color: k.color }}>{dayTitle(startISO)} · {hm(h, mi)}{dur ? '–' + hm(baku(new Date(startISO).getTime() + dur * 60000).h, baku(new Date(startISO).getTime() + dur * 60000).mi) : ''}</Text>
         <Toggle label={tr('Hər həftə təkrarla')} sub={weekly ? `${tr('Hər')} ${tr(WEEKDAYS_FULL[baku(startISO).dow - 1]).toLowerCase()} ${hm(h, mi)} · ${tr('yenidən təsdiq lazım deyil')}` : tr('Məsələn, hər çərşənbə voleybol')} value={weekly} onChange={setWeekly} />
       </Card>
 

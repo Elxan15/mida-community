@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Alert, Switch, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
@@ -21,11 +22,11 @@ type O = {
   stats: { today: number; week: number; top: { intent: string; n: number }[] };
 };
 const MODS: [string, string, string][] = [
-  ['assistant', '🤖 Köməkçi', 'Sakinlərin suallarına cavab'],
-  ['night_watch', '🌙 Gecə növbətçisi', 'Qaz, yanğın, su basma — dərhal adminə'],
-  ['stale_reminder', '⏳ Gözləyənlər', 'Hər səhər 24 saatdan çox gözləyən sorğular'],
-  ['moderator', '🛡 Moderator', 'Pis söz, şübhəli link — işarələyir'],
-  ['weekly_report', '📊 Həftəlik hesabat', 'Bazar axşamı qısa hesabat'],
+  ['assistant', 'Köməkçi', 'Sakinlərin suallarına cavab'],
+  ['night_watch', 'Gecə növbətçisi', 'Qaz, yanğın, su basma — dərhal adminə'],
+  ['stale_reminder', 'Gözləyənlər', 'Hər səhər 24 saatdan çox gözləyən sorğular'],
+  ['moderator', 'Moderator', 'Pis söz, şübhəli link — işarələyir'],
+  ['weekly_report', 'Həftəlik hesabat', 'Bazar axşamı qısa hesabat'],
 ];
 const REASON: Record<string, string> = { bad_word: 'Pis söz', link: 'Link', urgent: 'Təcili' };
 const TABS = ['Suallar', 'Öyrənmə', 'Bilik bazası', 'Sinonimlər', 'Bacarıqlar', 'Moderasiya', 'Modullar'] as const;
@@ -53,7 +54,7 @@ export default function AdminAi() {
         ))}
       </Row>
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: o.settings.assistant === false ? C.redSoft : C.tealSoft }}>
-        <Text style={{ fontSize: 24 }}>🤖</Text>
+        <Ionicons name="sparkles" size={24} color={C.teal} />
         <View style={{ flex: 1 }}>
           <Text style={s.title}>{tr('MİDA Asistan')} — {o.settings.assistant === false ? tr('bağlı') : tr('açıq')}</Text>
           <Text style={s.muted}>{tr('Bağlı olsa — ana səhifədə görünmür, sakinlər istifadə edə bilmir.')}</Text>
@@ -80,7 +81,7 @@ export default function AdminAi() {
             <Card key={k.id} style={!k.enabled && { opacity: 0.55 }}>
               <Row><Text style={[s.title, { flex: 1 }]}>{k.question}</Text><Badge text={`${k.hits}×`} tone="gray" /></Row>
               <Text style={s.body}>{k.answer}</Text>
-              {k.keywords.length ? <Text style={s.muted}>🔑 {k.keywords.join(', ')}</Text> : null}
+              {k.keywords.length ? <Text style={s.muted}>{k.keywords.join(', ')}</Text> : null}
               <Row>
                 <Btn title={k.enabled ? tr("Söndür") : tr("Aç")} kind="ghost" onPress={() => supabase.from('ai_kb').update({ enabled: !k.enabled }).eq('id', k.id).then(reload)} style={{ flex: 1 }} />
                 <Btn title={tr('Sil')} kind="danger" onPress={() => supabase.from('ai_kb').delete().eq('id', k.id).then(reload)} style={{ flex: 1 }} />
@@ -114,7 +115,7 @@ export default function AdminAi() {
                   </>
                 ) : (
                   <>
-                    <Text style={s.muted} numberOfLines={2}>🔑 {i.keywords.join(', ')}</Text>
+                    <Text style={s.muted} numberOfLines={2}>{i.keywords.join(', ')}</Text>
                     <Btn title={tr('Düzəlt')} kind="ghost" onPress={() => setEdit({ ...edit, [i.id]: { kw: i.keywords.join(', '), reply: i.reply || '' } })} />
                   </>
                 )}
@@ -136,7 +137,7 @@ export default function AdminAi() {
               </Row>
             </Card>
           ))}
-          {!o.flags.length ? <Text style={s.muted}>{tr('İşarələnən yazı yoxdur ✅')}</Text> : null}
+          {!o.flags.length ? <Text style={s.muted}>{tr('İşarələnən yazı yoxdur')}</Text> : null}
         </>
       ) : null}
 
@@ -179,7 +180,7 @@ function PhonePick({ ids, onChange }: { ids: number[]; onChange: (ids: number[])
       {!ids.length ? <Text style={s.muted}>{tr('Seçilməyib — yalnız rəsmi qurumlar (Azərsu, Azərişıq, Azəriqaz) avtomatik tapılır.')}</Text> : null}
       {(chosen || []).map((c) => (
         <Row key={c.id}>
-          <Text style={[s.body, { flex: 1 }]}>📞 {c.name} · {c.phone}</Text>
+          <Text style={[s.body, { flex: 1 }]}>{c.name} · {c.phone}</Text>
           <Text style={{ color: C.red, fontWeight: '800' }} onPress={() => onChange(ids.filter((x) => x !== c.id))}>{tr('Sil')}</Text>
         </Row>
       ))}
@@ -210,7 +211,7 @@ function CardPick({ value, onChange, seed }: { value: AiCard | null; onChange: (
   return (
     <View style={{ gap: 6 }}>
       {res === null ? (
-        <Text onPress={() => { setQ(seed); find(seed); }} style={{ color: C.teal, fontWeight: '800' }}>📎 {tr('Nömrə, usta və ya obyekt bağla')}</Text>
+        <Text onPress={() => { setQ(seed); find(seed); }} style={{ color: C.teal, fontWeight: '800' }}>{tr('Nömrə, usta və ya obyekt bağla')}</Text>
       ) : (
         <>
           <Field label={tr('Axtar')} value={q} onChangeText={(v) => { setQ(v); if (v.trim().length >= 3) find(v); }} placeholder={tr('Məs.: tibb bacısı')} />
@@ -239,17 +240,17 @@ function LearnTab() {
   if (!data) return null;
   return (
     <>
-      <Text style={s.muted}>{tr('İcma müzakirəsində sual-cavab yazışmalarından və sakinlərin «💡 Asistana öyrət» düyməsindən gələn bilgilər. Təsdiqləsəniz — asistan bunu bilir. Təsdiqsiz heç nə öyrənmir.')}</Text>
+      <Text style={s.muted}>{tr('İcma müzakirəsində sual-cavab yazışmalarından və sakinlərin «Asistana öyrət» düyməsindən gələn bilgilər. Təsdiqləsəniz — asistan bunu bilir. Təsdiqsiz heç nə öyrənmir.')}</Text>
       {data.map((l) => {
         const e = ed[l.id] || { q: l.question || '', a: l.answer };
         return (
           <Card key={l.id}>
-            <Row><Badge text={l.source === 'teach' ? tr('💡 Sakin öyrətdi') : tr('💬 İcmadan')} tone={l.source === 'teach' ? 'yellow' : 'teal'} /><Text style={[s.muted, { flex: 1, textAlign: 'right' }]}>{ago(l.created_at)}</Text></Row>
+            <Row><Badge text={l.source === 'teach' ? tr('Sakin öyrətdi') : tr('İcmadan')} tone={l.source === 'teach' ? 'yellow' : 'teal'} /><Text style={[s.muted, { flex: 1, textAlign: 'right' }]}>{ago(l.created_at)}</Text></Row>
             <Field label={tr('Sual')} value={e.q} onChangeText={(v) => setEd({ ...ed, [l.id]: { ...e, q: v } })} multiline />
             <Field label={tr('Cavab')} value={e.a} onChangeText={(v) => setEd({ ...ed, [l.id]: { ...e, a: v } })} multiline />
             <Row>
               <Btn title={tr('Rədd et')} kind="ghost" onPress={() => decide(l, false)} style={{ flex: 1 }} />
-              <Btn title={tr('Öyrət ✓')} onPress={() => decide(l, true)} disabled={e.q.trim().length < 2} style={{ flex: 2 }} />
+              <Btn title={tr('Öyrət')} onPress={() => decide(l, true)} disabled={e.q.trim().length < 2} style={{ flex: 2 }} />
             </Row>
           </Card>
         );
@@ -320,7 +321,7 @@ function AskTab({ intents, onDone }: { intents: Intent[]; onDone: () => void }) 
       <Chips>{[7, 30].map((d) => <Chip key={d} label={d === 7 ? tr('Bu həftə') : tr('30 gün')} active={days === d} onPress={() => setDays(d)} />)}</Chips>
       <Text style={s.muted}>{list.length
         ? `${tr('Köməkçi başa düşmədi')}: ${total} ${tr('sual')}. ${tr('Cavab yazın və ya mövzuya bağlayın — növbəti dəfə özü tanıyacaq, soruşana bildiriş gedəcək.')}`
-        : tr('Cavabsız sual yoxdur 🎉')}</Text>
+        : tr('Cavabsız sual yoxdur')}</Text>
       {list.map((g) => {
         const k = String(g.ids[0]);
         const words = kw[k] ?? kwSuggest(g.text).join(', ');

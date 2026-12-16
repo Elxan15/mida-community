@@ -31,7 +31,7 @@ export default function Forgot() {
     return (
       <Screen>
         <Card>
-          <Text style={s.title}>{tr('Müraciətiniz qəbul olundu ✅')}</Text>
+          <Text style={s.title}>{tr('Müraciətiniz qəbul olundu')}</Text>
           <Text style={s.body}>
             {tr('Telefonunuzda MİDA İcma quraşdırılıbsa, yeni müvəqqəti şifrə bir neçə saniyəyə bildiriş kimi gələcək. Gəlməsə, admin sizinlə zəng və ya WhatsApp ilə əlaqə saxlayacaq. Daxil olandan sonra şifrəni Profil bölməsindən dəyişin.')}
           </Text>

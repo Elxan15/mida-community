@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useLoad } from '@/lib/hooks';
@@ -24,7 +25,7 @@ export function FramedAvatar({ name, url, size, radius, color, look }: { name?: 
       ) : av}
       {look?.premium ? (
         <View style={{ position: 'absolute', right: -4, bottom: -4, width: 26, height: 26, borderRadius: 13, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line }}>
-          <Text style={{ fontSize: 14 }}>💎</Text>
+          <Ionicons name="diamond" size={14} color={C.teal} />
         </View>
       ) : null}
     </View>
@@ -40,7 +41,7 @@ export function TrustRow({ userId, admin }: { userId: string; admin?: boolean })
   return (
     <View style={{ backgroundColor: lv.soft, borderRadius: 18, padding: 12, gap: 8 }}>
       <Pressable onPress={() => router.push('/points')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityRole="button">
-        <Text style={{ fontSize: 26 }}>{lv.emoji}</Text>
+        <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><Ionicons name={lv.ic as never} size={21} color={lv.color} /></View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: '900', color: lv.color, fontSize: 15 }}>{tr(lv.name)}</Text>
           <Text style={{ color: C.muted, fontSize: 12 }}>{t.earned} {tr('bonus qazanıb')}{t.override ? ` · ${tr('admin təyin edib')}` : ''}</Text>
@@ -53,7 +54,7 @@ export function TrustRow({ userId, admin }: { userId: string; admin?: boolean })
           </Pressable>
           {LEVELS.map((l) => (
             <Pressable key={l.n} onPress={() => set(l.n)} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: t.override && t.level === l.n ? l.color : '#fff' }}>
-              <Text style={{ fontWeight: '800', fontSize: 12, color: t.override && t.level === l.n ? '#fff' : C.ink }}>{l.emoji} {tr(l.name)}</Text>
+              <Text style={{ fontWeight: '800', fontSize: 12, color: t.override && t.level === l.n ? '#fff' : C.ink }}>{tr(l.name)}</Text>
             </Pressable>
           ))}
         </View>

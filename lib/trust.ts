@@ -7,10 +7,10 @@ export type Trust = {
 };
 
 export const LEVELS = [
-  { n: 0, name: 'Yeni qonşu', emoji: '🌱', color: '#5B6B6A', soft: '#EEF1F0' },
-  { n: 1, name: 'Etibarlı qonşu', emoji: '🤝', color: C.teal, soft: C.tealSoft },
-  { n: 2, name: 'Fəal qonşu', emoji: '⭐', color: '#B8860B', soft: C.yellowSoft },
-  { n: 3, name: 'MİDA əfsanəsi', emoji: '👑', color: C.purple, soft: C.purpleSoft },
+  { n: 0, name: 'Yeni qonşu', emoji: '🌱', ic: 'leaf', color: '#5B6B6A', soft: '#EEF1F0' },
+  { n: 1, name: 'Etibarlı qonşu', emoji: '🤝', ic: 'people', color: C.teal, soft: C.tealSoft },
+  { n: 2, name: 'Fəal qonşu', emoji: '⭐', ic: 'star', color: '#B8860B', soft: C.yellowSoft },
+  { n: 3, name: 'MİDA əfsanəsi', emoji: '👑', ic: 'ribbon', color: C.purple, soft: C.purpleSoft },
 ];
 export const levelOf = (n?: number | null) => LEVELS[Math.max(0, Math.min(3, n ?? 0))];
 

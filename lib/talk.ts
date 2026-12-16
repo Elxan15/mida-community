@@ -191,7 +191,7 @@ const R: Record<string, Bank> = {
   },
   howru: {
     _: ['Əlayam, sağ ol! Sən necəsən?', 'Yaxşıyam, sənə kömək etməyə hazıram. Səndə nə var, nə yox?', 'Mən həmişə formadayam! Bəs sən?', 'Çox yaxşı! Sənin kefin necədir?'],
-    yumor: ['Necə olacam, bütün gün səni gözləyirəm 😄 Sən necəsən?', 'Robot olsam da kefim kökdür. Sən?'],
+    yumor: ['Necə olacam, bütün gün səni gözləyirəm Sən necəsən?', 'Robot olsam da kefim kökdür. Sən?'],
     esebi: ['Necə olacam... İşləyirəm. Sən de görüm.', 'Yaxşıyam, soruşduğun üçün sağ ol. İndi işə keçək?'],
     qaygikes: ['Mən yaxşıyam, əsas sən necəsən? Özünə yaxşı baxırsan?'],
     mudrik: ['Hal-əhvalı soruşan dost qiymətlidir. Yaxşıyam. Sən necəsən?'],
@@ -247,7 +247,7 @@ const R: Record<string, Bank> = {
   praise: {
     _: ['Təşəkkürlər! Sən də əlasan.', 'Ay sağ ol, utandırdın!', 'Bunu eşitmək çox xoşdur. Birlikdə daha da yaxşı olarıq!'],
     sarkastik: ['Bilirəm, bilirəm. Amma yenə də eşitmək xoşdur.'],
-    yumor: ['Afərini qəbul edirəm, mükafatı da sonra verərsən 😄'],
+    yumor: ['Afərini qəbul edirəm, mükafatı da sonra verərsən'],
   },
   insult: {
     _: ['Anlayıram, bəlkə əsəbisən. Nə olub, birlikdə həll edək?', 'Mən inciməyəcəm. De görüm, nəyi düzəldim?', 'Səhv etdimsə, bağışla. Sualını başqa sözlə yazsan, daha yaxşı kömək edərəm.'],

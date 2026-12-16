@@ -186,7 +186,7 @@ function AppCard({ a, pkg, person, place, catName, onDone }: { a: App; pkg?: Pac
   const approve = () =>
     run(async () => {
       const id = await rpc<number | null>('admin_decide_partner', { p_id: a.id, p_approve: true, p_note: note, p_months: months });
-      if (id) Alert.alert(tr('Təsdiqləndi ✅'), tr('Obyekt partnyor oldu.'), [
+      if (id) Alert.alert(tr('Təsdiqləndi'), tr('Obyekt partnyor oldu.'), [
         { text: tr('Bağla') },
         { text: tr('Obyekti aç'), onPress: () => router.push({ pathname: '/admin/place-edit', params: { id: String(id) } }) },
       ]);
@@ -217,13 +217,13 @@ function AppCard({ a, pkg, person, place, catName, onDone }: { a: App; pkg?: Pac
         {a.address ? <Text style={s.body}>{tr("Ünvan: ")}{a.address}</Text> : null}
         {a.description ? <Text style={s.body}>{a.description}</Text> : null}
         <Text style={s.body}>Paket: <Text style={{ fontWeight: '800' }}>{pkg?.name || '—'}</Text></Text>
-        {a.offer || a.discount_percent ? <Text style={{ color: C.green, fontWeight: '700' }}>{tr("🎁 Sakinlərə: ")}{a.offer || `${a.discount_percent}% endirim`}</Text> : null}
+        {a.offer || a.discount_percent ? <Text style={{ color: C.green, fontWeight: '700' }}>{tr("Sakinlərə: ")}{a.offer || `${a.discount_percent}% endirim`}</Text> : null}
         {a.lat != null && a.lng != null ? (
-          <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => openNavigation({ lat: a.lat!, lng: a.lng! }, 'car', a.name || '')}>{tr("📍 Xəritədə yerə bax →")}</Text>
-        ) : <Text style={{ color: '#B26A00' }}>{tr('📍 Xəritədə yer göstərilməyib — təsdiqdə kompleksin mərkəzi qoyulacaq, sonra düzəldin.')}</Text>}
+          <Text style={{ color: C.teal, fontWeight: '800' }} onPress={() => openNavigation({ lat: a.lat!, lng: a.lng! }, 'car', a.name || '')}>{tr("Xəritədə yerə bax →")}</Text>
+        ) : <Text style={{ color: '#B26A00' }}>{tr('Xəritədə yer göstərilməyib — təsdiqdə kompleksin mərkəzi qoyulacaq, sonra düzəldin.')}</Text>}
         {a.photo ? <Photo uri={a.photo} h={160} /> : null}
       </View>
-      {place?.owner_id && place.owner_id !== a.user_id ? <Text style={{ color: C.red, fontWeight: '700' }}>{tr('⚠️ Bu obyekt artıq başqa hesaba bağlıdır')}</Text> : null}
+      {place?.owner_id && place.owner_id !== a.user_id ? <Text style={{ color: C.red, fontWeight: '700' }}>{tr('Bu obyekt artıq başqa hesaba bağlıdır')}</Text> : null}
       {a.info_request ? <Note icon="help-circle-outline">{tr("İstənilən: ")}{a.info_request}</Note> : null}
       {a.reply ? <Note icon="chatbubble-ellipses-outline">Cavab ({dateStr(a.replied_at)}): {a.reply}</Note> : null}
 
@@ -333,7 +333,7 @@ function PkgEditor({ k, onSaved }: { k: Package; onSaved: () => void }) {
     }).eq('id', k.id);
     setBusy(false);
     if (error) return Alert.alert(tr('Alınmadı'), error.message);
-    Alert.alert(tr('Yadda saxlandı ✅'));
+    Alert.alert(tr('Yadda saxlandı'));
     onSaved();
   };
   return (
@@ -349,7 +349,7 @@ function PkgEditor({ k, onSaved }: { k: Package; onSaved: () => void }) {
       <Field label={tr('Sakinə görünən qiymət')} hint={tr('Boş saxlasanız qiymət heç yerdə görünməz. Məs.: 29 ₼/ay')} value={priceText} onChangeText={setPriceText} />
       <Field label={tr('Qısa şüar')} value={tagline} onChangeText={setTagline} />
       <Field label={tr('Üstünlüklər (hər sətir bir bənd)')} value={features} onChangeText={setFeatures} multiline />
-      <Text style={s.muted}>{k.featured ? tr("⭐ Seçilmiş pin · ") : ''}{k.home_banner ? tr("Ana səhifə banneri · ") : ''}{k.targeted_push ? tr("Hədəfli push") : ''}</Text>
+      <Text style={s.muted}>{k.featured ? tr("Seçilmiş pin · ") : ''}{k.home_banner ? tr("Ana səhifə banneri · ") : ''}{k.targeted_push ? tr("Hədəfli push") : ''}</Text>
       <Btn title={tr('Yadda saxla')} onPress={save} loading={busy} />
     </Card>
   );

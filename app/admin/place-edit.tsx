@@ -14,7 +14,7 @@ import { dateStr, daysFromNow, isFuture } from '@/lib/format';
 import type { Package, Place } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
-const PST: [string, string][] = [['active', '✅ Aktiv partnyor'], ['suspended', '⏸ Dayandırılıb'], ['cancelled', '✖ Ləğv edilib'], ['none', 'Partnyor deyil']];
+const PST: [string, string][] = [['active', 'Aktiv partnyor'], ['suspended', 'Dayandırılıb'], ['cancelled', 'Ləğv edilib'], ['none', 'Partnyor deyil']];
 
 export default function PlaceEdit() {
   const { id, lat: qLat, lng: qLng, partner } = useLocalSearchParams<{ id?: string; lat?: string; lng?: string; partner?: string }>();
@@ -143,7 +143,7 @@ export default function PlaceEdit() {
             ) : null}
             <Field label={tr('Endirim % (0 = endirim yoxdur)')} value={String(p.discount_percent ?? '')} onChangeText={(t) => set({ discount_percent: Math.abs(Number(t.replace(',', '.').replace('-', ''))) || 0 })} keyboardType="decimal-pad" />
             <Chips>{[0, 5, 10, 15, 20].map((d) => <Chip key={d} label={d ? `${d}%` : tr("Endirim yoxdur")} active={Number(p.discount_percent || 0) === d} onPress={() => set({ discount_percent: d, discount_text: d ? p.discount_text : null })} />)}</Chips>
-            <Field label={tr('⚡ Flash təklif (boş = yoxdur)')} value={flashText} onChangeText={setFlashText} placeholder={tr('Məs.: Bu gün bütün çörəklərə 20% endirim')} maxLength={120} hint={isFuture(p.flash_until) ? `İndi aktivdir: ${dateStr(p.flash_until)}-dək` : undefined} />
+            <Field label={tr('Flash təklif (boş = yoxdur)')} value={flashText} onChangeText={setFlashText} placeholder={tr('Məs.: Bu gün bütün çörəklərə 20% endirim')} maxLength={120} hint={isFuture(p.flash_until) ? `İndi aktivdir: ${dateStr(p.flash_until)}-dək` : undefined} />
             {flashText.trim() ? <Chips>{[2, 6, 12, 24, 48].map((h) => <Chip key={h} label={`${h} saat`} active={flashH === h} onPress={() => setFlashH(h)} />)}</Chips> : null}
           </>
         ) : null}

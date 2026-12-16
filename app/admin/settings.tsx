@@ -36,7 +36,7 @@ export default function Settings() {
     setBusy(false);
     clearSettingsCache();
     if (error) Alert.alert(tr('Alınmadı'), error.message);
-    else Alert.alert(tr('Yadda saxlandı ✅'));
+    else Alert.alert(tr('Yadda saxlandı'));
   };
   return (
     <Screen footer={<Btn title={tr('Yadda saxla')} onPress={save} loading={busy} />}>

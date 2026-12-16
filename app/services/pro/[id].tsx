@@ -88,10 +88,10 @@ export default function ProProfile() {
         <Text style={[s.body, { textAlign: 'center', fontWeight: '700' }]}>{title}</Text>
         <Row style={{ gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
           {working ? <Badge text={tr('Təsdiqlənmiş xidmət göstərən')} tone="green" /> : <Badge text={PRO_STATUS[pro.status]?.label || pro.status} tone={PRO_STATUS[pro.status]?.tone || 'gray'} />}
-          {isFuture(pro.boost_until) ? <Badge text={tr('⭐ PRO')} tone="yellow" /> : null}
+          {isFuture(pro.boost_until) ? <Badge text={tr('PRO')} tone="yellow" /> : null}
           {working && isFreeToday(pro) ? <Badge text={`● ${tr('indi boşdur')}`} tone="green" /> : null}
         </Row>
-        {working && speedText(data.speed) ? <Text style={[s.muted, { textAlign: 'center' }]}>⚡ {speedText(data.speed)}</Text> : null}
+        {working && speedText(data.speed) ? <Text style={[s.muted, { textAlign: 'center' }]}>{speedText(data.speed)}</Text> : null}
         {working ? (
           <Row style={{ gap: 6 }}>
             <Ionicons name={av.icon} size={16} color={av.color} />
@@ -212,7 +212,7 @@ export default function ProProfile() {
 
       <ProPlaceView pro={pro} name={person?.full_name || title} />
 
-      <Btn title={tr('Paylaş')} kind="soft" icon="share-social" onPress={() => shareItem(`👷 ${person?.full_name} — ${title}. MİDA sakinlərinin reytinqi: ${pro.rating_count ? Number(pro.rating_avg).toFixed(1) + '⭐' : 'yeni'}`, `services/pro/${pro.user_id}`)} />
+      <Btn title={tr('Paylaş')} kind="soft" icon="share-social" onPress={() => shareItem(`${person?.full_name} — ${title}. MİDA sakinlərinin reytinqi: ${pro.rating_count ? Number(pro.rating_avg).toFixed(1) + '⭐' : 'yeni'}`, `services/pro/${pro.user_id}`)} />
 
       {data.reviews.length ? (
         <Card>
@@ -264,7 +264,7 @@ export default function ProProfile() {
       {isAdmin ? (
         <Card style={{ backgroundColor: C.dark }}>
           <Text style={{ color: '#fff', fontWeight: '900' }}>{tr('Admin')}</Text>
-          <Text style={{ color: 'rgba(255,255,255,.8)' }}>⭐ PRO: {isFuture(pro.boost_until) ? `${tr('qədər')} ${dateStr(pro.boost_until)}` : tr('yox')}</Text>
+          <Text style={{ color: 'rgba(255,255,255,.8)' }}>PRO: {isFuture(pro.boost_until) ? `${tr('qədər')} ${dateStr(pro.boost_until)}` : tr('yox')}</Text>
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             <Btn title={tr('PRO 7 gün')} kind="yellow" onPress={() => boost(7)} />
             <Btn title={tr('PRO 30 gün')} kind="yellow" onPress={() => boost(30)} />
@@ -273,7 +273,7 @@ export default function ProProfile() {
           <Row style={{ flexWrap: 'wrap', gap: 8 }}>
             {pro.status !== 'approved' ? <Btn title={pro.status === 'blocked' ? tr('▶ Aç (bərpa et)') : tr('Təsdiqlə')} onPress={() => adminAct(() => rpc('admin_set_pro', { p_user: pro.user_id, p_status: 'approved' }))} /> : null}
             {pro.status !== 'left' ? <Btn title={tr('Xidmət profilini sil')} kind="ghost" icon="trash-outline" onPress={() => confirm(tr('Xidmət profili silinsin?'), tr('Siyahıdan çıxacaq. Hesabı, rəyləri və mesajları qalır — istəsə yenidən qoşula bilər.'), () => adminAct(() => rpc('admin_remove_pro', { p_user: pro.user_id, p_reason: null })))} /> : null}
-            {pro.status !== 'blocked' ? <Btn title={tr('⏸ Dayandır')} kind="danger" onPress={() => confirm(tr('Xidməti dayandırılsın?'), tr('Siyahıda görünməyəcək, sifariş ala bilməyəcək. İstədiyiniz vaxt «Aç» ilə bərpa edə bilərsiniz.'), () => adminAct(() => rpc('admin_set_pro', { p_user: pro.user_id, p_status: 'blocked' })))} /> : null}
+            {pro.status !== 'blocked' ? <Btn title={tr('Dayandır')} kind="danger" onPress={() => confirm(tr('Xidməti dayandırılsın?'), tr('Siyahıda görünməyəcək, sifariş ala bilməyəcək. İstədiyiniz vaxt «Aç» ilə bərpa edə bilərsiniz.'), () => adminAct(() => rpc('admin_set_pro', { p_user: pro.user_id, p_status: 'blocked' })))} /> : null}
           </Row>
         </Card>
       ) : null}

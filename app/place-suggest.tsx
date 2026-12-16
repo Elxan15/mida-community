@@ -39,7 +39,7 @@ export default function PlaceSuggest() {
         p_name: name, p_category: cat, p_lat: pt.lat, p_lng: pt.lng, p_phone: phone ? normalizePhone(phone) : null,
         p_description: desc, p_address: address, p_photos: photos, p_hours: hours, p_mine: mine,
       });
-      Alert.alert(tr('Göndərildi ✅'), tr('Admin yoxlayıb təsdiqləyən kimi obyekt xəritədə görünəcək və sizə bildiriş gələcək.'));
+      Alert.alert(tr('Göndərildi'), tr('Admin yoxlayıb təsdiqləyən kimi obyekt xəritədə görünəcək və sizə bildiriş gələcək.'));
       goBack();
     } catch (e) {
       Alert.alert(tr('Alınmadı'), (e as Error).message);
@@ -55,7 +55,7 @@ export default function PlaceSuggest() {
       <Field label={tr('Adı *')} value={name} onChangeText={setName} placeholder={tr('Məs.: Bravo market')} />
       <Text style={s.label}>{tr('Növü')}</Text>
       <Chips>{g.placeCats.map((c) => <Chip key={c.slug} label={c.name} icon={ion(c.icon, 'storefront')} active={cat === c.slug} onPress={() => setCat(c.slug)} />)}</Chips>
-      <Btn title={pt ? tr("📍 Yer seçildi — dəyiş") : tr("Xəritədə yerini seç *")} kind={pt ? 'soft' : 'ghost'} icon="location" onPress={() => setPick(true)} />
+      <Btn title={pt ? tr("Yer seçildi — dəyiş") : tr("Xəritədə yerini seç *")} kind={pt ? 'soft' : 'ghost'} icon="location" onPress={() => setPick(true)} />
       <Field label={tr('Ünvan')} value={address} onChangeText={setAddress} placeholder={tr('Məs.: Bina 12-nin yanı, 1-ci mərtəbə')} />
       <Field label={tr('Telefon')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <Field label={tr('İş saatları')} value={hours} onChangeText={setHours} placeholder={tr('Məs.: 09:00–22:00')} />

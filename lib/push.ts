@@ -84,7 +84,7 @@ export async function registerPush(userId: string) {
     ]).catch(logQuiet);
     // «İcma müzakirəsi» bildirişinin üstündə: «Səssiz et» / «Aç»
     await Notifications.setNotificationCategoryAsync('hall', [
-      { identifier: 'hall_mute', buttonTitle: tr('🔕 Səssiz et'), options: { opensAppToForeground: false } },
+      { identifier: 'hall_mute', buttonTitle: tr('Səssiz et'), options: { opensAppToForeground: false } },
       { identifier: 'hall_open', buttonTitle: tr('Aç'), options: { opensAppToForeground: true } },
     ]).catch(logQuiet);
     // xatırlatma: «Tamamladım» / «10 dəq sonra» — tətbiqi açmadan

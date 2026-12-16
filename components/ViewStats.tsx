@@ -43,7 +43,7 @@ export function ViewStats({ target, id }: { target: 'post' | 'ann'; id: number }
         {canSee ? <Ionicons name="chevron-forward" size={14} color={C.muted} /> : null}
       </Pressable>
       {reach && reach.notified ? (
-        <Text style={{ color: C.muted, fontSize: 12 }}>🔔 {reach.notified} {tr('nəfərə bildiriş getdi')} · 📱 {reach.phones} {tr('telefona')} · {reach.opened} {tr('açıb')}</Text>
+        <Text style={{ color: C.muted, fontSize: 12 }}>{reach.notified} {tr('nəfərə bildiriş getdi')} · 📱 {reach.phones} {tr('telefona')} · {reach.opened} {tr('açıb')}</Text>
       ) : null}
       {canSee ? (
         <Sheet visible={open} onClose={() => setOpen(false)} title={tr('Kim baxıb')} sub={`${st.views} ${tr('nəfər')}`}>

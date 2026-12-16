@@ -82,25 +82,22 @@ export function RichText({ body, red, green, color, mine }: { body: string; red:
 const UICON: Record<string, keyof typeof Ionicons.glyphMap> = { su: 'water', isiq: 'flash', qaz: 'flame', internet: 'wifi', lift: 'swap-vertical', istilik: 'thermometer' };
 export function UtilBar({ utils, onPress }: { utils: Util[]; onPress: (u: Util) => void }) {
   if (!utils.length) return null;
+  // bir sətir: ikon + ad + rəngli nöqtə (yaşıl — var, narıncı — bildirilir, qırmızı — yoxdur)
   return (
-    <View style={{ flexDirection: 'row', marginHorizontal: 10, marginTop: 8, marginBottom: 6, backgroundColor: '#fff', borderRadius: 18, paddingVertical: 8, paddingHorizontal: 4,
-      shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 }}>
+    <View style={{ flexDirection: 'row', gap: 6, marginHorizontal: 10, marginTop: 6, marginBottom: 6 }}>
       {utils.map((u) => {
         const k = UTIL[u.kind];
         if (!k) return null;
         const down = u.state === 'down', rep = u.state === 'reported';
         const col = down ? C.red : rep ? '#C46A12' : C.green;
-        const circle = down ? C.redSoft : rep ? '#FFF1E2' : '#EAF6EF';
-        const status = down ? tr('yoxdur') : rep ? `${u.count || 1} ${tr('bildirib')}` : tr('var');
+        const bad = down || rep;
         return (
-          <Pressable key={u.kind} onPress={() => onPress(u)} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 2, opacity: pressed ? 0.6 : 1 })}
+          <Pressable key={u.kind} onPress={() => onPress(u)} style={({ pressed }) => ({ flex: 1, minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4, borderRadius: 17,
+            backgroundColor: down ? C.redSoft : rep ? '#FFF1E2' : '#fff', opacity: pressed ? 0.6 : 1 })}
             accessibilityLabel={`${tr(k.t)}: ${down ? tr('yoxdur') : rep ? tr('bildirilir') : tr('qaydasındadır')}`}>
-            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: circle, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name={UICON[u.kind] || 'ellipse'} size={19} color={col} />
-              <View style={{ position: 'absolute', right: 0, top: 0, width: 11, height: 11, borderRadius: 6, backgroundColor: col, borderWidth: 2, borderColor: '#fff' }} />
-            </View>
-            <Text style={{ fontSize: 11.5, fontWeight: '800', color: C.ink }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{tr(k.t)}</Text>
-            <Text style={{ fontSize: 10, fontWeight: '800', color: col }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{status}</Text>
+            <Ionicons name={UICON[u.kind] || 'ellipse'} size={15} color={bad ? col : C.teal} />
+            <Text style={{ fontSize: 12, fontWeight: '800', color: bad ? col : C.ink, flexShrink: 1 }} numberOfLines={1}>{tr(k.t)}{rep && u.count ? ` · ${u.count}` : ''}</Text>
+            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: col }} />
           </Pressable>
         );
       })}
@@ -113,10 +110,11 @@ export function WaveBanner({ u, onJoin }: { u: Util; onJoin: () => void }) {
   const k = UTIL[u.kind];
   return (
     <View style={{ marginHorizontal: 10, marginBottom: 6, backgroundColor: C.red, borderRadius: 12, paddingLeft: 12, paddingRight: 6, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text style={{ flex: 1, color: '#fff', fontWeight: '900', fontSize: 13.5 }} numberOfLines={2}>⚠️ {tr(k.down)}? <Text style={{ fontWeight: '700' }}>· {u.count} {tr('nəfər')}{u.since ? ` · ${since(u.since)}` : ''}</Text></Text>
+      <Ionicons name="warning" size={16} color="#fff" />
+      <Text style={{ flex: 1, color: '#fff', fontWeight: '900', fontSize: 13.5 }} numberOfLines={2}>{tr(k.down)}? <Text style={{ fontWeight: '700' }}>· {u.count} {tr('nəfər')}{u.since ? ` · ${since(u.since)}` : ''}</Text></Text>
       {!u.joined ? (
         <Pressable onPress={onJoin} hitSlop={6} style={{ backgroundColor: '#fff', borderRadius: 9, paddingHorizontal: 10, paddingVertical: 7 }}>
-          <Text style={{ color: C.red, fontWeight: '900', fontSize: 12.5 }}>🙋 {tr('Məndə də')}</Text>
+          <Text style={{ color: C.red, fontWeight: '900', fontSize: 12.5 }}>{tr('Məndə də')}</Text>
         </Pressable>
       ) : <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>✓</Text>}
       <Pressable onPress={() => router.push(u.incident ? `/problems/${u.incident}` : { pathname: '/problems/new', params: { kind: u.kind } })} hitSlop={6}
@@ -136,7 +134,7 @@ export function TopicCard({ t, admin, onNudge, onClose, compact }: { t: Topic; a
   return (
     <View style={{ marginHorizontal: 10, marginBottom: 6, backgroundColor: C.purple, borderRadius: 14, paddingHorizontal: 12, paddingVertical: open ? 10 : 7, gap: 6 }}>
       <Pressable onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ fontSize: 18 }}>💬</Text>
+        <Ionicons name="chatbubbles" size={18} color="#fff" />
         <View style={{ flex: 1 }}>
           <Text style={{ color: 'rgba(255,255,255,.8)', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 }}>{tr('MÜZAKİRƏ MÖVZUSU')}</Text>
           <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }} numberOfLines={open ? 3 : 1}>{t.title}</Text>
@@ -147,7 +145,7 @@ export function TopicCard({ t, admin, onNudge, onClose, compact }: { t: Topic; a
         <>
           {t.note ? <Text style={{ color: '#fff', opacity: 0.92 }}>{t.note}</Text> : null}
           <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 12, fontWeight: '700' }}>
-            👥 {t.people} {tr('nəfər')} · 💬 {t.msgs}{left != null ? ` · ⏳ ${left} ${tr('dəq qalıb')}` : ''} · {tr('Fikrinizi yazın, bəyəndiyinizə 👍 verin')}
+            {t.people} {tr('nəfər')} · 💬 {t.msgs}{left != null ? ` · ⏳ ${left} ${tr('dəq qalıb')}` : ''} · {tr('Fikrinizi yazın, bəyəndiyinizə verin')}
           </Text>
           {t.top.length ? (
             <View style={{ backgroundColor: 'rgba(255,255,255,.14)', borderRadius: 12, padding: 8, gap: 4 }}>
@@ -159,10 +157,10 @@ export function TopicCard({ t, admin, onNudge, onClose, compact }: { t: Topic; a
           {admin ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Pressable onPress={onNudge} style={{ flex: 1, backgroundColor: 'rgba(255,255,255,.18)', borderRadius: 10, paddingVertical: 8, alignItems: 'center' }}>
-                <Text style={{ color: '#fff', fontWeight: '900', fontSize: 13 }}>🧭 {tr('Mövzuya qayıdaq')}</Text>
+                <Text style={{ color: '#fff', fontWeight: '900', fontSize: 13 }}>{tr('Mövzuya qayıdaq')}</Text>
               </Pressable>
               <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: '#fff', borderRadius: 10, paddingVertical: 8, alignItems: 'center' }}>
-                <Text style={{ color: C.purple, fontWeight: '900', fontSize: 13 }}>🔒 {tr('Mövzunu bağla')}</Text>
+                <Text style={{ color: C.purple, fontWeight: '900', fontSize: 13 }}>{tr('Mövzunu bağla')}</Text>
               </Pressable>
             </View>
           ) : null}
@@ -175,9 +173,9 @@ export function TopicCard({ t, admin, onNudge, onClose, compact }: { t: Topic; a
 function noticeText(m: HallMsg) {
   const sl = m.meta?.slow;
   if (typeof sl === 'number') {
-    if (sl <= 0) return `🎤 ${tr('Söz növbəsi bağlandı — yenə sərbəst yaza bilərsiniz.')}`;
+    if (sl <= 0) return `${tr('Söz növbəsi bağlandı — yenə sərbəst yaza bilərsiniz.')}`;
     const per = sl % 60 === 0 ? `${sl / 60} ${tr('dəqiqədə')}` : `${sl} ${tr('saniyədə')}`;
-    return `🎤 ${tr('Söz növbəsi açıldı')} — ${tr('hər kəs')} ${per} ${tr('bir dəfə yaza bilər. Fikirlərinizi dolğun yazın.')}`;
+    return `${tr('Söz növbəsi açıldı')} — ${tr('hər kəs')} ${per} ${tr('bir dəfə yaza bilər. Fikirlərinizi dolğun yazın.')}`;
   }
   return tr(m.body || '');
 }
@@ -198,7 +196,7 @@ export function HallRow(p: RowProps) {
     );
   }
   if (m.kind === 'nudge') {
-    const text = m.meta?.auto ? `🧭 ${tr('Xahiş edirəm, mövzudan kənara çıxmayaq')}${m.meta.title ? `: «${m.meta.title}»` : ''}. ${tr('Başqa söhbətləri mövzu bağlanandan sonra davam etdirək.')}` : (m.body || '');
+    const text = m.meta?.auto ? `${tr('Xahiş edirəm, mövzudan kənara çıxmayaq')}${m.meta.title ? `: «${m.meta.title}»` : ''}. ${tr('Başqa söhbətləri mövzu bağlanandan sonra davam etdirək.')}` : (m.body || '');
     return <FxCard fx={fxOf(m)} text={text} time={hhmm(m.created_at)} onLong={() => p.onLong(m)} />;
   }
   if (m.kind === 'topic' || m.kind === 'topic_end') {
@@ -206,19 +204,19 @@ export function HallRow(p: RowProps) {
     const top: { id: number; body: string; name: string; likes: number }[] = m.meta?.top || [];
     return (
       <Pressable onLongPress={() => p.onLong(m)} style={{ alignSelf: 'center', width: '94%', backgroundColor: end ? '#fff' : C.purple, borderRadius: 18, padding: 14, gap: 6, borderWidth: end ? 2 : 0, borderColor: C.purple, marginVertical: 6 }}>
-        <Text style={{ color: end ? C.purple : 'rgba(255,255,255,.85)', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 }}>{end ? `🔒 ${tr('MÖVZU BAĞLANDI — NƏTİCƏ')}` : `💬 ${tr('YENİ MÜZAKİRƏ MÖVZUSU')}`}</Text>
+        <Text style={{ color: end ? C.purple : 'rgba(255,255,255,.85)', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 }}>{end ? `${tr('MÖVZU BAĞLANDI — NƏTİCƏ')}` : `${tr('YENİ MÜZAKİRƏ MÖVZUSU')}`}</Text>
         <Text style={{ color: end ? C.ink : '#fff', fontWeight: '900', fontSize: 17 }}>{m.body}</Text>
         {!end && m.meta?.note ? <Text style={{ color: '#fff', opacity: 0.92 }}>{m.meta.note}</Text> : null}
-        {!end && m.meta?.minutes ? <Text style={{ color: '#fff', opacity: 0.85, fontSize: 12, fontWeight: '700' }}>⏳ {m.meta.minutes >= 60 ? `${Math.round(m.meta.minutes / 60)} ${tr('saat')}` : `${m.meta.minutes} ${tr('dəq')}`}</Text> : null}
+        {!end && m.meta?.minutes ? <Text style={{ color: '#fff', opacity: 0.85, fontSize: 12, fontWeight: '700' }}>{m.meta.minutes >= 60 ? `${Math.round(m.meta.minutes / 60)} ${tr('saat')}` : `${m.meta.minutes} ${tr('dəq')}`}</Text> : null}
         {end ? (
           <>
-            <Text style={{ color: C.muted, fontWeight: '700', fontSize: 12.5 }}>👥 {m.meta?.people ?? 0} {tr('nəfər qatıldı')} · 💬 {m.meta?.msgs ?? 0} {tr('fikir')}</Text>
+            <Text style={{ color: C.muted, fontWeight: '700', fontSize: 12.5 }}>{m.meta?.people ?? 0} {tr('nəfər qatıldı')} · 💬 {m.meta?.msgs ?? 0} {tr('fikir')}</Text>
             {top.length ? top.map((x, i) => (
               <Text key={x.id} style={{ color: C.ink }}>{['🥇', '🥈', '🥉'][i]} <Text style={{ fontWeight: '800' }}>{x.body}</Text> <Text style={{ color: C.muted }}>— {x.name} · 👍{x.likes}</Text></Text>
             )) : null}
             {m.meta?.decision ? (
               <View style={{ backgroundColor: C.purpleSoft, borderRadius: 12, padding: 10 }}>
-                <Text style={{ color: C.purple, fontWeight: '900' }}>✅ {tr('Qərar')}: <Text style={{ fontWeight: '700' }}>{m.meta.decision}</Text></Text>
+                <Text style={{ color: C.purple, fontWeight: '900' }}>{tr('Qərar')}: <Text style={{ fontWeight: '700' }}>{m.meta.decision}</Text></Text>
               </View>
             ) : null}
           </>
@@ -256,7 +254,7 @@ export function HallRow(p: RowProps) {
           {m.deleted_at ? (
             <Text style={{ color: C.muted, fontStyle: 'italic' }}>↩️ {tr('Mesaj geri alındı')}</Text>
           ) : m.hidden_at && !p.admin ? (
-            <Text style={{ color: C.muted, fontStyle: 'italic' }}>🚩 {tr('Şikayətlərə görə gizlədilib')}</Text>
+            <Text style={{ color: C.muted, fontStyle: 'italic' }}>{tr('Şikayətlərə görə gizlədilib')}</Text>
           ) : m.kind === 'photo' ? (
             <View style={{ gap: 4 }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 3, width: m.photos.length > 1 ? 226 : 220 }}>
@@ -287,10 +285,10 @@ export function HallRow(p: RowProps) {
           ) : (
             <RichText body={m.body || ''} red={p.red} green={p.green} color={fg} mine={mine} />
           )}
-          {m.hidden_at && p.admin ? <Text style={{ color: C.red, fontSize: 11, fontWeight: '800' }}>🚩 {tr('Gizlədilib')} · {m.reports || 0} {tr('şikayət')}</Text> : null}
-          {m.meta?.best ? <Text style={{ color: mine ? '#FFE08A' : '#9A6B00', fontSize: 12, fontWeight: '900' }}>🏅 {tr('Ən faydalı fikir')}</Text> : null}
+          {m.hidden_at && p.admin ? <Text style={{ color: C.red, fontSize: 11, fontWeight: '800' }}>{tr('Gizlədilib')} · {m.reports || 0} {tr('şikayət')}</Text> : null}
+          {m.meta?.best ? <Text style={{ color: mine ? '#FFE08A' : '#9A6B00', fontSize: 12, fontWeight: '900' }}>{tr('Ən faydalı fikir')}</Text> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', paddingHorizontal: ['photo', 'place', 'pro', 'contact', 'location', 'event'].includes(m.kind) ? 6 : 0 }}>
-            {m.pinned_at ? <Text style={{ fontSize: 10 }}>📌</Text> : null}
+            {m.pinned_at ? <Ionicons name="pin" size={10} color={C.teal} /> : null}
             {m._err ? <Ionicons name="alert-circle" size={13} color={C.red} /> : m._temp ? <Ionicons name="time-outline" size={12} color={mine ? 'rgba(255,255,255,.75)' : C.muted} /> : null}
             {mine && m.official ? <Text style={{ color: '#C9F5DC', fontSize: 10, fontWeight: '900' }}>{tr('RƏSMİ')}</Text> : null}
             <Text style={{ color: removed ? C.muted : mine ? 'rgba(255,255,255,.75)' : C.muted, fontSize: 11 }}>{hhmm(m.created_at)}</Text>
@@ -339,18 +337,18 @@ function NeedCard({ m, mine, onChanged }: { m: HallMsg; mine: boolean; onChanged
   };
   return (
     <View style={{ gap: 6, minWidth: 210 }}>
-      <Text style={{ color: mine ? '#FFE08A' : '#9A6B00', fontWeight: '900', fontSize: 12 }}>🙋 {tr('KİMDƏ VAR?')}</Text>
+      <Text style={{ color: mine ? '#FFE08A' : '#9A6B00', fontWeight: '900', fontSize: 12 }}>{tr('KİMDƏ VAR?')}</Text>
       <Text style={{ color: mine ? '#fff' : C.ink, fontWeight: '800', fontSize: 16 }}>{m.body}</Text>
       <Text style={{ color: mine ? 'rgba(255,255,255,.8)' : C.muted, fontSize: 12 }}>
-        {done ? `✅ ${tr('Tapıldı / vaxtı bitdi')}` : `🤝 ${m.meta?.helpers || 0} ${tr('nəfər kömək təklif etdi')}${m.meta?.until ? ` · ⏳ ${Math.max(1, Math.round((new Date(m.meta.until).getTime() - Date.now()) / 3600000))} ${tr('saat qalıb')}` : ''}`}
+        {done ? `${tr('Tapıldı / vaxtı bitdi')}` : `${m.meta?.helpers || 0} ${tr('nəfər kömək təklif etdi')}${m.meta?.until ? ` · ⏳ ${Math.max(1, Math.round((new Date(m.meta.until).getTime() - Date.now()) / 3600000))} ${tr('saat qalıb')}` : ''}`}
       </Text>
       {!done ? (mine ? (
         <Pressable onPress={() => rpc('hall_need_done', { p_id: m.id }).then(onChanged).catch(logQuiet)} style={{ backgroundColor: 'rgba(255,255,255,.2)', borderRadius: 10, paddingVertical: 8, alignItems: 'center' }}>
-          <Text style={{ color: '#fff', fontWeight: '900' }}>✅ {tr('Tapdım, bağla')}</Text>
+          <Text style={{ color: '#fff', fontWeight: '900' }}>{tr('Tapdım, bağla')}</Text>
         </Pressable>
       ) : (
         <Pressable onPress={help} disabled={busy} style={{ backgroundColor: C.yellow, borderRadius: 10, paddingVertical: 9, alignItems: 'center' }}>
-          {busy ? <ActivityIndicator color={C.ink} /> : <Text style={{ color: C.ink, fontWeight: '900' }}>🤝 {tr('Məndə var — yaz')}</Text>}
+          {busy ? <ActivityIndicator color={C.ink} /> : <Text style={{ color: C.ink, fontWeight: '900' }}>{tr('Məndə var — yaz')}</Text>}
         </Pressable>
       )) : null}
     </View>
@@ -366,7 +364,7 @@ function PollCard({ m, mine }: { m: HallMsg; mine: boolean }) {
   const fg = mine ? '#fff' : C.ink;
   return (
     <View style={{ gap: 6, minWidth: 230 }}>
-      <Text style={{ color: mine ? '#C9F5DC' : C.green, fontWeight: '900', fontSize: 12 }}>🗳 {tr('SORĞU')}</Text>
+      <Text style={{ color: mine ? '#C9F5DC' : C.green, fontWeight: '900', fontSize: 12 }}>{tr('SORĞU')}</Text>
       <Text style={{ color: fg, fontWeight: '900', fontSize: 16 }}>{m.meta?.q}</Text>
       {opts.map((o, i) => {
         const pct = total ? Math.round((votes[i] || 0) * 100 / total) : 0;
@@ -375,7 +373,7 @@ function PollCard({ m, mine }: { m: HallMsg; mine: boolean }) {
             style={{ borderRadius: 10, overflow: 'hidden', borderWidth: 1.5, borderColor: my === i ? (mine ? '#fff' : C.teal) : mine ? 'rgba(255,255,255,.35)' : C.line }}>
             <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${my != null ? pct : 0}%`, backgroundColor: mine ? 'rgba(255,255,255,.2)' : C.tealSoft }} />
             <View style={{ flexDirection: 'row', padding: 9, gap: 6 }}>
-              <Text style={{ flex: 1, color: fg, fontWeight: my === i ? '900' : '700' }}>{my === i ? '✓ ' : ''}{o}</Text>
+              <Text style={{ flex: 1, color: fg, fontWeight: my === i ? '900' : '700' }}>{my === i ? '' : ''}{o}</Text>
               {my != null ? <Text style={{ color: fg, fontWeight: '800' }}>{pct}%</Text> : null}
             </View>
           </Pressable>

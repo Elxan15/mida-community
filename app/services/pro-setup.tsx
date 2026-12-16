@@ -54,7 +54,7 @@ export default function ProSetup() {
       await refresh();
       const { data: fresh } = await supabase.from('pros').select('status').eq('user_id', profile!.id).maybeSingle();
       const ok = (fresh as { status: string } | null)?.status === 'approved';
-      Alert.alert(ok ? 'Yadda saxlandı ✅' : 'Göndərildi ✅', ok ? '' : 'Admin təsdiqləyən kimi bildiriş alacaqsınız.');
+      Alert.alert(ok ? 'Yadda saxlandı' : 'Göndərildi', ok ? '' : 'Admin təsdiqləyən kimi bildiriş alacaqsınız.');
       if (ok) router.replace('/services/panel');
       else goBack();
     } catch (e) {

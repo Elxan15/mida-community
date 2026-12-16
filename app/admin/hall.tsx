@@ -61,12 +61,12 @@ export default function AdminHall() {
       <Btn title={tr('Söhbətə keç')} icon="chatbubbles" kind="soft" onPress={() => router.push('/hall')} />
 
       <Card style={{ gap: 12 }}>
-        <Text style={s.title}>⚙️ {tr('Əsas')}</Text>
+        <Text style={s.title}>{tr('Əsas')}</Text>
         <Toggle label={tr('Söhbət açıqdır')} sub={tr('Bağlı olanda sakinlər yalnız oxuyur, admin yaza bilər')} value={st.enabled}
           onChange={(v) => Alert.alert(v ? tr('Söhbət açılsın?') : tr('Söhbət bağlansın?'), tr('Söhbətə hamının görəcəyi xəbər düşəcək.'), [{ text: tr('Xeyr'), style: 'cancel' }, { text: tr('Bəli'), onPress: () => set({ enabled: v }) }])} />
         <Toggle label={tr('Link paylaşmaq olar')} sub={tr('Bağlı olanda sakinlər link (sayt, t.me, wa.me) ata bilmir. Admin həmişə ata bilər.')} value={st.links} onChange={(v) => set({ links: v })} />
         <View style={{ gap: 6 }}>
-          <Text style={{ fontWeight: '800', color: C.ink2 }}>🎤 {tr('Söz növbəsi (yavaş rejim)')}</Text>
+          <Text style={{ fontWeight: '800', color: C.ink2 }}>{tr('Söz növbəsi (yavaş rejim)')}</Text>
           <Text style={s.muted}>{tr('Açılanda söhbətə xəbərdarlıq düşür: «hər kəs X dəqiqədə bir yaza bilər, fikirlərinizi dolğun yazın».')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {SLOW.map((x) => (
@@ -79,29 +79,29 @@ export default function AdminHall() {
       </Card>
 
       <Card style={{ gap: 10 }}>
-        <Text style={s.title}>🔴 {tr('Açar sözlər')}</Text>
+        <Text style={s.title}>{tr('Açar sözlər')}</Text>
         <Text style={s.muted}>{tr('Bu sözlər mesajlarda rəngli görünür. Azərbaycan hərfləri ilə, latınla və rusca yazın — vergüllə ayırın. Əsas sözlər (yoxdur, kəsilib, gəldi, нет, пришла…) onsuz da var.')}</Text>
         <Field label={tr('Qırmızı (problem) sözləri')} value={red} onChangeText={setRed} placeholder={tr("təcili, qəza, авария, срочно")} multiline />
         <Field label={tr('Yaşıl (həll) sözləri')} value={green} onChangeText={setGreen} placeholder={tr("düzəldi, işləyir, починили")} multiline />
-        <Btn title={tr('Sözləri yadda saxla')} icon="save" onPress={() => set({ red_words: words(red), green_words: words(green) }, tr('Yadda saxlanıldı ✅'))} />
+        <Btn title={tr('Sözləri yadda saxla')} icon="save" onPress={() => set({ red_words: words(red), green_words: words(green) }, tr('Yadda saxlanıldı'))} />
       </Card>
 
       <Card style={{ gap: 10 }}>
-        <Text style={s.title}>⚠️ {tr('Problem dalğası və bildirişlər')}</Text>
+        <Text style={s.title}>{tr('Problem dalğası və bildirişlər')}</Text>
         <Text style={s.muted}>{tr('Neçə fərqli qonşu, neçə dəqiqə ərzində eyni problemi yazsa, söhbətin üstündə qırmızı zolaq çıxır və adminlərə xəbər gedir.')}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1 }}><Field label={tr('Neçə nəfər')} value={nums.wave_n} onChangeText={(v) => setNums({ ...nums, wave_n: v.replace(/\D/g, '') })} keyboardType="number-pad" /></View>
           <View style={{ flex: 1 }}><Field label={tr('Neçə dəqiqədə')} value={nums.wave_min} onChangeText={(v) => setNums({ ...nums, wave_min: v.replace(/\D/g, '') })} keyboardType="number-pad" /></View>
         </View>
         <Field label={tr('Ümumi bildiriş ən çox neçə dəqiqədən bir')} value={nums.notify_min} onChangeText={(v) => setNums({ ...nums, notify_min: v.replace(/\D/g, '') })} keyboardType="number-pad" />
-        <Btn title={tr('Yadda saxla')} icon="save" kind="ghost" onPress={() => set({ wave_n: Number(nums.wave_n) || 5, wave_min: Number(nums.wave_min) || 15, notify_min: Number(nums.notify_min) || 15 }, tr('Yadda saxlanıldı ✅'))} />
+        <Btn title={tr('Yadda saxla')} icon="save" kind="ghost" onPress={() => set({ wave_n: Number(nums.wave_n) || 5, wave_min: Number(nums.wave_min) || 15, notify_min: Number(nums.notify_min) || 15 }, tr('Yadda saxlanıldı'))} />
         {data.waves.length ? data.waves.slice(0, 6).map((w, i) => (
           <Text key={i} style={s.muted}>{UTIL[w.kind]?.e} {tr(UTIL[w.kind]?.down || w.kind)} · {w.peak} {tr('nəfər')} · {dt(w.started_at)}{w.ended_at ? ` → ${dt(w.ended_at)}` : ` · ${tr('davam edir')}`}</Text>
         )) : null}
       </Card>
 
       <Card style={{ gap: 10 }}>
-        <Text style={s.title}>🚩 {tr('Şikayət edilən mesajlar')} · {data.reported.length}</Text>
+        <Text style={s.title}>{tr('Şikayət edilən mesajlar')} · {data.reported.length}</Text>
         {data.reported.length ? data.reported.map((m) => (
           <View key={m.id} style={{ gap: 6, borderTopWidth: 1, borderColor: C.line, paddingTop: 8 }}>
             <HallRow m={m} mine={false} admin showHead red={st.red_words} green={st.green_words} topicId={null} onLong={() => null} onPhoto={() => null} onReact={() => null} onReply={() => null} onChanged={reload} />
@@ -109,13 +109,13 @@ export default function AdminHall() {
               <Btn title={m.hidden_at ? tr('Göstər') : tr('Gizlət')} kind="ghost" onPress={() => rpc('hall_hide', { p_id: m.id, p_hide: !m.hidden_at }).then(reload)} style={{ flex: 1 }} />
               <Btn title={tr('Sil')} kind="danger" onPress={() => rpc('hall_delete', { p_id: m.id }).then(reload)} style={{ flex: 1 }} />
             </View>
-            {m.sender_id ? <Btn title={`🔇 ${tr('1 gün susdur')}`} kind="ghost" onPress={() => rpc('hall_mute', { p_user: m.sender_id, p_minutes: 1440, p_complex: data.complex }).then(reload)} /> : null}
+            {m.sender_id ? <Btn title={`${tr('1 gün susdur')}`} kind="ghost" onPress={() => rpc('hall_mute', { p_user: m.sender_id, p_minutes: 1440, p_complex: data.complex }).then(reload)} /> : null}
           </View>
-        )) : <Text style={s.muted}>{tr('Şikayət yoxdur 👍')}</Text>}
+        )) : <Text style={s.muted}>{tr('Şikayət yoxdur')}</Text>}
       </Card>
 
       <Card style={{ gap: 8 }}>
-        <Text style={s.title}>🔇 {tr('Susdurulanlar')} · {data.muted.length}</Text>
+        <Text style={s.title}>{tr('Susdurulanlar')} · {data.muted.length}</Text>
         {data.muted.length ? data.muted.map((u) => (
           <View key={u.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
@@ -130,15 +130,15 @@ export default function AdminHall() {
       </Card>
 
       <Card style={{ gap: 10 }}>
-        <Text style={s.title}>📊 {tr('Mövzu statistikası')}</Text>
+        <Text style={s.title}>{tr('Mövzu statistikası')}</Text>
         {data.topics.length ? data.topics.map((t) => (
           <View key={t.id} style={{ gap: 4, borderTopWidth: 1, borderColor: C.line, paddingTop: 8 }}>
             <Text style={{ fontWeight: '900', color: C.ink }}>{t.closed_at ? '🔒' : '💬'} {t.title}</Text>
             <Text style={s.muted}>{dt(t.opened_at)}{t.closed_at ? ` → ${dt(t.closed_at)}` : ` · ${tr('açıqdır')}`}</Text>
-            <Text style={{ color: C.ink2, fontWeight: '700' }}>👥 {t.people} {tr('nəfər')} · 💬 {t.msgs} {tr('fikir')} · 📣 {t.invited} {tr('dəvət')}</Text>
-            {t.buildings.length ? <Text style={s.muted}>🏢 {t.buildings.map((b) => `${b.name}: ${b.n}`).join(' · ')}</Text> : null}
-            {t.best ? <Text style={{ color: '#9A6B00' }}>🏅 {t.best}</Text> : null}
-            {t.decision ? <Text style={{ color: C.purple, fontWeight: '800' }}>✅ {t.decision}</Text> : null}
+            <Text style={{ color: C.ink2, fontWeight: '700' }}>{t.people} {tr('nəfər')} · 💬 {t.msgs} {tr('fikir')} · 📣 {t.invited} {tr('dəvət')}</Text>
+            {t.buildings.length ? <Text style={s.muted}>{t.buildings.map((b) => `${b.name}: ${b.n}`).join(' · ')}</Text> : null}
+            {t.best ? <Text style={{ color: '#9A6B00' }}>{t.best}</Text> : null}
+            {t.decision ? <Text style={{ color: C.purple, fontWeight: '800' }}>{t.decision}</Text> : null}
           </View>
         )) : <Text style={s.muted}>{tr('Hələ mövzu açılmayıb. Söhbətdə «+» → «Müzakirə mövzusu aç».')}</Text>}
       </Card>

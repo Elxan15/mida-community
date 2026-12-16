@@ -75,7 +75,7 @@ export function ClusterCard({ c, onChanged, compactIfNotMine = false }: { c: Inc
     Alert.alert(tr('Sakinlərdən soruşulsun?'), `${total} ${tr('binanın sakinlərinə bildiriş gedəcək')}: "${restoreLabel(c.kind)}" ${tr('— Hə / Yox. Cavablara görə binalar yaşıllaşacaq; 2 saat ərzində etiraz olmayan bina avtomatik yaşıl olur.')}`, [
       { text: tr('Ləğv et'), style: 'cancel' },
       { text: tr('Məcburi bağla'), style: 'destructive', onPress: () => rpc('admin_resolve_kind', { p_kind: c.kind, p_area: null }).then(() => onChanged?.()).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
-      { text: tr('Soruş'), onPress: () => rpc<{ users: number }>('admin_ask_restored', { p_kind: c.kind, p_area: null }).then((r) => { Alert.alert(tr('Göndərildi ✓'), `${r?.users || 0} ${tr('sakinə sual getdi')}`); onChanged?.(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
+      { text: tr('Soruş'), onPress: () => rpc<{ users: number }>('admin_ask_restored', { p_kind: c.kind, p_area: null }).then((r) => { Alert.alert(tr('Göndərildi'), `${r?.users || 0} ${tr('sakinə sual getdi')}`); onChanged?.(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
     ]);
 
   // ── Kiçik, sakit görünüş: sakinin binası siyahıda deyil və ya artıq yaşıldır ──
@@ -122,7 +122,7 @@ export function ClusterCard({ c, onChanged, compactIfNotMine = false }: { c: Inc
         {mineRow?.incident_id && myState !== 'green' ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {mineRow.mine_up ? (
-              <Text style={{ flex: 1, color: '#fff', fontWeight: '800', fontSize: 12.5 }}>✓ {tr('Siz "gəldi" dediniz · qonşular gözlənilir')}</Text>
+              <Text style={{ flex: 1, color: '#fff', fontWeight: '800', fontSize: 12.5 }}>{tr('Siz "gəldi" dediniz · qonşular gözlənilir')}</Text>
             ) : (
               <Text style={{ flex: 1, color: 'rgba(255,255,255,.85)', fontSize: 12 }}>{ago(c.last_report_at)}</Text>
             )}
@@ -200,7 +200,7 @@ export function ClusterCard({ c, onChanged, compactIfNotMine = false }: { c: Inc
           ) : null}
           {isAdmin ? (
             <Pressable onPress={adminAll} style={{ alignSelf: 'center', padding: 4 }} accessibilityRole="button">
-              <Text style={{ color: '#1E8E5A', fontWeight: '900', fontSize: 12.5 }}>🛡 {tr('Bərpa olundu — sakinlərdən soruş (admin)')}</Text>
+              <Text style={{ color: '#1E8E5A', fontWeight: '900', fontSize: 12.5 }}>{tr('Bərpa olundu — sakinlərdən soruş (admin)')}</Text>
             </Pressable>
           ) : null}
         </View>

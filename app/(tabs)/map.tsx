@@ -294,8 +294,8 @@ export default function MapTab() {
                     <Text style={s.muted}>{catOf(place.category)?.name}{place.hours ? ` · ${place.hours}` : ''}</Text>
                   </View>
                 </Row>
-                {isFuture(place.featured_until) ? <Badge text={tr('⭐ Seçilmiş partnyor')} tone="yellow" /> : null}
-                {place.discount_text ? <Text style={{ color: C.green, fontWeight: '700' }}>🎁 {place.discount_text}</Text> : null}
+                {isFuture(place.featured_until) ? <Badge text={tr('Seçilmiş partnyor')} tone="yellow" /> : null}
+                {place.discount_text ? <Text style={{ color: C.green, fontWeight: '700' }}>{place.discount_text}</Text> : null}
                 <Row>
                   <Btn title={tr('Yol göstər')} icon="navigate" onPress={() => startRoute({ lat: place.lat, lng: place.lng }, place.name)} style={{ flex: 1 }} />
                   {place.phone ? <Btn title={tr('Zəng')} kind="ghost" icon="call" onPress={() => call(place.phone)} style={{ flex: 1 }} /> : null}
@@ -315,14 +315,14 @@ export default function MapTab() {
                   bIncidents.map((i) => (
                     <Row key={i.id}>
                       <Pressable onPress={() => router.push(`/problems/${i.id}`)} style={{ flex: 1 }}>
-                        <Text style={{ color: C.redDark, fontWeight: '700' }}>⚠️ {incTitle(i)}{i.eta ? ` · ${i.eta}` : ''}</Text>
+                        <Text style={{ color: C.redDark, fontWeight: '700' }}>{incTitle(i)}{i.eta ? ` · ${i.eta}` : ''}</Text>
                         <Text style={s.muted}>{i.confirm_count}{tr(" nəfər bildirib")}{i.status === 'pending' ? tr(" · yoxlanılır") : ''}</Text>
                       </Pressable>
                       <Pressable onPress={() => metoo(i.id)} style={ms.metoo}><Text style={{ color: C.red, fontWeight: '700', fontSize: 12 }}>{tr('Məndə də')}</Text></Pressable>
                     </Row>
                   ))
                 ) : (
-                  <Text style={{ color: C.green, fontWeight: '700' }}>{tr('✓ Aktiv problem yoxdur')}</Text>
+                  <Text style={{ color: C.green, fontWeight: '700' }}>{tr('Aktiv problem yoxdur')}</Text>
                 )}
                 {centerOf(building) ? (
                   <Btn title={tr('Yol göstər')} icon="navigate" onPress={() => startRoute(centerOf(building)!, building.name)} />
@@ -342,7 +342,7 @@ export default function MapTab() {
             <Pressable onPress={stopRoute} style={ms.close} hitSlop={10}>
               <Ionicons name="close" size={20} color={C.muted} />
             </Pressable>
-            <Text style={s.title} numberOfLines={1}>🧭 {nav.label}</Text>
+            <Text style={s.title} numberOfLines={1}>{nav.label}</Text>
             <Row style={{ gap: 8 }}>
               {(['foot', 'car'] as const).map((m) => (
                 <Pressable
@@ -350,7 +350,7 @@ export default function MapTab() {
                   onPress={() => startRoute(nav.to, nav.label, m)}
                   style={[ms.tab, nav.mode === m && { backgroundColor: C.dark, borderColor: C.dark }]}
                 >
-                  <Text style={{ fontWeight: '700', color: nav.mode === m ? '#fff' : C.ink }}>{m === 'foot' ? tr("🚶 Piyada") : tr("🚗 Maşınla")}</Text>
+                  <Text style={{ fontWeight: '700', color: nav.mode === m ? '#fff' : C.ink }}>{m === 'foot' ? tr("Piyada") : tr("Maşınla")}</Text>
                 </Pressable>
               ))}
             </Row>
@@ -438,7 +438,7 @@ export default function MapTab() {
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontWeight: '700', color: C.ink }} numberOfLines={1}>{p.name}</Text>
                     <Text style={s.muted} numberOfLines={1}>{c?.name}{p.area_id ? ` · ${g.areaName(p.area_id)}` : ''}</Text>
-                    {p.discount_text ? <Text style={{ color: C.green, fontWeight: '700', fontSize: 13 }} numberOfLines={1}>🎁 {p.discount_text}</Text> : null}
+                    {p.discount_text ? <Text style={{ color: C.green, fontWeight: '700', fontSize: 13 }} numberOfLines={1}>{p.discount_text}</Text> : null}
                   </View>
                   <Ionicons name="navigate" size={18} color={C.teal} />
                 </Pressable>

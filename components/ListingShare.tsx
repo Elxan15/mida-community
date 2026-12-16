@@ -39,10 +39,10 @@ function draw(im){
  // xüsusiyyətlər
  x.font='700 38px -apple-system,Roboto,sans-serif';var X=48;y+=4;
  for(var i=0;i<D.facts.length&&i<4;i++){var t=D.facts[i],w=x.measureText(t).width+44;if(X+w>1032){X=48;y+=74}x.fillStyle='#EEF2F1';rr(X,y-46,w,64,20);x.fill();x.fillStyle='#14211F';x.fillText(t,X+22,y);X+=w+14}
- if(D.place){y+=70;x.fillStyle='#5B6B6A';x.font='600 36px -apple-system,Roboto,sans-serif';wrap('📍 '+D.place,48,y,984,44,1)}
+ if(D.place){y+=70;x.fillStyle='#5B6B6A';x.font='600 36px -apple-system,Roboto,sans-serif';wrap(''+D.place,48,y,984,44,1)}
  // əlaqə
  var cy=1350-200;x.fillStyle='#E5F3F3';rr(40,cy,1000,150,34);x.fill();
- x.fillStyle='#0B4F55';x.font='900 62px -apple-system,Roboto,sans-serif';x.fillText('📞 '+D.phone,80,cy+78);
+ x.fillStyle='#0B4F55';x.font='900 62px -apple-system,Roboto,sans-serif';x.fillText(''+D.phone,80,cy+78);
  x.fillStyle='#3E5352';x.font='600 34px -apple-system,Roboto,sans-serif';x.fillText((D.name?D.name+' · ':'')+'MİDA Sakinləri',80,cy+124);
  window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({ready:true}));
 }
@@ -84,7 +84,7 @@ export function ListingShare({ data, visible, onClose }: { data: ShareData; visi
     web.current?.injectJavaScript('window.getJpeg();true;');
   });
 
-  const text = `${data.emoji} ${data.title}\n💰 ${data.price}\n📞 ${data.phone}${data.name ? ` (${data.name})` : ''}\n\n📲 midacommunity://emlak/${data.id}\n🌐 https://midasakinleri.com`;
+  const text = `${data.emoji} ${data.title}\n${data.price}\n${data.phone}${data.name ? ` (${data.name})` : ''}\n\n📲 midacommunity://emlak/${data.id}\n🌐 https://midasakinleri.com`;
 
   const shareImage = async () => {
     setBusy(true);
@@ -99,7 +99,7 @@ export function ListingShare({ data, visible, onClose }: { data: ShareData; visi
         const b64 = await FileSystem.readAsStringAsync(f, { encoding: FileSystem.EncodingType.Base64 });
         const uri = await FileSystem.StorageAccessFramework.createFileAsync(perm.directoryUri, `MIDA-elan-${data.id}-${Date.now()}`, 'image/jpeg');
         await FileSystem.writeAsStringAsync(uri, b64, { encoding: FileSystem.EncodingType.Base64 });
-        Alert.alert('✅ ' + tr('Şəkil yadda saxlanıldı'), tr('Instagram və ya WhatsApp-da qalereyadan seçib paylaşa bilərsiniz. Mətni də göndərmək üçün «Mətni paylaş» basın.'));
+        Alert.alert('' + tr('Şəkil yadda saxlanıldı'), tr('Instagram və ya WhatsApp-da qalereyadan seçib paylaşa bilərsiniz. Mətni də göndərmək üçün «Mətni paylaş» basın.'));
       }
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
   };
@@ -108,7 +108,7 @@ export function ListingShare({ data, visible, onClose }: { data: ShareData; visi
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} presentationStyle="pageSheet">
       <View style={{ flex: 1, backgroundColor: '#EEF2F1', paddingTop: 16, alignItems: 'center', gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', width: W }}>
-          <Text style={{ flex: 1, fontSize: 18, fontWeight: '900', color: C.ink }}>📸 {tr('Paylaşım şəkli')}</Text>
+          <Text style={{ flex: 1, fontSize: 18, fontWeight: '900', color: C.ink }}>{tr('Paylaşım şəkli')}</Text>
           <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={tr('Bağla')}><Ionicons name="close" size={26} color={C.ink} /></Pressable>
         </View>
         <View style={{ width: W, height: W * 1.25, borderRadius: 18, overflow: 'hidden', backgroundColor: '#fff' }}>

@@ -60,7 +60,7 @@ export function FxOverlay({ fx, text, onDone }: { fx: FxKind; text: string; onDo
         )) : null}
         <Animated.Text style={{ fontSize: 86, transform: [{ scale: s }, { rotate: rot as any }, { translateY: lift as any }] }}>{f.icon}</Animated.Text>
         <Animated.View style={{ marginTop: 14, maxWidth: 520, opacity: s, transform: [{ translateY: s.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }}>
-          <Text style={{ color: '#fff', fontSize: 13, fontWeight: '900', letterSpacing: 1, textAlign: 'center', opacity: 0.85 }}>🏷 {tr('ADMİN')} · {tr(f.label).toLocaleUpperCase('az')}</Text>
+          <Text style={{ color: '#fff', fontSize: 13, fontWeight: '900', letterSpacing: 1, textAlign: 'center', opacity: 0.85 }}>{tr('ADMİN')} · {tr(f.label).toLocaleUpperCase('az')}</Text>
           <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900', textAlign: 'center', marginTop: 6, lineHeight: 27 }} numberOfLines={5}>{text}</Text>
         </Animated.View>
       </Pressable>
@@ -79,7 +79,7 @@ export function FxCard({ fx, text, time, onLong }: { fx: FxKind; text: string; t
         <View style={{ backgroundColor: f.color, paddingHorizontal: 12, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Text style={{ fontSize: 15 }}>{f.icon}</Text>
           <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12, letterSpacing: 0.5, flex: 1 }}>{tr(f.label).toLocaleUpperCase('az')}</Text>
-          <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 11, fontWeight: '700' }}>🏷 {tr('Admin')} · {time}</Text>
+          <Text style={{ color: 'rgba(255,255,255,.85)', fontSize: 11, fontWeight: '700' }}>{tr('Admin')} · {time}</Text>
         </View>
         <Text style={{ color: C.ink, fontWeight: '800', textAlign: 'center', fontSize: 15, lineHeight: 21, padding: 12 }}>{text}</Text>
       </Pressable>

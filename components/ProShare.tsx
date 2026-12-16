@@ -63,7 +63,7 @@ export function ProList({ q, onPick }: { q: string; onPick: (p: ProLite) => void
             <Text style={{ color: C.teal, fontSize: 12.5, fontWeight: '700' }} numberOfLines={1}>{p.title || p.cats || tr('Xidmət göstərən')}</Text>
             {p.title && p.cats ? <Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={1}>{p.cats}</Text> : null}
           </View>
-          {p.count ? <Text style={{ color: C.ink, fontWeight: '800', fontSize: 12.5 }}>⭐ {p.rating.toFixed(1)}</Text> : null}
+          {p.count ? <Text style={{ color: C.ink, fontWeight: '800', fontSize: 12.5 }}>{p.rating.toFixed(1)}</Text> : null}
           <Ionicons name="paper-plane" size={18} color={C.teal} />
         </Pressable>
       ))}
@@ -88,13 +88,13 @@ export function ProCard({ meta, mine, onLong }: { meta: ProMeta; mine?: boolean;
             <Text style={{ color: fg, fontWeight: '900', fontSize: 15.5, flexShrink: 1 }} numberOfLines={2}>{meta.name}</Text>
             {meta.verified ? <Ionicons name="checkmark-circle" size={15} color={mine ? '#fff' : C.blue} /> : null}
           </View>
-          {service ? <Text style={{ color: sub, fontSize: 13, fontWeight: '800' }} numberOfLines={2}>🛠 {service}</Text> : null}
+          {service ? <Text style={{ color: sub, fontSize: 13, fontWeight: '800' }} numberOfLines={2}>{service}</Text> : null}
         </View>
       </View>
       {meta.title && meta.cats ? <Text style={{ color: mine ? 'rgba(255,255,255,.8)' : C.muted, fontSize: 12.5, paddingHorizontal: 4 }} numberOfLines={2}>{meta.cats}</Text> : null}
       {meta.count ? (
         <Text style={{ color: mine ? '#fff' : C.ink, fontSize: 12.5, fontWeight: '700', paddingHorizontal: 4 }}>
-          ⭐ {Number(meta.rating || 0).toFixed(1)} · {meta.count} {tr('rəy')}{meta.jobs ? ` · ${meta.jobs} ${tr('iş')}` : ''}
+          {Number(meta.rating || 0).toFixed(1)} · {meta.count} {tr('rəy')}{meta.jobs ? ` · ${meta.jobs} ${tr('iş')}` : ''}
         </Text>
       ) : null}
       <Pressable onPress={open} style={{ flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', minHeight: 36, borderRadius: 10, backgroundColor: btn }}>

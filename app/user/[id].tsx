@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { Alert, Switch, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { Avatar, Badge, Btn, Card, Empty, Loading, Note, Row, Screen, Title, s } from '@/components/ui';
+import { Btn, Card, Empty, Loading, Note, Row, Screen, s } from '@/components/ui';
+import { AddressFix } from '@/components/AddressFix';
 import { useLoad } from '@/lib/hooks';
 import { confirm, rpc } from '@/lib/api';
 import { openChat } from '@/lib/chat';
@@ -44,77 +46,61 @@ export default function UserProfile() {
   const t = titleOf(u.title);
   const run = (fn: () => Promise<unknown>, ok?: string) => fn().then(() => { if (ok) Alert.alert(ok); reload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
 
+  const pill = (ic: string, text: string, bg: string, fg: string, key?: string) => (
+    <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: bg, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 }}>
+      <Ionicons name={ic as never} size={14} color={fg} />
+      <Text style={{ fontWeight: '800', color: fg, fontSize: 12.5 }}>{text}</Text>
+    </View>
+  );
+  const STATS: [string, number, string][] = [['megaphone-outline', u.stats.reports, tr('bildiriş')], ['people-outline', u.stats.confirms, tr('təsdiq')], ['hand-left-outline', u.stats.helps, tr('kömək')], ['chatbubble-outline', u.stats.comments, tr('şərh')]];
+
   return (
     <Screen onRefresh={reload}>
-      <Stack.Screen options={{ title: u.me ? tr("Açıq profilim") : 'Profil' }} />
-      <Card style={{ alignItems: 'center', gap: 6 }}>
-        <FramedAvatar name={u.name} url={u.avatar} size={92} look={look} />
-        {t ? (
-          <View style={{ backgroundColor: C.yellowSoft, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5 }}>
-            <Text style={{ fontWeight: '900', color: '#7A4F00' }}>{t.e} {t.t}</Text>
-          </View>
-        ) : null}
+      <Stack.Screen options={{ title: u.me ? tr("Açıq profilim") : tr('Profil') }} />
+      <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 18 }}>
+        <FramedAvatar name={u.name} url={u.avatar} size={88} look={look} />
         <Row style={{ gap: 6, justifyContent: 'center' }}>
-          <Text style={[s.h1, { fontSize: 22, textAlign: 'center' }]}>{u.name}</Text>
-          <VerifiedTick on={u.verified} note={u.verified_note} name={u.name} size={22} />
+          <Text style={[s.h1, { fontSize: 21, textAlign: 'center' }]}>{u.name}</Text>
+          <VerifiedTick on={u.verified} note={u.verified_note} name={u.name} size={20} />
         </Row>
-        {u.verified ? <Text style={{ color: BLUE, fontWeight: '800', fontSize: 12.5 }}>{tr('Etibarlı şəxs — admin təsdiqləyib')}</Text> : null}
-        {u.username ? <Text style={{ color: C.teal, fontWeight: '700' }}>@{u.username}</Text> : null}
-        <Text style={s.muted}>{[u.area, u.building].filter(Boolean).join(' · ') || 'Ünvan gizlidir'} · {dateStr(u.joined)}{tr("-dən")}</Text>
+        <Text style={[s.muted, { textAlign: 'center' }]}>{[u.username ? `@${u.username}` : null, u.area, u.building ? `${tr('Bina')} ${u.building}` : null].filter(Boolean).join(' · ') || tr('Ünvan gizlidir')}</Text>
+        <Row style={{ gap: 6, justifyContent: 'center', flexWrap: 'wrap', marginTop: 2 }}>
+          {t ? pill(t.ic, tr(t.t), C.yellowSoft, '#7A4F00') : null}
+          {u.verified ? pill('shield-checkmark', tr('Etibarlı şəxs'), '#E6F1FB', BLUE) : null}
+        </Row>
+        <Text style={[s.muted, { fontSize: 12 }]}>{dateStr(u.joined)}{tr("-dən")} {tr('icmadadır')}</Text>
       </Card>
 
       <ReasonModal ask={ask} onClose={() => setAsk(null)} />
-      {isAdmin && !u.me ? (
-        <Card style={{ borderWidth: 1.5, borderColor: u.verified ? BLUE : C.line }}>
-          <Row>
-            <View style={{ flex: 1 }}>
-              <Text style={s.title}>☑️ {tr('Mavi tik — etibarlı şəxs')}</Text>
-              <Text style={s.muted}>{u.verified ? (u.verified_note || tr('Adının yanında mavi tik görünür')) : tr('Verəndə adının yanında mavi tik görünür, toxunanda izah açılır')}</Text>
-            </View>
-            <Switch
-              value={u.verified}
-              trackColor={{ true: BLUE }}
-              onValueChange={(v) => v
-                ? setAsk({ title: tr('Mavi tik ver'), danger: tr('Təsdiqlə'), sub: tr('Qısa qeyd tikə toxunanda görünəcək (istəyə bağlı).'), quick: [tr('Kimliyi yoxlanılıb'), tr('Etibarlı usta'), tr('Rəsmi partnyor'), tr('MTK nümayəndəsi')], placeholder: tr('Qeyd…'), onDone: (r) => run(() => rpc('admin_set_verified', { p_user: u.id, p_on: true, p_note: r || null }), tr('Mavi tik verildi')) })
-                : confirm(tr('Mavi tik götürülsün?'), '', () => run(() => rpc('admin_set_verified', { p_user: u.id, p_on: false })))}
-            />
-          </Row>
-        </Card>
-      ) : null}
 
-      <TrustRow userId={u.id} admin={isAdmin && !u.me} />
-
-      <Row style={{ gap: 8 }}>
-        {[['📣', u.stats.reports, 'bildiriş'], ['👥', u.stats.confirms, 'təsdiq'], ['🤝', u.stats.helps, 'kömək'], ['💬', u.stats.comments, 'şərh']].map(([e, n, l]) => (
-          <Card key={String(l)} style={{ flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 4 }}>
-            <Text style={{ fontSize: 20 }}>{e}</Text>
-            <Text style={{ fontWeight: '900', fontSize: 18, color: C.ink }}>{n}</Text>
+      <View style={{ flexDirection: 'row', backgroundColor: '#fff', borderRadius: 18, paddingVertical: 12 }}>
+        {STATS.map(([ic, n, l]) => (
+          <View key={l} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+            <Ionicons name={ic as never} size={18} color={C.teal} />
+            <Text style={{ fontWeight: '900', fontSize: 17, color: C.ink }}>{n}</Text>
             <Text style={[s.muted, { fontSize: 11 }]}>{l}</Text>
-          </Card>
+          </View>
         ))}
-      </Row>
+      </View>
 
-      {u.titles.length ? (
-        <>
-          <Title>{tr('Titullar')}</Title>
-          <Row style={{ flexWrap: 'wrap', gap: 8 }}>
-            {u.titles.map((k) => TITLES[k] ? <Badge key={k} text={`${TITLES[k].e} ${TITLES[k].t}`} tone={k === u.title ? 'yellow' : 'gray'} /> : null)}
-          </Row>
-        </>
+      {u.titles.length > 1 ? (
+        <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+          {u.titles.filter((k) => k !== u.title).map((k) => TITLES[k] ? pill(TITLES[k].ic, tr(TITLES[k].t), '#EEF1F0', C.ink2, k) : null)}
+        </Row>
       ) : null}
       <PetStrip userId={u.id} own={u.me} />
       {u.me ? (
         <Card>
           <Text style={s.title}>{tr('Titul necə qazanılır?')}</Text>
           {Object.entries(TITLES).map(([k, x]) => (
-            <Text key={k} style={[s.muted, u.titles.includes(k) && { color: C.green, fontWeight: '700' }]}>{x.e} {x.t} — {x.how}{u.titles.includes(k) ? ' ✓' : ''}</Text>
+            <Row key={k} style={{ gap: 8 }}><Ionicons name={(u.titles.includes(k) ? 'checkmark-circle' : x.ic) as never} size={16} color={u.titles.includes(k) ? C.green : C.muted} /><Text style={[s.muted, { flex: 1 }, u.titles.includes(k) && { color: C.green, fontWeight: '700' }]}>{tr(x.t)} — {tr(x.how)}</Text></Row>
           ))}
         </Card>
       ) : (
         <>
           {u.phone ? (
             <Card>
-              <Text style={s.title}>📞 {prettyPhone(u.phone)}</Text>
+              <Row style={{ gap: 8 }}><Ionicons name="call" size={18} color={C.teal} /><Text style={s.title}>{prettyPhone(u.phone)}</Text></Row>
               <Row>
                 <Btn title={tr('Zəng')} icon="call" onPress={() => call(u.phone)} style={{ flex: 1 }} />
                 <Btn title={tr('WhatsApp')} icon="logo-whatsapp" kind="ghost" onPress={() => whatsapp(u.phone, 'Salam! MİDA İcma-dan yazıram.')} style={{ flex: 1 }} />
@@ -130,26 +116,47 @@ export default function UserProfile() {
             </Card>
           ) : u.pending_out ? (
             <Card style={{ gap: 8 }}>
-              <Text style={s.muted}>⏳ {tr('Nömrə istəyiniz göndərilib, cavab gözlənilir.')}</Text>
+              <Row style={{ gap: 8 }}><Ionicons name="time-outline" size={17} color={C.muted} /><Text style={[s.muted, { flex: 1 }]}>{tr('Nömrə istəyiniz göndərilib, cavab gözlənilir.')}</Text></Row>
               <Btn title={tr('İstəyi geri götür')} icon="arrow-undo" kind="ghost" onPress={() => run(() => rpc('contact_withdraw_to', { p_user: u.id }), tr('İstək geri götürüldü'))} />
             </Card>
           ) : u.declined ? (
             <Note icon="close-circle-outline">{tr("İstəyiniz rədd edilib. Nömrə gizli qalır.")}</Note>
           ) : !u.blocked_by_me ? (
-            <Btn title={tr('📇 Nömrə istə')} kind="ghost" onPress={() => run(() => rpc('ask_contact', { p_to: u.id, p_context: 'Profildən' }), 'İstək göndərildi. Qəbul etsə, nömrəni görəcəksiniz.')} />
+            <Btn title={tr('Nömrə istə')} icon="call-outline" kind="ghost" onPress={() => run(() => rpc('ask_contact', { p_to: u.id, p_context: 'Profildən' }), 'İstək göndərildi. Qəbul etsə, nömrəni görəcəksiniz.')} />
           ) : null}
-          {!u.blocked_by_me ? <Btn title={tr('Mesaj yaz')} icon="chatbubble" onPress={() => openChat(u.id)} /> : null}
-          <Btn
-            title={u.blocked_by_me ? tr("Blokdan çıxar") : tr("Blokla")}
-            icon="ban"
-            kind={u.blocked_by_me ? 'ghost' : 'danger'}
-            onPress={() => u.blocked_by_me
-              ? run(() => rpc('block_user', { p_user: u.id, p_block: false }), 'Blokdan çıxarıldı')
-              : confirm(tr('Bloklansın?'), tr('Bu istifadəçi sizə yaza, nömrə istəyə bilməyəcək, şərhləri sizə görünməyəcək.'), () => run(() => rpc('block_user', { p_user: u.id, p_block: true }), 'Bloklandı'))}
-          />
+          <Row style={{ gap: 8 }}>
+            {!u.blocked_by_me ? <Btn title={tr('Mesaj yaz')} icon="chatbubble" onPress={() => openChat(u.id)} style={{ flex: 1 }} /> : null}
+            <Btn
+              title={u.blocked_by_me ? tr("Blokdan çıxar") : ''}
+              icon="ban"
+              kind={u.blocked_by_me ? 'ghost' : 'danger'}
+              style={u.blocked_by_me ? { flex: 1 } : { width: 56, paddingHorizontal: 0 }}
+              accessibilityLabel={u.blocked_by_me ? tr("Blokdan çıxar") : tr("Blokla")}
+              onPress={() => u.blocked_by_me
+                ? run(() => rpc('block_user', { p_user: u.id, p_block: false }), 'Blokdan çıxarıldı')
+                : confirm(tr('Bloklansın?'), tr('Bu istifadəçi sizə yaza, nömrə istəyə bilməyəcək, şərhləri sizə görünməyəcək.'), () => run(() => rpc('block_user', { p_user: u.id, p_block: true }), 'Bloklandı'))}
+            />
+          </Row>
           <Text onPress={() => router.push('/blocks')} style={[s.muted, { textAlign: 'center' }]}>{tr("Bloklananlar siyahısı")}</Text>
         </>
       )}
+      {isAdmin && !u.me ? (
+        <View style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#9FC7C0', borderRadius: 18, padding: 12, gap: 10 }}>
+          <Row style={{ gap: 6 }}><Ionicons name="lock-closed" size={13} color={C.muted} /><Text style={[s.muted, { fontSize: 12, fontWeight: '800' }]}>{tr('Yalnız admin görür')}</Text></Row>
+          <Row>
+            <Ionicons name="shield-checkmark" size={20} color={BLUE} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.title}>{tr('Mavi tik — etibarlı şəxs')}</Text>
+              <Text style={s.muted}>{u.verified ? (u.verified_note || tr('Adının yanında mavi tik görünür')) : tr('Verəndə adının yanında mavi tik görünür')}</Text>
+            </View>
+            <Switch value={u.verified} trackColor={{ true: BLUE }} onValueChange={(v) => v
+              ? setAsk({ title: tr('Mavi tik ver'), danger: tr('Təsdiqlə'), sub: tr('Qısa qeyd tikə toxunanda görünəcək (istəyə bağlı).'), quick: [tr('Kimliyi yoxlanılıb'), tr('Etibarlı usta'), tr('Rəsmi partnyor'), tr('MTK nümayəndəsi')], placeholder: tr('Qeyd…'), onDone: (r) => run(() => rpc('admin_set_verified', { p_user: u.id, p_on: true, p_note: r || null }), tr('Mavi tik verildi')) })
+              : confirm(tr('Mavi tik götürülsün?'), '', () => run(() => rpc('admin_set_verified', { p_user: u.id, p_on: false })))} />
+          </Row>
+          <TrustRow userId={u.id} admin />
+          <AddressFix userId={u.id} label={[u.area, u.building ? `${tr('Bina')} ${u.building}` : null].filter(Boolean).join(' · ')} onDone={reload} />
+        </View>
+      ) : u.me ? <TrustRow userId={u.id} /> : null}
     </Screen>
   );
 }

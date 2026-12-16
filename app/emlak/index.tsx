@@ -122,9 +122,9 @@ export default function Emlak() {
           <Text style={{ color: 'rgba(255,255,255,.85)', fontWeight: '900', fontSize: 12, letterSpacing: 1 }}>{tr('ƏMLAKÇI PANELİ')}</Text>
           <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{pkg?.emoji} {pkg ? tr(pkg.name) : ''}</Text>
           <Row style={{ gap: 14 }}>
-            <Text style={{ color: '#fff' }}>📋 {ecfg?.me?.used}/{ecfg?.me?.max} {tr('aktiv elan')}</Text>
-            <Text style={{ color: '#fff' }}>⭐ {ecfg?.me?.vip_used}/{ecfg?.me?.vip} VIP</Text>
-            {pkg ? <Text style={{ color: '#fff' }}>⏳ {pkg.days} {tr('gün')}</Text> : null}
+            <Text style={{ color: '#fff' }}>{ecfg?.me?.used}/{ecfg?.me?.max} {tr('aktiv elan')}</Text>
+            <Text style={{ color: '#fff' }}>{ecfg?.me?.vip_used}/{ecfg?.me?.vip} VIP</Text>
+            {pkg ? <Text style={{ color: '#fff' }}>{pkg.days} {tr('gün')}</Text> : null}
           </Row>
           <Text style={{ color: '#D8F1EE', fontSize: 12 }}>{tr('"Mənim elanlarım"da elanı açın: redaktə, VIP, satıldı, yenidən aç.')}</Text>
         </View>
@@ -135,12 +135,12 @@ export default function Emlak() {
         ) : (
           <Pressable
             onPress={() => Alert.prompt
-              ? Alert.prompt(tr('Əmlakçı partnyor ol'), tr('Agentliyin və ya sizin adınız'), (v) => rpc('agent_apply', { p_company: v || profile?.full_name || '' }).then(() => { Alert.alert(tr('Müraciət göndərildi ✅')); esReload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)))
-              : rpc('agent_apply', { p_company: profile?.full_name || '' }).then(() => { Alert.alert(tr('Müraciət göndərildi ✅')); esReload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message))}
+              ? Alert.prompt(tr('Əmlakçı partnyor ol'), tr('Agentliyin və ya sizin adınız'), (v) => rpc('agent_apply', { p_company: v || profile?.full_name || '' }).then(() => { Alert.alert(tr('Müraciət göndərildi')); esReload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)))
+              : rpc('agent_apply', { p_company: profile?.full_name || '' }).then(() => { Alert.alert(tr('Müraciət göndərildi')); esReload(); }).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message))}
             style={{ backgroundColor: C.tealSoft, borderRadius: 16, padding: 14, flexDirection: 'row', gap: 10, alignItems: 'center' }}
             accessibilityRole="button"
           >
-            <Text style={{ fontSize: 24 }}>🏢</Text>
+            <Ionicons name="business" size={24} color={C.teal} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '900', color: C.teal }}>{tr('Əmlakçısınız? Partnyor olun')}</Text>
               <Text style={{ color: C.muted, fontSize: 13 }}>{tr('Təsdiqdən sonra əmlak elanlarınız dərhal dərc olunur')}</Text>
@@ -154,7 +154,7 @@ export default function Emlak() {
       ) : null}
       <Chips>
         <Chip label={tr('Hamısı')} active={tab === 'all'} onPress={() => setTab('all')} />
-        <Chip label={`♥ ${tr('Seçilmişlər')}${data?.favs.size ? ` (${data.favs.size})` : ''}`} active={tab === 'fav'} onPress={() => setTab('fav')} />
+        <Chip label={`${tr('Seçilmişlər')}${data?.favs.size ? ` (${data.favs.size})` : ''}`} active={tab === 'fav'} onPress={() => setTab('fav')} />
         <Chip label={tr('Mənim elanlarım')} active={tab === 'mine'} onPress={() => setTab('mine')} />
       </Chips>
       {tab === 'all' ? (
@@ -178,7 +178,7 @@ export default function Emlak() {
             <>
               <Chips>
                 {[1, 2, 3, 4].map((r) => <Chip key={r} label={r === 4 ? tr("4+ otaq") : `${r} otaq`} active={rooms === r} onPress={() => setRooms(rooms === r ? null : r)} />)}
-                {WANT_AREAS.filter((a) => a !== 'Fərqi yoxdur').map((a) => <Chip key={a} label={`📍 ${a}`} active={area === a} onPress={() => setArea(area === a ? null : a)} />)}
+                {WANT_AREAS.filter((a) => a !== 'Fərqi yoxdur').map((a) => <Chip key={a} label={`${a}`} active={area === a} onPress={() => setArea(area === a ? null : a)} />)}
               </Chips>
             </>
           ) : null}
@@ -190,7 +190,7 @@ export default function Emlak() {
           <Row style={{ gap: 12 }}>
             {deal || rooms || area || sheetN ? (
               <Pressable onPress={resetAll} hitSlop={8}>
-                <Text style={{ color: C.teal, fontWeight: '800' }}>✕ {tr('Sıfırla')}</Text>
+                <Text style={{ color: C.teal, fontWeight: '800' }}>{tr('Sıfırla')}</Text>
               </Pressable>
             ) : null}
             <Pressable onPress={() => setSheet(true)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: sheetN ? C.teal : '#fff', borderRadius: 99, paddingHorizontal: 12, minHeight: 36, borderWidth: 1, borderColor: sheetN ? C.teal : C.line }} accessibilityRole="button">
@@ -224,10 +224,10 @@ export default function Emlak() {
                 <View style={es.tags}>
                   <Badge text={DEALS.find((d) => d.key === l.deal)?.label || ''} tone={l.deal === 'buy' ? 'yellow' : 'teal'} />
                   {vip ? <Badge text={tr('VIP')} tone="yellow" /> : null}
-                  {dropped ? <Badge text={tr('📉 Qiymət düşdü')} tone="green" /> : null}
+                  {dropped ? <Badge text={tr('Qiymət düşdü')} tone="green" /> : null}
                   {st ? <Badge text={st.t} tone={st.tone} /> : null}
                 </View>
-                {l.photos?.length > 1 ? <View style={es.count}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>📷 {l.photos.length}</Text></View> : null}
+                {l.photos?.length > 1 ? <View style={es.count}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{l.photos.length}</Text></View> : null}
                 {data?.favs.has(l.id) ? <View style={es.heart}><Ionicons name="heart" size={18} color={C.red} /></View> : null}
               </View>
               <View style={{ padding: 14, gap: 4 }}>
@@ -237,16 +237,16 @@ export default function Emlak() {
                 </Row>
                 <Text style={s.title} numberOfLines={1}>{listingTitle(l)}</Text>
                 <Row style={{ gap: 12, flexWrap: 'wrap' }}>
-                  {l.kind === 'estate' && l.rooms ? <Text style={es.meta}>🛏 {l.rooms} otaq</Text> : null}
-                  {l.kind === 'estate' && l.area ? <Text style={es.meta}>📐 {l.area} m²</Text> : null}
-                  {l.kind === 'auto' && l.mileage != null ? <Text style={es.meta}>🛣 {l.mileage.toLocaleString()} km</Text> : null}
-                  {l.kind === 'auto' && l.fuel ? <Text style={es.meta}>⛽ {l.fuel}</Text> : null}
-                  {l.want_area ? <Text style={es.meta}>📍 {l.want_area}</Text> : null}
+                  {l.kind === 'estate' && l.rooms ? <Text style={es.meta}>{l.rooms} otaq</Text> : null}
+                  {l.kind === 'estate' && l.area ? <Text style={es.meta}>{l.area} m²</Text> : null}
+                  {l.kind === 'auto' && l.mileage != null ? <Text style={es.meta}>{l.mileage.toLocaleString()} km</Text> : null}
+                  {l.kind === 'auto' && l.fuel ? <Text style={es.meta}>{l.fuel}</Text> : null}
+                  {l.want_area ? <Text style={es.meta}>{l.want_area}</Text> : null}
                 </Row>
                 <Row style={{ gap: 12 }}>
                   <Text style={[s.muted, { flex: 1 }]} numberOfLines={1}>{l.building || ago(l.created_at)}</Text>
-                  <Text style={s.muted}>👁 {l.views || 0}</Text>
-                  <Text style={s.muted}>♥ {l.fav_count || 0}</Text>
+                  <Text style={s.muted}>{l.views || 0}</Text>
+                  <Text style={s.muted}>{l.fav_count || 0}</Text>
                 </Row>
               </View>
             </Pressable>
@@ -286,7 +286,7 @@ export default function Emlak() {
         </Row>
         <Text style={s.label}>{tr('Bina və ya ərazi')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {WANT_AREAS.filter((a) => a !== 'Fərqi yoxdur').map((a) => <Chip key={a} label={`📍 ${a}`} active={area === a} onPress={() => setArea(area === a ? null : a)} />)}
+          {WANT_AREAS.filter((a) => a !== 'Fərqi yoxdur').map((a) => <Chip key={a} label={`${a}`} active={area === a} onPress={() => setArea(area === a ? null : a)} />)}
         </View>
         <Field label={tr('Bina (nömrə və ya ad)')} value={bld} onChangeText={setBld} placeholder={tr('Məs.: 12-ci bina')} />
       </Sheet>
@@ -294,7 +294,7 @@ export default function Emlak() {
       {data && !list.length ? (
         <Empty
           icon={kind === 'auto' ? 'car-sport-outline' : 'business-outline'}
-          text={tab === 'fav' ? tr("Seçilmiş elan yoxdur — ♥ basıb yadda saxlayın, qiymət düşəndə xəbər verəcəyik") : tab === 'mine' ? tr("Hələ elanınız yoxdur") : tr("Uyğun elan yoxdur")}
+          text={tab === 'fav' ? tr("Seçilmiş elan yoxdur — basıb yadda saxlayın, qiymət düşəndə xəbər verəcəyik") : tab === 'mine' ? tr("Hələ elanınız yoxdur") : tr("Uyğun elan yoxdur")}
         />
       ) : null}
     </Screen>

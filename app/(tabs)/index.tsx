@@ -121,9 +121,9 @@ export default function Home() {
   const myTop = myConfirmed[0] || mySignals[0];
   const upN = myTop?.restored_count || 0;
   const statusSub = myTop?.mine_up
-    ? tr('✓ Siz "gəldi" dediniz · qonşular gözlənilir')
+    ? tr('Siz "gəldi" dediniz · qonşular gözlənilir')
     : upN > 0
-      ? `🟡 ${upN} ${tr('qonşu "gəldi" deyir')}`
+      ? `${upN} ${tr('qonşu "gəldi" deyir')}`
       : firstDown
     ? [othersFor(firstDown.key) ? `${tr('daha')} ${othersFor(firstDown.key)} ${tr('binada da')}` : '', myConfirmed.length > 1 ? `+${myConfirmed.length - 1} ${tr('problem')}` : ''].filter(Boolean).join(' · ') || tr('Qonşular təsdiqləyib')
     : firstSignal
@@ -326,7 +326,7 @@ export default function Home() {
             {wp.img ? <Image source={{ uri: thumbOf(wp.img) }} style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: C.sand }} />
               : <View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: C.yellowSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="storefront" size={28} color="#B5651D" /></View>}
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: '#B5651D', letterSpacing: 0.6 }}>⭐ {tr('HƏFTƏNİN PARTNYORU')}</Text>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#B5651D', letterSpacing: 0.6 }}>{tr('HƏFTƏNİN PARTNYORU')}</Text>
               <Text style={{ fontSize: 17, fontWeight: '700', color: C.ink }} numberOfLines={1}>{wp.name}</Text>
               {wp.flash_text || wp.discount_text ? <Text style={{ color: C.green, fontWeight: '700', fontSize: 13 }} numberOfLines={1}>{wp.flash_text || wp.discount_text}</Text> : null}
             </View>
@@ -347,7 +347,7 @@ export default function Home() {
               <Title right={<Text onPress={() => router.push('/problems')} style={hs.link}>{tr('Hamısı')}</Text>}>{tr('Aktiv problemlər')}</Title>
               {lastSignal ? (
                 <Pressable onPress={() => router.push(`/problems/${lastSignal.id}`)} style={({ pressed }) => [hs.stRow, { backgroundColor: '#FFF6EC', borderWidth: 1, borderColor: '#F6DEC2' }, pressed && { opacity: 0.8 }]} accessibilityRole="button">
-                  <Text style={{ fontSize: 17 }}>🔔</Text>
+                  <Ionicons name="notifications" size={17} color={C.teal} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 12, fontWeight: '700', color: '#B35C00' }}>{tr('SON SİQNAL')} · {ago(lastSignal.last_report_at || lastSignal.created_at)}</Text>
                     <Text style={{ fontWeight: '700', color: C.ink }} numberOfLines={1}>{lastSignal.scope === 'building' ? `${g.buildingName(lastSignal.building_id)} — ` : ''}{downOf(lastSignal.kind, lastSignal.weak)}</Text>
@@ -402,8 +402,8 @@ export default function Home() {
                           })}
                         </View>
                         <View style={{ flexDirection: 'row', gap: 12 }}>
-                          <Text style={{ fontSize: 11, color: C.muted }}>🔴 {tr('təsdiqlənib')}</Text>
-                          <Text style={{ fontSize: 11, color: C.muted }}>🟠 {tr('siqnal')}</Text>
+                          <Text style={{ fontSize: 11, color: C.muted }}><Text style={{ color: C.red }}>●</Text> {tr('təsdiqlənib')}</Text>
+                          <Text style={{ fontSize: 11, color: C.muted }}><Text style={{ color: '#E8963F' }}>●</Text> {tr('siqnal')}</Text>
                         </View>
                       </View>
                     ) : null}
@@ -421,7 +421,7 @@ export default function Home() {
               <Text style={{ fontWeight: '700', color: '#8A5A00', fontSize: Number(data.star.discount_percent) > 0 ? 13 : 20 }}>{Number(data.star.discount_percent) > 0 ? `−${Number(data.star.discount_percent)}%` : '★'}</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: C.muted, fontWeight: '700', fontSize: 11, letterSpacing: 1 }}>{tr('⭐ HƏFTƏNİN PARTNYORU')}</Text>
+              <Text style={{ color: C.muted, fontWeight: '700', fontSize: 11, letterSpacing: 1 }}>{tr('HƏFTƏNİN PARTNYORU')}</Text>
               <Text style={{ color: C.ink, fontWeight: '700', fontSize: 17 }} numberOfLines={1}>{data.star.name}</Text>
               {data.star.discount_text ? <Text style={s.muted} numberOfLines={2}>{data.star.discount_text}</Text> : null}
             </View>
@@ -436,8 +436,8 @@ export default function Home() {
               <Pressable key={p.id} onPress={() => router.push(`/place/${p.id}`)} style={[hs.deal, isFuture(p.featured_until) && { borderColor: C.yellow, borderWidth: 2 }]}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }} numberOfLines={1}>{p.name}</Text>
-                  {shipOn(p) ? <Text style={{ color: C.teal, fontWeight: '700' }} numberOfLines={1}>🛵 {tr('Onlayn çatdırılma')}{p.discount_text && p.card_on !== false ? ` · 🎁 ${p.discount_text}` : ''}</Text>
-                    : <Text style={{ color: C.green, fontWeight: '700' }} numberOfLines={1}>{p.card_on !== false ? `🎁 ${p.discount_text || tr('Sakin kartı ilə bonus')}` : `🏪 ${tr('İcma partnyoru')}`}</Text>}
+                  {shipOn(p) ? <Text style={{ color: C.teal, fontWeight: '700' }} numberOfLines={1}>{tr('Onlayn çatdırılma')}{p.discount_text && p.card_on !== false ? ` · 🎁 ${p.discount_text}` : ''}</Text>
+                    : <Text style={{ color: C.green, fontWeight: '700' }} numberOfLines={1}>{p.card_on !== false ? `${p.discount_text || tr('Sakin kartı ilə bonus')}` : `${tr('İcma partnyoru')}`}</Text>}
                 </View>
                 {Number(p.discount_percent) > 0 && p.card_on !== false ? <Text style={{ fontWeight: '700', color: C.red, fontSize: 17 }}>−{Number(p.discount_percent)}%</Text> : <Ionicons name="chevron-forward" size={18} color={C.muted} />}
               </Pressable>
@@ -452,7 +452,7 @@ export default function Home() {
             <Title right={<Text onPress={() => router.push('/elanlar')} style={hs.link}>{tr("Hamısı")}</Text>}>Elanlar</Title>
             {data.ann.map((a) => (
               <Card key={a.id} onPress={() => router.push(`/elan/${a.id}`)}>
-                <Text style={s.title}>{a.pinned ? '📌 ' : ''}{a.title}</Text>
+                <Text style={s.title}>{a.title}</Text>
                 {a.body ? <Text style={{ color: C.ink2 }} numberOfLines={2}>{a.body}</Text> : null}
               </Card>
             ))}

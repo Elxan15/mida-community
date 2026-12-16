@@ -3,7 +3,7 @@ export const RU_A: Record<string, string> = {
   // partnyor: sadə panel
   'Admin müraciətinizə baxır, adətən 2 gün ərzində cavab verilir. Nəticə bildirişlə gələcək.': 'Администратор рассматривает заявку, обычно ответ приходит в течение 2 дней. Результат придёт уведомлением.',
   'Adminlə necə əlaqə saxlayaq?': 'Как связаться с администратором?',
-  'Baxılır ⏳': 'На рассмотрении ⏳',
+  'Baxılır': 'На рассмотрении',
   'Bağlamaq üçün toxunun': 'Нажмите, чтобы закрыть',
   'Bu günün təklifi': 'Предложение дня',
   'Endirim faizini seçin və ya təklifi yazın': 'Выберите процент скидки или напишите предложение',
@@ -35,7 +35,7 @@ export const RU_A: Record<string, string> = {
   'İcma partnyoru · aktiv': 'Партнёр сообщества · активен',
   'İcma sakini təsdiqləndi': 'Житель сообщества подтверждён',
   'Ətraflı ayarlar': 'Подробные настройки',
-  '📷 Təklif çək: şəkil + endirim faizi': '📷 Снять предложение: фото + процент скидки',
+  'Təklif çək: şəkil + endirim faizi': 'Снять предложение: фото + процент скидки',
 
   // kassa QR
   'Bonusla': 'Бонусами',
@@ -74,12 +74,12 @@ export const RU_A: Record<string, string> = {
 
   // məkan səhifəsi, rəylər
   'Bir sətirlə (istəyə görə)': 'Одной строкой (по желанию)',
-  'Bu obyekt sizindir? Partnyor olun 🤝': 'Это ваш объект? Станьте партнёром 🤝',
+  'Bu obyekt sizindir? Partnyor olun': 'Это ваш объект? Станьте партнёром',
   'MİDA sakinlərinin seçimi': 'Выбор жителей MİDA',
   'Partnyor olun': 'Стать партнёром',
   'Qiymət vermək üçün hesabınız təsdiqlənməlidir (admin ünvanınızı yoxlayır).': 'Чтобы ставить оценки, аккаунт должен быть подтверждён (админ проверяет ваш адрес).',
   'Sakinlərə endirim verin, xəritədə nişan alın, statistikanı görün.': 'Давайте скидки жителям, получите значок на карте, смотрите статистику.',
-  'İcma partnyoru olun 🤝': 'Станьте партнёром сообщества 🤝',
+  'İcma partnyoru olun': 'Станьте партнёром сообщества',
 
   // admin
   'Bu obyektin sahibi var və ya partnyordur. Silsəniz partnyorluq da itəcək. Yalnız dayandırmaq üçün «Partnyorlar» → «Ləğv et» istifadə edin.': 'У объекта есть владелец или он партнёр. При удалении партнёрство тоже пропадёт. Чтобы только остановить, используйте «Партнёры» → «Отменить».',

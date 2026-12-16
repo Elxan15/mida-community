@@ -90,7 +90,7 @@ export default function Chats() {
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={{ flex: 1, color: hb?.alert ? C.red : C.muted, fontWeight: hb?.unread || hb?.alert ? '800' : '500' }} numberOfLines={1}>
-              {hb?.alert ? `⚠️ ${tr('Qonşular problem bildirir')}` : hb?.topic ? `💬 ${hb.topic}` : hb?.last ? `${hb.last.name || ''}: ${hb.last.kind === 'voice' ? '🎤' : hb.last.kind === 'photo' ? '📷' : hb.last.body}` : tr('Bütün qonşular bir yerdə — canlı yazışma')}{hb?.online ? ` · ${hb.online} ${tr('onlayn')}` : ''}
+              {hb?.alert ? `${tr('Qonşular problem bildirir')}` : hb?.topic ? `${hb.topic}` : hb?.last ? `${hb.last.name || ''}: ${hb.last.kind === 'voice' ? '🎤' : hb.last.kind === 'photo' ? '📷' : hb.last.body}` : tr('Bütün qonşular bir yerdə — canlı yazışma')}{hb?.online ? ` · ${hb.online} ${tr('onlayn')}` : ''}
             </Text>
             {hb?.unread ? (
               <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>

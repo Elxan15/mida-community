@@ -59,7 +59,7 @@ export default function PetProfile() {
           ) : null}
           {p.alert ? (
             <Pressable onPress={() => router.push(`/pets/alert/${p.alert}`)} style={{ position: 'absolute', top: 12, left: 12, backgroundColor: C.red, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 }}>
-              <Text style={{ color: '#fff', fontWeight: '900' }}>🚨 {tr('İtib — kömək edin')}</Text>
+              <Text style={{ color: '#fff', fontWeight: '900' }}>{tr('İtib — kömək edin')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -105,14 +105,14 @@ export default function PetProfile() {
 
           {p.story ? (
             <Card>
-              <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>📖 {tr('Hekayəsi')}</Text>
+              <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>{tr('Hekayəsi')}</Text>
               <Text style={{ color: C.ink2, fontSize: 15, lineHeight: 22 }}>{p.story}</Text>
             </Card>
           ) : null}
 
           {(p.mine || isAdmin) && (p.chip || p.vaccine_at) ? (
             <Card style={{ backgroundColor: C.tealSoft }}>
-              <Text style={{ fontWeight: '900', color: C.teal }}>🔒 {tr('Yalnız siz görürsünüz')}</Text>
+              <Text style={{ fontWeight: '900', color: C.teal }}>{tr('Yalnız siz görürsünüz')}</Text>
               {p.chip ? <Text style={{ color: C.ink }}>{tr('Çip')}: {p.chip}</Text> : null}
               {p.vaccine_at ? <Text style={{ color: C.ink }}>{tr('Son peyvənd')}: {new Date(p.vaccine_at).toLocaleDateString('az')}</Text> : null}
             </Card>
@@ -124,7 +124,7 @@ export default function PetProfile() {
               <View style={{ flex: 1 }}>
                 <Text style={{ color: C.muted, fontSize: 12 }}>{tr('Sahibi')}</Text>
                 <Row style={{ gap: 4 }}><Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }}>{p.owner.name}</Text><VerifiedTick on={p.owner.verified} /></Row>
-                {p.owner.building ? <Text style={{ color: C.muted, fontSize: 12 }}>🏢 {p.owner.building}</Text> : null}
+                {p.owner.building ? <Text style={{ color: C.muted, fontSize: 12 }}>{p.owner.building}</Text> : null}
               </View>
               {!p.mine ? <Btn title={tr('Yaz')} icon="chatbubble" kind="soft" onPress={() => openChat(p.owner.id)} /> : null}
             </Row>
@@ -133,16 +133,16 @@ export default function PetProfile() {
           <PetComments p={p} onChanged={reload} />
 
           {p.mine ? (
-            <Btn title={p.buddy ? `✓ ${p.name} ${tr('asistanınızdır — söhbətə keç')}` : `🐾 ${p.name} ${tr('asistanım olsun')}`} kind={p.buddy ? 'ghost' : 'soft'}
+            <Btn title={p.buddy ? `${p.name} ${tr('asistanınızdır — söhbətə keç')}` : `${p.name} ${tr('asistanım olsun')}`} kind={p.buddy ? 'ghost' : 'soft'}
               onPress={() => (p.buddy ? router.push('/ai') : rpc('buddy_set', { p_pet: p.id }).then(() => router.push('/ai')).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)))} />
           ) : null}
-          {p.mine && !p.mate && p.species !== 'fish' ? <Btn title={`💞 ${tr('Cüt axtarıram')}`} kind="ghost" onPress={() => router.push('/pets?tab=mate')} /> : null}
-          {p.mine ? <Btn title={`⏰ ${tr('Qayğı vaxtları və xatırlatmalar')}`} kind="ghost" onPress={() => router.push(`/pets/care?id=${p.id}`)} /> : null}
+          {p.mine && !p.mate && p.species !== 'fish' ? <Btn title={`${tr('Cüt axtarıram')}`} kind="ghost" onPress={() => router.push('/pets?tab=mate')} /> : null}
+          {p.mine ? <Btn title={`${tr('Qayğı vaxtları və xatırlatmalar')}`} kind="ghost" onPress={() => router.push(`/pets/care?id=${p.id}`)} /> : null}
           {p.mine ? (
             p.alert ? (
               <Btn title={tr('İtki elanına bax')} icon="alert-circle" kind="danger" onPress={() => router.push(`/pets/alert/${p.alert}`)} />
             ) : (
-              <Btn title={`🚨 ${p.name} ${tr('itib — hamıya xəbər ver')}`} kind="danger" onPress={() => router.push(`/pets/alert/new?pet=${p.id}`)} />
+              <Btn title={`${p.name} ${tr('itib — hamıya xəbər ver')}`} kind="danger" onPress={() => router.push(`/pets/alert/new?pet=${p.id}`)} />
             )
           ) : null}
           <Btn title={tr('Paylaş')} icon="share-outline" kind="ghost" onPress={() => shareItem(`${sp.emoji} ${p.name} — MİDA-nın balaca sakini`, `pets/${p.id}`)} />

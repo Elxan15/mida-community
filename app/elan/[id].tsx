@@ -46,7 +46,7 @@ export default function ElanScreen() {
         <Photo uri={a.photo_url} />
         <Row>
           <Text style={[s.muted, { flex: 1 }]}>{timeStr(a.created_at)}</Text>
-          <Ionicons name="logo-whatsapp" size={22} color="#25D366" onPress={() => shareItem(`📢 ${a.title}\n${a.body || ''}`, `elan/${a.id}`, true)} />
+          <Ionicons name="logo-whatsapp" size={22} color="#25D366" onPress={() => shareItem(`${a.title}\n${a.body || ''}`, `elan/${a.id}`, true)} />
         </Row>
         <ViewStats target="ann" id={a.id} />
       </Card>

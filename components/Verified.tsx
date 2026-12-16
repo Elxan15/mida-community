@@ -9,7 +9,7 @@ export function VerifiedTick({ on, note, size = 16, name }: { on?: boolean | nul
   if (!on) return null;
   const show = () =>
     Alert.alert(
-      `☑️ ${tr('Etibarlı şəxs')}`,
+      `${tr('Etibarlı şəxs')}`,
       `${name ? `${name} — ` : ''}${tr('MİDA admini bu şəxsin kimliyini yoxlayıb və etibarlı kimi təsdiqləyib.')}${note ? `\n\n${note}` : ''}`,
     );
   return (

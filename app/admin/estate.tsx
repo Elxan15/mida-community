@@ -34,14 +34,14 @@ export default function AdminEstate() {
       <Card style={{ gap: 0 }}>
         <Row style={{ paddingVertical: 10 }}>
           <View style={{ flex: 1 }}>
-            <Text style={s.title}>🏠 {tr('Əmlak bölməsi')}</Text>
+            <Text style={s.title}>{tr('Əmlak bölməsi')}</Text>
             <Text style={s.muted}>{tr('Bağlı olsa — sakinlər əmlak elanlarını görmür, heç kim paylaşa bilmir, bildiriş getmir.')}</Text>
           </View>
           <Switch value={cfg.enabled !== false} onValueChange={(v) => set({ enabled: v })} trackColor={{ true: C.teal }} />
         </Row>
         <Row style={{ paddingVertical: 10 }}>
           <View style={{ flex: 1 }}>
-            <Text style={s.title}>🚗 {tr('Avto elanları')}</Text>
+            <Text style={s.title}>{tr('Avto elanları')}</Text>
             <Text style={s.muted}>{tr('Avtomobil və aksesuar elanları — eyni qayda ilə aç/bağla.')}</Text>
           </View>
           <Switch value={cfg.auto_enabled !== false} onValueChange={(v) => set({ auto_enabled: v })} trackColor={{ true: C.teal }} />

@@ -91,7 +91,7 @@ export default function AdminComplaints() {
             </View>
             {c.status !== 'open' ? <Badge text={c.status === 'dismissed' ? tr('Əsassız') : tr('Baxılıb')} tone="gray" /> : null}
           </Row>
-          <Text style={{ fontWeight: '800', color: C.red }}>⚠️ {c.reason}</Text>
+          <Text style={{ fontWeight: '800', color: C.red }}>{c.reason}</Text>
           {c.body ? <Text style={s.body}>{c.body}</Text> : null}
           {c.status === 'open' ? (
             <Row>

@@ -98,7 +98,7 @@ export function CardSheet({ kind, onClose, onSend }: { kind: SheetKind | null; o
         <Pressable style={{ flex: 1 }} onPress={close} />
         <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, gap: 12 }}>
           <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink }}>
-            {kind === 'offer' ? `💰 ${tr('Qiymət təklifi')}` : kind === 'slot' ? `🕒 ${tr('Vaxt təklif et')}` : `📅 ${tr('Masa rezervi')}`}
+            {kind === 'offer' ? `${tr('Qiymət təklifi')}` : kind === 'slot' ? `${tr('Vaxt təklif et')}` : `${tr('Masa rezervi')}`}
           </Text>
           {kind === 'offer' ? (
             <TextInput value={price} onChangeText={setPrice} {...kbDoneProps} keyboardType="decimal-pad" placeholder={tr('Qiymət, ₼')} placeholderTextColor={C.muted}
@@ -147,7 +147,7 @@ export const DEFAULT_REPLIES = [
   'Şəkil göndərə bilərsiniz? Daha dəqiq qiymət deyim.',
   'Yoldayam, 15–20 dəqiqəyə çatıram.',
   'Bu gün məşğulam, sabah gələ bilərəm.',
-  'Təşəkkür edirəm! Yenə lazım olsa yazın 🙏',
+  'Təşəkkür edirəm! Yenə lazım olsa yazın',
 ];
 
 /** "Boş vaxtlarım" — iş qrafikindən mətn: "B.e–C 09:00–19:00 · Ş 10:00–16:00" */

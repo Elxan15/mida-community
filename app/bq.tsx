@@ -139,10 +139,10 @@ export default function BuildingQuestions() {
             <Text style={s.muted}>{q.entrance ? `${q.entrance}-${tr('cü giriş')} · ` : q.building_ids?.length ? `${q.building_ids.map((b) => g.buildingName(b)).join(', ')} · ` : `${g.buildingName(q.building_id)} · `}{ago(q.created_at)}{closed ? tr(" · bağlanıb") : ''}</Text>
             <Row>
               <Pressable disabled={closed} onPress={() => answer(q.id, true)} style={[st.ans, mine === true && { backgroundColor: C.green, borderColor: C.green }]}>
-                <Text style={[st.ansT, mine === true && { color: '#fff' }]}>{tr("👍 Hə · ")}{q.yes_count}</Text>
+                <Text style={[st.ansT, mine === true && { color: '#fff' }]}>{tr("Hə · ")}{q.yes_count}</Text>
               </Pressable>
               <Pressable disabled={closed} onPress={() => answer(q.id, false)} style={[st.ans, mine === false && { backgroundColor: C.red, borderColor: C.red }]}>
-                <Text style={[st.ansT, mine === false && { color: '#fff' }]}>{tr("👎 Yox · ")}{q.no_count}</Text>
+                <Text style={[st.ansT, mine === false && { color: '#fff' }]}>{tr("Yox · ")}{q.no_count}</Text>
               </Pressable>
             </Row>
             {total ? (
@@ -167,7 +167,7 @@ function Answers({ id }: { id: number }) {
   const askContact = async (a: A) => {
     try {
       await rpc('ask_contact', { p_to: a.user_id, p_context: 'Binadakı sual barədə' });
-      Alert.alert(tr('Göndərildi ✅'), `${a.name}: ${tr('razılaşsa, nömrələr «Əlaqələrim» bölməsində görünəcək.')}`);
+      Alert.alert(tr('Göndərildi'), `${a.name}: ${tr('razılaşsa, nömrələr «Əlaqələrim» bölməsində görünəcək.')}`);
     } catch (e) {
       Alert.alert(tr('Alınmadı'), (e as Error).message);
     }

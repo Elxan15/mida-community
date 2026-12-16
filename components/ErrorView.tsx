@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 import { reportError } from '@/lib/errors';
@@ -11,7 +12,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => { reportError(error, true); }, [error]);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 14, backgroundColor: C.bg }}>
-      <Text style={{ fontSize: 44 }}>🛠️</Text>
+      <Ionicons name="construct" size={44} color={C.teal} />
       <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink, textAlign: 'center' }}>{tr('Bu bölmə açılmadı')}</Text>
       <Text style={{ color: C.muted, textAlign: 'center' }}>{tr('İnterneti yoxlayıb yenidən cəhd edin. Problem təkrarlansa, adminə yazın.')}</Text>
       <Text style={{ color: '#A3AEAD', fontSize: 11, textAlign: 'center' }} numberOfLines={3}>{String(error?.message || '')}</Text>

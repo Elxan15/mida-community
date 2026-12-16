@@ -96,7 +96,7 @@ export default function TrackOrder() {
 
       {o.status === 'confirm' && o.pending ? (
         <Card style={{ borderWidth: 2, borderColor: C.purple, gap: 8 }}>
-          <Text style={s.title}>{o.pending.kind === 'price' ? `💬 ${tr('Partnyor qiyməti dəyişdi')}` : `🧾 ${tr('Partnyor sifarişinizi belə yazdı')}`}</Text>
+          <Text style={s.title}>{o.pending.kind === 'price' ? `${tr('Partnyor qiyməti dəyişdi')}` : `${tr('Partnyor sifarişinizi belə yazdı')}`}</Text>
           {o.pending.items.map((i, n) => (
             <Row key={n}><Text style={[s.body, { flex: 1 }]}>{i.name} ×{i.qty}</Text><Text style={{ fontWeight: '800' }}>{az(i.price * i.qty)}</Text></Row>
           ))}
@@ -129,16 +129,16 @@ export default function TrackOrder() {
         {o.items.map((i, n) => (
           <Row key={n}><Text style={[s.body, { flex: 1 }]}>{i.name} ×{i.qty}</Text><Text style={{ fontWeight: '800' }}>{az(i.price * i.qty)}</Text></Row>
         ))}
-        {o.free_text ? <Text style={s.body}>✍️ {o.free_text}</Text> : null}
+        {o.free_text ? <Text style={s.body}>{o.free_text}</Text> : null}
         {o.voice_url ? <VoicePlayer url={o.voice_url} /> : null}
-        {o.voice_url && o.status === 'new' ? <Text style={s.muted}>{o.voice_heard_at ? `✓ ${tr('Partnyor dinlədi')}` : tr('Partnyor hələ dinləməyib')}</Text> : null}
+        {o.voice_url && o.status === 'new' ? <Text style={s.muted}>{o.voice_heard_at ? `${tr('Partnyor dinlədi')}` : tr('Partnyor hələ dinləməyib')}</Text> : null}
         {o.items.length ? (
           <>
             {o.delivery_fee ? <Row><Text style={[s.muted, { flex: 1 }]}>{tr('Çatdırılma')}</Text><Text style={s.muted}>{az(o.delivery_fee)}</Text></Row> : null}
-            <Row><Text style={[s.title, { flex: 1 }]}>{tr('Cəmi')} · {o.pay_method === 'card' ? `💳 ${tr('kartla')}` : `💵 ${tr('nağd')}`}</Text><Text style={{ fontWeight: '900', fontSize: 18 }}>{az(o.total)}</Text></Row>
+            <Row><Text style={[s.title, { flex: 1 }]}>{tr('Cəmi')} · {o.pay_method === 'card' ? `${tr('kartla')}` : `${tr('nağd')}`}</Text><Text style={{ fontWeight: '900', fontSize: 18 }}>{az(o.total)}</Text></Row>
           </>
         ) : <Text style={s.muted}>{tr('Qiyməti partnyor yazacaq, sizdən təsdiq istənəcək.')}</Text>}
-        {o.addr_note ? <Text style={s.muted}>📍 {o.addr_note}</Text> : null}
+        {o.addr_note ? <Text style={s.muted}>{o.addr_note}</Text> : null}
         <Text style={s.muted}>{timeStr(o.created_at)}</Text>
       </Card>
 
@@ -170,7 +170,7 @@ export default function TrackOrder() {
       ) : null}
       {o.status === 'delivered' && (o.courier_name || o.courier_phone) ? (
         o.courier_rating ? (
-          <Card><Text style={s.title}>🛵 {o.courier_name || tr('Kuryer')}: {'★'.repeat(o.courier_rating)}{'☆'.repeat(5 - o.courier_rating)}</Text></Card>
+          <Card><Text style={s.title}>{o.courier_name || tr('Kuryer')}: {'★'.repeat(o.courier_rating)}{'☆'.repeat(5 - o.courier_rating)}</Text></Card>
         ) : (
           <Card style={{ gap: 10 }}>
             <StarPicker value={cstars} onChange={setCstars} label={`${tr('Kuryeri qiymətləndirin')}${o.courier_name ? ` · ${o.courier_name}` : ''}`} />

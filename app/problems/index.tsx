@@ -83,7 +83,7 @@ export default function Problems() {
       ) : null}
 
       {list.map((i) => <IncidentCard key={i.id} i={i} />)}
-      {data && !list.length && !(f === 'active' && clusters.length) ? <Empty icon="checkmark-done-circle-outline" text={f === 'active' ? tr('Aktiv problem yoxdur 🎉') : tr('Siyahı boşdur')} /> : null}
+      {data && !list.length && !(f === 'active' && clusters.length) ? <Empty icon="checkmark-done-circle-outline" text={f === 'active' ? tr('Aktiv problem yoxdur') : tr('Siyahı boşdur')} /> : null}
       {f === 'active' ? (
         <View style={{ gap: 4, paddingTop: 4 }}>
           {(['mass', 'confirmed', 'signal'] as const).map((l) => (

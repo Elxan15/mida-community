@@ -29,7 +29,7 @@ export default function PartnerStaff() {
     try {
       const r = await rpc<{ code: string; name: string; phone: string }>('staff_update', { p_id: ed.id, p_name: ed.name, p_phone: ed.phone, p_code: newCode ? null : ed.code, p_new_code: newCode });
       setEd(null); reload();
-      Alert.alert(tr('Yadda saxlandı ✅'), `${r.name}: ${tr('kod')} ${r.code}`, [{ text: tr('Bağla') }, { text: tr('WhatsApp ilə göndər'), onPress: () => send(r.code, r.phone) }]);
+      Alert.alert(tr('Yadda saxlandı'), `${r.name}: ${tr('kod')} ${r.code}`, [{ text: tr('Bağla') }, { text: tr('WhatsApp ilə göndər'), onPress: () => send(r.code, r.phone) }]);
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
   };
 
@@ -65,7 +65,7 @@ export default function PartnerStaff() {
       ) : null}
 
       <Card>
-        <Text style={s.title}>➕ {tr('İşçi əlavə et')}</Text>
+        <Text style={s.title}>{tr('İşçi əlavə et')}</Text>
         <Field label={tr('Adı')} value={nm} onChangeText={setNm} placeholder={tr('Məs.: Rəşad')} />
         <Field label={tr('Nömrəsi')} value={ph} onChangeText={setPh} keyboardType="phone-pad" placeholder="050 000 00 00" />
         <Btn title={tr('Kod yarat')} icon="key" onPress={add} loading={busy} disabled={nm.trim().length < 2 || ph.replace(/\D/g, '').length < 9} />

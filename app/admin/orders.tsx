@@ -86,7 +86,7 @@ export default function AdminOrders() {
                 </Row>
                 <Text style={s.muted}>{o.customer}{o.building ? ` · ${tr('Bina')} ${o.building}` : ''} · {az(o.total)} · {ago(o.created_at)}</Text>
                 {o.cancel_reason ? <Text style={s.muted}>{o.cancelled_by ? `${o.cancelled_by}: ` : ''}{o.cancel_reason}</Text> : null}
-                {o.flagged && o.status !== 'delivered' ? <Text style={{ color: C.red, fontWeight: '800' }}>⏰ {tr('Müştəri gəlmədiyini bildirib və ya çox gecikib')}</Text> : null}
+                {o.flagged && o.status !== 'delivered' ? <Text style={{ color: C.red, fontWeight: '800' }}>{tr('Müştəri gəlmədiyini bildirib və ya çox gecikib')}</Text> : null}
               </Card>
             );
           })}

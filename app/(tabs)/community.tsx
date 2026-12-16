@@ -54,7 +54,7 @@ export default function Community() {
 
         {/* İcma müzakirəsi */}
         <Pressable onPress={() => router.push('/hall')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.teal, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12 }} accessibilityRole="button">
-          <Text style={{ fontSize: 24 }}>🏘</Text>
+          <Ionicons name="people" size={24} color={C.teal} />
           <View style={{ flex: 1 }}>
             <Text style={[T.item, { color: '#fff' }]}>{tr('İcma müzakirəsi')}</Text>
             <Text style={[T.small, { color: 'rgba(255,255,255,.85)' }]}>{tr('Bütün qonşular bir yerdə — canlı yazışma')}</Text>

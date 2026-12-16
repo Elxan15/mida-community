@@ -75,7 +75,7 @@ export default function Reminders() {
     <Screen>
       <Stack.Screen options={{ title: tr('Xatırlatmalar') }} />
       <View style={{ backgroundColor: C.tealSoft, borderRadius: 20, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <Text style={{ fontSize: 30 }}>⏰</Text>
+        <Ionicons name="alarm" size={30} color={C.teal} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: '900', color: C.teal, fontSize: 16 }}>{tr('MİDA Asistan yadda saxlayır')}</Text>
           <Text style={{ color: C.ink2, fontSize: 13 }}>{tr('Vaxtı çatanda telefonunuza bildiriş gələcək.')}</Text>
@@ -123,7 +123,7 @@ export default function Reminders() {
             </Pressable>
           ))}
         </Card>
-      ) : <Text style={{ color: C.muted }}>{tr('Problem səhifəsində «🔔 İzlə» basın — dəyişəndə və həll olunanda xəbər verərik.')}</Text>}
+      ) : <Text style={{ color: C.muted }}>{tr('Problem səhifəsində «İzlə» basın — dəyişəndə və həll olunanda xəbər verərik.')}</Text>}
 
       {/* 3. Heyvanların qayğı vaxtları */}
       {data.pets.length ? (

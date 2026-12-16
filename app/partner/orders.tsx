@@ -84,12 +84,12 @@ function Live({ place, onPlace }: { place: Pl; onPlace: () => void }) {
       {place.orders_admin_off ? <Note icon="alert-circle-outline">{tr('Onlayn sifariş admin tərəfindən dayandırılıb.')}</Note> : null}
       {(!place.orders_on || !['sell', 'both'].includes(place.order_mode)) && !place.staff ? (
         <Card onPress={() => router.push({ pathname: '/partner/shop', params: { place: String(place.id) } })} style={{ backgroundColor: C.yellowSoft }}>
-          <Text style={s.title}>⚙️ {tr('Onlayn sifariş bağlıdır')}</Text>
+          <Text style={s.title}>{tr('Onlayn sifariş bağlıdır')}</Text>
           <Text style={s.muted}>{tr('«Mağazam» bölməsində rejimi «Satış» seçin, menyu əlavə edin və sifarişi açın.')}</Text>
         </Card>
       ) : place.staff ? null : (
         <Row>
-          <Btn title={paused ? tr('Fasiləni bitir') : tr('⏸ 30 dəq fasilə')} kind={paused ? 'yellow' : 'ghost'} onPress={togglePause} style={{ flex: 1 }} />
+          <Btn title={paused ? tr('Fasiləni bitir') : tr('30 dəq fasilə')} kind={paused ? 'yellow' : 'ghost'} onPress={togglePause} style={{ flex: 1 }} />
           <Btn title={tr('Mağazam')} icon="settings-outline" kind="soft" onPress={() => router.push({ pathname: '/partner/shop', params: { place: String(place.id) } })} style={{ flex: 1 }} />
         </Row>
       )}
@@ -129,7 +129,7 @@ function Live({ place, onPlace }: { place: Pl; onPlace: () => void }) {
         );
       })}
       {card ? <CardEditor o={card.o} kind={card.kind} place={place} onClose={() => setCard(null)} onSave={(items, total, eta, reason) => act(card.o, card.kind, { p_items: items, p_total: total, p_eta: eta, p_reason: reason }).then((r) => r && setCard(null))} /> : null}
-      <Sheet visible={!!courierFor} onClose={() => setCourierFor(null)} title={`🛵 ${tr('Kuryer seçin')} · #${courierFor?.id || ''}`}
+      <Sheet visible={!!courierFor} onClose={() => setCourierFor(null)} title={`${tr('Kuryer seçin')} · #${courierFor?.id || ''}`}
         sub={tr('Toxunun — WhatsApp açılır: ünvan, sifariş, məbləğ və link hazır yazılıb. Kuryer linkdə «Yoldayam», «Çatdım», «Təhvil verdim» basır. Sakin kuryerin adını və nömrəsini görür.')}>
         {courierFor ? <CourierEditor placeId={place.id} placeName={place.name} onPick={(c) => {
           const o = courierFor;
@@ -159,7 +159,7 @@ function OrderCard({ o, place, onAccept, onReject, onCard, onHeard, onCourier, o
     <Card style={{ gap: 10, borderWidth: 2, borderColor: isNew ? C.yellow : o.flagged ? C.red : C.line }}>
       <Row>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink }}>📍 {o.building ? `${tr('Bina')} ${o.building}` : tr("MİDA")}</Text>
+          <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink }}>{o.building ? `${tr('Bina')} ${o.building}` : tr("MİDA")}</Text>
           <Text style={s.muted}>#{o.id} · {ago(o.created_at)}{o.addr_note ? ` · ${o.addr_note}` : ''}</Text>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 4 }}>
@@ -168,18 +168,18 @@ function OrderCard({ o, place, onAccept, onReject, onCard, onHeard, onCourier, o
         </View>
       </Row>
       <Row style={{ flexWrap: 'wrap', gap: 6 }}>
-        <Text style={s.pill}>👤 {o.customer}</Text>
-        {t.delivered ? <Text style={[s.pill, { backgroundColor: C.greenSoft }]}>⭐ {t.delivered} {tr('uğurlu sifariş')}</Text> : <Text style={s.pill}>🆕 {tr('ilk sifariş')}</Text>}
-        {t.verified ? <Text style={[s.pill, { backgroundColor: '#E5F3FE' }]}>☑️ {tr('təsdiqli')}</Text> : null}
-        {t.noshow ? <Text style={[s.pill, { backgroundColor: C.redSoft }]}>⚠️ {t.noshow} {tr('dəfə götürməyib')}</Text> : null}
+        <Text style={s.pill}>{o.customer}</Text>
+        {t.delivered ? <Text style={[s.pill, { backgroundColor: C.greenSoft }]}>{t.delivered} {tr('uğurlu sifariş')}</Text> : <Text style={s.pill}>🆕 {tr('ilk sifariş')}</Text>}
+        {t.verified ? <Text style={[s.pill, { backgroundColor: '#E5F3FE' }]}>{tr('təsdiqli')}</Text> : null}
+        {t.noshow ? <Text style={[s.pill, { backgroundColor: C.redSoft }]}>{t.noshow} {tr('dəfə götürməyib')}</Text> : null}
         {t.late_cancel ? <Text style={[s.pill, { backgroundColor: C.yellowSoft }]}>{t.late_cancel} {tr('gec ləğv')}</Text> : null}
         {fresh && !t.delivered ? <Text style={[s.pill, { backgroundColor: C.yellowSoft }]}>{tr('yeni hesab')}</Text> : null}
       </Row>
       <View style={{ gap: 4 }}>
         {o.items.map((i, n) => <Row key={n}><Text style={[s.body, { flex: 1 }]}>{i.name} ×{i.qty}</Text><Text style={{ fontWeight: '800' }}>{az(i.price * i.qty)}</Text></Row>)}
-        {o.free_text ? <Text style={[s.body, { backgroundColor: '#F6F4EE', padding: 10, borderRadius: 12 }]}>✍️ {o.free_text}</Text> : null}
+        {o.free_text ? <Text style={[s.body, { backgroundColor: '#F6F4EE', padding: 10, borderRadius: 12 }]}>{o.free_text}</Text> : null}
         {o.voice_url ? <VoicePlayer url={o.voice_url} onPlay={onHeard} /> : null}
-        {o.items.length ? <Row><Text style={[s.title, { flex: 1 }]}>{tr('Cəmi')} · {o.pay_method === 'card' ? `💳 ${tr('kartla')}` : `💵 ${tr('nağd')}`}</Text><Text style={{ fontWeight: '900', fontSize: 17 }}>{az(o.total)}</Text></Row> : null}
+        {o.items.length ? <Row><Text style={[s.title, { flex: 1 }]}>{tr('Cəmi')} · {o.pay_method === 'card' ? `${tr('kartla')}` : `${tr('nağd')}`}</Text><Text style={{ fontWeight: '900', fontSize: 17 }}>{az(o.total)}</Text></Row> : null}
       </View>
       {o.status === 'confirm' ? <Note icon="time-outline">{tr('Müştərinin təsdiqi gözlənilir')}: {az(o.pending?.total)}</Note> : null}
 
@@ -212,13 +212,13 @@ function OrderCard({ o, place, onAccept, onReject, onCard, onHeard, onCourier, o
           </Row>
           <Row style={{ flexWrap: 'wrap', gap: 14, justifyContent: 'center' }}>
             <Text onPress={() => onCard('price')} style={{ color: C.teal, fontWeight: '800' }}>{tr('Qiyməti / tərkibi dəyiş')}</Text>
-            <Text onPress={onDelay} style={{ color: '#B07A00', fontWeight: '800' }}>⏳ {tr('Gecikir')}</Text>
+            <Text onPress={onDelay} style={{ color: '#B07A00', fontWeight: '800' }}>{tr('Gecikir')}</Text>
             <Text onPress={onCancel} style={{ color: C.red, fontWeight: '800' }}>{tr('Ləğv et')}</Text>
           </Row>
         </>
       ) : o.status === 'on_way' || o.status === 'arrived' ? (
         <>
-          {o.courier_name ? <Text style={s.muted}>🛵 {o.courier_name}{o.courier_phone ? ` · ${prettyPhone(o.courier_phone)}` : ''}</Text> : null}
+          {o.courier_name ? <Text style={s.muted}>{o.courier_name}{o.courier_phone ? ` · ${prettyPhone(o.courier_phone)}` : ''}</Text> : null}
           <Row>
             {o.status === 'on_way' ? <Btn title={tr('Çatdı')} kind="soft" icon="location" onPress={onArrived} style={{ flex: 1 }} /> : null}
             <Btn title={tr('Təhvil ver (kod)')} icon="key-outline" onPress={onDeliver} style={{ flex: 1.5 }} />
@@ -228,15 +228,15 @@ function OrderCard({ o, place, onAccept, onReject, onCard, onHeard, onCourier, o
             <Text onPress={() => Share.share({ message: courierLink(o.courier_token) })} style={{ color: C.teal, fontWeight: '800' }}>{tr('Linki paylaş')}</Text>
           </Row>
           <Row style={{ flexWrap: 'wrap', gap: 14, justifyContent: 'center' }}>
-            {o.status === 'on_way' ? <Text onPress={onDelay} style={{ color: '#B07A00', fontWeight: '800' }}>⏳ {tr('Gecikir')}</Text> : null}
+            {o.status === 'on_way' ? <Text onPress={onDelay} style={{ color: '#B07A00', fontWeight: '800' }}>{tr('Gecikir')}</Text> : null}
             {o.status === 'arrived' || (o.eta_at && new Date(o.eta_at) < new Date()) ? <Text onPress={onNoShow} style={{ color: C.red, fontWeight: '800' }}>{tr('Müştəri götürmədi')}</Text> : null}
             <Text onPress={onCancel} style={{ color: C.muted, fontWeight: '800' }}>{tr('Ləğv et')}</Text>
           </Row>
         </>
       ) : null}
       <Row>
-        <Text onPress={() => openChat(o.customer_id)} style={{ color: C.teal, fontWeight: '800', flex: 1 }}>💬 {tr('Müştəriyə yaz')}</Text>
-        {o.phone ? <Text onPress={() => call(o.phone)} style={{ color: C.green, fontWeight: '800' }}>📞 {prettyPhone(o.phone)}</Text> : null}
+        <Text onPress={() => openChat(o.customer_id)} style={{ color: C.teal, fontWeight: '800', flex: 1 }}>{tr('Müştəriyə yaz')}</Text>
+        {o.phone ? <Text onPress={() => call(o.phone)} style={{ color: C.green, fontWeight: '800' }}>{prettyPhone(o.phone)}</Text> : null}
       </Row>
     </Card>
   );
@@ -258,7 +258,7 @@ function CardEditor({ o, kind, place, onClose, onSave }: { o: PartnerOrder; kind
       <Screen footer={<Row><Btn title={tr('Ləğv et')} kind="ghost" onPress={onClose} style={{ flex: 1 }} /><Btn title={`${tr('Müştəriyə göndər')} · ${az(sub)}`} icon="send" disabled={!lines.length} onPress={() => onSave(lines.filter((l) => l.name.trim()), null, eta, reason.trim() || null)} style={{ flex: 2 }} /></Row>}>
         <Text style={s.h1}>{kind === 'card' ? tr('Sifariş kartı') : tr('Qiyməti dəyiş')}</Text>
         <Text style={s.muted}>{tr('Müştəri kartı görüb təsdiqləyəndən sonra hazırlayın. Qiymət onun razılığı olmadan dəyişmir.')}</Text>
-        {o.free_text ? <Card><Text style={s.body}>✍️ {o.free_text}</Text></Card> : null}
+        {o.free_text ? <Card><Text style={s.body}>{o.free_text}</Text></Card> : null}
         {o.voice_url ? <VoicePlayer url={o.voice_url} /> : null}
         {menu?.length ? (
           <>
@@ -298,7 +298,7 @@ function CodeModal({ o, onClose, onSubmit }: { o: PartnerOrder | null; onClose: 
     <Modal visible={!!o} transparent animationType="fade" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.45)', justifyContent: 'center', padding: 24 }}>
         <View style={{ backgroundColor: '#fff', borderRadius: 24, padding: 20, gap: 12 }}>
-          <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink }}>🔐 {tr('Təhvil kodu')}</Text>
+          <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink }}>{tr('Təhvil kodu')}</Text>
           <Text style={s.muted}>{tr('Müştəridən 4 rəqəmli kodu soruşun.')}{o?.code_tries ? ` (${5 - o.code_tries} ${tr('cəhd qalıb')})` : ''}</Text>
           <TextInput value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 4))} {...kbDoneProps} keyboardType="number-pad" autoFocus maxLength={4}
             style={[s.input, { fontSize: 32, fontWeight: '900', letterSpacing: 12, textAlign: 'center' }]} />
@@ -324,7 +324,7 @@ function StatsView({ place }: { place: Pl }) {
       {!st ? <Loading /> : (
         <>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {[[tr('Sifariş'), st.orders], [tr('Təhvil'), st.delivered], [tr('Dövriyyə'), az(st.revenue)], [tr('Orta çek'), az(st.avg)], [tr('Müştəri'), st.customers], [tr('Təkrar gələn'), st.returning], [tr('Reytinq'), st.rating ? `★ ${st.rating}` : '—'], [tr('Orta vaxt'), st.avg_min ? `${st.avg_min} ${tr('dəq')}` : '—']].map(([l, v]) => (
+            {[[tr('Sifariş'), st.orders], [tr('Təhvil'), st.delivered], [tr('Dövriyyə'), az(st.revenue)], [tr('Orta çek'), az(st.avg)], [tr('Müştəri'), st.customers], [tr('Təkrar gələn'), st.returning], [tr('Reytinq'), st.rating ? `${st.rating}` : '—'], [tr('Orta vaxt'), st.avg_min ? `${st.avg_min} ${tr('dəq')}` : '—']].map(([l, v]) => (
               <View key={String(l)} style={{ width: '47%', backgroundColor: '#fff', borderRadius: 16, padding: 12 }}>
                 <Text style={{ fontSize: 20, fontWeight: '900', color: C.ink }}>{v}</Text>
                 <Text style={s.muted}>{l}</Text>
@@ -332,7 +332,7 @@ function StatsView({ place }: { place: Pl }) {
             ))}
           </View>
           {st.limit ? <Note icon="speedometer-outline">{tr('Bu ay')}: {st.month_used}/{st.limit} {tr('onlayn sifariş (Başlanğıc paketi). Limitsiz üçün Plus paketinə keçin.')}</Note> : null}
-          <Title>🏢 {tr('Hansı binalardan sifariş gəlir')}</Title>
+          <Title>{tr('Hansı binalardan sifariş gəlir')}</Title>
           <Card style={{ gap: 8 }}>
             {st.buildings.length ? st.buildings.map((b) => (
               <Row key={b.name}>
@@ -342,7 +342,7 @@ function StatsView({ place }: { place: Pl }) {
               </Row>
             )) : <Text style={s.muted}>{tr('Hələ təhvil verilmiş sifariş yoxdur')}</Text>}
           </Card>
-          <Title>⏰ {tr('Pik saatlar')}</Title>
+          <Title>{tr('Pik saatlar')}</Title>
           <Card>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 90, gap: 2 }}>
               {hours.map((n, h) => <View key={h} style={{ flex: 1, height: Math.max(3, (n / maxH) * 80), backgroundColor: n === maxH && n ? C.teal : '#CFE3E1', borderRadius: 3 }} />)}

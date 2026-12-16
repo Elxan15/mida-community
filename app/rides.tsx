@@ -47,12 +47,12 @@ export default function Rides() {
       {/* iki böyük seçim — nə etmək istədiyiniz bir baxışda */}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Pressable onPress={() => setForm('offer')} style={({ pressed }) => [rs.hero, { backgroundColor: C.teal }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
-          <Text style={{ fontSize: 30 }}>🚗</Text>
+          <Ionicons name="car" size={30} color={C.teal} />
           <Text style={rs.heroT}>{tr('Gedirəm')}</Text>
           <Text style={rs.heroS}>{tr('Boş yerim var, qonşu götürüm')}</Text>
         </Pressable>
         <Pressable onPress={() => setForm('need')} style={({ pressed }) => [rs.hero, { backgroundColor: '#F2A93B' }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
-          <Text style={{ fontSize: 30 }}>🙋</Text>
+          <Ionicons name="hand-left" size={30} color={C.teal} />
           <Text style={rs.heroT}>{tr('Məni də aparın')}</Text>
           <Text style={rs.heroS}>{tr('Eyni yerə gedən tapılsın')}</Text>
         </Pressable>
@@ -109,7 +109,7 @@ export default function Rides() {
                   <Pressable onPress={() => openChat(r.user_id)} hitSlop={6} style={rs.round} accessibilityLabel={tr('Yaz')}><Ionicons name="chatbubble-outline" size={18} color={C.ink} /></Pressable>
                   <Pressable
                     disabled={offer && left <= 0}
-                    onPress={() => run(() => rpc('ride_join', { p_ride: r.id }), tr('Sorğu göndərildi ✅ Cavab gələndə bildiriş alacaqsınız.'))}
+                    onPress={() => run(() => rpc('ride_join', { p_ride: r.id }), tr('Sorğu göndərildi Cavab gələndə bildiriş alacaqsınız.'))}
                     style={[rs.cta, { backgroundColor: accent, opacity: offer && left <= 0 ? 0.4 : 1 }]}
                   >
                     <Text style={{ color: '#fff', fontWeight: '700' }}>{offer ? tr('Qoşul') : tr('Aparım')}</Text>
@@ -143,14 +143,14 @@ export default function Rides() {
               </View>
             ) : r.my_status === 'accepted' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#E8F5EE', borderRadius: 14, padding: 10 }}>
-                <Text style={{ flex: 1, color: C.green, fontWeight: '700' }}>✅ {tr('Təsdiqləndi — görüşün')}</Text>
+                <Text style={{ flex: 1, color: C.green, fontWeight: '700' }}>{tr('Təsdiqləndi — görüşün')}</Text>
                 <Pressable onPress={() => openChat(r.user_id)} style={rs.round}><Ionicons name="chatbubble-outline" size={17} color={C.ink} /></Pressable>
                 {r.phone ? <Pressable onPress={() => whatsapp(r.phone, `Salam! Yolüstü: ${r.from_text} → ${r.to_text}`)} style={rs.round}><Ionicons name="logo-whatsapp" size={17} color="#25D366" /></Pressable> : null}
                 <Pressable onPress={() => run(() => rpc('ride_leave', { p_ride: r.id }))} hitSlop={6}><Text style={{ color: C.muted, fontWeight: '700' }}>{tr('İmtina')}</Text></Pressable>
               </View>
             ) : r.my_status === 'pending' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFF6DC', borderRadius: 14, padding: 10 }}>
-                <Text style={{ flex: 1, color: '#9A6B00', fontWeight: '700' }}>⏳ {tr('Cavab gözlənilir')}</Text>
+                <Text style={{ flex: 1, color: '#9A6B00', fontWeight: '700' }}>{tr('Cavab gözlənilir')}</Text>
                 <Pressable onPress={() => run(() => rpc('ride_leave', { p_ride: r.id }))} hitSlop={6}><Text style={{ color: C.muted, fontWeight: '700' }}>{tr('Geri götür')}</Text></Pressable>
               </View>
             ) : null}
@@ -228,8 +228,8 @@ function RideForm({ visible, initial, onClose, onDone }: { visible: boolean; ini
           </Row>
           <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
             <Row>
-              <Chip label={tr('🚗 Gedirəm, yer var')} active={kind === 'offer'} onPress={() => setKind('offer')} />
-              <Chip label={tr('🙋 Məni də aparın')} active={kind === 'need'} onPress={() => setKind('need')} />
+              <Chip label={tr('Gedirəm, yer var')} active={kind === 'offer'} onPress={() => setKind('offer')} />
+              <Chip label={tr('Məni də aparın')} active={kind === 'need'} onPress={() => setKind('need')} />
             </Row>
             <Field label={tr('Haradan (A)')} value={from} onChangeText={setFrom} placeholder={tr('Məs.: MİDA 2')} />
             <PlaceChips v={from} set={setFrom} />
@@ -241,7 +241,7 @@ function RideForm({ visible, initial, onClose, onDone }: { visible: boolean; ini
               {hours.map((x) => <Chip key={x} label={`${String(x).padStart(2, '0')}:`} active={h === x} onPress={() => setH(x)} />)}
             </View>
             <Row>{[0, 15, 30, 45].map((x) => <Chip key={x} label={`:${String(x).padStart(2, '0')}`} active={mi === x} onPress={() => setMi(x)} />)}</Row>
-            <Text style={{ fontWeight: '700', color: C.teal }}>🕒 {slotStr(bakuIso(day, h, mi))}</Text>
+            <Text style={{ fontWeight: '700', color: C.teal }}>{slotStr(bakuIso(day, h, mi))}</Text>
             <Text style={s.label}>{kind === 'offer' ? tr("Neçə boş yer var?") : tr("Neçə nəfərsiniz?")}</Text>
             <Row>{[1, 2, 3, 4].map((x) => <Chip key={x} label={String(x)} active={seats === x} onPress={() => setSeats(x)} />)}</Row>
             <Field label={tr('Qeyd')} value={note} onChangeText={setNote} placeholder={kind === 'offer' ? tr("Məs.: Bina 5-in qabağından çıxıram") : tr("Məs.: yolpulu bölüşərik")} />

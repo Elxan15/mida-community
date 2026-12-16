@@ -21,7 +21,7 @@ export default function IncidentArchive() {
       try {
         await rpc('incident_unarchive', { p_id: a.id });
         reload();
-        Alert.alert(tr('Qaytarıldı ✅'));
+        Alert.alert(tr('Qaytarıldı'));
       } catch (e) {
         Alert.alert(tr('Alınmadı'), (e as Error).message);
       }

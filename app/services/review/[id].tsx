@@ -18,7 +18,7 @@ export default function ReviewScreen() {
     setBusy(true);
     try {
       await rpc('submit_service_review', { p_request: Number(id), p_stars: stars, p_price: price, p_comment: comment });
-      Alert.alert(tr('Təşəkkürlər! ⭐'), tr('+5 bonus qazandınız'));
+      Alert.alert(tr('Təşəkkürlər!'), tr('+5 bonus qazandınız'));
       goBack();
     } catch (e) {
       Alert.alert(tr('Alınmadı'), (e as Error).message);

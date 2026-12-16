@@ -58,7 +58,7 @@ export default function ProblemScreen() {
     const on = !fol;
     setFol(on);
     rpc('inc_follow', { p_id: Number(id), p_on: on })
-      .then(() => on && Alert.alert('🔔 ' + tr('İzləyirsiniz'), tr('Problem təsdiqlənəndə, yenilənəndə və həll olunanda bildiriş gələcək.')))
+      .then(() => on && Alert.alert('' + tr('İzləyirsiniz'), tr('Problem təsdiqlənəndə, yenilənəndə və həll olunanda bildiriş gələcək.')))
       .catch((e) => { setFol(!on); Alert.alert(tr('Alınmadı'), (e as Error).message); });
   };
   const inc0 = data?.i;
@@ -122,7 +122,7 @@ export default function ProblemScreen() {
                 <Text style={{ color: fol ? hero : '#fff', fontWeight: '900', fontSize: 13 }}>{fol ? tr('İzləyirəm') : tr('İzlə')}</Text>
               </Pressable>
             ) : null}
-            <Pressable onPress={() => shareItem(`⚠️ ${incTitle(i)} — ${where}${i.eta ? `\n⏱ ${i.eta}` : ''}`, `problems/${i.id}`, true)} accessibilityLabel={tr('Paylaş')} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,.16)', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => shareItem(`${incTitle(i)} — ${where}${i.eta ? `\n⏱ ${i.eta}` : ''}`, `problems/${i.id}`, true)} accessibilityLabel={tr('Paylaş')} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: 'rgba(255,255,255,.16)', alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="share-outline" size={20} color="#fff" />
             </Pressable>
             </View>
@@ -203,7 +203,7 @@ export default function ProblemScreen() {
             ) : null}
             {canRestore ? (
               <Btn
-                title={data!.mine.includes('restored') ? `✓ ${tr('Siz "gəldi" dediniz')} · ${tr('dəyiş')}` : restoreLabel(i.kind)}
+                title={data!.mine.includes('restored') ? `${tr('Siz "gəldi" dediniz')} · ${tr('dəyiş')}` : restoreLabel(i.kind)}
                 icon="checkmark-circle"
                 kind={data!.mine.includes('restored') ? 'ghost' : 'primary'}
                 loading={busy}
@@ -213,7 +213,7 @@ export default function ProblemScreen() {
             ) : null}
           </Row>
         ) : null}
-        <Btn title={tr('WhatsApp-da paylaş')} kind="soft" icon="logo-whatsapp" onPress={() => shareItem(`⚠️ ${incTitle(i)} — ${where}${i.eta ? `\n⏱ ${i.eta}` : ''}`, `problems/${i.id}`, true)} />
+        <Btn title={tr('WhatsApp-da paylaş')} kind="soft" icon="logo-whatsapp" onPress={() => shareItem(`${incTitle(i)} — ${where}${i.eta ? `\n⏱ ${i.eta}` : ''}`, `problems/${i.id}`, true)} />
         {i.kind !== 'diger' && (i.scope !== 'building' || i.building_id) ? (
           <Btn
             title={tr('Binanın tarixçəsi · İdarəyə müraciət')}

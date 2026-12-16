@@ -37,7 +37,7 @@ export default function Polls() {
       setBusy(false);
       if (error) return Alert.alert(tr('Alınmadı'), error.message);
       setEditId(null); setQ(''); setOpts(['Bəli', 'Xeyr']); reload();
-      return Alert.alert(tr('Yadda saxlanıldı ✅'), tr('Verilmiş səslər saxlanılır.'));
+      return Alert.alert(tr('Yadda saxlanıldı'), tr('Verilmiş səslər saxlanılır.'));
     }
     const { error } = await supabase.from('polls').insert({ question: q.trim(), options, area_id: areaId, closes_at: days ? daysFromNow(days) : null, created_by: profile?.id });
     setBusy(false);
@@ -45,7 +45,7 @@ export default function Polls() {
     setQ('');
     setOpts(['Bəli', 'Xeyr']);
     reload();
-    Alert.alert(tr('Sorğu yaradıldı ✅'), tr('Sakinlərə bildiriş getdi'));
+    Alert.alert(tr('Sorğu yaradıldı'), tr('Sakinlərə bildiriş getdi'));
   };
   const form = (
       <Card>

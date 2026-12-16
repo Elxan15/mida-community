@@ -36,7 +36,7 @@ export default function AdminTrust() {
   const save = () => {
     setBusy(true);
     rpc('admin_trust_cfg_set', { p: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, Number(v) || 0])) })
-      .then(() => { Alert.alert(tr('Yadda saxlanıldı ✅')); reload(); })
+      .then(() => { Alert.alert(tr('Yadda saxlanıldı')); reload(); })
       .catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)).finally(() => setBusy(false));
   };
   return (
@@ -54,9 +54,9 @@ export default function AdminTrust() {
       </Row>
       <Card>
         <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>{tr('Titul hədləri (qazanılan ümumi bonus)')}</Text>
-        {num('l1', `🤝 ${tr('Etibarlı qonşu')}`)}
-        {num('l2', `⭐ ${tr('Fəal qonşu')}`)}
-        {num('l3', `👑 ${tr('MİDA əfsanəsi')}`)}
+        {num('l1', `${tr('Etibarlı qonşu')}`)}
+        {num('l2', `${tr('Fəal qonşu')}`)}
+        {num('l3', `${tr('MİDA əfsanəsi')}`)}
       </Card>
       <Btn title={tr('Bonus dükanı: qiymətlər və alışlar')} icon="storefront" kind="soft" onPress={() => router.push('/admin/shop')} />
       {data.top?.length ? (

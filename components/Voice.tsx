@@ -99,7 +99,7 @@ export function VoiceRecorder({ visible, userId, onClose, onDone, title }: {
         <Pressable style={{ flex: 1 }} onPress={onClose} />
         <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 14, paddingBottom: 26 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18 }}>
-            <Text style={{ flex: 1, fontSize: 18, fontWeight: '900', color: C.ink }}>🎙 {title || tr('Səsli sifariş')}</Text>
+            <Text style={{ flex: 1, fontSize: 18, fontWeight: '900', color: C.ink }}>{title || tr('Səsli sifariş')}</Text>
             <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={tr('Bağla')}><Ionicons name="close" size={24} color={C.muted} /></Pressable>
           </View>
           <View style={{ height: 330 }}>

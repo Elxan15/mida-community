@@ -24,7 +24,7 @@ export default function MyOrders() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={s.title} numberOfLines={1}>{o.place_name}</Text>
-            <Text style={s.muted} numberOfLines={1}>{o.items.length ? itemsLine(o.items) : o.free_text || (o.voice_url ? `🎙 ${tr('Səsli sifariş')}` : '')}</Text>
+            <Text style={s.muted} numberOfLines={1}>{o.items.length ? itemsLine(o.items) : o.free_text || (o.voice_url ? `${tr('Səsli sifariş')}` : '')}</Text>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}>
             <Badge text={tr(st.label)} tone={o.status === 'delivered' ? 'green' : o.status === 'rejected' ? 'red' : o.active ? 'yellow' : 'gray'} />

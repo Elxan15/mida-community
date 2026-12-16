@@ -57,7 +57,7 @@ export default function ServicesReport() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: '#fff', borderRadius: 18, paddingVertical: 6 }}>
         {([
           [String(sum?.total ?? '—'), tr('sorğu'), C.ink], [String(sum?.done ?? '—'), tr('tamamlanıb'), C.green], [String(sum?.active ?? '—'), tr('aktiv'), C.teal],
-          [sum ? money(sum.revenue) : '—', tr('cəmi məbləğ'), C.ink], [sum?.stars != null ? `★ ${sum.stars}` : '—', tr('orta ulduz'), '#B7791F'], [String((sum?.calls ?? 0) + (pb.data?.total ?? 0)), tr('zəng / yazış'), C.blue],
+          [sum ? money(sum.revenue) : '—', tr('cəmi məbləğ'), C.ink], [sum?.stars != null ? `${sum.stars}` : '—', tr('orta ulduz'), '#B7791F'], [String((sum?.calls ?? 0) + (pb.data?.total ?? 0)), tr('zəng / yazış'), C.blue],
         ] as const).map(([v, l, col]) => (
           <View key={l} style={{ width: '33.33%', alignItems: 'center', paddingVertical: 8 }}>
             <Text style={{ fontSize: 18, fontWeight: '900', color: col }} numberOfLines={1}>{v}</Text>
@@ -121,7 +121,7 @@ export default function ServicesReport() {
             <Pressable key={p.id} onPress={() => router.push(`/services/pro/${p.id}`)} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, padding: 14, gap: 8 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={[s.title, { flex: 1 }]} numberOfLines={1}>{p.name}</Text>
-                {p.rating_count ? <Text style={{ color: '#B7791F', fontWeight: '900' }}>★ {Number(p.rating).toFixed(1)} <Text style={s.muted}>({p.rating_count})</Text></Text> : null}
+                {p.rating_count ? <Text style={{ color: '#B7791F', fontWeight: '900' }}>{Number(p.rating).toFixed(1)} <Text style={s.muted}>({p.rating_count})</Text></Text> : null}
               </View>
               <View style={{ flexDirection: 'row', gap: 6 }}>
                 {([[p.done, tr('iş bitib'), C.green], [p.offers, tr('təklif'), C.teal], [p.calls, tr('zəng / yazış'), C.blue]] as const).map(([n, l, col]) => (

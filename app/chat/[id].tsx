@@ -301,9 +301,9 @@ export default function ChatScreen() {
     Alert.alert(other.full_name, '', [
       ...(otherPro ? [{ text: tr('Profilə bax'), onPress: () => router.push(`/services/pro/${other.id}`) }] : []),
       ...(!conv?.closed_at
-        ? [{ text: tr('🔒 Söhbəti bağla (hər iki tərəf üçün)'), onPress: () => closeChat(true) }]
-        : conv.closed_by === me ? [{ text: tr('🔓 Söhbəti yenidən aç'), onPress: () => closeChat(false) }] : []),
-      { text: tr('🗑 Siyahıdan sil'), onPress: hideChat },
+        ? [{ text: tr('Söhbəti bağla (hər iki tərəf üçün)'), onPress: () => closeChat(true) }]
+        : conv.closed_by === me ? [{ text: tr('Söhbəti yenidən aç'), onPress: () => closeChat(false) }] : []),
+      { text: tr('Siyahıdan sil'), onPress: hideChat },
       { text: blockedByMe ? 'Bloku götür' : 'Blokla', style: 'destructive' as const, onPress: () => rpc('block_user', { p_user: other.id, p_block: !blockedByMe }).then(() => setBlockedByMe(!blockedByMe)).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)) },
       { text: tr('Şikayət et'), style: 'destructive' as const, onPress: () => report() },
       { text: tr('Ləğv et'), style: 'cancel' as const },
@@ -420,7 +420,7 @@ export default function ChatScreen() {
 
         {isRequest && !blockedByMe ? (
           <View style={{ backgroundColor: '#fff', borderTopWidth: 1, borderColor: C.line, padding: 14, gap: 10, paddingBottom: 14 + insets.bottom }}>
-            <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }}>📩 {tr('Mesaj istəyi')}</Text>
+            <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }}>{tr('Mesaj istəyi')}</Text>
             <Text style={s.muted}>{other?.full_name} {tr('sizə ilk dəfə yazır. Cavab versəniz söhbət açılacaq.')}</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Pressable onPress={() => rpc('chat_accept', { p_conv: convId }).then(() => loadNew())} style={{ flex: 2, minHeight: 44, borderRadius: 12, backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center' }}>
@@ -436,7 +436,7 @@ export default function ChatScreen() {
           </View>
         ) : conv?.closed_at && !blockedByMe ? (
           <View style={{ padding: 14, backgroundColor: '#fff', alignItems: 'center', gap: 6, paddingBottom: 14 + insets.bottom, borderTopWidth: 1, borderColor: C.line }}>
-            <Text style={{ fontWeight: '800', color: C.ink }}>🔒 {conv.closed_by === me ? tr('Söhbəti bağlamısınız') : tr('Qarşı tərəf söhbəti bağlayıb')}</Text>
+            <Text style={{ fontWeight: '800', color: C.ink }}>{conv.closed_by === me ? tr('Söhbəti bağlamısınız') : tr('Qarşı tərəf söhbəti bağlayıb')}</Text>
             {conv.closed_by === me ? <Pressable onPress={() => closeChat(false)} hitSlop={8}><Text style={{ color: C.teal, fontWeight: '900' }}>{tr('Yenidən aç')}</Text></Pressable> : null}
           </View>
         ) : blockedByMe ? (
@@ -458,7 +458,7 @@ export default function ChatScreen() {
                 </Pressable>
               </View>
             ) : null}
-            {waiting ? <Text style={{ color: C.muted, fontSize: 12, paddingHorizontal: 14, paddingTop: 8 }}>📩 {tr('Mesaj istəyi göndərildi — qəbul edənə qədər 3 mesaj yaza bilərsiniz')}</Text> : null}
+            {waiting ? <Text style={{ color: C.muted, fontSize: 12, paddingHorizontal: 14, paddingTop: 8 }}>{tr('Mesaj istəyi göndərildi — qəbul edənə qədər 3 mesaj yaza bilərsiniz')}</Text> : null}
             {/* müştəri tərəfi: ilk mesaj üçün hazır mətnlər (xidmət göstərənə yazanda) */}
             {!editing && otherPro && !iAmPro && msgs.some((m) => m.sender_id === me) ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingTop: 8 }}>
@@ -568,17 +568,17 @@ function QuickChip({ label, onPress, icon, strong }: { label: string; onPress: (
 }
 
 function preview(m: Msg) {
-  if (m.kind === 'offer') return `💰 ${m.meta?.price ?? ''} ₼`;
-  if (m.kind === 'slot') return '🕒 Vaxt təklifi';
-  if (m.kind === 'reserve') return '📅 Rezerv';
+  if (m.kind === 'offer') return `${m.meta?.price ?? ''} ₼`;
+  if (m.kind === 'slot') return 'Vaxt təklifi';
+  if (m.kind === 'reserve') return 'Rezerv';
   if (m.deleted_at) return 'Mesaj geri çəkildi';
-  if (m.kind === 'photo') return `📷 ${tr('Şəkil')}${m.photos.length > 1 ? ` (${m.photos.length})` : ''}`;
-  if (m.kind === 'location') return '📍 Məkan';
-  if (m.kind === 'voice') return '🎤 Səsli mesaj';
-  if (m.kind === 'meet') return '🤝 Görüş';
-  if (m.kind === 'place') return `🏪 ${(m.meta as PlaceMeta | null)?.name || tr('Məkan')}`;
-  if (m.kind === 'pro') return `🛠 ${(m.meta as ProMeta | null)?.name || tr('Xidmət göstərən')}`;
-  if (m.kind === 'contact') return `📇 ${(m.meta as ContactMeta | null)?.name || tr('Kontakt')}`;
+  if (m.kind === 'photo') return `${tr('Şəkil')}${m.photos.length > 1 ? ` (${m.photos.length})` : ''}`;
+  if (m.kind === 'location') return 'Məkan';
+  if (m.kind === 'voice') return 'Səsli mesaj';
+  if (m.kind === 'meet') return 'Görüş';
+  if (m.kind === 'place') return `${(m.meta as PlaceMeta | null)?.name || tr('Məkan')}`;
+  if (m.kind === 'pro') return `${(m.meta as ProMeta | null)?.name || tr('Xidmət göstərən')}`;
+  if (m.kind === 'contact') return `${(m.meta as ContactMeta | null)?.name || tr('Kontakt')}`;
   return m.body || '';
 }
 
@@ -622,7 +622,7 @@ function Bubble({ m, mine, replied, read, showTick, onLong, onPhoto }: {
         ) : m.kind === 'location' && m.lat != null && m.lng != null ? (
           <View style={{ gap: 4 }}>
             <LocationBubble lat={m.lat} lng={m.lng} mine={mine} onLong={onLong} />
-            {m.body ? <Text style={{ color: fg, fontSize: 14.5, paddingHorizontal: 6 }}>📍 {m.body}</Text> : null}
+            {m.body ? <Text style={{ color: fg, fontSize: 14.5, paddingHorizontal: 6 }}>{m.body}</Text> : null}
           </View>
         ) : m.kind === 'contact' && m.meta ? (
           <ContactCard meta={m.meta as unknown as ContactMeta} mine={mine} onLong={onLong} />
@@ -634,7 +634,7 @@ function Bubble({ m, mine, replied, read, showTick, onLong, onPhoto }: {
           <VoiceBubble m={m} mine={mine} />
         ) : m.kind === 'request' && m.request_id ? (
           <Pressable onPress={() => router.push(`/services/request/${m.request_id}`)}>
-            <Text style={{ color: fg, fontWeight: '800' }}>{m.body || '📩 Sifariş'}</Text>
+            <Text style={{ color: fg, fontWeight: '800' }}>{m.body || 'Sifariş'}</Text>
             <Text style={{ color: fg, fontWeight: '900' }}>{tr('Sifarişi aç ›')}</Text>
           </Pressable>
         ) : (

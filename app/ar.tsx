@@ -89,7 +89,7 @@ export default function ArFinder() {
           {near ? (
             <View style={{ alignItems: 'center', gap: 8, backgroundColor: 'rgba(30,122,79,.85)', padding: 24, borderRadius: 24 }}>
               <Ionicons name="flag" size={arrow * 0.45} color="#fff" />
-              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 22 }}>{tr('Çatdınız! 🎉')}</Text>
+              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 22 }}>{tr('Çatdınız!')}</Text>
             </View>
           ) : (
             <>

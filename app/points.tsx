@@ -50,21 +50,21 @@ export default function Points() {
             </View>
             <Text style={{ color: 'rgba(255,255,255,.92)', fontSize: 12.5 }}>{nextLv.emoji} {tr(nextLv.name)}: {Math.max(0, t.next - t.earned)} {tr('bonus da qazanın')}</Text>
           </>
-        ) : <Text style={{ color: 'rgba(255,255,255,.92)', fontSize: 12.5 }}>{tr('Ən yüksək səviyyədəsiniz 🎉')}</Text>}
+        ) : <Text style={{ color: 'rgba(255,255,255,.92)', fontSize: 12.5 }}>{tr('Ən yüksək səviyyədəsiniz')}</Text>}
       </View>
 
       <Pressable onPress={() => router.push('/shop')} style={({ pressed }) => [{ backgroundColor: '#FCE4EC', borderRadius: 20, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-        <Text style={{ fontSize: 34 }}>🛍</Text>
+        <Ionicons name="bag-handle" size={34} color={C.teal} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: '900', color: '#AD1457', fontSize: 17 }}>{tr('Bonus dükanı')}</Text>
-          <Text style={{ color: C.ink2, fontSize: 12.5 }}>{tr('Çərçivə, 💎 Premium, binaya bildiriş, sorğu, yazını yuxarı qaldır…')}</Text>
+          <Text style={{ color: C.ink2, fontSize: 12.5 }}>{tr('Çərçivə, Premium, binaya bildiriş, sorğu, yazını yuxarı qaldır…')}</Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color="#AD1457" />
       </Pressable>
 
       {t ? (
         <Card>
-          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>🏅 {tr('Titullar')}</Text>
+          <Text style={{ fontWeight: '900', fontSize: 16, color: C.ink }}>{tr('Titullar')}</Text>
           {LEVELS.map((l) => {
             const need = l.n === 0 ? 0 : l.n === 1 ? t.cfg.l1 : l.n === 2 ? t.cfg.l2 : t.cfg.l3;
             const on = t.level >= l.n;

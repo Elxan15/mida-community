@@ -29,7 +29,7 @@ export default function Announce() {
     });
     setBusy(false);
     if (error) return Alert.alert(tr('Alınmadı'), error.message);
-    Alert.alert(tr('Elan dərc olundu ✅'), push ? 'Bildiriş göndərildi' : '');
+    Alert.alert(tr('Elan dərc olundu'), push ? 'Bildiriş göndərildi' : '');
     goBack();
   };
   return (

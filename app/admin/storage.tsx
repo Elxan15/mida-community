@@ -24,7 +24,7 @@ export default function Storage() {
           const { error } = await supabase.storage.from('uploads').remove(names.slice(i, i + 100));
           if (error) throw error;
         }
-        Alert.alert(tr('Təmizləndi ✅'), `${names.length} fayl silindi`);
+        Alert.alert(tr('Təmizləndi'), `${names.length} fayl silindi`);
         reload();
       } catch (e) {
         Alert.alert(tr('Alınmadı'), (e as Error).message);
@@ -43,7 +43,7 @@ export default function Storage() {
       <Card style={{ backgroundColor: data?.files.length ? C.yellowSoft : C.greenSoft }}>
         <Text style={s.title}>{tr('İstifadə olunmayan')}</Text>
         <Text style={s.body}>{data?.files.length ?? 0} fayl · {mb(data?.bytes || 0)}</Text>
-        {data?.files.length ? <Btn title={tr('Hamısını sil')} kind="danger" icon="trash" onPress={clean} loading={busy} /> : <Text style={{ color: C.green, fontWeight: '800' }}>{tr('Hər şey təmizdir ✅')}</Text>}
+        {data?.files.length ? <Btn title={tr('Hamısını sil')} kind="danger" icon="trash" onPress={clean} loading={busy} /> : <Text style={{ color: C.green, fontWeight: '800' }}>{tr('Hər şey təmizdir')}</Text>}
       </Card>
       <Note icon="information-circle-outline">{tr("Son 24 saatda yüklənən fayllara toxunulmur. Yeni şəkillər yüklənərkən avtomatik kiçildilir (maks. 1600 px) və sıxılır.")}</Note>
     </Screen>

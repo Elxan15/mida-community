@@ -102,11 +102,14 @@ export default function Register() {
     setErr('');
     if (step === 0) {
       if (first.trim().length < 2 || last.trim().length < 2) return fail('Ad və soyad mütləqdir');
+      const u0 = username.trim().replace(/^@/, '');
+      if (u0 && !/^[a-zA-Z0-9_.]{3,20}$/.test(u0)) return fail('İstifadəçi adı 3–20 simvol: hərf, rəqəm, _ və . ola bilər');
+    }
+    if (step === 1) {
       if (!isValidPhone(phone)) return fail('Telefon nömrəsini düzgün yazın, məs.: +994 50 123 45 67');
       if (password.length < 8) return fail('Şifrə ən azı 8 simvol olmalıdır');
       if (password !== password2) return fail('Şifrələr uyğun gəlmir. Eyni şifrəni iki dəfə yazın.');
       const u = username.trim().replace(/^@/, '');
-      if (u && !/^[a-zA-Z0-9_.]{3,20}$/.test(u)) return fail('İstifadəçi adı 3–20 simvol: hərf, rəqəm, _ və . ola bilər');
       setChecking(true);
       try {
         const [exists, free] = await Promise.all([
@@ -114,15 +117,15 @@ export default function Register() {
           u ? rpc<boolean>('username_available', { p_name: u }) : Promise.resolve(true),
         ]);
         if (exists) return fail('Bu nömrə ilə artıq hesab var. "Daxil ol" bölməsindən girin və ya şifrəni bərpa edin.');
-        if (!free) return fail(`@${u} ` + tr('artıq tutulub, başqa ad seçin'));
+        if (!free) { setStep(0); return fail(`@${u} ` + tr('artıq tutulub, başqa ad seçin')); }
       } catch {
         // yoxlama alınmasa da davam et — qeydiyyat zamanı yenə yoxlanılacaq
       } finally {
         setChecking(false);
       }
     }
-    if (step === 1 && !resident && !pro && !owner) return fail('Ən azı birini seçin');
-    if (step === 2 && resident && !buildingId && !(manual && manual.trim().length >= 2)) return fail('Binanızı seçin və ya "Siyahıda yoxdur" basıb adını yazın');
+    if (step === 2 && !resident && !pro && !owner) return fail('Ən azı birini seçin');
+    if (step === 3 && resident && !buildingId && !(manual && manual.trim().length >= 2)) return fail('Binanızı seçin və ya "Siyahıda yoxdur" basıb adını yazın');
     setStep(step + 1);
   };
 
@@ -153,8 +156,8 @@ export default function Register() {
     }
   };
 
-  const steps = ['Məlumat', 'Kimsiniz', 'Ünvan', 'Gizlilik'];
-  const last3 = step === 3;
+  const steps = ['Ad', 'Telefon', 'Kimsiniz', 'Ünvan', 'Gizlilik'];
+  const last3 = step === 4;
 
   return (
     <>
@@ -162,7 +165,7 @@ export default function Register() {
         footer={
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {step > 0 ? <Btn title={tr('Geri')} kind="ghost" onPress={() => setStep(step - 1)} style={{ flex: 1 }} /> : null}
-            <Btn title={last3 ? tr("Qeydiyyatı bitir") : tr("Davam et")} onPress={last3 ? submit : next} loading={busy || checking} style={{ flex: 2 }} />
+            <Btn title={last3 ? tr("Qeydiyyatı bitir") : tr("Növbəti")} icon={last3 ? 'checkmark' : 'arrow-forward'} onPress={last3 ? submit : next} loading={busy || checking} style={{ flex: 2 }} />
           </View>
         }
       >
@@ -180,6 +183,14 @@ export default function Register() {
             <Title>{tr('Sizi tanıyaq')}</Title>
             <Field label={tr('Ad *')} value={first} onChangeText={setFirst} placeholder={tr('Ad')} autoComplete="given-name" />
             <Field label={tr('Soyad *')} value={last} onChangeText={setLast} placeholder={tr('Soyad')} autoComplete="family-name" />
+            <Field label={tr('İstifadəçi adı (istəyə görə)')} value={username} onChangeText={setUsername} autoCapitalize="none" placeholder={tr('@istifadeci_adi')} />
+          </>
+        ) : null}
+
+        {step === 1 ? (
+          <>
+            <Title>{tr('Telefon və şifrə')}</Title>
+            <Text style={s.muted}>{tr('Bu nömrə və şifrə ilə daxil olacaqsınız')}</Text>
             <Field label={tr('Telefon *')} value={phone} onChangeText={(v) => setPhone(maskPhone(v, phone))} keyboardType="phone-pad" placeholder="+994 50 123 45 67" autoComplete="tel" maxLength={17} />
             <Field label={tr('Şifrə *')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" placeholder={tr('ən azı 8 simvol')} />
             {/* qayda səhvdən əvvəl görünür: yazdıqca yaşıl olur */}
@@ -189,11 +200,10 @@ export default function Register() {
             </View>
             <Field label={tr('Şifrəni təkrarla *')} value={password2} onChangeText={setPassword2} secureTextEntry autoComplete="new-password" textContentType="newPassword" placeholder={tr('eyni şifrə')} />
             {password2 && password !== password2 ? <Text style={{ color: C.redDark, fontWeight: '700' }}>{tr('Şifrələr uyğun gəlmir')}</Text> : null}
-            <Field label={tr('İstifadəçi adı (istəyə görə)')} value={username} onChangeText={setUsername} autoCapitalize="none" placeholder={tr('@istifadeci_adi')} />
           </>
         ) : null}
 
-        {step === 1 ? (
+        {step === 2 ? (
           <>
             <Title>{tr('Tətbiqdən necə istifadə edəcəksiniz?')}</Title>
             <Text style={s.muted}>{tr('Bir neçəsini birlikdə seçə bilərsiniz')}</Text>
@@ -205,7 +215,7 @@ export default function Register() {
           </>
         ) : null}
 
-        {step === 2 ? (
+        {step === 3 ? (
           <>
             <Title>{tr('Harada yaşayırsınız?')}</Title>
             {!resident ? <Text style={s.muted}>{tr('Sakin deyilsinizsə bu addımı keçə bilərsiniz.')}</Text> : null}
@@ -224,7 +234,7 @@ export default function Register() {
           </>
         ) : null}
 
-        {step === 3 ? (
+        {step === 4 ? (
           <>
             <Title>{tr('Gizlilik')}</Title>
             <Card>

@@ -72,9 +72,9 @@ export default function OrderHome() {
                 </View>
                 <View style={{ padding: 10, gap: 3 }}>
                   <Text style={{ fontWeight: '900', color: C.ink, fontSize: 14 }} numberOfLines={1}>{p.name}</Text>
-                  <Text style={[s.muted, { fontSize: 12 }]} numberOfLines={1}>⏱ {p.prep_min} {tr('dəq')} · {Number(p.delivery_fee) ? az(p.delivery_fee) : tr('pulsuz çatdırılma')}</Text>
+                  <Text style={[s.muted, { fontSize: 12 }]} numberOfLines={1}>{p.prep_min} {tr('dəq')} · {Number(p.delivery_fee) ? az(p.delivery_fee) : tr('pulsuz çatdırılma')}</Text>
                   {p.min_order ? <Text style={[s.muted, { fontSize: 12 }]} numberOfLines={1}>{tr('Min.')} {az(p.min_order)}</Text> : null}
-                  <Text style={{ fontSize: 12, fontWeight: '800', color: p.open ? C.green : C.muted }}>{p.open ? `● ${tr('Açıqdır')}` : p.paused ? `⏸ ${tr('Fasilədə')}` : `● ${tr('Bağlıdır')}`}</Text>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: p.open ? C.green : C.muted }}>{p.open ? `● ${tr('Açıqdır')}` : p.paused ? `${tr('Fasilədə')}` : `● ${tr('Bağlıdır')}`}</Text>
                 </View>
               </Pressable>
             ))}

@@ -20,7 +20,7 @@ const MEDAL = [
 ];
 
 function why(r: Row) {
-  return [r.helps ? `🤝 ${r.helps} ${tr('kömək')}` : '', r.reports ? `⚠️ ${r.reports} ${tr('bildiriş')}` : '', r.confirms ? `✅ ${r.confirms} ${tr('təsdiq')}` : '', r.comments ? `💬 ${r.comments}` : '']
+  return [r.helps ? `${r.helps} ${tr('kömək')}` : '', r.reports ? `${r.reports} ${tr('bildiriş')}` : '', r.confirms ? `${r.confirms} ${tr('təsdiq')}` : '', r.comments ? `${r.comments}` : '']
     .filter(Boolean).join('  ');
 }
 

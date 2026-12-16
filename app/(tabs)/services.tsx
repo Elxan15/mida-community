@@ -165,7 +165,7 @@ export default function Services() {
                     </Row>
                     {r.status === 'open' ? (
                       <Text style={{ color: r.offers_count ? C.green : C.muted, fontWeight: '800' }}>
-                        {r.offers_count ? `💬 ${r.offers_count} ${tr('təklif gəlib — baxın')}` : r.target_pro ? tr("Xidmət göstərənin cavabı gözlənilir...") : tr("Bildiriş getdi, təklif gözlənilir...")}
+                        {r.offers_count ? `${r.offers_count} ${tr('təklif gəlib — baxın')}` : r.target_pro ? tr("Xidmət göstərənin cavabı gözlənilir...") : tr("Bildiriş getdi, təklif gözlənilir...")}
                       </Text>
                     ) : r.status === 'assigned' && r.phase === 'finished' ? (
                       <Text style={{ color: '#B26A00', fontWeight: '800' }}>{tr('İş bitib — təsdiqinizi gözləyir')}</Text>
@@ -231,7 +231,7 @@ export default function Services() {
                       <Row style={{ gap: 6 }}>
                         <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1}>{person?.full_name || 'Xidmət göstərən'}</Text>
                         <VerifiedTick on={person?.verified} note={person?.verified_note} name={person?.full_name} />
-                        {isFuture(p.boost_until) ? <Badge text={tr('⭐ PRO')} tone="yellow" /> : null}
+                        {isFuture(p.boost_until) ? <Badge text={tr('PRO')} tone="yellow" /> : null}
                         {p.user_id === profile?.id ? <Badge text={tr('Siz')} tone="teal" /> : null}
                         {p.status !== 'approved' ? <Badge text={tr(PRO_STATUS[p.status]?.label || p.status)} tone={p.status === 'blocked' ? 'red' : 'yellow'} /> : null}
                       </Row>
@@ -241,7 +241,7 @@ export default function Services() {
                           <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12 }}>● {tr('indi boşdur')}</Text>
                         </View>
                       ) : <Text style={{ color: av.color, fontWeight: '800', fontSize: 12 }}>● {av.label}</Text>}
-                      {speedText(data?.speeds[p.user_id]) ? <Text style={[s.muted, { fontSize: 12 }]}>⚡ {speedText(data?.speeds[p.user_id])}</Text> : null}
+                      {speedText(data?.speeds[p.user_id]) ? <Text style={[s.muted, { fontSize: 12 }]}>{speedText(data?.speeds[p.user_id])}</Text> : null}
                       <Row style={{ gap: 6 }}>
                         <Stars value={p.rating_avg} />
                         <Text style={s.muted}>{p.rating_count ? `${Number(p.rating_avg).toFixed(1)} (${p.rating_count})` : 'yeni'} · {p.jobs_done}{tr(" iş")}</Text>
@@ -261,7 +261,7 @@ export default function Services() {
             ) : null}
             {cat && pbIn(cat).length ? (
               <Card style={{ gap: 0, paddingVertical: 4 }}>
-                <Text style={[s.muted, { fontWeight: '800', paddingVertical: 6 }]}>📒 {tr('Telefon kitabçasından')}</Text>
+                <Text style={[s.muted, { fontWeight: '800', paddingVertical: 6 }]}>{tr('Telefon kitabçasından')}</Text>
                 {pbIn(cat).map((b, n) => (
                   <Row key={b.id} style={{ paddingVertical: 10, borderTopWidth: n ? 1 : 0, borderTopColor: C.line }}>
                     <View style={{ flex: 1 }}>
@@ -359,7 +359,7 @@ function SellTab({
       <View style={{ backgroundColor: C.dark, borderRadius: 22, padding: 16, gap: 12 }}>
         <Row>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12, fontWeight: '800' }}>{pro.status === 'approved' ? tr('TƏSDİQLƏNMİŞ XİDMƏT GÖSTƏRƏN') : st.label.toUpperCase()}{isFuture(pro.boost_until) ? tr(" · ⭐ PRO") : ''}</Text>
+            <Text style={{ color: 'rgba(255,255,255,.7)', fontSize: 12, fontWeight: '800' }}>{pro.status === 'approved' ? tr('TƏSDİQLƏNMİŞ XİDMƏT GÖSTƏRƏN') : st.label.toUpperCase()}{isFuture(pro.boost_until) ? tr(" · PRO") : ''}</Text>
             <Text style={{ color: '#fff', fontWeight: '900', fontSize: 17 }} numberOfLines={2}>{pro.title || myCats.join(' · ') || tr('Xidmətim')}</Text>
           </View>
         </Row>
@@ -396,9 +396,9 @@ function SellTab({
         <Pressable onPress={async () => {
           const st = await settings().catch(() => ({} as Record<string, string>));
           const ph = (st.admin_phone || '').replace(/\D/g, '');
-          if (ph) whatsapp(ph, 'Salam! MIDA Community-də ⭐ PRO olmaq istəyirəm.');
+          if (ph) whatsapp(ph, 'Salam! MIDA Community-də PRO olmaq istəyirəm.');
         }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF7E0', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: C.yellow, opacity: pressed ? 0.85 : 1 })}>
-          <Text style={{ fontSize: 18 }}>⭐</Text>
+          <Ionicons name="star" size={18} color={C.teal} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontWeight: '900', color: C.ink }}>{tr('PRO ol')}</Text>
             <Text style={[s.muted, { fontSize: 12 }]} numberOfLines={1}>{tr('Siyahıda ən yuxarıda, qızılı çərçivə, PRO nişanı')}</Text>
@@ -486,7 +486,7 @@ function ReqCard({ r, catName, personal, other }: { r: ServiceRequest; catName: 
         <View style={{ flex: 1 }}>
           <Text style={s.title} numberOfLines={2}>{r.title}</Text>
           <Text style={s.muted}>{catName(r.category_id)} · {ago(r.created_at)}</Text>
-          {r.slot_at ? <Text style={{ color: C.ink, fontWeight: '800' }}>🕒 {slotStr(r.slot_at)}</Text> : r.when_text ? <Text style={s.muted}>{r.when_text}</Text> : null}
+          {r.slot_at ? <Text style={{ color: C.ink, fontWeight: '800' }}>{slotStr(r.slot_at)}</Text> : r.when_text ? <Text style={s.muted}>{r.when_text}</Text> : null}
         </View>
         {r.budget ? <Badge text={r.budget} tone="green" /> : null}
       </Row>

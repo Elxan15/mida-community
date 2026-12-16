@@ -63,7 +63,7 @@ export default function NewPet() {
       if (id) router.back();
       else {
         router.replace(`/pets/${pid}`);
-        setTimeout(() => Alert.alert(`🐾 ${name} ${tr('asistanınız olsun?')}`, tr('MİDA Asistan onun adı ilə danışacaq: «acmışam», «gəzməyə çıxar», «peyvəndimin vaxtıdır» deyəcək və suallarınıza cavab verəcək.'), [
+        setTimeout(() => Alert.alert(`${name} ${tr('asistanınız olsun?')}`, tr('MİDA Asistan onun adı ilə danışacaq: «acmışam», «gəzməyə çıxar», «peyvəndimin vaxtıdır» deyəcək və suallarınıza cavab verəcək.'), [
           { text: tr('Sonra') },
           { text: tr('Bəli, olsun'), onPress: () => rpc('buddy_set', { p_pet: pid }).then(() => router.push('/ai')).catch(logQuiet) },
         ]), 600);
@@ -98,7 +98,7 @@ export default function NewPet() {
         </Card>
 
         <Card>
-          <Text style={{ fontWeight: '800', color: C.ink2 }}>🎂 {tr('Yaşı')}</Text>
+          <Text style={{ fontWeight: '800', color: C.ink2 }}>{tr('Yaşı')}</Text>
           <Row>
             <View style={{ flex: 1 }}>
               <Field label={tr('Doğum ili')} value={yearTxt} keyboardType="number-pad" maxLength={4} placeholder={String(NOW.getFullYear() - 2)}
@@ -125,7 +125,7 @@ export default function NewPet() {
         </Card>
 
         <Card>
-          <Text style={{ fontWeight: '800', color: C.ink2 }}>✨ {tr('Xarakteri')} ({traits.length}/6)</Text>
+          <Text style={{ fontWeight: '800', color: C.ink2 }}>{tr('Xarakteri')} ({traits.length}/6)</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {TRAITS.map((t) => <Chip key={t} label={tr(t)} active={traits.includes(t)} onPress={() => setTraits(traits.includes(t) ? traits.filter((x) => x !== t) : traits.length < 6 ? [...traits, t] : traits)} />)}
           </View>
@@ -133,10 +133,10 @@ export default function NewPet() {
         </Card>
 
         <Card>
-          <Text style={{ fontWeight: '800', color: C.ink2 }}>🔎 {tr('İtəndə tanımaq üçün')}</Text>
+          <Text style={{ fontWeight: '800', color: C.ink2 }}>{tr('İtəndə tanımaq üçün')}</Text>
           <Field label={tr('Fərqli nişanı')} value={marks} onChangeText={setMarks} maxLength={200} placeholder={tr('Qırmızı boyunbağı, sol qulağı kəsik…')} />
-          <Field label={`🔒 ${tr('Çip nömrəsi — yalnız siz görürsünüz')}`} value={chip} onChangeText={setChip} maxLength={40} />
-          <Text style={{ fontWeight: '800', color: C.ink2 }}>💉 {tr('Son peyvənd — yalnız siz görürsünüz')}</Text>
+          <Field label={`${tr('Çip nömrəsi — yalnız siz görürsünüz')}`} value={chip} onChangeText={setChip} maxLength={40} />
+          <Text style={{ fontWeight: '800', color: C.ink2 }}>{tr('Son peyvənd — yalnız siz görürsünüz')}</Text>
           <Row>
             <View style={{ width: 110 }}>
               <Field label={tr('İl')} value={vacY} keyboardType="number-pad" maxLength={4} placeholder={String(NOW.getFullYear())}

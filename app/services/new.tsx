@@ -128,7 +128,7 @@ export default function NewRequest() {
       <CategoryPicker cats={data?.cats || []} value={cat ? [cat] : []} onChange={(v) => setCat(v[0] ?? null)} max={1} label={tr('Xidmət növünü seçin')} counts={data?.counts} />
       {!target && proCount != null ? (
         proCount > 0 ? (
-          <Text style={{ color: C.teal, fontWeight: '700' }}>✓ {tr('Bu növdə')} {proCount} {tr('aktiv usta var — hamısına bildiriş gedəcək')}</Text>
+          <Text style={{ color: C.teal, fontWeight: '700' }}>{tr('Bu növdə')} {proCount} {tr('aktiv usta var — hamısına bildiriş gedəcək')}</Text>
         ) : (
           <NoPro cat={cat} cats={data?.cats || []} counts={data?.counts || {}} onPick={setCat} />
         )

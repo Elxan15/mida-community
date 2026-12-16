@@ -140,7 +140,7 @@ export default function Approvals() {
     items.push({
       key: `e${e.id}`, sec: 'events', tag: `${tr('TƏDBİR')} · ${tr(k.label)}`, color: '#D9466F', at: e.created_at, title: `${k.emoji} ${e.title}`,
       who: `${e.by_name || tr('Sakin')} · ${dayTitle(e.starts_at)} ${whenText(e)}`,
-      body: [`📍 ${e.place_name}${e.address ? ', ' + e.address : ''}${e.lat ? '' : ' · ' + tr('xəritədə yer yoxdur')}`, `💵 ${priceText(e)}${e.capacity ? ` · ${e.capacity} ${tr('yer')}` : ''}${e.scope === 'building' ? ' · ' + tr('yalnız öz binası') : ''}`, e.body || ''].filter(Boolean).join('\n'),
+      body: [`${e.place_name}${e.address ? ', ' + e.address : ''}${e.lat ? '' : ' · ' + tr('xəritədə yer yoxdur')}`, `${priceText(e)}${e.capacity ? ` · ${e.capacity} ${tr('yer')}` : ''}${e.scope === 'building' ? ' · ' + tr('yalnız öz binası') : ''}`, e.body || ''].filter(Boolean).join('\n'),
       thumb: e.cover_url,
       approve: () => act(() => rpc('admin_event_review', { p_id: e.id, p_action: 'approve' })), approveLabel: tr('Təsdiqlə'),
       edit: () => router.push(`/events/new?id=${e.id}`), open: () => router.push(`/events/${e.id}`),
@@ -150,10 +150,10 @@ export default function Approvals() {
   (data?.pets || []).forEach((a) => {
     const sp = speciesOf(a.species);
     items.push({
-      key: `pa${a.id}`, sec: 'pets', tag: a.kind === 'lost' ? `🚨 ${tr('İTƏN HEYVAN')}` : a.kind === 'adopt' ? `🏡 ${tr('YUVA AXTARIR')}` : `🐾 ${tr('TAPILAN HEYVAN')}`, color: a.kind === 'lost' ? C.red : a.kind === 'adopt' ? C.green : '#E8963F', at: a.created_at,
+      key: `pa${a.id}`, sec: 'pets', tag: a.kind === 'lost' ? `${tr('İTƏN HEYVAN')}` : a.kind === 'adopt' ? `${tr('YUVA AXTARIR')}` : `${tr('TAPILAN HEYVAN')}`, color: a.kind === 'lost' ? C.red : a.kind === 'adopt' ? C.green : '#E8963F', at: a.created_at,
       title: `${sp.emoji} ${alertTitle(a)}`,
       who: `${a.owner?.name || tr('Sakin')}${a.owner?.building ? ' · ' + a.owner.building : ''}`,
-      body: [`📍 ${a.place_name || ''} · ${seenText(a.seen_at)}`, [a.breed, a.color, a.marks].filter(Boolean).join(' · '), a.reward ? `🎁 ${Number(a.reward)} ₼` : '', a.body || ''].filter(Boolean).join('\n'),
+      body: [`${a.place_name || ''} · ${seenText(a.seen_at)}`, [a.breed, a.color, a.marks].filter(Boolean).join(' · '), a.reward ? `${Number(a.reward)} ₼` : '', a.body || ''].filter(Boolean).join('\n'),
       thumb: a.photos[0],
       approve: () => act(() => rpc('admin_pet_alert_review', { p_id: a.id, p_action: 'approve' })), approveLabel: tr('Təsdiqlə və hamıya göndər'),
       open: () => router.push(`/pets/alert/${a.id}`),
@@ -257,7 +257,7 @@ export default function Approvals() {
           );
         })}
       </View>
-      {data && !total ? <Empty icon="checkmark-done-outline" text={tr('Hamısı yoxlanılıb ✓ Gözləyən iş yoxdur')} /> : null}
+      {data && !total ? <Empty icon="checkmark-done-outline" text={tr('Hamısı yoxlanılıb Gözləyən iş yoxdur')} /> : null}
 
       {cur === 'residents' && (data?.residents.length || 0) > 1 ? (
         <Btn title={`${tr('Hamısını təsdiqlə')} (${data!.residents.length})`} icon="checkmark-done" onPress={() => Alert.alert(tr('Hamısı sakin kimi təsdiqlənsin?'), tr('Hər birinə bildiriş gedəcək, kartları aktiv olacaq.'), [
@@ -307,12 +307,12 @@ export default function Approvals() {
                 </View>
                 <Ionicons name="swap-horizontal" size={18} color={C.muted} />
                 <View style={{ flex: 1, alignItems: 'flex-end' }}>
-                  <Text style={{ fontWeight: '800', color: C.blue }} numberOfLines={1}>📒 {m.pb_name}</Text>
+                  <Text style={{ fontWeight: '800', color: C.blue }} numberOfLines={1}>{m.pb_name}</Text>
                   <Text style={s.muted} numberOfLines={1}>{m.cat_name || m.pb_desc || tr('xidmət növü yoxdur')}</Text>
                 </View>
               </Row>
               {m.invited === 'sent' ? (
-                <Text style={{ color: C.green, fontWeight: '800' }}>✓ {tr('Dəvət göndərilib — cavab gözlənilir')}</Text>
+                <Text style={{ color: C.green, fontWeight: '800' }}>{tr('Dəvət göndərilib — cavab gözlənilir')}</Text>
               ) : (
                 <Row>
                   <Btn title={tr('Dəvət et')} icon="paper-plane-outline" onPress={() => act(() => rpc('admin_pb_invite', { p_user: m.user_id, p_pb: m.pb_id, p_hide: false }))} style={{ flex: 2 }} />
@@ -336,7 +336,7 @@ export default function Approvals() {
       {(cur === 'other' || cur === 'all') && (data?.claims || matchN) ? (
         <Card onPress={() => (matchN ? setSec('match') : router.push('/admin/phonebook'))}>
           <Row>
-            <Text style={[s.title, { flex: 1 }]}>📒 {[data?.claims ? `${data.claims} ${tr('sahiblik sorğusu')}` : '', matchN ? `${matchN} ${tr('kitabça uyğunluğu')}` : ''].filter(Boolean).join(' · ')}</Text>
+            <Text style={[s.title, { flex: 1 }]}>{[data?.claims ? `${data.claims} ${tr('sahiblik sorğusu')}` : '', matchN ? `${matchN} ${tr('kitabça uyğunluğu')}` : ''].filter(Boolean).join(' · ')}</Text>
             <Ionicons name="chevron-forward" size={18} color={C.muted} />
           </Row>
         </Card>

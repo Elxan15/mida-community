@@ -153,7 +153,7 @@ function Dupes({ onDone }: { onDone: () => void }) {
   if (!data?.length) return null;
   return (
     <Card style={{ borderWidth: 2, borderColor: C.yellow, gap: 10 }}>
-      <Text style={s.title}>🔗 {tr('Oxşar kateqoriyalar')} ({data.length})</Text>
+      <Text style={s.title}>{tr('Oxşar kateqoriyalar')} ({data.length})</Text>
       <Text style={s.muted}>{tr('Eyni xidmət fərqli yazılıb. Birləşdirəndə xidmət göstərənlər, sorğular və kitabça nömrələri seçdiyiniz kateqoriyaya keçir; digərləri gizlənir (silinmir).')}</Text>
       {data.map((g, gi) => {
         const k = keep[gi] ?? g[0].id;
@@ -173,7 +173,7 @@ function Dupes({ onDone }: { onDone: () => void }) {
               onPress={() => confirm(tr('Birləşdirilsin?'), `${g.filter((c) => c.id !== k).map((c) => c.name).join(', ')} → ${g.find((c) => c.id === k)?.name}`, async () => {
                 try {
                   const r = await rpc<{ pros: number; reqs: number; pb: number }>('admin_merge_categories', { p_keep: k, p_from: g.map((c) => c.id) });
-                  Alert.alert(tr('Birləşdirildi ✅'), `${r.pros} ${tr('xidmət göstərən')} · ${r.reqs} ${tr('sorğu')} · ${r.pb} ${tr('nömrə')}`);
+                  Alert.alert(tr('Birləşdirildi'), `${r.pros} ${tr('xidmət göstərən')} · ${r.reqs} ${tr('sorğu')} · ${r.pb} ${tr('nömrə')}`);
                   reload();
                   onDone();
                   loadGeo(true);
@@ -197,7 +197,7 @@ function PbForCategory({ cat }: { cat: number }) {
   const toggle = (r: PbRow) => rpc('admin_pb_link', { p_pb: r.id, p_cat: r.linked ? null : cat }).then(reload).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
   return (
     <View style={{ gap: 6, paddingTop: 6 }}>
-      <Text style={s.title}>📒 {tr('Telefon kitabçasından')}</Text>
+      <Text style={s.title}>{tr('Telefon kitabçasından')}</Text>
       <Text style={s.muted}>{tr('Bağlananlar "Xidmət alıram" bölməsində bu kateqoriyada zəng düyməsi ilə görünür. Sahibi tətbiqə qoşulanda ona xidmət göstərən olmaq təklif olunur.')}</Text>
       {(data || []).map((r) => (
         <Pressable key={r.id} onPress={() => toggle(r)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.line }}>

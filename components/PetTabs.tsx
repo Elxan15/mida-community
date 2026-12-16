@@ -52,7 +52,7 @@ export function AskTab() {
             <Row style={{ gap: 6 }}>
               <Text style={{ fontSize: 11.5, fontWeight: '900', color: C.teal }}>{t.emoji} {tr(t.label).toUpperCase()}{q.species ? ` · ${speciesOf(q.species).emoji}` : ''}</Text>
               <View style={{ flex: 1 }} />
-              {q.solved ? <Text style={{ fontSize: 11.5, fontWeight: '900', color: C.green }}>✅ {tr('Həll olunub')}</Text> : null}
+              {q.solved ? <Text style={{ fontSize: 11.5, fontWeight: '900', color: C.green }}>{tr('Həll olunub')}</Text> : null}
             </Row>
             <Row style={{ alignItems: 'flex-start' }}>
               <Text style={{ flex: 1, color: C.ink, fontSize: 15, fontWeight: '700' }} numberOfLines={3}>{q.body}</Text>
@@ -101,7 +101,7 @@ export function WalkTab() {
       await rpc('pet_walk_create', { p_species: sp, p_at: when.toISOString(), p_place: place, p_note: note });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(logQuiet);
       setOpen(false); setNote(''); reload();
-      Alert.alert(tr('Göndərildi 🐾'), tr('Eyni heyvanı olan qonşulara bildiriş getdi.'));
+      Alert.alert(tr('Göndərildi'), tr('Eyni heyvanı olan qonşulara bildiriş getdi.'));
     } catch (e) { Alert.alert(tr('Alınmadı'), (e as Error).message); } finally { setBusy(false); }
   };
   return (
@@ -115,14 +115,14 @@ export function WalkTab() {
               <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: '#E8F5EE', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 24 }}>{s.emoji}</Text></View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '900', color: C.green, fontSize: 12.5 }}>{whenText(w.at)}</Text>
-                <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>📍 {w.place_name}</Text>
+                <Text style={{ fontWeight: '900', color: C.ink, fontSize: 15 }} numberOfLines={1}>{w.place_name}</Text>
                 <Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={1}>{w.user?.name?.split(' ')[0]}{w.pets.length ? ` + ${w.pets.map((p) => p.name).join(', ')}` : ''}</Text>
               </View>
               {w.mine ? (
                 <Text onPress={() => Alert.alert(tr('Gəzinti ləğv olunsun?'), tr('Qoşulanlara xəbər gedəcək.'), [{ text: tr('Xeyr') }, { text: tr('Ləğv et'), style: 'destructive', onPress: () => rpc('pet_walk_cancel', { p_id: w.id }).then(reload) }])} style={{ color: C.muted, fontWeight: '800' }}>{tr('Ləğv et')}</Text>
               ) : (
                 <Pressable onPress={() => join(w)} style={({ pressed }) => [{ height: 36, paddingHorizontal: 12, borderRadius: 12, backgroundColor: w.joined ? C.greenSoft : C.green, justifyContent: 'center' }, pressed && { opacity: 0.8 }]} accessibilityRole="button">
-                  <Text style={{ color: w.joined ? C.green : '#fff', fontWeight: '900' }}>{w.joined ? `✓ ${tr('Gəlirəm')}` : tr('Qoşuluram')}</Text>
+                  <Text style={{ color: w.joined ? C.green : '#fff', fontWeight: '900' }}>{w.joined ? `${tr('Gəlirəm')}` : tr('Qoşuluram')}</Text>
                 </Pressable>
               )}
             </Row>
@@ -138,18 +138,18 @@ export function WalkTab() {
       })}
       {data && !data.length ? <Empty icon="walk-outline" text={tr('Yaxın günlərdə gəzinti yoxdur — ilk siz çağırın')} /> : null}
 
-      <Sheet visible={open} onClose={() => setOpen(false)} title={`🦮 ${tr('Gəzintiyə çağır')}`} footer={<Btn title={tr('Qonşuları çağır')} icon="paper-plane" loading={busy} onPress={create} />}>
+      <Sheet visible={open} onClose={() => setOpen(false)} title={`${tr('Gəzintiyə çağır')}`} footer={<Btn title={tr('Qonşuları çağır')} icon="paper-plane" loading={busy} onPress={create} />}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {SPECIES.filter((s) => ['dog', 'cat', 'rabbit', 'other'].includes(s.key)).map((s) => <Chip key={s.key} label={`${s.emoji} ${tr(s.label)}`} active={sp === s.key} onPress={() => setSp(s.key)} />)}
         </View>
-        <Text style={{ fontWeight: '800', color: C.ink2 }}>🕒 {tr('Nə vaxt?')}</Text>
+        <Text style={{ fontWeight: '800', color: C.ink2 }}>{tr('Nə vaxt?')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {SOON.map((x) => <Chip key={x.m} label={tr(x.l)} active={!at && mins === x.m} onPress={() => { setAt(null); setMins(x.m); }} />)}
           {[{ day: 0 as const, h: 19, l: 'Bu axşam 19:00' }, { day: 0 as const, h: 21, l: 'Bu axşam 21:00' }, { day: 1 as const, h: 8, l: 'Sabah 08:00' }, { day: 1 as const, h: 19, l: 'Sabah 19:00' }].map((x) => (
             <Chip key={x.l} label={tr(x.l)} active={at?.day === x.day && at?.h === x.h} onPress={() => { setAt({ day: x.day, h: x.h }); setMins(null); }} />
           ))}
         </View>
-        <Text style={{ fontWeight: '800', color: C.ink2 }}>📍 {tr('Harada?')}</Text>
+        <Text style={{ fontWeight: '800', color: C.ink2 }}>{tr('Harada?')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {PLACES.map((x) => <Chip key={x} label={tr(x)} active={place === tr(x)} onPress={() => setPlace(tr(x))} />)}
         </View>
@@ -169,7 +169,7 @@ export function AdoptTab() {
       {(data || []).map((a) => (
         <Pressable key={a.id} onPress={() => router.push(`/pets/alert/${a.id}`)} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: C.line, opacity: a.status === 'resolved' ? 0.7 : 1 }, pressed && { opacity: 0.88 }]} accessibilityRole="button">
           <Image source={{ uri: a.photos[0] }} style={{ width: '100%', height: 190, backgroundColor: '#EFE7DA' }} />
-          {a.status === 'resolved' ? <View style={{ position: 'absolute', top: 10, left: 10, backgroundColor: C.green, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 4 }}><Text style={{ color: '#fff', fontWeight: '900', fontSize: 12 }}>🏡 {tr('Yuva tapdı')}</Text></View> : null}
+          {a.status === 'resolved' ? <View style={{ position: 'absolute', top: 10, left: 10, backgroundColor: C.green, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 4 }}><Text style={{ color: '#fff', fontWeight: '900', fontSize: 12 }}>{tr('Yuva tapdı')}</Text></View> : null}
           <View style={{ padding: 12, gap: 2 }}>
             <Text style={{ fontWeight: '900', color: C.ink, fontSize: 16 }}>{speciesOf(a.species).emoji} {a.name || tr(speciesOf(a.species).label)}{a.age_text ? ` · ${a.age_text}` : ''}</Text>
             {a.body ? <Text style={{ color: C.ink2 }} numberOfLines={2}>{a.body}</Text> : null}
@@ -258,7 +258,7 @@ export function MateTab() {
       {data && !data.length ? <Empty icon="heart-outline" text={tr('Hazırda cüt axtaran yoxdur')} /> : null}
       <Text style={{ color: C.muted, fontSize: 11.5, textAlign: 'center' }}>{tr('Elan 60 gün görünür. Görüşdən əvvəl baytar arayışı və peyvənd kitabçasını yoxlayın.')}</Text>
 
-      <Sheet visible={open} onClose={() => setOpen(false)} title={`💞 ${tr('Cüt axtarıram')}`} footer={<Btn title={tr('Siyahıya əlavə et')} icon="heart" loading={busy} onPress={save} />}>
+      <Sheet visible={open} onClose={() => setOpen(false)} title={`${tr('Cüt axtarıram')}`} footer={<Btn title={tr('Siyahıya əlavə et')} icon="heart" loading={busy} onPress={save} />}>
         <Text style={{ fontWeight: '800', color: C.ink2 }}>{tr('Hansı heyvanınız?')}</Text>
         {mine === null ? <Text style={{ color: C.muted }}>{tr('Yüklənir…')}</Text> : !mine.length ? (
           <Btn title={tr('Əvvəlcə heyvanınızı əlavə edin')} icon="add" kind="soft" onPress={() => { setOpen(false); router.push('/pets/new'); }} />

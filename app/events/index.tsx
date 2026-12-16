@@ -154,7 +154,7 @@ export default function Events() {
         {list.map((e) => <EventCard key={e.id} e={e} onRsvp={rsvp} />)}
         {data && !list.length ? (
           <View style={{ alignItems: 'center', padding: 24, gap: 8, backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: C.line }}>
-            <Text style={{ fontSize: 40 }}>🗓</Text>
+            <Ionicons name="calendar" size={40} color={C.teal} />
             <Text style={{ fontWeight: '900', fontSize: 15, color: C.ink, textAlign: 'center' }}>{sel ? tr('Bu gün üçün tədbir yoxdur') : tr('Hələ tədbir yoxdur')}</Text>
             <Text style={{ color: C.muted, textAlign: 'center' }}>{canPost ? tr('Voleybol, uşaq əyləncəsi, kino gecəsi… Birinci siz təklif edin — admin təsdiqləyəndən sonra hamı görəcək.') : tr('Yeni tədbir olanda burada görünəcək.')}</Text>
           </View>

@@ -77,7 +77,7 @@ export function PlacePicker({ visible, onClose, onPick, onPickPro, onPickPhone, 
   }, [list, q, cat, catOf]);
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={onPickPro ? `📇 ${tr('Kontakt paylaş')}` : `🏪 ${tr('Məkan paylaş')}`}
+    <Sheet visible={visible} onClose={onClose} title={onPickPro ? `${tr('Kontakt paylaş')}` : `${tr('Məkan paylaş')}`}
       sub={onPickPro ? tr('Dükan, xidmət göstərən və ya telefonunuzdakı nömrə — kart kimi gedəcək') : tr('Dükan, market, aptek, kafe — xəritədəki yeri kart kimi göndərin')}>
       {onPickPro ? (
         <View style={{ flexDirection: 'row', backgroundColor: C.bg, borderRadius: 14, padding: 4, gap: 4 }}>
@@ -101,7 +101,7 @@ export function PlacePicker({ visible, onClose, onPick, onPickPro, onPickPhone, 
       {tab === 'phone' && onPickPhone ? <PhoneContactList q={q} onPick={onPickPhone} /> : null}
       {tab === 'shop' && own.length && !q ? (
         <View style={{ gap: 6 }}>
-          <Text style={{ color: C.muted, fontWeight: '900', fontSize: 12 }}>⭐ {tr('MƏNİM MƏKANIM')}</Text>
+          <Text style={{ color: C.muted, fontWeight: '900', fontSize: 12 }}>{tr('MƏNİM MƏKANIM')}</Text>
           {own.map((p) => (
             <Pressable key={p.id} onPress={() => onPick(p)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16, backgroundColor: pressed ? C.teal : C.tealSoft, borderWidth: 2, borderColor: C.teal })}>
               {p.image_url || p.photos?.[0] ? <Thumb uri={(p.image_url || p.photos?.[0])!} size={44} radius={12} /> : <CatIcon icon={catOf(p.category)?.icon} color={C.teal} size={22} />}
@@ -138,7 +138,7 @@ export function PlacePicker({ visible, onClose, onPick, onPickPro, onPickPhone, 
               <View style={{ flex: 1 }}>
                 <Text style={{ color: C.ink, fontWeight: '800', fontSize: 15 }} numberOfLines={1}>{p.name}</Text>
                 <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>{[c ? tr(c.name) : null, p.address].filter(Boolean).join(' · ')}</Text>
-                {p.is_partner && p.discount_text ? <Text style={{ color: C.green, fontSize: 12, fontWeight: '800' }} numberOfLines={1}>🎁 {p.discount_text}</Text> : null}
+                {p.is_partner && p.discount_text ? <Text style={{ color: C.green, fontSize: 12, fontWeight: '800' }} numberOfLines={1}>{p.discount_text}</Text> : null}
               </View>
               <Ionicons name="paper-plane" size={18} color={C.teal} />
             </Pressable>
@@ -163,13 +163,13 @@ export function PlaceCard({ meta, lat, lng, mine, onLong }: { meta: PlaceMeta; l
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 }}>
         {!meta.img ? <CatIcon icon={c?.icon} color={mine ? '#fff' : c?.color} size={18} /> : null}
         <View style={{ flex: 1 }}>
-          <Text style={{ color: fg, fontWeight: '900', fontSize: 15.5 }} numberOfLines={2}>🏪 {meta.name}</Text>
+          <Text style={{ color: fg, fontWeight: '900', fontSize: 15.5 }} numberOfLines={2}>{meta.name}</Text>
           <Text style={{ color: sub, fontSize: 12.5 }} numberOfLines={1}>{[c ? tr(c.name) : null, meta.addr].filter(Boolean).join(' · ')}</Text>
         </View>
       </View>
       {meta.partner && meta.disc ? (
         <View style={{ marginHorizontal: 4, backgroundColor: mine ? 'rgba(255,255,255,.16)' : C.greenSoft, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 5 }}>
-          <Text style={{ color: mine ? '#fff' : C.green, fontWeight: '800', fontSize: 12.5 }} numberOfLines={2}>🎁 {meta.disc}</Text>
+          <Text style={{ color: mine ? '#fff' : C.green, fontWeight: '800', fontSize: 12.5 }} numberOfLines={2}>{meta.disc}</Text>
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 6 }}>

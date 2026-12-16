@@ -75,7 +75,7 @@ export default function Phonebook() {
     if (cat === FAV || term) return items.length ? [{ title: cat === FAV ? tr('Seçilmişlər') : `${tr('Nəticə')}: ${items.length}`, id: 0, data: items }] : [];
     const favItems = cat == null ? items.filter((i) => data?.favs.has(i.id)) : [];
     const byCat = (data?.cats || []).map((c) => ({ title: c.name, id: c.id, data: items.filter((i) => i.category_id === c.id) })).filter((x) => x.data.length);
-    return [...(favItems.length ? [{ title: tr('⭐ Seçilmişlər'), id: FAV, data: favItems }] : []), ...byCat];
+    return [...(favItems.length ? [{ title: tr('Seçilmişlər'), id: FAV, data: favItems }] : []), ...byCat];
   }, [data, q, cat]);
 
   if (loading && !data) return <Loading />;
@@ -109,7 +109,7 @@ export default function Phonebook() {
           </Pressable>
           {/* yalnız 2 qısa seçim — qalan kateqoriyalar «Kateqoriyalar» düyməsində (ekran yığcam qalsın) */}
           <Pill label={tr('Hamısı')} active={cat == null} onPress={() => setCat(null)} />
-          <Pill label={`⭐${data?.favs.size ? ` ${data.favs.size}` : ''}`} active={cat === FAV} onPress={() => setCat(cat === FAV ? null : FAV)} />
+          <Pill label={`${data?.favs.size ? ` ${data.favs.size}` : ''}`} active={cat === FAV} onPress={() => setCat(cat === FAV ? null : FAV)} />
         </View>
       </View>
       <SectionList
