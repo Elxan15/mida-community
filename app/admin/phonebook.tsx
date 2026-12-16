@@ -12,6 +12,7 @@ import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { PhoneCategory, PhoneEntry, ServiceCategory } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type Sub = { id: number; user_id: string; name: string; phone: string; whatsapp: string | null; description: string | null; work_hours: string | null; category_id: number | null; new_category: string | null; created_at: string; votes?: number };
 type Claim = { id: number; entry_id: number; user_id: string; phone_match: boolean; note: string | null; created_at: string };
@@ -56,6 +57,7 @@ export default function AdminPhonebook() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing} footer={tab === 'list' && !edit ? <Btn title={tr('Yeni nömrə')} icon="add" onPress={() => setEdit({ is_active: true })} /> : undefined}>
       <Stack.Screen options={{ title: tr('Telefon kitabçası') }} />
+      <AdminTabs group="kitabca" />
       <Segmented<Tab> value={tab} onChange={(t) => { setTab(t); setEdit(null); }} items={[
         { key: 'subs', label: `Təkliflər (${data?.subs.length ?? 0})` },
         { key: 'claims', label: `Sahiblik (${data?.claims.length ?? 0})` },

@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { money, timeStr } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type Scan = { id: number; kind: string; scanner_id: string | null; user_id: string; place_id: number | null; amount: number | null; points: number; created_at: string };
 type T = 'scans' | 'places' | 'top';
@@ -46,6 +47,7 @@ export default function Reports() {
   return (
     <Screen>
       <Stack.Screen options={{ title: tr('Hesabatlar') }} />
+      <AdminTabs group="statistika" />
       <Segmented<T> value={t} onChange={setT} items={[{ key: 'scans', label: tr('QR tarixçəsi') }, { key: 'places', label: tr('Partnyorlar') }, { key: 'top', label: tr('Bonus reytinqi') }]} />
       {t !== 'top' ? (
         <Segmented<string> value={String(days)} onChange={(v) => setDays(Number(v))} items={[{ key: '1', label: tr('Bu gün') }, { key: '7', label: tr('7 gün') }, { key: '30', label: tr('30 gün') }, { key: '365', label: tr('İl') }]} />

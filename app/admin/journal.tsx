@@ -7,6 +7,7 @@ import { useLoad } from '@/lib/hooks';
 import { confirm, rpc } from '@/lib/api';
 import { timeStr } from '@/lib/format';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type J = {
   kind: 'log' | 'delete';
@@ -63,6 +64,7 @@ export default function AdminJournal() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('Adminlərin jurnalı') }} />
+      <AdminTabs group="jurnal" />
       <Chips>
         <Chip label={tr('Hamısı')} active={f === 'all'} onPress={() => setF('all')} />
         <Chip label={tr('Silinənlər')} icon="trash" active={f === 'delete'} onPress={() => setF('delete')} />

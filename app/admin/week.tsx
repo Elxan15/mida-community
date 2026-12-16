@@ -9,6 +9,7 @@ import { ago } from '@/lib/format';
 import { kindOf, type IonName } from '@/lib/labels';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type Week = {
   active_7d: number; active_prev: number; active_today: number; new_users: number; users: number;
@@ -33,6 +34,7 @@ export default function AdminWeek() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('Bu həftə') }} />
+      <AdminTabs group="statistika" />
 
       <View style={{ backgroundColor: C.teal, borderRadius: 26, padding: 18, gap: 6 }}>
         <Text style={{ color: 'rgba(255,255,255,.85)', fontWeight: '800', fontSize: 12, letterSpacing: 0.6 }}>{tr('SON 7 GÜN')}</Text>

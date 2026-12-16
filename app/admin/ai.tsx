@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type Intent = { id: number; key: string; title: string; emoji: string; keywords: string[]; reply: string | null; enabled: boolean; hits: number; phonebook_ids: number[] };
 type PB = { id: number; name: string; phone: string };
@@ -42,6 +43,7 @@ export default function AdminAi() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('MİDA Asistan') }} />
+      <AdminTabs group="asistan" />
       <Row style={{ gap: 8 }}>
         {[['Bu gün', o.stats.today], ['Həftə', o.stats.week], ['Cavabsız', o.unanswered.length], ['İşarə', o.flags.length]].map(([k, v]) => (
           <Card key={String(k)} style={{ flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 4 }}>

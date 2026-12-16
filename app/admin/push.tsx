@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { askPhoto, rpc } from '@/lib/api';
 import type { ServiceCategory } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type T = 'all' | 'area' | 'building' | 'pros' | 'category' | 'owners' | 'partners';
 
@@ -52,6 +53,7 @@ export default function Push() {
   return (
     <Screen footer={<Btn title={tr('Göndər')} icon="paper-plane" onPress={send} loading={busy} />}>
       <Stack.Screen options={{ title: tr('Bildiriş göndər') }} />
+      <AdminTabs group="gonder" />
       <Text style={s.label}>{tr('Kimə?')}</Text>
       <Row style={{ flexWrap: 'wrap', gap: 8 }}>{targets.map(([k, l]) => <Chip key={k} label={l} active={target === k} onPress={() => setTarget(k)} />)}</Row>
       {target === 'area' || target === 'building' ? (

@@ -7,6 +7,7 @@ import { confirm, rpc } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 const FEATURES: { k: string; e: string; t: string; pro?: boolean }[] = [
   { k: 'assistant', e: '🤖', t: 'Öz asistanını seç' },
@@ -58,6 +59,7 @@ export default function AdminFeatures() {
   return (
     <Screen>
       <Stack.Screen options={{ title: tr('İmkanı tanıt') }} />
+      <AdminTabs group="gonder" />
       <Note icon="sparkles-outline">{tr('Sakinlərə tətbiqin bir imkanını təklif edin. Bildirişə toxunan birbaşa həmin bölməyə düşür.')}</Note>
       <Title>{tr('Hansı imkan?')}</Title>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

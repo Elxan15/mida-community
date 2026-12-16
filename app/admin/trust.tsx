@@ -7,6 +7,7 @@ import { rpc } from '@/lib/api';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import { LEVELS, levelOf, type Trust } from '@/lib/trust';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type A = { cfg: Trust['cfg']; counts: Record<string, number> | null; top: { id: string; name: string; earned: number; level: number }[] | null };
 
@@ -41,6 +42,7 @@ export default function AdminTrust() {
   return (
     <Screen footer={<Btn title={tr('Yadda saxla')} icon="checkmark" loading={busy} onPress={save} />}>
       <Stack.Screen options={{ title: tr('Titullar və bonus') }} />
+      <AdminTabs group="bonus" />
       <Row style={{ gap: 6 }}>
         {LEVELS.map((l) => (
           <View key={l.n} style={{ flex: 1, backgroundColor: l.soft, borderRadius: 14, padding: 8, alignItems: 'center' }}>

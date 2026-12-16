@@ -11,6 +11,7 @@ import { talk } from '@/lib/talk';
 import { ALL_CHOICES, choicesFromKeys, followFor, refreshTalkPack } from '@/lib/choices';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type Tab = 'test' | 'votes' | 'talk';
 type Ion = keyof typeof Ionicons.glyphMap;
@@ -27,6 +28,7 @@ export default function Teach() {
   return (
     <>
       <Stack.Screen options={{ title: tr('Asistanı öyrət') }} />
+      <AdminTabs group="asistan" />
       <Screen>
         <Segmented value={tab} onChange={setTab} items={[{ key: 'test', label: tr('Yoxla') }, { key: 'votes', label: tr('Təkliflər') }, { key: 'talk', label: tr('Cavablar') }]} />
         {tab === 'test' ? <TestTab /> : tab === 'votes' ? <VotesTab /> : <TalkTab />}

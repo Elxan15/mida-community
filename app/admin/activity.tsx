@@ -9,44 +9,67 @@ import { confirm, rpc } from '@/lib/api';
 import { ago, timeStr } from '@/lib/format';
 import { C, MAX_W } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
-type Ev = { at: string; who: string | null; who_name: string; who_role: string | null; who_building: string | null; icon: string; txt: string; scr: string | null; ref: string | null };
-type Res = { from: string; items: Ev[] };
+type Ev = { at: string; who: string | null; who_name: string; who_role: string | null; who_building: string | null; actor?: 'admin' | 'user' | 'system'; area?: string; icon: string; txt: string; scr: string | null; ref: string | null };
+type Res = { from: string; super?: boolean; items: Ev[] };
 
+const isStaff = (e: Ev) => e.actor ? e.actor !== 'user' : e.icon === '🛡' || e.icon === '🗑' || e.icon === '⚙️';
 const GROUPS: { key: string; label: string; match: (e: Ev) => boolean }[] = [
   { key: 'all', label: 'Hamısı', match: () => true },
+  { key: 'adm', label: 'Adminlər', match: (e) => isStaff(e) },
+  { key: 'usr', label: 'Sakinlər', match: (e) => !isStaff(e) },
+  { key: 'ord', label: 'Sifariş və kart', match: (e) => e.area === 'order' },
+  { key: 'svc', label: 'Xidmətlər', match: (e) => e.area === 'svc' || e.scr === 'request' },
   { key: 'inc', label: 'Problemlər', match: (e) => e.scr === 'incident' },
   { key: 'bq', label: 'Suallar', match: (e) => e.scr === 'bq' },
-  { key: 'post', label: 'İcma', match: (e) => e.scr === 'post' },
-  { key: 'msg', label: 'Mesaj / nömrə', match: (e) => e.icon === '✉️' || e.icon === '📇' },
-  { key: 'svc', label: 'Xidmət', match: (e) => e.scr === 'request' },
-  { key: 'lst', label: 'Elanlar', match: (e) => e.scr === 'listing' },
-  { key: 'usr', label: 'Qeydiyyat', match: (e) => e.scr === 'user' },
-  { key: 'adm', label: 'Adminlər', match: (e) => e.icon === '🛡' },
+  { key: 'post', label: 'İcma və elan', match: (e) => e.scr === 'post' || e.scr === 'listing' },
+  { key: 'oth', label: 'Heyvan, tədbir, mesaj', match: (e) => e.area === 'other' || e.icon === '✉️' || e.icon === '📇' },
+  { key: 'new', label: 'Qeydiyyat', match: (e) => e.scr === 'user' },
 ];
 
-/** Admin: kim nə etdi — hər detal. "Təmizlə" yalnız lenti boşaldır, məlumat silinmir. */
+/** Admin jurnalı — bir yerdə: adminlər nə etdi, sakinlər nə etdi, sifarişlər, xidmətlər, kart, partnyorlar.
+ *  Yeni funksiya (admin_audit) bazada yoxdursa köhnə lentə (admin_activity) qayıdır. "Təmizlə" yalnız köhnə lenti boşaldır. */
 export default function Activity() {
   const { isAdmin } = useAuth();
   const [all, setAll] = useState(false);
   const [grp, setGrp] = useState('all');
   const [q, setQ] = useState('');
-  const { data, reload, refresh, refreshing } = useLoad(() => rpc<Res>('admin_activity', { p_limit: 500, p_all: all }), [all]);
+  const [legacy, setLegacy] = useState(false);
+  const { data, reload, refresh, refreshing } = useLoad(async () => {
+    try {
+      const r = await rpc<Res>('admin_audit', { p_limit: 800, p_days: all ? 90 : 30 });
+      setLegacy(false);
+      return r;
+    } catch {
+      setLegacy(true);
+      return rpc<Res>('admin_activity', { p_limit: 500, p_all: all });
+    }
+  }, [all]);
 
   const items = useMemo(() => {
     const g = GROUPS.find((x) => x.key === grp) || GROUPS[0];
-    const t = q.trim().toLowerCase();
-    return (data?.items || []).filter((e) => g.match(e) && (!t || `${e.who_name} ${e.txt} ${e.who_building || ''}`.toLowerCase().includes(t)));
+    const t = q.trim().toLocaleLowerCase('az');
+    return (data?.items || []).filter((e) => g.match(e) && (!t || `${e.who_name} ${e.txt} ${e.who_building || ''}`.toLocaleLowerCase('az').includes(t)));
   }, [data, grp, q]);
+  const counts = useMemo(() => {
+    const m: Record<string, number> = {};
+    for (const g of GROUPS) m[g.key] = (data?.items || []).filter(g.match).length;
+    return m;
+  }, [data]);
 
   const open = (e: Ev) => {
+    if (e.scr === 'deleted') return router.push('/admin/journal');
     if (!e.ref) return e.who ? router.push(`/user/${e.who}`) : undefined;
-    if (e.scr === 'incident') router.push(`/problems/${e.ref}`);
-    else if (e.scr === 'bq') router.push('/bq');
-    else if (e.scr === 'post') router.push(`/community/${e.ref}`);
-    else if (e.scr === 'listing') router.push(`/emlak/${e.ref}`);
-    else if (e.scr === 'request') router.push(`/services/request/${e.ref}`);
-    else if (e.scr === 'user') router.push(`/user/${e.ref}`);
+    const go: Record<string, string> = {
+      incident: `/problems/${e.ref}`, bq: '/bq', post: `/community/${e.ref}`, listing: `/emlak/${e.ref}`,
+      request: `/services/request/${e.ref}`, user: `/user/${e.ref}`, pro: `/services/pro/${e.ref}`, order: `/order/track/${e.ref}`,
+      place: `/place/${e.ref}`, admin_partners: '/admin/partners', pet: `/pets/${e.ref}`, pet_alert: `/pets/alert/${e.ref}`,
+      event: `/events/${e.ref}`, rides: '/rides',
+    };
+    const to = e.scr ? go[e.scr] : undefined;
+    if (to) router.push(to as never);
+    else if (e.who) router.push(`/user/${e.who}`);
   };
 
   if (!isAdmin) return <Empty icon="lock-closed-outline" text={tr('İcazə yoxdur')} />;
@@ -56,21 +79,22 @@ export default function Activity() {
       contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.teal} />}
     >
-      <Stack.Screen options={{ title: tr('Kim nə etdi') }} />
+      <Stack.Screen options={{ title: tr('Admin jurnalı') }} />
+      <AdminTabs group="jurnal" />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 16, paddingHorizontal: 12, borderWidth: 1.5, borderColor: C.line }}>
         <Ionicons name="search" size={18} color={C.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder={tr('Ad, bina və ya mətn axtar')} placeholderTextColor="#98A5A4" style={{ flex: 1, minHeight: 46, color: C.ink }} autoComplete="off" />
       </View>
-      <Chips>{GROUPS.map((g) => <Chip key={g.key} label={tr(g.label)} active={grp === g.key} onPress={() => setGrp(g.key)} />)}</Chips>
+      <Chips max={10}>{GROUPS.filter((g) => g.key === 'all' || counts[g.key]).map((g) => <Chip key={g.key} label={`${tr(g.label)} · ${counts[g.key] || 0}`} active={grp === g.key} onPress={() => setGrp(g.key)} />)}</Chips>
       <Row>
         <Text style={[s.muted, { flex: 1, fontSize: 12.5 }]}>
-          {items.length} {tr('hadisə')} · {all ? tr('son 30 gün') : `${tr('başlanğıc')}: ${data ? timeStr(data.from) : '…'}`}
+          {items.length} {tr('hadisə')} · {legacy ? (all ? tr('son 30 gün') : `${tr('başlanğıc')}: ${data ? timeStr(data.from) : '…'}`) : all ? tr('son 90 gün') : tr('son 30 gün')}
         </Text>
         <Pressable onPress={() => setAll(!all)} hitSlop={8}>
-          <Text style={{ color: C.teal, fontWeight: '800', fontSize: 13 }}>{all ? tr('Təmizlənmişi gizlət') : tr('Hamısını göstər')}</Text>
+          <Text style={{ color: C.teal, fontWeight: '800', fontSize: 13 }}>{legacy ? (all ? tr('Təmizlənmişi gizlət') : tr('Hamısını göstər')) : all ? tr('Son 30 gün') : tr('90 günü göstər')}</Text>
         </Pressable>
       </Row>
-      <Pressable
+      {legacy ? <Pressable
         onPress={() =>
           confirm(tr('Lent təmizlənsin?'), tr('Köhnə hadisələr bu siyahıdan gizlənəcək, məlumat silinmir. "Hamısını göstər" ilə yenə baxa bilərsiniz.'), async () => {
             await rpc('admin_activity_clear', { p_undo: false });
@@ -83,7 +107,7 @@ export default function Activity() {
       >
         <Ionicons name="trash-bin-outline" size={18} color={C.ink} />
         <Text style={{ fontWeight: '800', color: C.ink }}>{tr('Lenti təmizlə')}</Text>
-      </Pressable>
+      </Pressable> : null}
 
       {items.map((e, n) => (
         <Pressable key={`${e.at}-${n}`} onPress={() => open(e)} style={({ pressed }) => [{ backgroundColor: '#fff', borderRadius: 16, padding: 12, flexDirection: 'row', gap: 10, borderWidth: 1, borderColor: '#EEEAE1' }, pressed && { opacity: 0.85 }]}>
@@ -91,7 +115,7 @@ export default function Activity() {
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ color: C.ink, fontSize: 14 }}>
               <Text style={{ fontWeight: '900' }}>{e.who_name}</Text>
-              {e.who_role && e.who_role !== 'resident' ? <Text style={{ color: C.red, fontWeight: '800' }}> ({e.who_role === 'superadmin' ? tr('baş admin') : tr('admin')})</Text> : null} {e.txt}
+              {e.who_role === 'admin' || e.who_role === 'superadmin' ? <Text style={{ color: C.red, fontWeight: '800' }}> ({e.who_role === 'superadmin' ? tr('baş admin') : tr('admin')})</Text> : null} {e.txt}
             </Text>
             <Text style={{ color: C.muted, fontSize: 12 }}>{e.who_building ? `${e.who_building} · ` : ''}{timeStr(e.at)} · {ago(e.at)}</Text>
           </View>

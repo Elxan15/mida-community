@@ -8,6 +8,7 @@ import { rpc } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type Person = { id: string; name: string; phone: string; days?: number; opens?: number; last: string };
 type U = {
@@ -77,6 +78,7 @@ export default function Usage() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('Statistika') }} />
+      <AdminTabs group="statistika" />
 
       <Title>{tr('Bu gün')}</Title>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

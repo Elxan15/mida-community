@@ -7,6 +7,7 @@ import { confirm, rpc } from '@/lib/api';
 import { timeStr } from '@/lib/format';
 import { kindOf } from '@/lib/labels';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type A = { id: number; kind: string; title: string | null; confirm_count: number; archived_at: string; archived_from: string | null; by: string | null; created_at: string };
 
@@ -38,6 +39,7 @@ export default function IncidentArchive() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('Problem arxivi') }} />
+      <AdminTabs group="jurnal" />
       {data?.length ? <Btn title={tr('Hamısını həmişəlik sil')} kind="danger" icon="trash" onPress={purgeAll} /> : null}
       {data && !data.length ? <Empty icon="archive-outline" text={tr('Arxiv boşdur')} /> : null}
       {(data || []).map((a) => (

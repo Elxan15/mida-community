@@ -6,9 +6,11 @@ import { MapPicker } from '@/components/MapPicker';
 import { loadGeo, useGeo } from '@/lib/geo';
 import { supabase } from '@/lib/supabase';
 import { confirm } from '@/lib/api';
+import { useLoad } from '@/lib/hooks';
 import type { Building } from '@/lib/types';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 export default function Buildings() {
   const g = useGeo();
@@ -23,6 +25,17 @@ export default function Buildings() {
   }, [q.lat, q.lng]);
   const a = area ?? g.areas[0]?.id ?? null;
   const list = g.buildings.filter((b) => b.area_id === a);
+  // sakinlərin qeydiyyatda özləri yazdığı (və ya yeri seçilməmiş) binalar — xəritədə görünmür
+  const noLoc = g.buildings.filter((b) => b.center_lat == null && !b.polygon?.length);
+  const noLocKey = noLoc.map((b) => b.id).join(',');
+  const { data: people } = useLoad(async () => {
+    if (!noLoc.length) return {} as Record<number, number>;
+    const { data } = await supabase.from('profiles').select('building_id').in('building_id', noLoc.map((b) => b.id));
+    const m: Record<number, number> = {};
+    for (const r of (data as { building_id: number }[]) || []) m[r.building_id] = (m[r.building_id] || 0) + 1;
+    return m;
+  }, [noLocKey]);
+  const drawFor = (b: Building) => { setEdit(b); setDraw(true); };
 
   const save = async () => {
     if (!edit?.name?.trim()) return Alert.alert(tr('Ad yazın'));
@@ -47,6 +60,27 @@ export default function Buildings() {
   return (
     <Screen footer={!edit ? <Btn title={tr('Yeni bina')} icon="add" onPress={() => setEdit({ area_id: a, is_active: true })} /> : undefined}>
       <Stack.Screen options={{ title: tr('Binalar') }} />
+      <AdminTabs group="erazi" />
+      {!edit && noLoc.length ? (
+        <Card style={{ borderWidth: 2, borderColor: C.yellow, gap: 10 }}>
+          <Text style={[s.title, { fontSize: 15 }]}>{tr('Xəritədə yeri olmayan binalar')} · {noLoc.length}</Text>
+          <Text style={s.hint}>{tr('Sakinlər qeydiyyatda öz binalarını yazıb. Konturunu çəkin ki, bina xəritədə görünsün, sifariş və kuryer düz ünvana gəlsin.')}</Text>
+          {noLoc.map((b) => (
+            <View key={b.id} style={{ gap: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: C.line }}>
+              <Text style={{ fontWeight: '800', color: C.ink }}>{b.name}</Text>
+              <Text style={s.muted}>
+                {(g.areas.find((x) => x.id === b.area_id)?.name || tr('ərazi seçilməyib'))}
+                {(b as Building & { created_by?: string | null }).created_by ? ` · ${tr('sakin əlavə edib')}` : ` · ${tr('qeydiyyatda yazılıb')}`}
+                {people?.[b.id] ? ` · ${people[b.id]} ${tr('sakin')}` : ''}
+              </Text>
+              <Row>
+                <View style={{ flex: 1 }}><Btn title={tr('Xəritədə konturu çək')} icon="shapes-outline" onPress={() => drawFor(b)} /></View>
+                <View style={{ flex: 1 }}><Btn title={tr('Düzəlt')} kind="ghost" icon="create-outline" onPress={() => setEdit(b)} /></View>
+              </Row>
+            </View>
+          ))}
+        </Card>
+      ) : null}
       <Chips>{g.areas.map((x) => <Chip key={x.id} label={x.name} active={a === x.id} onPress={() => setArea(x.id)} />)}</Chips>
       {edit ? (
         <Card>
@@ -88,7 +122,7 @@ export default function Buildings() {
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {list.map((b) => (
-          <Chip key={b.id} label={`${b.name}${b.is_active ? '' : tr(" (gizli)")}`} onPress={() => setEdit(b)} />
+          <Chip key={b.id} label={`${b.center_lat == null && !b.polygon?.length ? '⚠ ' : ''}${b.name}${b.is_active ? '' : tr(" (gizli)")}`} onPress={() => setEdit(b)} />
         ))}
       </View>
     </Screen>

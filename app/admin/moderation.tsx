@@ -9,6 +9,7 @@ import { prettyPhone } from '@/lib/phone';
 import { ago, timeStr } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type Report = { id: number; reporter_id: string | null; target_id: string | null; message_id: number | null; reason: string; status: 'open' | 'resolved' | 'dismissed'; admin_note: string | null; created_at: string };
 type Log = { id: number; admin_id: string | null; action: string; target: string | null; details: Record<string, unknown>; created_at: string };
@@ -48,6 +49,7 @@ export default function Moderation() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('Şikayətlər və tarixçə') }} />
+      <AdminTabs group="jurnal" />
       <Segmented value={tab} onChange={setTab} items={[{ key: 'reports', label: `Şikayətlər (${data?.reports.filter((r) => r.status === 'open').length ?? 0})` }, { key: 'log', label: tr('Admin tarixçəsi') }]} />
       {tab === 'reports' ? (
         <>

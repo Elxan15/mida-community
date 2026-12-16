@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { confirm } from '@/lib/api';
 import type { Area } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 const COLORS = ['#488cd5', '#2ecc71', '#e74c3c', '#9B59B6', '#F39C12', '#16A085', '#34495E', '#E91E63'];
 
@@ -26,6 +27,7 @@ export default function Areas() {
   return (
     <Screen footer={!edit ? <Btn title={tr('Yeni ərazi (tab)')} icon="add" onPress={() => setEdit({ is_active: true, color: COLORS[3], sort_order: g.areas.length + 1 })} /> : undefined}>
       <Stack.Screen options={{ title: tr('Ərazilər (tablar)') }} />
+      <AdminTabs group="erazi" />
       <Text style={s.muted}>{tr('Xəritədəki və qeydiyyatdakı tablar: MİDA 1, MİDA 2, Kristal... Yeni kompleks (məs. Hövsan) əlavə edə, gizlədə, sıralaya bilərsiniz.')}</Text>
       {edit ? (
         <Card>

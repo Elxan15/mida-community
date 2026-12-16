@@ -8,6 +8,7 @@ import { rpc } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type G = { sig: string; message: string; screen: string | null; version: string | null; platform: string | null; fatal: boolean; n: number; users: number; last: string; first: string; stack: string | null };
 type D = { total: number; fatal: number; users: number; groups: G[] };
@@ -21,6 +22,7 @@ export default function AppErrors() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('Tətbiq xətaları') }} />
+      <AdminTabs group="statistika" />
       <Segmented value={days} onChange={setDays} items={[{ key: '1', label: tr('24 saat') }, { key: '7', label: tr('7 gün') }, { key: '30', label: tr('30 gün') }]} />
       <Row>
         <Card style={{ flex: 1 }}><Text style={{ fontSize: 24, fontWeight: '900', color: data.fatal ? C.red : C.green }}>{data.fatal}</Text><Text style={s.muted}>{tr('çökmə')}</Text></Card>

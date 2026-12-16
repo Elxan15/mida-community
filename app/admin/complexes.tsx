@@ -7,6 +7,7 @@ import { loadGeo, useGeo } from '@/lib/geo';
 import { supabase } from '@/lib/supabase';
 import type { Complex } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 /** Komplekslər: gələcəkdə MİDA Hövsan və s. əlavə etmək üçün */
 export default function Complexes() {
@@ -25,6 +26,7 @@ export default function Complexes() {
   return (
     <Screen footer={!edit ? <Btn title={tr('Yeni kompleks')} icon="add" onPress={() => setEdit({ is_active: true, city: 'Bakı' })} /> : undefined}>
       <Stack.Screen options={{ title: tr('Komplekslər') }} />
+      <AdminTabs group="erazi" />
       {edit ? (
         <Card>
           <Field label={tr('Ad')} value={edit.name || ''} onChangeText={(t) => setEdit({ ...edit, name: t })} placeholder={tr('Məs.: MİDA Hövsan')} />

@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { prettyPhone } from '@/lib/phone';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type Row = { id: number; name: string; phone: string; description: string | null; cat: string | null; svc: string | null; svc_id: number | null;
   no_svc: boolean; no_desc: boolean; dup: number; sug_id: number | null; sug_name: string | null };
@@ -43,6 +44,7 @@ export default function PbQuality() {
   return (
     <>
       <Stack.Screen options={{ title: tr('Kitabçanın keyfiyyəti') }} />
+      <AdminTabs group="kitabca" />
       <Screen refreshing={refreshing} onRefresh={refresh}>
         <Text style={{ color: C.muted }}>{tr('Asistan nömrələri xidmət növünə və izaha görə tapır. Boş olanları doldur — «elektrik lazımdır» yazan düz adamı tapsın.')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

@@ -12,6 +12,7 @@ import { openNavigation } from '@/lib/location';
 import { C } from '@/lib/theme';
 import type { Package, Place } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type App = {
   id: number; user_id: string; place_id: number | null; name: string | null; category: string | null; phone: string | null; address: string | null;
@@ -70,6 +71,7 @@ export default function AdminPartners() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <Stack.Screen options={{ title: tr('İcma partnyorları') }} />
+      <AdminTabs group="partnyor" />
       {data?.ov ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {[

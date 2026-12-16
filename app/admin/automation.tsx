@@ -9,6 +9,7 @@ import { rpc } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type Cfg = Record<string, boolean | number | string>;
 type Log = { id: number; rule: string; ref: string | null; note: string | null; created_at: string };
@@ -144,6 +145,7 @@ export default function Automation() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing} footer={dirty ? <Btn title={tr('Yadda saxla')} icon="checkmark" loading={busy} onPress={save} /> : undefined}>
       <Stack.Screen options={{ title: tr('Avtomatlaşdırma') }} />
+      <AdminTabs group="jurnal" />
       <Note icon="flash-outline">{tr("Tətbiq bu qaydalarla özü qərar verir. İstənilən qaydanı söndürə bilərsiniz — onda həmin iş yenə admin təsdiqinə düşür. Edilən hər avtomatik addım aşağıdakı jurnalda görünür.")}</Note>
       {!cfg ? <Text style={s.muted}>{tr('Yüklənir…')}</Text> : GROUPS.map((g) => (
         <View key={g.title} style={{ gap: 8 }}>

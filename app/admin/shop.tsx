@@ -8,6 +8,7 @@ import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 import type { ShopItem } from '@/lib/trust';
+import { AdminTabs } from '@/components/AdminTabs';
 
 type A = { items: ShopItem[]; sold: Record<string, number> | null; recent: { item: string; price: number; target: string | null; at: string; user: { name: string } | null }[] };
 
@@ -21,6 +22,7 @@ export default function AdminShop() {
   return (
     <Screen>
       <Stack.Screen options={{ title: tr('Bonus dükanı') }} />
+      <AdminTabs group="bonus" />
       {data.items.map((it) => (
         <Card key={it.key}>
           <Row>

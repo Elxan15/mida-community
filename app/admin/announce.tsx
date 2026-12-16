@@ -8,6 +8,7 @@ import { askPhoto } from '@/lib/api';
 import { ANN_KINDS } from '@/lib/labels';
 import { useGeo } from '@/lib/geo';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 export default function Announce() {
   const { profile } = useAuth();
@@ -34,6 +35,7 @@ export default function Announce() {
   return (
     <Screen footer={<Btn title={tr('Dərc et')} icon="megaphone" onPress={save} loading={busy} />}>
       <Stack.Screen options={{ title: tr('Yeni elan') }} />
+      <AdminTabs group="gonder" />
       <Row style={{ flexWrap: 'wrap', gap: 8 }}>{ANN_KINDS.map((k) => <Chip key={k.key} label={k.label} icon={k.icon} active={kind === k.key} onPress={() => setKind(k.key)} />)}</Row>
       <Field label={tr('Başlıq *')} value={title} onChangeText={setTitle} maxLength={100} />
       <Field label={tr('Mətn')} value={body} onChangeText={setBody} multiline />

@@ -10,6 +10,7 @@ import { isFuture } from '@/lib/format';
 import { C } from '@/lib/theme';
 import type { Place } from '@/lib/types';
 import { tr } from '@/lib/i18n';
+import { AdminTabs } from '@/components/AdminTabs';
 
 export default function Places() {
   const g = useGeo();
@@ -25,6 +26,7 @@ export default function Places() {
   return (
     <Screen footer={<Btn title={tr('Yeni obyekt')} icon="add" onPress={() => router.push('/admin/place-edit')} />}>
       <Stack.Screen options={{ title: `Obyektlər (${data?.length || 0})` }} />
+      <AdminTabs group="partnyor" />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line }}>
         <Ionicons name="search" size={18} color={C.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder={tr('Axtar')} placeholderTextColor="#98A5A4" style={{ flex: 1, fontSize: 16, paddingVertical: 11, color: C.ink }} />

@@ -8,6 +8,7 @@ import { useLoad } from '@/lib/hooks';
 import { rpc } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { useLayout } from '@/lib/layout';
+import { useGeo } from '@/lib/geo';
 import { C } from '@/lib/theme';
 import type { IonName } from '@/lib/labels';
 import { tr } from '@/lib/i18n';
@@ -24,6 +25,8 @@ export default function AdminHome() {
   const { data: v17 } = useLoad(() => rpc<{ listings: number; places: number }>('admin_pending_v17').catch(() => null));
   const { data: testersN } = useLoad(async () => ((await rpc<{ added_at: string | null }[]>('admin_android_testers').catch(() => [])) || []).filter((x) => !x.added_at).length);
   const { data: postsN } = useLoad(async () => (await supabase.from('posts').select('id', { count: 'exact', head: true }).eq('status', 'pending')).count || 0);
+  const geo = useGeo();
+  const noLoc = geo.buildings.filter((b) => b.center_lat == null && !b.polygon?.length).length;
   if (!isAdmin) return <Screen><Text>{tr('İcazə yoxdur')}</Text></Screen>;
   const t = L.tile(L.isTablet ? 150 : 100);
   const stats: [string, number | undefined, string][] = [
@@ -37,8 +40,7 @@ export default function AdminHome() {
   const sections: [string, Item[]][] = [
     ['İdarə', [
       ['calendar', 'Bu həftə', 'Aktiv sakinlər, cavabsız usta sorğuları və asistan sualları, partnyor müraciətləri, yeni problemlər — bir ekranda', '/admin/week'],
-      ['analytics', 'Statistika', 'Bu gün neçə nəfər açıb, neçə dəfə, təkrar gələnlər, bölmələr, bildirişlər', '/admin/usage'],
-      ['bug', 'Tətbiq xətaları', 'Çökmələr və açılmayan ekranlar — avtomatik', '/admin/errors'],
+      ['analytics', 'Statistika', 'Bu həftə · gündəlik istifadə · hesabatlar · tətbiq xətaları', '/admin/usage'],
       ['game-controller', 'Tanışlıq turu', 'Yeni sakinlərə interaktiv tur: önizlə, söndür/yandır, köhnələrə göndər', '/admin/tour'],
       ['chatbubbles', 'İcma müzakirəsi', 'Aç/bağla, link qadağası, söz növbəsi, açar sözlər, şikayətlər, susdurulanlar, mövzu statistikası', '/admin/hall'],
       ['options', 'İdarə mərkəzi', 'Hər bölməni aç / yalnız admin / bağla: sifariş, əmlak, avto, xidmət, icma, yolüstü…', '/admin/modules'],
@@ -47,45 +49,30 @@ export default function AdminHome() {
       ['alert-circle', 'Problemlər', 'Kim, necə, nə vaxt göndərib — təsdiqlə, həll et, zəng et, yaz', '/admin/problems', c?.incidents ?? st?.incidents_pending],
       ['checkmark-done', 'Təsdiq gözləyənlər', 'Yeni sakin, paylaşım, elan, usta, tədbir, kitabça uyğunluğu, problem, obyekt, şifrə', '/admin/approvals', (c?.events || 0) + (c?.pet_alerts || 0) + (postsN || 0) + (v17?.listings || 0) + (v17?.places || 0) + (c?.pros ?? st?.pros_pending ?? 0) + (c?.incidents ?? st?.incidents_pending ?? 0) + (st?.password_requests || 0) + (st?.residents_pending || 0) + (c?.partners || 0) + (c?.phones || 0) + (c?.claims || 0)],
       ['logo-android', 'Android testerlər', 'Saytdan gələn Gmail-lər: kopyala, Play Console-a əlavə et; qeydiyyatı aç/bağla', '/admin/testers'],
-      ['ribbon', 'Partnyorluq müraciətləri', 'Yeni, baxılır, məlumat istənib', '/admin/partners', c?.partners],
-      ['call', 'Kitabça təklifləri', 'Yeni nömrə, kateqoriya, sahiblik', '/admin/phonebook', (c?.phones || 0) + (c?.claims || 0)],
-      ['flag', 'Şikayətlər və tarixçə', 'Mesaj şikayətləri, admin əməliyyatları', '/admin/moderation', c?.reports],
-      ['pulse', 'Kim nə etdi', 'Bütün fəaliyyət: bildirdi, soruşdu, yazdı, göndərdi', '/admin/activity'],
-      ['archive', 'Problem arxivi', 'Silinən problemlər — geri qaytar', '/admin/archive'],
-      ...(isSuper ? [['time', 'Adminlərin jurnalı', 'Kim nə etdi, nə sildi — geri qaytar', '/admin/journal'] as Item] : []),
+      ['call', 'Telefon kitabçası', 'Təkliflər, nömrələr · keyfiyyət · kimə zəng edilir', '/admin/phonebook', (c?.phones || 0) + (c?.claims || 0)],
+      ['pulse', 'Admin jurnalı', 'Adminlər və sakinlər nə etdi: sifariş, xidmət, problem, şikayət, silinənlər, avtomat — bir yerdə', '/admin/activity', c?.reports],
     ]],
     ['İstifadəçilər və əlaqə', [
       ['people', 'İstifadəçilər', 'Mavi tik, şifrə sıfırla, blokla, rol ver', '/admin/users'],
-      ['ribbon', 'Titullar və bonus', 'Titul hədləri, ən çox bonus qazananlar', '/admin/trust'],
-      ['storefront', 'Bonus dükanı', 'Qiymətlər, aç/bağla, son alışlar', '/admin/shop'],
+      ['ribbon', 'Bonus', 'Titullar, ən çox bonus qazananlar · bonus dükanı', '/admin/trust'],
       ['warning', 'Xidmət göstərənə şikayətlər', 'Sakin şikayətləri, avtomatik bloklananlar, hədd', '/admin/complaints', (c?.complaints || 0) + (c?.auto_blocked || 0)],
-      ['paper-plane', 'Bildiriş göndər', 'Hamıya, əraziyə, binaya, xidmət göstərənlərə', '/admin/push'],
-      ['megaphone', 'Elan yaz', 'Push ilə birlikdə', '/admin/announce'],
+      ['paper-plane', 'Göndər', 'Bildiriş · elan · imkanı tanıt — hamıya, əraziyə, binaya', '/admin/push'],
       ['balloon', 'Tədbir və əyləncə', 'Təqvim, rəsmi tədbir yarat, təkliflər', '/events'],
       ['paw', 'Balaca sakinlər', 'Heyvan qalereyası, itən/tapılan elanları', '/pets'],
       ['stats-chart', 'Sorğular', 'Sakinlərdən səs topla', '/admin/polls'],
     ]],
     ['Xəritə və obyektlər', [
-      ['map', 'Ərazilər (tablar)', 'MİDA 1, MİDA 2, Kristal...', '/admin/areas'],
-      ['business', 'Binalar', 'Ad, nömrə, giriş, mərtəbə, xəritədə yeri', '/admin/buildings'],
-      ['globe', 'Komplekslər', 'MİDA Yasamal, MİDA Hövsan...', '/admin/complexes'],
-      ['storefront', 'Obyektlər', 'Endirim, sahib, seçilmiş status', '/admin/places'],
-      ['ribbon-outline', 'İcma partnyorları', 'Dayandır, bərpa et, müddət, paketlər', '/admin/partners'],
+      ['business', 'Ərazi və binalar', 'Komplekslər · ərazilər · binalar, xəritədə yeri və konturu', '/admin/buildings', noLoc || undefined],
+      ['ribbon', 'Partnyorlar və obyektlər', 'Müraciətlər, dayandır, bərpa et, paketlər · obyektlər, endirim', '/admin/partners', c?.partners],
     ]],
     ['Məzmun və ayarlar', [
       ['pricetags', 'Kateqoriyalar', 'Xidmət, obyekt, kitabça — sıra və görünmə', '/admin/categories'],
-      ['book', 'Telefon kitabçası', 'Nömrələr, xidmətə bağlama', '/admin/phonebook'],
-      ['checkmark-done', 'Kitabçanın keyfiyyəti', 'Xidmət növü, izah, təkrar nömrə — asistan düz tapsın', '/admin/pb-quality'],
       ['home', 'Əmlak elanları', 'Bütün elanlar, əlavə et', '/emlak'],
       ['business', 'Əmlak idarəsi', 'Sakinlərə aç/bağla, əmlakçı partnyorlar, limit', '/admin/estate'],
       ['bag-handle', 'Onlayn sifariş', 'Hamısında aç/bağla, səs, çatdırılma, partnyor açarları, gecikən sifarişlər', '/admin/orders'],
       ['document-text', 'Xidmət hesabatı', 'Göstərilmiş xidmətlər: kim kimə sorğu göndərib, kim edib, ulduz, qiymət; ustalara və kitabçaya zənglər', '/admin/services-report'],
-      ['call', 'Telefon kitabçası hesabatı', 'Kimə ən çox zəng edilir, kim zəng edib — 7 / 30 gün', '/admin/services-report?tab=pb'],
-      ['sparkles', 'İmkanı tanıt', 'Sakinlərə «bu imkanı sınayın» göndər: asistan, heyvan, tanışlıq… — istifadə etməyənlərə, hamıya və ya seçdiklərinə', '/admin/features'],
-      ['analytics', 'Hesabatlar', 'QR istifadəsi, bonuslar, reytinq', '/admin/reports'],
       ['images', 'Fayl yaddaşı', 'İstifadəsiz şəkilləri təmizlə', '/admin/storage'],
-      ['sparkles', 'MİDA Asistan', 'Köməkçi, bilik bazası, gecə növbətçisi, moderator', '/admin/ai'],
-      ['school', 'Asistanı öyrət', 'Yoxla, sakinlərin təkliflərini təsdiqlə, öz cavablarını yaz', '/admin/teach'],
+      ['sparkles', 'MİDA Asistan', 'Köməkçi, bilik bazası, gecə növbətçisi, moderator · asistanı öyrət', '/admin/ai'],
       ['flash', 'Avtomatlaşdırma', 'Avtomatik qərarlar — aç/bağla, hədlər, jurnal', '/admin/automation', c?.auto_today],
       ['settings', 'Parametrlər', 'Əlaqə nömrəsi, paylaşma mətni', '/admin/settings'],
     ]],
@@ -94,15 +81,15 @@ export default function AdminHome() {
   const all = sections.flatMap(([, items]) => items);
   const pick = (...routes: string[]) => routes.map((r) => all.find((x) => x[3] === r)).filter(Boolean) as Item[];
   const groups: [string, Item[]][] = [
-    ['İnsanlar', pick('/admin/week', '/admin/users', '/admin/trust', '/admin/testers', '/admin/activity', '/admin/complaints', '/admin/journal')],
-    ['Məzmun', pick('/admin/hall', '/admin/polls', '/admin/moderation', '/admin/archive', '/admin/phonebook', '/admin/pb-quality', '/admin/services-report?tab=pb', '/admin/categories', '/events', '/pets', '/admin/announce', '/admin/push', '/admin/features')],
-    ['Biznes', pick('/admin/services-report', '/admin/partners', '/admin/places', '/admin/orders', '/admin/shop', '/emlak', '/admin/estate')],
-    ['Ərazi', pick('/admin/complexes', '/admin/areas', '/admin/buildings', '/admin/tour')],
-    ['Sistem', pick('/admin/modules', '/admin/settings', '/admin/automation', '/admin/ai', '/admin/teach', '/admin/usage', '/admin/errors', '/admin/reports', '/admin/storage')],
+    ['İnsanlar', pick(...(q.trim() ? ['/admin/activity'] : []), '/admin/week', '/admin/users', '/admin/trust', '/admin/testers', '/admin/complaints')],
+    ['Məzmun', pick('/admin/hall', '/admin/polls', '/admin/phonebook', '/admin/categories', '/events', '/pets', '/admin/push')],
+    ['Biznes', pick('/admin/services-report', '/admin/partners', '/admin/orders', '/emlak', '/admin/estate')],
+    ['Ərazi', pick('/admin/buildings', '/admin/tour')],
+    ['Sistem', pick('/admin/modules', '/admin/settings', '/admin/automation', '/admin/ai', '/admin/usage', '/admin/storage')],
   ];
   // heç bir bölmə itməsin: qruplara düşməyənlər «Digər»ə
   const placed = new Set(groups.flatMap(([, it]) => it.map((x) => x[3] + x[1])));
-  const restItems = all.filter((x) => !placed.has(x[3] + x[1]) && x[3] !== '/admin/approvals');
+  const restItems = all.filter((x) => !placed.has(x[3] + x[1]) && x[3] !== '/admin/approvals' && x[3] !== '/admin/activity');
   if (restItems.length) groups.push(['Digər', restItems]);
   const approvalsBadge = all.find((x) => x[3] === '/admin/approvals')?.[4] || 0;
   const pending: [IonName, string, number, string, string][] = [
@@ -121,6 +108,14 @@ export default function AdminHome() {
       <Stack.Screen options={{ title: tr('Admin paneli') }} />
       {!term ? (
         <>
+          <Pressable onPress={() => router.push('/admin/activity')} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.dark, borderRadius: 18, padding: 14 }, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="pulse" size={22} color={C.dark} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '900', color: '#fff', fontSize: 16 }}>{tr('Admin jurnalı')}</Text>
+              <Text style={{ color: '#fff', opacity: 0.75, fontSize: 12.5 }} numberOfLines={2}>{tr('Adminlər və sakinlər nə etdi: sifariş, xidmət, problem, şikayət, silinənlər — hamısı bir yerdə')}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={C.yellow} />
+          </Pressable>
           <Text style={{ fontSize: 12, fontWeight: '800', color: C.muted, letterSpacing: 0.5 }}>{tr('GÖZLƏYƏN İŞLƏR')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {pending.map(([icon, title, n, to, color]) => (
