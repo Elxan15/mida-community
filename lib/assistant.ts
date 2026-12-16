@@ -154,11 +154,12 @@ export const ANIM: Record<CharKey, Record<AnimFrame, number>> = {
 };
 
 export const CHARS: { k: CharKey; name: string; sub: string }[] = [
+  { k: 'elxan', name: 'Elxan', sub: 'gənc, cəld, konkret' },
   { k: 'eflatun', name: 'Əflatun baba', sub: 'təcrübəli, mehriban' },
   { k: 'leyla_nene', name: 'Leyla nənə', sub: 'qayğıkeş, hər şeyi bilir' },
-  { k: 'elxan', name: 'Elxan', sub: 'gənc, cəld, konkret' },
 ];
-export const charOf = (k?: string | null): CharKey => (k === 'leyla_nene' || k === 'elxan' ? k : 'eflatun');
+/** seçilməyibsə — Elxan (defolt asistan) */
+export const charOf = (k?: string | null): CharKey => (k === 'leyla_nene' || k === 'eflatun' ? k : 'elxan');
 
 /** vəziyyət → üz ifadəsi (manifest: actions) + nə qədər qalsın; 0 = davamlı */
 export type Mood = 'idle' | 'greeting' | 'happy' | 'laugh' | 'surprise' | 'alert' | 'thinking' | 'angry' | 'calm' | 'joke' | 'worried';

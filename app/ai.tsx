@@ -93,7 +93,7 @@ export default function Ai() {
   const aName = profile?.asst_name || '';
   const aStyles = profile?.asst_styles || [];
   const [persona, setPersona] = useState(false);
-  const [pf, setPf] = useState({ name: '', styles: [] as string[], morning: false, char: 'eflatun' as CharKey, pet: null as number | null });
+  const [pf, setPf] = useState({ name: '', styles: [] as string[], morning: false, char: 'elxan' as CharKey, pet: null as number | null });
   const [mood, setMood] = useState<Mood>('greeting');
   const [mtick, setMtick] = useState(0);
   const react = (m: Mood) => { setMood(m); setMtick((x) => x + 1); };
