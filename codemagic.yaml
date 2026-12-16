@@ -50,7 +50,7 @@ workflows:
       app_store_connect: AqroDost ASC
     environment:
       <<: *env
-      xcode: latest
+      xcode: 26.2   # RN 0.81 / Expo 54 üçün; «latest» (27.x) archive-də yıxılır
       cocoapods: default
       ios_signing:
         distribution_type: app_store
@@ -70,7 +70,7 @@ workflows:
           WS=$(ls -d ios/*.xcworkspace | head -1)
           SCHEME=$(basename "$WS" .xcworkspace)
           echo "workspace: $WS  scheme: $SCHEME"
-          xcode-project build-ipa --workspace "$WS" --scheme "$SCHEME"
+          xcode-project build-ipa --workspace "$WS" --scheme "$SCHEME" || { echo "---- Xcode log (son 120 sətir) ----"; tail -n 120 /tmp/xcodebuild_logs/*.log; grep -n "error:" /tmp/xcodebuild_logs/*.log | head -40; exit 1; }
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
