@@ -10,10 +10,23 @@ import { tr } from './i18n';
 let active: { screen: 'chat' | 'hall'; id?: number } | null = null;
 export function setActiveChat(a: { screen: 'chat' | 'hall'; id?: number } | null) { active = a; }
 
+/** Tətbiq açıq ikən gələn mesaj: sistem bildirişi kimi yox, tətbiqin öz mesaj zolağı kimi göstərilir (components/MessageToast) */
+export type InAppMsg = { screen: 'chat' | 'hall'; id?: number; title: string; body: string };
+const msgListeners = new Set<(m: InAppMsg) => void>();
+export function onInAppMessage(fn: (m: InAppMsg) => void) { msgListeners.add(fn); return () => { msgListeners.delete(fn); }; }
+
 Notifications.setNotificationHandler({
   handleNotification: async (n) => {
     const d = (n.request.content.data || {}) as { screen?: string; id?: number | string };
     const here = !!active && d.screen === active.screen && (active.screen === 'hall' || Number(d.id) === active.id);
+    // mesajlar bildiriş kimi çıxmır: tətbiq açıqdırsa — «Mesajlar»a aparan öz zolağımız (həmin söhbətdəsinizsə heç nə)
+    if (d.screen === 'chat' || d.screen === 'hall') {
+      if (!here && msgListeners.size) {
+        const m: InAppMsg = { screen: d.screen, id: d.id != null ? Number(d.id) : undefined, title: String(n.request.content.title || ''), body: String(n.request.content.body || '') };
+        msgListeners.forEach((fn) => { try { fn(m); } catch { /* boş */ } });
+      }
+      return { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false };
+    }
     return { shouldShowBanner: !here, shouldShowList: !here, shouldPlaySound: !here, shouldSetBadge: false };
   },
 });

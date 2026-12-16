@@ -29,6 +29,8 @@ import { askRestored, restoreLabel } from '@/lib/restore';
 import type { IncidentCluster, Announcement, Incident, Place, Poll, IncidentFeed } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 import { syncLive } from '@/lib/live';
+import { useSectionNotifs, sectionOf } from '@/lib/sectionNotifs';
+import { openFromNotification } from '@/lib/push';
 import { ORDER_ST, marketOn, shipOn, minsLeft, modOn, ordersVisible, stepIndex, useModules, type Order } from '@/lib/orders';
 
 type Tile = { icon: IonName; label: string; color: string; bg?: string; to: string; dot?: number };
@@ -39,6 +41,8 @@ export default function Home() {
   const g = useGeo();
   const L = useLayout();
   const [openKind, setOpenKind] = useState<string | null>(null);
+  // hansı bölmədə yeni bildiriş var — plitə aktiv rəngə boyanır, üstündə son bildirişlər yazılır
+  const sn = useSectionNotifs();
 
   const { data: flags } = useLoad(async () => {
     const [a, e] = await Promise.all([
@@ -163,14 +167,15 @@ export default function Home() {
     ...(unreadHall && modOn(mods, 'community') ? [{ key: 'h', icon: 'people' as IonName, ...N, text: tr('Müzakirədə yeni yazılar'), sub: tr('Bütün qonşular bir söhbətdə'), to: '/hall', n: unreadHall }] : []),
     ...(modOn(mods, 'events') && mods?.events_today ? [{ key: 'e', icon: 'balloon' as IonName, ...N, text: `${tr('Bu gün tədbir var')}: ${mods.events_today}`, sub: tr('Baxın, «Gəlirəm» deyin'), to: '/events' }] : []),
     ...(modOn(mods, 'ann') ? (data?.ann || []).filter((x) => recent(x.created_at)).slice(0, 1).map((x) => ({ key: `a${x.id}`, icon: 'megaphone' as IonName, ...N, text: x.title, sub: tr('Yeni elan'), to: `/elan/${x.id}` })) : []),
-    ...(unread ? [{ key: 'n', icon: 'notifications' as IonName, ...N, text: tr('Yeni bildirişlər'), to: '/notifications', n: unread }] : []),
+    // bölməyə aid olmayan bildirişlər (bölməyə aid olanlar «Hər şey bir yerdə»nin üstündə yazılır)
+    ...(unread && !sn.latest.length ? [{ key: 'n', icon: 'notifications' as IonName, ...N, text: tr('Yeni bildirişlər'), to: '/notifications', n: unread }] : []),
   ];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       <ScrollView
         contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40, width: '100%', maxWidth: MAX_W, alignSelf: 'center' }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.teal} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { refresh(); sn.reload(); }} tintColor={C.teal} />}
       >
         <Row>
           <View style={{ flex: 1 }}>
@@ -287,16 +292,42 @@ export default function Home() {
         <HomePopups userId={profile?.id} createdAt={profile?.created_at} petsOn={modOn(mods, 'pets')} />
 
         <Text style={hs.sec}>{tr('Hər şey bir yerdə')}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, backgroundColor: '#fff', borderRadius: 24, paddingVertical: 16, paddingHorizontal: 6, ...shadow }}>
-          {tilesAll.map((x) => (
-            <Pressable key={x.to} onPress={() => { Haptics.selectionAsync().catch(() => null); router.push(x.to as never); }} style={({ pressed }) => [{ width: `${100 / cols}%`, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityLabel={x.label}>
-              <View style={[hs.tileIcon, { backgroundColor: x.bg || C.iconBg }]}>
-                <Ionicons name={x.icon} size={24} color={x.color} />
-                {x.dot ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, borderWidth: 2, borderColor: C.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: '#fff', fontSize: 10.5, fontWeight: '700' }} maxFontSizeMultiplier={1}>{x.dot > 99 ? '99+' : x.dot}</Text></View> : null}
-              </View>
-              <Text style={hs.tileText} numberOfLines={2} maxFontSizeMultiplier={1.2}>{x.label}</Text>
+        {/* yeni bildirişlər — bölmənin üstündə yazılır; basanda öz səhifəsi açılır */}
+        {sn.latest.length ? (
+          <View style={[hs.feed, shadow, { borderWidth: 1.5, borderColor: C.yellow }]}>
+            <Pressable onPress={() => router.push('/notifications')} style={({ pressed }) => [hs.feedRow, { paddingVertical: 8 }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={tr('Yeni bildirişlər')}>
+              <Ionicons name="notifications" size={16} color={C.yellow} />
+              <Text style={{ flex: 1, fontSize: 12, fontWeight: '700', color: C.ink2, letterSpacing: 0.4 }}>{tr('YENİ BİLDİRİŞLƏR')} · {sn.total}</Text>
+              <Text style={hs.link}>{tr('Hamısı')}</Text>
             </Pressable>
-          ))}
+            {sn.latest.map((n) => (
+              <Pressable key={n.id} onPress={() => { const k = sectionOf(n); sn.markRead(k ? sn.by[k] || [n.id] : [n.id]); if (n.data?.screen && n.data.screen !== 'notifications') openFromNotification(n.data); else router.push('/notifications'); }} style={({ pressed }) => [hs.feedRow, { borderTopWidth: 1, borderTopColor: C.line }, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={n.title}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.yellow }} />
+                <View style={{ flex: 1 }}>
+                  <Text style={T.item} numberOfLines={1}>{n.title}</Text>
+                  {n.body ? <Text style={T.small} numberOfLines={1}>{n.body}</Text> : null}
+                </View>
+                <Text style={T.small}>{ago(n.created_at)}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, backgroundColor: '#fff', borderRadius: 24, paddingVertical: 16, paddingHorizontal: 6, ...shadow }}>
+          {tilesAll.map((x) => {
+            // bu bölmədə oxunmamış bildiriş var — plitə aktiv (sarı) rəngdə
+            const ids = sn.by[x.to] || [];
+            const hot = ids.length > 0;
+            const n = (x.dot || 0) + ids.length;
+            return (
+            <Pressable key={x.to} onPress={() => { Haptics.selectionAsync().catch(() => null); if (hot) sn.markRead(ids); router.push(x.to as never); }} style={({ pressed }) => [{ width: `${100 / cols}%`, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityLabel={hot ? `${x.label}, ${ids.length} ${tr('yeni bildiriş')}` : x.label}>
+              <View style={[hs.tileIcon, { backgroundColor: hot ? C.yellow : x.bg || C.iconBg }, hot && { borderWidth: 2, borderColor: C.dark }]}>
+                <Ionicons name={hot ? (x.icon.replace(/-outline$/, '') as IonName) : x.icon} size={24} color={hot ? C.dark : x.color} />
+                {n ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, borderWidth: 2, borderColor: C.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: '#fff', fontSize: 10.5, fontWeight: '700' }} maxFontSizeMultiplier={1}>{n > 99 ? '99+' : n}</Text></View> : null}
+              </View>
+              <Text style={[hs.tileText, hot && { fontWeight: '800', color: C.dark }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{x.label}</Text>
+            </Pressable>
+            );
+          })}
         </View>
 
         {flags?.ai === false || !modOn(mods, 'assistant') || profile?.asst_off ? null : <HomeAssistant buddy={buddy} />}

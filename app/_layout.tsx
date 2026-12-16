@@ -13,6 +13,7 @@ import { installErrorHandler, setErrorScreen } from '@/lib/errors';
 
 installErrorHandler();
 import { Btn, KeyboardDone, Loading } from '@/components/ui';
+import { MessageToast } from '@/components/MessageToast';
 import { C } from '@/lib/theme';
 import { loadLang, tr, useLang } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline';
@@ -98,6 +99,8 @@ function Gate() {
         <Stack.Screen name="card" options={{ title: tr('Sakin Kartı') }} />
       </Stack>
       <KeyboardDone />
+      {/* tətbiq açıq ikən gələn mesaj — bildiriş yox, «Mesajlar»a aparan zolaq */}
+      {session && !blocked ? <MessageToast /> : null}
       {!online && session ? (
         <View pointerEvents="none" style={{ position: 'absolute', top: ins.top + 2, alignSelf: 'center', backgroundColor: '#333', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
           <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{tr('Oflayn rejim — son saxlanmış məlumat')}</Text>
