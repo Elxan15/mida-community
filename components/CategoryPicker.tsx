@@ -108,7 +108,7 @@ export function CategoryPicker({
                     <Ionicons name={ion(c.icon, 'construct')} size={19} color={on ? '#fff' : c.color} />
                   </View>
                   <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{c.name}</Text>
-                  {counts ? <Text style={s.muted}>{counts[c.id] ? `${counts[c.id]} ${tr(proWord(c.grp))}` : tr('hələ yoxdur')}</Text> : null}
+                  {counts ? <Text style={s.muted}>{counts[c.id] ? `${counts[c.id]} ${tr(proWord(c.grp))}` : tr('usta axtarılır')}</Text> : null}
                   <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={on ? c.color : C.line} />
                 </Pressable>
               );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -72,8 +72,40 @@ export default function NewPost() {
     return true;
   };
 
+  /** Yazılana görə daha uyğun bölmə: «Fikir»də qalıbsa, amma mətn «itib», «tapdım», «lazımdır»… deyirsə */
+  const kindGuess = (): Post['kind'] | null => {
+    if (kind !== 'fikir' || kindAsked.current) return null;
+    const t = ` ${title} ${body} `.toLocaleLowerCase('az');
+    const has = (ws: string[]) => ws.some((w) => t.includes(w));
+    if (has(['itib', 'itirdim', 'itirmişəm', 'itkin', 'tapılmır'])) return 'itdi';
+    if (has(['tapdım', 'tapmışam', 'tapılıb', 'kimindir', 'sahibi tapılsın'])) return 'tapildi';
+    if (has(['hədiyyə', 'pulsuz verirəm', 'verirəm götürün', 'kimə lazımdırsa'])) return 'paylas';
+    if (has(['lazımdır', 'kömək edin', 'kömək lazım', 'kimdə var', 'borc verə'])) return 'komek';
+    return null;
+  };
+  // ref: Alert-dən sonra submit köhnə closure ilə çağırılır, state hələ yenilənməmiş olur
+  const kindAsked = useRef(false);
+  const phoneOk = useRef(false);
+
   const submit = async (skipAsk = false) => {
     if (title.trim().length < 3) return Alert.alert(tr('Başlıq yazın'));
+    if (/^\+?[0-9][0-9 ()\-]{6,}$/.test(title.trim())) return Alert.alert(tr('Başlıqda telefon nömrəsi var'), tr('Klaviatura nömrənizi təklif edib. Başlığı sözlə yazın.'));
+    const g = kindGuess();
+    if (g) {
+      const gl = postKind(g);
+      Alert.alert(tr('Bölməni dəyişək?'), tr('Yazdığınız «{k}» bölməsinə daha uyğun görünür. Orada qonşulara bildiriş gedir.').replace('{k}', tr(gl.label)), [
+        { text: tr('Xeyr, belə qalsın'), style: 'cancel', onPress: () => { kindAsked.current = true; setTimeout(() => submit(skipAsk), 0); } },
+        { text: tr('Bəli, dəyiş'), onPress: () => { kindAsked.current = true; setKind(g); } },
+      ]);
+      return;
+    }
+    if (!phoneOk.current && /(\+?994|\b0)[\s\-()]*(\d[\s\-()]*){8,9}\b/.test(`${title} ${body}`)) {
+      Alert.alert(tr('Nömrəniz hamıya görünəcək'), tr('Elanda telefon nömrəsi var. Qonşular sizə tətbiqdə də yaza bilər.'), [
+        { text: tr('Düzəldim'), style: 'cancel' },
+        { text: tr('Belə paylaş'), onPress: () => { phoneOk.current = true; setTimeout(() => submit(skipAsk), 0); } },
+      ]);
+      return;
+    }
     if (!skipAsk && askMarket()) return;
     setBusy(true);
     const { data, error } = await supabase
