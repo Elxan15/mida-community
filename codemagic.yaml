@@ -5,7 +5,7 @@
 #       Expo-dan endirdiyin keystore faylı, ad (reference):  mida_upload  + şifrələr və alias.
 #   • App settings → Environment variables, qrup  mida_play :
 #       GOOGLE_PLAY_KEY = Google Play servis hesabının JSON mətni (Secure).
-#   • iOS: «AgroDost ASC» açarı (eyni Apple komandası) və Codemagic paylama sertifikatı artıq var;
+#   • iOS: «AqroDost ASC» açarı (eyni Apple komandası) və Codemagic paylama sertifikatı artıq var;
 #       com.midacommunity.app və com.midacommunity.app.widget üçün App Store profilləri
 #       Code signing identities → iOS provisioning profiles-a gətirilir (Fetch profiles).
 #
@@ -31,7 +31,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 75
     integrations:
-      app_store_connect: AgroDost ASC
+      app_store_connect: AqroDost ASC
     environment:
       <<: *env
       xcode: latest
