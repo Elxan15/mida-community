@@ -222,7 +222,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unreadSoon = () => { if (unreadT) clearTimeout(unreadT); unreadT = setTimeout(() => { loadUnread(uid).catch(logQuiet); }, 1200); };
     const profileSoon = (gap: number) => { if (Date.now() - profAt < gap) return; profAt = Date.now(); loadProfile(uid).catch(logQuiet); };
     const ch = supabase
-      .channel(`notif-${uid}-${Date.now()}`)
+      .channel(`notif-${uid}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`)
       // bildiriş gələndə profil də yenilənir: məs. admin ustanı təsdiqləyəndə status dərhal dəyişsin
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` }, () => {
         unreadSoon();

@@ -27,6 +27,8 @@ const seen = new Set<string>();
  *  xətanı bir dəfə xəta jurnalına yazır ki, admin «Xətalar»da görsün. Şəbəkə xətaları yazılmır. */
 export function logQuiet(err: unknown): null {
   const fn = (err as { rpc?: string })?.rpc;
+  // çıxış edilmiş halda (giriş ekranı) hesab tələb edən funksiyalar «permission denied» qaytarır — xəta deyil
+  if (fn && /permission denied for function/.test(String((err as Error)?.message || '')) && /^\/\(auth\)/.test(screen || '')) return null;
   if (fn) {
     const key = fn + '|' + String((err as Error)?.message || '').slice(0, 80);
     if (!seen.has(key) && seen.size < 50) {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { activeInterval } from '@/lib/activeInterval';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, router } from 'expo-router';
@@ -24,21 +24,24 @@ export default function Chats() {
   const hall = useLoad(() => rpc<HallBrief>('hall_brief').catch(logQuiet));
   const hb = hall.data;
 
-  // yeni mesaj gələndə siyahı yenilənsin
+  // yeni mesaj gələndə siyahı yenilənsin (funksiyalar ref-də — kanal hər render-də yenidən qurulmasın)
+  const reloadRef = useRef(reload); reloadRef.current = reload;
+  const unreadRef = useRef(refreshUnread); unreadRef.current = refreshUnread;
+  const hallRef = useRef(hall.reload); hallRef.current = hall.reload;
   useEffect(() => {
-    if (!profile) return;
+    if (!profile?.id) return;
     const ch = supabase
-      .channel(`chats-${profile.id}-${Date.now()}`)
+      .channel(`chats-${profile.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`)
       // yalnız mənim söhbətlərim — bütün cədvələ abunə serveri yükləyirdi
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations', filter: `a=eq.${profile.id}` }, () => { reload(); refreshUnread(); })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations', filter: `b=eq.${profile.id}` }, () => { reload(); refreshUnread(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations', filter: `a=eq.${profile.id}` }, () => { reloadRef.current(); unreadRef.current(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations', filter: `b=eq.${profile.id}` }, () => { reloadRef.current(); unreadRef.current(); })
       .subscribe();
-    const stop = activeInterval(() => { reload(); hall.reload(); }, 60000);
+    const stop = activeInterval(() => { reloadRef.current(); hallRef.current(); }, 60000);
     return () => {
       stop();
       supabase.removeChannel(ch);
     };
-  }, [profile, reload, refreshUnread]);
+  }, [profile?.id]);
 
   const [showReq, setShowReq] = useState(false);
   // süzgəc: Hamısı / Şəxsi / Sifariş / Xidmət (+ adla axtarış)
