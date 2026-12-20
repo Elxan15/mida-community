@@ -34,7 +34,7 @@ import { getSeen, setSeen } from '@/lib/seen';
 import { ORDER_ST, marketOn, shipOn, minsLeft, modOn, ordersVisible, stepIndex, useModules, type Order } from '@/lib/orders';
 import { logQuiet } from '@/lib/errors';
 
-type Tile = { icon: IonName; label: string; color: string; bg?: string; to: string; dot?: number };
+type Tile = { icon: IonName; label: string; color: string; bg?: string; to: string; dot?: number; dotColor?: string; labelColor?: string };
 
 export default function Home() {
   const { profile, isAdmin, pro, ownsPlaces, unread, unreadChats, unreadHall } = useAuth();
@@ -116,7 +116,7 @@ export default function Home() {
       ? `${tr('Qonşunuz bildirib')}: ${firstSignal.down.toLowerCase()}`
       : tr('Binanızda problem yoxdur');
   // ən son siqnal (kompleksdə, təsdiqlənməmiş və ya yeni təsdiqlənmiş — ən təzəsi)
-  const lastSignal = [...inc].filter((i) => i.kind !== 'diger' && (i.status === 'pending' || i.status === 'active'))
+  const lastSignal = [...inc].filter((i) => i.status === 'pending' || i.status === 'active')
     .sort((a, b) => new Date(b.last_report_at || b.created_at).getTime() - new Date(a.last_report_at || a.created_at).getTime())[0] || null;
   const myTop = myConfirmed[0] || mySignals[0];
   const upN = myTop?.restored_count || 0;
@@ -130,6 +130,12 @@ export default function Home() {
       ? tr('Sizdə də belədirsə — "Məndə də" basın')
       : [...utilities.map((k) => tr(k.label)), tr('İnternet')].join(' · ') + ' — ' + tr('qaydasındadır');
 
+  // Problemlər plitəsi: hələ «Məndə də» demədiyim canlı problemlərin sayı (siqnal da sayılır).
+  // Sarı — başqa yerdə siqnal; qırmızı — öz binamda/ərazimdə və ya təsdiqlənmiş kütləvi problem.
+  const probLive = inc.filter((i) => (i.status === 'pending' || i.status === 'active') && !i.mine);
+  const probN = probLive.length;
+  const probRed = probLive.some((i) => affects(i) || i.level === 'mass' || (i.status === 'active' && i.scope !== 'building'));
+
   // hər bölmənin bir yeri: alt menyuda olanlar (Xidmət, İcma, Xəritə) burada təkrarlanmır
   // «Hər şey bir yerdə» — istifadəyə görə sıra: Müzakirə, Xidmətlər, Problemlər, Tədbirlər… Yolüstü və Bonuslar aşağıda.
   // Rəng mənası: ikonlar neytral; qırmızı/narıncı — yalnız problem/təcili, sarı — bonus/partnyor. Bağlı/boş modullar görünmür.
@@ -137,7 +143,7 @@ export default function Home() {
   const tiles: Tile[] = [
     ...(modOn(mods, 'community') ? [{ icon: 'people-outline', label: tr('Müzakirə'), ...N, to: '/hall', dot: unreadHall || 0 } as Tile] : []),
     ...(modOn(mods, 'services') ? [{ icon: 'construct-outline', label: tr('Xidmətlər'), ...N, to: '/(tabs)/services' } as Tile] : []),
-    { icon: 'flash-outline', label: tr('Problemlər'), color: C.warn, bg: C.warnSoft, to: '/problems' },
+    { icon: 'flash-outline', label: tr('Problemlər'), color: probN && probRed ? C.red : C.warn, bg: probN ? (probRed ? C.redSoft : C.yellowSoft) : C.warnSoft, to: '/problems', dot: probN, dotColor: probRed ? C.red : C.yellow, labelColor: probN && probRed ? C.red : undefined },
     ...(modOn(mods, 'events') ? [{ icon: 'balloon-outline', label: tr('Tədbirlər'), ...N, to: '/events', dot: mods?.events_today || 0 } as Tile] : []),
     ...(ordersVisible(mods) ? [{ icon: 'bag-handle-outline', label: tr('Sifariş ver'), ...N, to: '/order' } as Tile] : []),
     ...(modOn(mods, 'ann') ? [{ icon: 'megaphone-outline', label: tr('Elanlar'), ...N, to: '/elanlar' } as Tile] : []),
@@ -295,7 +301,7 @@ export default function Home() {
         )}
 
         {/* gündə ən çox bir təklif: bildirişlər / tur / Yeniliklər / heyvan sualı */}
-        <HomePopups userId={profile?.id} createdAt={profile?.created_at} petsOn={modOn(mods, 'pets')} />
+        <HomePopups userId={profile?.id} createdAt={profile?.created_at} petsOn={modOn(mods, 'pets')} hasChar={!!profile?.asst_char} />
 
         <Text style={hs.sec}>{tr('Hər şey bir yerdə')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, backgroundColor: '#fff', borderRadius: 24, paddingVertical: 16, paddingHorizontal: 6, ...shadow }}>
@@ -309,9 +315,9 @@ export default function Home() {
             <Pressable key={x.to} onPress={() => { Haptics.selectionAsync().catch(logQuiet); if (ids.length) sn.markRead(ids); if (extra) { setSeen('pets'); setNewPets(0); } router.push(x.to as never); }} style={({ pressed }) => [{ width: `${100 / cols}%`, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityLabel={hot ? `${x.label}, ${ids.length + extra} ${tr('yeni')}` : x.label}>
               <View style={[hs.tileIcon, { backgroundColor: hot ? C.yellow : x.bg || C.iconBg }, hot && { borderWidth: 2, borderColor: C.dark }]}>
                 <Ionicons name={hot ? (x.icon.replace(/-outline$/, '') as IonName) : x.icon} size={24} color={hot ? C.dark : x.color} />
-                {n ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.red, borderWidth: 2, borderColor: C.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: '#fff', fontSize: 10.5, fontWeight: '700' }} maxFontSizeMultiplier={1}>{n > 99 ? '99+' : n}</Text></View> : null}
+                {n ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: ids.length || extra ? C.red : x.dotColor || C.red, borderWidth: 2, borderColor: C.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Text style={{ color: !ids.length && !extra && x.dotColor === C.yellow ? C.dark : '#fff', fontSize: 10.5, fontWeight: '700' }} maxFontSizeMultiplier={1}>{n > 99 ? '99+' : n}</Text></View> : null}
               </View>
-              <Text style={[hs.tileText, hot && { fontWeight: '800', color: C.dark }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{x.label}</Text>
+              <Text style={[hs.tileText, x.labelColor ? { fontWeight: '800', color: x.labelColor } : null, hot && { fontWeight: '800', color: C.dark }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{x.label}</Text>
             </Pressable>
             );
           })}

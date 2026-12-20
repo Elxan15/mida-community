@@ -230,4 +230,9 @@ export const RU_D: Record<string, string> = {
   "Qısa tanışlıq": "Короткое знакомство",
   "Kim hansı versiyadadır — iPhone və Android, kim yeniləməyib": "Кто на какой версии — iPhone и Android, кто не обновился",
   "Tam tur və hər imkanın mini turu: önizlə, seçdiyinə göndər, statistika": "Полный тур и мини-туры: предпросмотр, отправка выбранным, статистика",
+"Heyvanımı əlavə et — asistanım olsun": "Добавить питомца — пусть будет ассистентом",
+  "Bələdçinizi seçin": "Выберите своего гида",
+  "Tətbiqdə sizə kömək edəcək. Sonra istənilən vaxt dəyişə bilərsiniz.": "Он будет помогать вам в приложении. Позже можно сменить в любое время.",
+  "Və ya öz heyvanınız": "Или ваш питомец",
+  "Heyvanınız sizə yemək, su, gəzinti vaxtını xatırladacaq.": "Питомец напомнит о еде, воде и прогулке.",
 };

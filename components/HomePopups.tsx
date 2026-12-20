@@ -4,13 +4,14 @@ import { PushNudge, pushNudgeDue } from './PushNudge';
 import { WhatsNew, whatsNewDue } from './WhatsNew';
 import { TourCard, tourDue } from './TourCard';
 import { PetPrompt, petPromptDue } from './PetBits';
+import { AsstPick, asstPickDue } from './AsstPick';
 import { logQuiet } from '@/lib/errors';
 
 /** Ana səhifədə gündə ən çox BİR pəncərə/təklif.
- *  Növbə (vaciblik sırası ilə): bildirişlər bağlıdır → tur → Yeniliklər → «evinizdə heyvan var?».
+ *  Növbə (vaciblik sırası ilə): bələdçi seçimi (ilk giriş) → bildirişlər bağlıdır → tur → Yeniliklər → «evinizdə heyvan var?».
  *  Bu gün hansının seçildiyi telefonda saxlanılır: bağlanandan sonra həmin gün başqası çıxmır, qalanları sonrakı günlərə qalır. */
 const KEY = 'mida.home.popday';
-type PopId = 'push' | 'tour' | 'new' | 'pet';
+type PopId = 'asst' | 'push' | 'tour' | 'new' | 'pet';
 type Day = { day: string; id: PopId | null; queue?: PopId[] };
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -30,13 +31,14 @@ async function pickToday(cands: { id: PopId; due: () => Promise<boolean> }[]): P
   return due[0];
 }
 
-export function HomePopups({ userId, createdAt, petsOn }: { userId?: string | null; createdAt?: string | null; petsOn: boolean }) {
+export function HomePopups({ userId, createdAt, petsOn, hasChar = true }: { userId?: string | null; createdAt?: string | null; petsOn: boolean; hasChar?: boolean }) {
   const [pick, setPick] = useState<PopId | null>(null);
   useEffect(() => {
     if (!userId) return;
     let alive = true;
     const oldEnough = !!createdAt && Date.now() - new Date(createdAt).getTime() > 3 * 86400000;
     pickToday([
+      { id: 'asst', due: () => asstPickDue(hasChar) }, // ilk girişdə — bələdçi seçimi
       { id: 'push', due: pushNudgeDue },
       { id: 'tour', due: tourDue },
       { id: 'new', due: () => whatsNewDue(createdAt) },
@@ -44,6 +46,7 @@ export function HomePopups({ userId, createdAt, petsOn }: { userId?: string | nu
     ]).then((id) => { if (alive) setPick(id); });
     return () => { alive = false; };
   }, [userId, createdAt, petsOn]);
+  if (pick === 'asst') return <AsstPick />;
   if (pick === 'push') return <PushNudge />;
   if (pick === 'tour') return <TourCard />;
   if (pick === 'new') return <WhatsNew />;

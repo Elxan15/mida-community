@@ -551,19 +551,25 @@ export default function Ai() {
       </Pressable>
     </Modal>
     <Sheet visible={persona} onClose={() => { AsyncStorage.setItem(PERSONA_ASKED, '1').catch(logQuiet); setPersona(false); }} title={tr('Asistanın kim olsun?')} sub={tr('Birini seç — adını da istəsən dəyiş.')}>
+      {/* Elxan əsas (böyük), digərləri yanda */}
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {CHARS.map((c) => {
-          const on = !pf.pet && pf.char === c.k;
-          return (
-            <Pressable key={c.k} onPress={() => { Haptics.selectionAsync().catch(logQuiet); const auto = !pf.name || CHARS.some((x) => tr(x.name) === pf.name);
-              setPf({ ...pf, char: c.k, pet: null, ...(auto ? { name: tr(c.name) } : {}) }); }} accessibilityRole="button" accessibilityState={{ selected: on }}
-              style={{ flex: 1, alignItems: 'center', gap: 4, padding: 6, borderRadius: 20, borderWidth: 2, borderColor: on ? C.teal : C.line, backgroundColor: on ? C.tealSoft : '#fff' }}>
-              <AsstAvatar char={c.k} mood={on ? 'greeting' : 'idle'} tick={on ? 1 : 0} live={false} size={84} radius={18} />
-              <Text style={{ fontWeight: '900', color: C.ink, fontSize: 13, textAlign: 'center' }} numberOfLines={1}>{tr(c.name)}</Text>
-              <Text style={{ color: C.muted, fontSize: 10.5, textAlign: 'center' }} numberOfLines={2}>{tr(c.sub)}</Text>
-            </Pressable>
-          );
-        })}
+        {[CHARS.slice(0, 1), CHARS.slice(1)].map((grp, gi) => (
+          <View key={gi} style={{ flex: gi ? 1 : 1.4, gap: 8 }}>
+            {grp.map((c) => {
+              const on = !pf.pet && pf.char === c.k;
+              const big = gi === 0;
+              return (
+                <Pressable key={c.k} onPress={() => { Haptics.selectionAsync().catch(logQuiet); const auto = !pf.name || CHARS.some((x) => tr(x.name) === pf.name);
+                  setPf({ ...pf, char: c.k, pet: null, ...(auto ? { name: tr(c.name) } : {}) }); }} accessibilityRole="button" accessibilityState={{ selected: on }}
+                  style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: big ? 4 : 2, padding: big ? 10 : 6, borderRadius: big ? 22 : 18, borderWidth: 2, borderColor: on ? C.teal : C.line, backgroundColor: on ? C.tealSoft : '#fff' }}>
+                  <AsstAvatar char={c.k} mood={on ? 'greeting' : 'idle'} tick={on ? 1 : 0} live={false} size={big ? 112 : 56} radius={big ? 22 : 14} />
+                  <Text style={{ fontWeight: '900', color: C.ink, fontSize: big ? 16 : 12.5, textAlign: 'center' }} numberOfLines={1}>{tr(c.name)}</Text>
+                  {big ? <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }} numberOfLines={2}>{tr(c.sub)}</Text> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
       </View>
       {buddy?.mine?.length ? (
         <View style={{ gap: 6 }}>
@@ -585,7 +591,7 @@ export default function Ai() {
       ) : (
         <Pressable onPress={() => { setPersona(false); router.push('/pets/new'); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ionicons name="paw-outline" size={18} color="#A55C12" />
-          <Text style={{ color: '#A55C12', fontWeight: '800' }}>{tr('Ev heyvanın var? Onu asistan et')}</Text>
+          <Text style={{ color: '#A55C12', fontWeight: '800' }}>{tr('Heyvanımı əlavə et — asistanım olsun')}</Text>
         </Pressable>
       )}
       {!pf.pet ? (
