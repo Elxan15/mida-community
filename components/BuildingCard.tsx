@@ -23,7 +23,7 @@ const ORANGE = '#D9731A';
  */
 export function BuildingCard({ stamp, onChange }: { stamp?: unknown; onChange?: () => void }) {
   const { profile } = useAuth();
-  const { data, reload } = useLoad<BuildingLive | null>(() => loadBuildingLive(), [profile?.id, profile?.building_id]);
+  const { data, reload, loading } = useLoad<BuildingLive | null>(() => loadBuildingLive(), [profile?.id, profile?.building_id]);
   const [busy, setBusy] = useState(false);
   const [first, setFirst] = useState(true);
   useEffect(() => {
@@ -54,7 +54,23 @@ export function BuildingCard({ stamp, onChange }: { stamp?: unknown; onChange?: 
     );
   }
 
-  const color = top ? ORANGE : C.green;
+  // məlumat gəlməyibsə «hər şey qaydasındadır» demirik — boz
+  if (!data) {
+    return (
+      <Pressable onPress={() => reload()} style={({ pressed }) => [bs.card, { backgroundColor: '#7A8584' }, pressed && { opacity: 0.92 }]} accessibilityRole="button">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={bs.icon}>{!loading ? <Ionicons name="cloud-offline" size={24} color="#fff" /> : <ActivityIndicator color="#fff" />}</View>
+          <View style={{ flex: 1 }}>
+            <Text style={bs.title}>{!loading ? tr('Binanın vəziyyəti yüklənmədi') : tr('Binanın vəziyyəti yoxlanılır…')}</Text>
+            <Text style={bs.sub}>{!loading ? tr('İnterneti yoxlayın və toxunun — yenidən cəhd edək') : tr('Bir neçə saniyə')}</Text>
+          </View>
+        </View>
+      </Pressable>
+    );
+  }
+
+  // narıncı — siqnal (təsdiq gözləyir), qırmızı — təsdiqlənmiş problem, yaşıl — qaydasındadır / bərpa olunub
+  const color = top ? (top.status === 'active' ? C.red : ORANGE) : C.green;
   const k = top ? kindOf(top.kind) : fixed ? kindOf(fixed.kind) : null;
   const n = top ? Math.max(top.same_building || 0, top.confirm_count || 0) : 0;
   const title = top ? downOf(top.kind, top.weak) : fixed ? tr(k!.up) : tr('Binanızda problem yoxdur');

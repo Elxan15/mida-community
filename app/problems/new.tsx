@@ -11,6 +11,7 @@ import { useGeo } from '@/lib/geo';
 import { useLayout } from '@/lib/layout';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { EmergencyCard } from '@/components/Emergency';
 
 export default function NewProblem() {
   const { profile, isAdmin } = useAuth();
@@ -77,6 +78,7 @@ export default function NewProblem() {
           );
         })}
       </View>
+      <EmergencyCard kind={kind} />
       {kindOf(kind).weak && kind !== 'diger' ? (
         <>
           <Text style={s.label}>{tr('Vəziyyət')}</Text>

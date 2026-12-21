@@ -17,6 +17,7 @@ import { tr } from '@/lib/i18n';
 import { call } from '@/lib/phone';
 import { askRestored, restoreLabel } from '@/lib/restore';
 import { logQuiet } from '@/lib/errors';
+import { EmergencyCard } from '@/components/Emergency';
 
 export default function ProblemScreen() {
   const { id, ask } = useLocalSearchParams<{ id: string; ask?: string }>();
@@ -110,6 +111,7 @@ export default function ProblemScreen() {
         footer={<Composer kind="incident" id={Number(id)} replyTo={replyTo} setReplyTo={setReplyTo} onSent={th.reload} />}
       >
         <Stack.Screen options={{ title: k.label }} />
+        {i.status === 'active' || i.status === 'pending' ? <EmergencyCard kind={i.kind} /> : null}
         <View style={{ backgroundColor: hero, borderRadius: 28, padding: 18, gap: 14 }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <View style={{ backgroundColor: 'rgba(255,255,255,.18)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99 }}>
