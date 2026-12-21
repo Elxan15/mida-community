@@ -293,4 +293,6 @@ export const RU_D: Record<string, string> = {
 "Bütün MİDA": "Весь MİDA",
   "Ərazim": "Мой район",
   "Binam": "Мой дом",
+"Yazışmada axtar": "Поиск в переписке",
+  "Söz yazın…": "Введите слово…",
 };

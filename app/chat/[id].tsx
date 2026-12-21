@@ -49,6 +49,20 @@ export default function ChatScreen() {
   const { id, name: pName, avatar: pAvatar, share: pShare } = useLocalSearchParams<{ id: string; name?: string; avatar?: string; share?: string }>();
   const convId = Number(id);
   const lastCid = useRef<{ body: string; cid: string } | null>(null);
+  // yazışmada axtarış (serverdə — köhnə mesajlar da tapılır)
+  const [findOpen, setFindOpen] = useState(false);
+  const [fq, setFq] = useState('');
+  const [found, setFound] = useState<Msg[]>([]);
+  useEffect(() => {
+    const q = fq.trim().replace(/[%_,()]/g, '');
+    if (!findOpen || q.length < 2) { setFound([]); return; }
+    const t = setTimeout(() => {
+      supabase.from('messages').select('*').eq('conv_id', convId).is('deleted_at', null).ilike('body', `%${q}%`)
+        .order('id', { ascending: false }).limit(40)
+        .then(({ data }) => setFound((data || []) as Msg[]), logQuiet);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [fq, findOpen, convId]);
   // bu söhbət açıq ikən onun bildirişləri ekrana çıxmasın
   useFocusEffect(useCallback(() => { setActiveChat({ screen: 'chat', id: convId }); return () => setActiveChat(null); }, [convId]));
   const { profile, refreshUnread, pro } = useAuth();
@@ -355,9 +369,14 @@ export default function ChatScreen() {
       <ChatHeader
         onPressTitle={other ? () => router.push(otherPro ? `/services/pro/${other.id}` : `/user/${other.id}`) : undefined}
         right={(
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+          <Pressable onPress={() => setFindOpen(true)} hitSlop={10} accessibilityLabel={tr('Yazışmada axtar')} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+            <Ionicons name="search" size={19} color={C.ink} />
+          </Pressable>
           <Pressable onPress={menu} hitSlop={10} accessibilityLabel={tr('Seçimlər')} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
             <Ionicons name="ellipsis-horizontal" size={21} color={C.ink} />
           </Pressable>
+          </View>
         )}>
         <Avatar name={other?.full_name || pName} url={other?.avatar_url || pAvatar} size={40} />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -532,6 +551,17 @@ export default function ChatScreen() {
           </View>
         )}
       </KeyboardView>
+      <Sheet visible={findOpen} onClose={() => { setFindOpen(false); setFq(''); }} title={tr('Yazışmada axtar')}>
+        <TextInput value={fq} onChangeText={setFq} autoFocus placeholder={tr('Söz yazın…')} placeholderTextColor={C.muted}
+          style={{ backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: C.line, paddingHorizontal: 14, height: 46, fontSize: 16, color: C.ink }} />
+        {fq.trim().length >= 2 && !found.length ? <Text style={s.muted}>{tr('Tapılmadı')}</Text> : null}
+        {found.map((m) => (
+          <View key={m.id} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line, gap: 2 }}>
+            <Text style={{ fontSize: 12, color: C.muted, fontWeight: '700' }}>{m.sender_id === me ? tr('Siz') : other?.full_name || ''} · {new Date(m.created_at).toLocaleString('az-AZ', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Text>
+            <Text style={{ color: C.ink }} numberOfLines={3}>{m.body}</Text>
+          </View>
+        ))}
+      </Sheet>
       <ImageViewer urls={viewer?.urls || []} index={viewer?.i || 0} visible={!!viewer} onClose={() => setViewer(null)} />
       <CardSheet kind={sheet} onClose={() => setSheet(null)} onSend={async (meta, note) => { await send(sheet!, { body: note || undefined, meta }); }} />
       <MeetSheet visible={meetOpen} onClose={() => setMeetOpen(false)}
