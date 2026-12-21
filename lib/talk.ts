@@ -359,6 +359,9 @@ const RU: Record<string, string[]> = {
 };
 const RU_UNK = ['Хм, этого я пока не знаю. Попробуй написать иначе или выбери кнопку ниже.', 'Не совсем понял. Можешь сказать по-другому?', 'Этого я ещё не умею — но учусь!'];
 
+// salamdan sonra gələn, müraciət olmayan sözlər (müraciət forması)
+const FILLER = /^(dost|dostum|qardas|qardasim|qaqa|bala|balam|eziz|ezizim|can|canim|xanim|bey|ay|hey|elxan|leyla|eflatun|baba|nene|necesen|aleykum|aleykum|ve|hamiya|haminiza|drug|brat)$/;
+
 /** Mətn söhbət niyyətidirsə cavab qaytarır; deyilsə null (onda serverə gedir). */
 export function talk(text: string, c: TalkCtx): TalkReply | null {
   const cus = c.pet ? null : customFor(text, c);
@@ -379,6 +382,11 @@ export function talk(text: string, c: TalkCtx): TalkReply | null {
       const r2 = talk(t.replace(/^ (salam|salamlar|selam|hey|hi|hello|privet|zdravstvuyte)\w* /, ' '), c);
       if (r2) return { ...r2, k: r2.k, text: `${c.ru ? 'Привет' : c.pet ? '' : 'Salam'}${c.ru || !c.pet ? '! ' : ''}${r2.text}`.trim() };
     }
+    // «Salam, mənə usta lazımdır» — salamdan sonra əsl müraciət var: salam kimi yox, müraciət kimi (serverə)
+    const names = [c.name, c.user].filter(Boolean).map((x) => norm(String(x)).trim());
+    const rest = t.replace(/^ (salam|salamlar|salam aleykum|selam|hey|hi|hello|privet|zdravstvuyte|sabahin)\w* /, ' ')
+      .trim().split(' ').filter((w) => w && !FILLER.test(w) && !names.includes(w));
+    if (rest.length) return null;
   }
   if (c.pet) return petReply(it.k, c, it.mood);
   if (c.ru && RU[it.k] && it.k !== 'time' && it.k !== 'date') return { text: fill(pickFresh('ru' + it.k, RU[it.k]), c), mood: it.mood, actions: it.actions, k: it.k };

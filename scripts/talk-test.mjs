@@ -27,6 +27,12 @@ const T = [
   ['elektrik lazımdır', null], ['işıqçı lazımdır', null], ['kombi ustası', null], ['su yoxdur', null], ['işıq var?', null], ['aptek hardadır', null],
   ['tibb bacısı lazımdır', null], ['karqomat hardadır', null], ['lift xarabdır', null], ['kondisioner ustası lazımdır', null], ['market', null],
   ['qaz kəsilib', null], ['santexnik nömrəsi', null], ['usta lazımdır', null],
+  // salam + əsl müraciət — salam kimi yox, müraciət kimi (serverə)
+  ['Salam, mənə usta lazımdır', null], ['salam usta lazimdi', null], ['slm su yoxdu', null], ['Salam, lift işləmir', null],
+  ['salam aptek hardadir', null], ['Salam! Kombi ustası lazımdır', null], ['privet нужен электрик', null], ['salam isiq yoxdur', null],
+  ['salam qaz kesilib', null], ['salam, elektrik lazımdır', null],
+  // yazı səhvləri / qısa salam variantları — yenə salam
+  ['salam dostum', 'hello'], ['salam elxan', 'hello'], ['salam qardaş', 'hello'], ['salam əzizim', 'hello'],
 ];
 let ok = 0; const bad = [];
 for (const [q, want] of T) {
