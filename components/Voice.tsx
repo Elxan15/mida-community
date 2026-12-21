@@ -7,6 +7,7 @@ import { decode } from 'base64-arraybuffer';
 import { supabase } from '@/lib/supabase';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { chatPath, privateMediaOn, toPriv, useSigned } from '@/lib/privateMedia';
 
 /**
  * Səs yazma — əlavə paket olmadan: WebView içində mikrofon (Web Audio) → WAV (16 kHz, mono).
@@ -58,8 +59,8 @@ async function micAllowed() {
   return r === PermissionsAndroid.RESULTS.GRANTED;
 }
 
-export function VoiceRecorder({ visible, userId, onClose, onDone, title }: {
-  visible: boolean; userId: string; onClose: () => void; onDone: (url: string) => void; title?: string;
+export function VoiceRecorder({ visible, userId, onClose, onDone, title, conv }: {
+  visible: boolean; userId: string; onClose: () => void; onDone: (url: string) => void; title?: string; conv?: number;
 }) {
   const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState<boolean | null>(null);
@@ -82,10 +83,19 @@ export function VoiceRecorder({ visible, userId, onClose, onDone, title }: {
     if (m.wav) {
       setBusy(true);
       try {
-        const path = `${userId}/voice/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.wav`;
-        const { error } = await supabase.storage.from('uploads').upload(path, decode(m.wav), { contentType: 'audio/wav', upsert: false });
-        if (error) throw error;
-        onDone(supabase.storage.from('uploads').getPublicUrl(path).data.publicUrl);
+        const name = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}.wav`;
+        // şəxsi söhbət: qapalı yaddaş (admin rejimi açıbsa)
+        if (conv != null && (await privateMediaOn())) {
+          const path = chatPath(conv, userId, name);
+          const { error } = await supabase.storage.from('chat').upload(path, decode(m.wav), { contentType: 'audio/wav', upsert: false });
+          if (error) throw error;
+          onDone(toPriv(path));
+        } else {
+          const path = `${userId}/voice/${name}`;
+          const { error } = await supabase.storage.from('uploads').upload(path, decode(m.wav), { contentType: 'audio/wav', upsert: false });
+          if (error) throw error;
+          onDone(supabase.storage.from('uploads').getPublicUrl(path).data.publicUrl);
+        }
       } catch (e) {
         Alert.alert(tr('Səs göndərilmədi'), (e as Error).message);
       } finally {
@@ -127,7 +137,8 @@ export function VoiceRecorder({ visible, userId, onClose, onDone, title }: {
 }
 
 /** Səsi dinləmək — kiçik oynadıcı (WAV, hər iki platformada) */
-export function VoicePlayer({ url, onPlay, dark }: { url: string; onPlay?: () => void; dark?: boolean }) {
+export function VoicePlayer({ url: raw, onPlay, dark }: { url: string; onPlay?: () => void; dark?: boolean }) {
+  const url = useSigned(raw);
   const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:${dark ? '#14211F' : '#F3F1EA'}}audio{width:100%;height:44px;display:block}</style></head>
 <body><audio controls preload="metadata" src="${url.replace(/"/g, '')}" onplay="window.ReactNativeWebView.postMessage('play')"></audio></body></html>`;
   return (

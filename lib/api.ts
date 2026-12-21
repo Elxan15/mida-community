@@ -5,6 +5,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { decode } from 'base64-arraybuffer';
 import { supabase } from './supabase';
 import { logQuiet } from './errors';
+import { chatPath, privateMediaOn, toPriv } from './privateMedia';
 
 /** Qalereyadan və ya kameradan şəkil seçir, kiçildib sıxır və "uploads" bucket-ə yükləyir.
  *  Kvadrat kəsmə yoxdur — şəkil olduğu kimi qalır, sadəcə 1600px-ə qədər kiçildilir (yer qənaəti). */
@@ -34,17 +35,21 @@ export async function pickAndUpload(userId: string, folder = 'img', camera = fal
 export type Picked = { uri: string; width?: number; height?: number };
 
 /** Bir şəkli sıxıb (1280px, JPEG 68%) və 400px kiçik nüsxə (thumbnail) ilə yükləyir. 2 dəfə təkrar cəhd edir. */
-export async function uploadImage(userId: string, folder: string, a: Picked): Promise<string> {
+export async function uploadImage(userId: string, folder: string, a: Picked, opt?: { conv?: number }): Promise<string> {
   const big = Math.max(a.width || 0, a.height || 0);
   const fit = (max: number) => (big > max || !big ? [{ resize: (a.width || 1) >= (a.height || 0) ? { width: max } : { height: max } }] : []);
   const main = await ImageManipulator.manipulateAsync(a.uri, fit(1280), { compress: 0.68, format: ImageManipulator.SaveFormat.JPEG, base64: true });
   const small = await ImageManipulator.manipulateAsync(a.uri, fit(360), { compress: 0.58, format: ImageManipulator.SaveFormat.JPEG, base64: true }).catch(logQuiet);
   if (!main.base64) throw new Error('Şəkil oxunmadı');
-  const base = `${userId}/${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const name = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  // şəxsi söhbət: qapalı yaddaş (admin rejimi açıbsa)
+  const priv = opt?.conv != null && (await privateMediaOn());
+  const bucket = priv ? 'chat' : 'uploads';
+  const base = priv ? chatPath(opt!.conv!, userId, name) : `${userId}/${folder}/${name}`;
   const put = async (path: string, b64: string) => {
     let last: unknown;
     for (let i = 0; i < 3; i++) {
-      const { error } = await supabase.storage.from('uploads').upload(path, decode(b64), { contentType: 'image/jpeg', upsert: true });
+      const { error } = await supabase.storage.from(bucket).upload(path, decode(b64), { contentType: 'image/jpeg', upsert: !priv });
       if (!error) return;
       last = error;
       await new Promise((r) => setTimeout(r, 800 * (i + 1)));
@@ -53,6 +58,7 @@ export async function uploadImage(userId: string, folder: string, a: Picked): Pr
   };
   await put(`${base}.m.jpg`, main.base64);
   if (small?.base64) await put(`${base}.t.jpg`, small.base64).catch(logQuiet);
+  if (priv) return toPriv(`${base}.m.jpg`);
   return supabase.storage.from('uploads').getPublicUrl(`${base}.m.jpg`).data.publicUrl;
 }
 

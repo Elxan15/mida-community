@@ -230,7 +230,7 @@ export default function ChatScreen() {
     try {
       const urls: string[] = [];
       for (let i = 0; i < p.photos.length; i++) {
-        urls.push(await uploadImage(me, 'chat', p.photos[i]));
+        urls.push(await uploadImage(me, 'chat', p.photos[i], { conv: convId }));
         setPending((x) => x.map((y) => (y.key === p.key ? { ...y, done: i + 1 } : y)));
       }
       await send('photo', { photos: urls });
@@ -528,7 +528,7 @@ export default function ChatScreen() {
       <CardSheet kind={sheet} onClose={() => setSheet(null)} onSend={async (meta, note) => { await send(sheet!, { body: note || undefined, meta }); }} />
       <MeetSheet visible={meetOpen} onClose={() => setMeetOpen(false)}
         onSend={async (p) => { await send('meet', { lat: p.lat, lng: p.lng, body: p.note || undefined, meta: { at: p.at, ...(p.price ? { price: p.price } : {}) } }); }} />
-      {me ? <VoiceRecorder visible={voiceOpen} userId={me} title={tr('Səsli mesaj')} onClose={() => setVoiceOpen(false)}
+      {me ? <VoiceRecorder visible={voiceOpen} userId={me} conv={convId} title={tr('Səsli mesaj')} onClose={() => setVoiceOpen(false)}
         onDone={(url) => { setVoiceOpen(false); send('voice', { meta: { url } }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); }} /> : null}
       <Sheet visible={attach} onClose={() => setAttach(false)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 18, paddingTop: 4 }}>

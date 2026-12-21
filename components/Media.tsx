@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { pickImages, thumbOf, uploadImage, type Picked } from '@/lib/api';
 import { C, R } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { useSigned } from '@/lib/privateMedia';
 
 /** Tam ekran şəkil baxışı: kəsilmədən (contain), sürüşdürməklə keçid, iki barmaqla böyütmə */
 export function ImageViewer({ urls, index = 0, visible, onClose }: { urls: string[]; index?: number; visible: boolean; onClose: () => void }) {
@@ -47,7 +48,8 @@ export function ImageViewer({ urls, index = 0, visible, onClose }: { urls: strin
   );
 }
 
-function ZoomImage({ uri, w, h }: { uri: string; w: number; h: number }) {
+function ZoomImage({ uri: raw, w, h }: { uri: string; w: number; h: number }) {
+  const uri = useSigned(raw);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const img = <Image source={{ uri }} style={{ width: w, height: h }} resizeMode="contain" onLoadEnd={() => setLoading(false)} onError={() => setFailed(true)} />;
@@ -100,12 +102,15 @@ export function Thumbs({ urls, size = 84, onRemove }: { urls: string[]; size?: n
 
 /** Kiçik nüsxəni göstərir, yoxdursa orijinala keçir */
 export function Thumb({ uri, size, w, h, radius = 12 }: { uri: string; size?: number; w?: number | `${number}%`; h?: number; radius?: number }) {
-  const [src, setSrc] = useState(thumbOf(uri));
-  useEffect(() => setSrc(thumbOf(uri)), [uri]);
+  const [full, setFull] = useState(false);
+  useEffect(() => setFull(false), [uri]);
+  const small = useSigned(thumbOf(uri));
+  const big = useSigned(full ? uri : null);
+  const src = full ? big : small;
   return (
     <Image
-      source={{ uri: src }}
-      onError={() => src !== uri && setSrc(uri)}
+      source={src ? { uri: src } : undefined}
+      onError={() => { if (!full && thumbOf(uri) !== uri) setFull(true); }}
       style={{ width: w ?? size, height: h ?? size, borderRadius: radius, backgroundColor: '#E6EBEA' }}
       resizeMode="cover"
     />
