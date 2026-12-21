@@ -35,6 +35,8 @@ const GROUPS: [string, Item[]][] = [
     { k: 'rides', icon: 'car', t: 'Yolüstü', sub: 'Birgə yol' },
     { k: 'pets', icon: 'paw', t: 'Balaca sakinlər', sub: 'Ev heyvanları qalereyası, itən/tapılan heyvan elanları', more: '/pets' },
     { k: 'events', icon: 'balloon', t: 'Tədbir və əyləncə', sub: 'Təqvim, təklif, gəlirəm, xatırlatma', more: '/events' },
+    { k: 'borrow', icon: 'hammer', t: 'Qonşudan götür', sub: 'Drel, nərdivan və s. müvəqqəti paylaşmaq', more: '/borrow' },
+    { k: 'initiatives', icon: 'bulb', t: 'Sakin təşəbbüsləri', sub: 'Abadlıq, təmizlik layihələri — dəstək və icra vəziyyəti', more: '/initiatives' },
   ]],
   ['Digər', [
     { k: 'discounts', icon: 'storefront', t: 'Endirimlər', sub: 'Partnyor endirimləri, həftənin partnyoru', more: '/admin/partners' },
