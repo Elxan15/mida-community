@@ -17,10 +17,15 @@ import { tr } from '@/lib/i18n';
 export default function Community() {
   const { isAdmin, profile } = useAuth();
   const [kind, setKind] = useState<string | null>(null);
+  // lent: bütün kompleks / mənim ərazim / mənim binam
+  const [scope, setScope] = useState<'all' | 'area' | 'building'>('all');
   // son görülən yazılar dərhal göstərilir (filtr seçiləndə — öz açarı ilə)
-  const { data, refresh, refreshing } = useWarmLoad(`community:${kind || 'all'}`, async () => {
-    let q = supabase.from('posts').select('*').neq('status', 'hidden').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(80);
+  const { data, refresh, refreshing } = useWarmLoad(`community:${kind || 'all'}:${scope}`, async () => {
+    // vacib (sabitlənmiş, təcili) yuxarıda, sonra ən təzəsi
+    let q = supabase.from('posts').select('*').neq('status', 'hidden').order('pinned', { ascending: false }).order('urgent', { ascending: false }).order('created_at', { ascending: false }).limit(80);
     if (kind) q = q.eq('kind', kind);
+    if (scope === 'area' && profile?.area_id) q = q.eq('area_id', profile.area_id);
+    if (scope === 'building' && profile?.building_id) q = q.eq('building_id', profile.building_id);
     const [p, polls] = await Promise.all([q, supabase.from('polls').select('*').order('is_active', { ascending: false }).order('created_at', { ascending: false }).limit(10)]);
     const posts = (p.data as Post[]) || [];
     const ids = [...new Set(posts.map((x) => x.author_id))];
@@ -35,7 +40,7 @@ export default function Community() {
       polls: (polls.data as Poll[]) || [],
       names: Object.fromEntries(((ppl.data as { id: string; full_name: string }[]) || []).map((x) => [x.id, x.full_name])),
     };
-  }, [kind]);
+  }, [kind, scope]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
@@ -77,6 +82,14 @@ export default function Community() {
           </View>
         </View>
 
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {([['all', 'Bütün MİDA'], ['area', 'Ərazim'], ['building', 'Binam']] as const).map(([k, l]) => (
+            <Pressable key={k} onPress={() => setScope(k)} accessibilityRole="button" accessibilityState={{ selected: scope === k }}
+              style={{ flex: 1, minHeight: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: scope === k ? C.dark : '#fff', borderWidth: 1, borderColor: scope === k ? C.dark : C.line }}>
+              <Text style={{ fontWeight: '800', fontSize: 12.5, color: scope === k ? '#fff' : C.ink }}>{tr(l)}</Text>
+            </Pressable>
+          ))}
+        </View>
         <Chips>
           <Chip label={tr('Hamısı')} active={!kind} onPress={() => setKind(null)} />
           {POST_KINDS.map((k) => <Chip key={k.key} label={k.short} icon={k.icon} active={kind === k.key} onPress={() => setKind(kind === k.key ? null : k.key)} />)}

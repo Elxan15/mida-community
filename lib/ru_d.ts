@@ -290,4 +290,7 @@ export const RU_D: Record<string, string> = {
   "xidmət sorğuları": "заявки на услуги",
   "Bildiriş alan cihaz": "Устройства с уведомлениями",
   "son 60 gün": "за 60 дней",
+"Bütün MİDA": "Весь MİDA",
+  "Ərazim": "Мой район",
+  "Binam": "Мой дом",
 };
