@@ -31,6 +31,8 @@ import { logQuiet } from '@/lib/errors';
 
 type Conv = { id: number; a: string; b: string; a_read_at: string | null; b_read_at: string | null; started_by?: string | null; accepted_at?: string | null; closed_by?: string | null; closed_at?: string | null };
 const CONV_COLS = 'id, a, b, a_read_at, b_read_at, started_by, accepted_at, closed_by, closed_at';
+const newCid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+
 type Pending = { key: string; photos: Picked[]; done: number; err?: string };
 const PAGE = 40;
 // göndərilməkdə olan (müvəqqəti, mənfi id) mesajlar həmişə ən yenidir
@@ -46,6 +48,7 @@ const dayKey = (iso: string) => new Date(iso).toDateString();
 export default function ChatScreen() {
   const { id, name: pName, avatar: pAvatar, share: pShare } = useLocalSearchParams<{ id: string; name?: string; avatar?: string; share?: string }>();
   const convId = Number(id);
+  const lastCid = useRef<{ body: string; cid: string } | null>(null);
   // bu söhbət açıq ikən onun bildirişləri ekrana çıxmasın
   useFocusEffect(useCallback(() => { setActiveChat({ screen: 'chat', id: convId }); return () => setActiveChat(null); }, [convId]));
   const { profile, refreshUnread, pro } = useAuth();
@@ -181,10 +184,12 @@ export default function ChatScreen() {
     loadingOlder.current = false;
   };
 
-  const send = async (kind: Msg['kind'], extra: { body?: string; photos?: string[]; lat?: number; lng?: number; request?: number; meta?: Record<string, unknown> } = {}) => {
+  const send = async (kind: Msg['kind'], extra: { body?: string; photos?: string[]; lat?: number; lng?: number; request?: number; meta?: Record<string, unknown>; cid?: string } = {}) => {
     const id2 = await rpc<number>('send_message_x', {
       p_conv: convId, p_kind: kind, p_body: extra.body ?? null, p_photos: extra.photos ?? [], p_lat: extra.lat ?? null, p_lng: extra.lng ?? null,
-      p_reply: reply?.id ?? null, p_request: extra.request ?? null, p_meta: extra.meta ?? null,
+      p_reply: reply?.id ?? null, p_request: extra.request ?? null,
+      // cid: eyni mesaj ikinci dəfə getsə server yenisini yaratmır
+      p_meta: { ...(extra.meta || {}), cid: extra.cid || newCid() },
     });
     setReply(null);
     supabase.from('messages').select('*').eq('id', id2).maybeSingle().then(({ data }) => { if (data) upsert(data as Msg); });
@@ -208,7 +213,10 @@ export default function ChatScreen() {
         upsert({ id: tid, conv_id: convId, sender_id: me || null, kind: 'text', body, photos: [], lat: null, lng: null, reply_to: rep?.id ?? null,
           request_id: null, edited_at: null, deleted_at: null, created_at: new Date().toISOString(), meta: { auto: false } } as Msg);
         try {
-          const realId = await send('text', { body });
+          // uğursuz cəhddən sonra eyni mətn yenə göndərilirsə — eyni cid (təkrar mesaj yaranmasın)
+          if (lastCid.current?.body !== body) lastCid.current = { body, cid: newCid() };
+          const realId = await send('text', { body, cid: lastCid.current.cid });
+          lastCid.current = null;
           setMsgs((x) => x.filter((m) => m.id !== tid && m.id !== realId).concat([{ ...(x.find((m) => m.id === tid) as Msg), id: realId }]).sort(byNewest));
         } catch (e) {
           setMsgs((x) => x.filter((m) => m.id !== tid));
