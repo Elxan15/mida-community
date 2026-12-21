@@ -17,6 +17,7 @@ import { tr } from '@/lib/i18n';
 import { BLUE } from '@/components/Verified';
 import { ReasonModal, type ReasonAsk } from '@/components/ReasonModal';
 import { logQuiet } from '@/lib/errors';
+import { exportCsv } from '@/lib/exportCsv';
 
 type PC = { strikes: number; limit: number; on: boolean; complaints: { id: number; reason: string; body: string | null; status: string; at: string; name: string }[]; bad_reviews: { id: number; stars: number; comment: string | null; at: string; name: string }[] };
 
@@ -77,6 +78,14 @@ export default function Users() {
           <Chip key={k} label={tr(l)} active={f === k} onPress={() => setF(k)} />
         ))}
       </Chips>
+      {/* şəxsi məlumat ixracı — yalnız baş admin */}
+      {isSuper && list.length ? (
+        <Btn title={`${tr('Excel (CSV) ixracı')} · ${list.length}`} kind="ghost" icon="download-outline"
+          onPress={() => exportCsv('mida-istifadeciler', [
+            ['Ad', 'Telefon', 'Bina', 'Mənzil', 'Rol', 'Status', 'Mavi tik', 'Bonus', 'Qeydiyyat'],
+            ...list.map((u) => [u.full_name, u.phone, u.building, u.apartment, u.role, u.status, u.verified ? 'bəli' : '', u.points, (u.created_at || '').slice(0, 10)]),
+          ]).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message))} />
+      ) : null}
       {list.slice(0, 300).map((u) => (
         <Card key={u.id} onPress={() => setSel(u)}>
           <Row>

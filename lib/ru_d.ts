@@ -295,4 +295,11 @@ export const RU_D: Record<string, string> = {
   "Binam": "Мой дом",
 "Yazışmada axtar": "Поиск в переписке",
   "Söz yazın…": "Введите слово…",
+"Ümumi idarəetmə": "Общее управление",
+  "Binalar və kommunal problemlər": "Дома и коммунальные проблемы",
+  "Sakinlər və moderasiya": "Жители и модерация",
+  "Ustalar, sifarişlər və partnyorlar": "Мастера, заказы и партнёры",
+  "Asistan və avtomatlaşdırma": "Ассистент и автоматизация",
+  "Audit və texniki nəzarət": "Аудит и технический контроль",
+  "Excel (CSV) ixracı": "Экспорт в Excel (CSV)",
 };

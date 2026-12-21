@@ -87,15 +87,16 @@ function AdminHomeInner() {
       ['settings', 'Parametrlər', 'Əlaqə nömrəsi, paylaşma mətni', '/admin/settings'],
     ]],
   ];
-  // 5 qrup: İnsanlar · Məzmun · Biznes · Ərazi · Sistem (bütün bölmələr qalır, yalnız yerləri dəyişir)
+  // 6 əsas istiqamət (bütün bölmələr qalır, yalnız yerləri dəyişir)
   const all = sections.flatMap(([, items]) => items);
   const pick = (...routes: string[]) => routes.map((r) => all.find((x) => x[3] === r)).filter(Boolean) as Item[];
   const groups: [string, Item[]][] = [
-    ['İnsanlar', pick(...(q.trim() ? ['/admin/activity'] : []), '/admin/week', '/admin/users', '/admin/tour', '/admin/trust', '/admin/testers', '/admin/complaints')],
-    ['Məzmun', pick('/admin/hall', '/admin/polls', '/admin/phonebook', '/admin/categories', '/events', '/pets', '/admin/push')],
-    ['Biznes', pick('/admin/services-report', '/admin/partners', '/admin/orders', '/emlak', '/admin/estate')],
-    ['Ərazi', pick('/admin/buildings')],
-    ['Sistem', pick('/admin/versions', '/admin/mfa', '/admin/modules', '/admin/settings', '/admin/automation', '/admin/ai', '/admin/usage', '/admin/storage')],
+    ['Ümumi idarəetmə', pick(...(q.trim() ? ['/admin/activity'] : []), '/admin/week', '/admin/modules', '/admin/settings', '/admin/announce', '/admin/push', '/admin/tour')],
+    ['Binalar və kommunal problemlər', pick('/admin/problems', '/admin/buildings')],
+    ['Sakinlər və moderasiya', pick('/admin/users', '/admin/moderation', '/admin/complaints', '/admin/hall', '/admin/polls', '/admin/phonebook', '/admin/categories', '/events', '/pets', '/admin/trust', '/admin/testers')],
+    ['Ustalar, sifarişlər və partnyorlar', pick('/admin/services-report', '/admin/orders', '/admin/partners', '/emlak', '/admin/estate')],
+    ['Asistan və avtomatlaşdırma', pick('/admin/ai', '/admin/automation')],
+    ['Audit və texniki nəzarət', pick('/admin/usage', '/admin/errors', '/admin/versions', '/admin/mfa', '/admin/storage')],
   ];
   // heç bir bölmə itməsin: qruplara düşməyənlər «Digər»ə
   const placed = new Set(groups.flatMap(([, it]) => it.map((x) => x[3] + x[1])));
