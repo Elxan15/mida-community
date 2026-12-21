@@ -274,4 +274,5 @@ export const RU_D: Record<string, string> = {
   "Binanın vəziyyəti yoxlanılır…": "Проверяем состояние дома…",
   "İnterneti yoxlayın və toxunun — yenidən cəhd edək": "Проверьте интернет и нажмите — попробуем снова",
   "Bir neçə saniyə": "Несколько секунд",
+  "Bonus balansı kifayət etmir": "Недостаточно бонусов",
 };
