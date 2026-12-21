@@ -17,6 +17,7 @@ import { AdminMfaGate } from '@/components/AdminMfa';
 
 type Counts = { pros: number; partners: number; phones: number; claims: number; reports: number; incidents: number; requests: number; auto_today?: number; events?: number; complaints?: number; auto_blocked?: number; pet_alerts?: number };
 type Item = [IonName, string, string, string, number?];
+type Health = { dau: number; wau: number; mau: number; ret7: number | null; new7: number; errors24: number; fatal24: number; ai_open: number; req_stale: number; devices: number };
 
 export default function AdminHome() {
   return <AdminMfaGate><AdminHomeInner /></AdminMfaGate>;
@@ -28,6 +29,7 @@ function AdminHomeInner() {
   const [q, setQ] = useState('');
   const { data: st, refresh, refreshing } = useLoad(() => rpc<Record<string, number>>('admin_stats'));
   const { data: c } = useLoad(() => rpc<Counts>('admin_counts').catch(logQuiet));
+  const { data: h } = useLoad(() => rpc<Health>('admin_health').catch(logQuiet));
   const { data: v17 } = useLoad(() => rpc<{ listings: number; places: number }>('admin_pending_v17').catch(logQuiet));
   const { data: testersN } = useLoad(async () => ((await rpc<{ added_at: string | null }[]>('admin_android_testers').catch(() => [])) || []).filter((x) => !x.added_at).length);
   const { data: postsN } = useLoad(async () => (await supabase.from('posts').select('id', { count: 'exact', head: true }).eq('status', 'pending')).count || 0);
@@ -124,6 +126,27 @@ function AdminHomeInner() {
             </View>
             <Ionicons name="chevron-forward" size={20} color={C.yellow} />
           </Pressable>
+          {h ? (
+            <>
+              <Text style={{ fontSize: 12, fontWeight: '800', color: C.muted, letterSpacing: 0.5 }}>{tr('SİSTEMİN VƏZİYYƏTİ')}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {([
+                  [tr('Bu gün aktiv'), h.dau, `${tr('həftə')} ${h.wau} · ${tr('ay')} ${h.mau}`, '/admin/usage', C.teal],
+                  [tr('Geri qayıdanlar'), h.ret7 == null ? '—' : `${h.ret7}%`, `+${h.new7} ${tr('yeni, 7 gün')}`, '/admin/usage', C.teal],
+                  [tr('Xətalar (24 saat)'), h.errors24, h.fatal24 ? `${h.fatal24} ${tr('çökmə')}` : tr('çökmə yoxdur'), '/admin/errors', h.fatal24 ? C.red : h.errors24 ? C.warn : C.teal],
+                  [tr('Cavabsız asistan sualı'), h.ai_open, tr('asistanı öyrət'), '/admin/ai', h.ai_open ? C.warn : C.teal],
+                  [tr('24 saatdan çox cavabsız sorğu'), h.req_stale, tr('xidmət sorğuları'), '/admin/services-report', h.req_stale ? C.red : C.teal],
+                  [tr('Bildiriş alan cihaz'), h.devices, tr('son 60 gün'), '/admin/push', C.teal],
+                ] as [string, number | string, string, string, string][]).map(([t1, n, sub, to, col]) => (
+                  <Pressable key={t1} onPress={() => router.push(to as never)} style={({ pressed }) => [{ flexBasis: '48%', flexGrow: 1, backgroundColor: '#fff', borderRadius: 18, padding: 12, gap: 4 }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={`${t1} ${n}`}>
+                    <Text style={{ fontWeight: '900', color: col, fontSize: 21 }}>{n}</Text>
+                    <Text style={{ fontWeight: '800', color: C.ink, fontSize: 13 }}>{t1}</Text>
+                    <Text style={{ color: C.muted, fontSize: 11.5 }} numberOfLines={1}>{sub}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : null}
           <Text style={{ fontSize: 12, fontWeight: '800', color: C.muted, letterSpacing: 0.5 }}>{tr('GÖZLƏYƏN İŞLƏR')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {pending.map(([icon, title, n, to, color]) => (
