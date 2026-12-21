@@ -38,6 +38,18 @@ const GROUPS: [string, Item[]][] = [
     { k: 'borrow', icon: 'hammer', t: 'Qonşudan götür', sub: 'Drel, nərdivan və s. müvəqqəti paylaşmaq', more: '/borrow' },
     { k: 'initiatives', icon: 'bulb', t: 'Sakin təşəbbüsləri', sub: 'Abadlıq, təmizlik layihələri — dəstək və icra vəziyyəti', more: '/initiatives' },
   ]],
+  ['Sakin xidmətləri', [
+    { k: 'appeal', icon: 'document-text', t: 'İdarəçiliyə müraciət', sub: 'Sakin yazır, admin cavab verir və statusu dəyişir', more: '/mod/appeal' },
+    { k: 'booking', icon: 'calendar', t: 'Ümumi sahələrin rezervi', sub: 'Zal, meydança — vaxt seçimi, admin təsdiqi', more: '/mod/booking' },
+    { k: 'parcel', icon: 'cube', t: 'Bağlamalar', sub: 'İdarəçilik bağlamanı qeyd edir, sakinə bildiriş gedir', more: '/mod/parcel' },
+    { k: 'guest', icon: 'key', t: 'Qonaq dəvəti', sub: 'Müddətli giriş kodu; mühafizə tətbiqdə yoxlayır', more: '/mod/guest' },
+    { k: 'group_buy', icon: 'cart', t: 'Kollektiv alış', sub: 'Qonşular bir sifarişdə birləşir', more: '/mod/group_buy' },
+    { k: 'lost_found', icon: 'search', t: 'İtmiş və tapılmış', sub: 'Əşya elanları', more: '/mod/lost_found' },
+    { k: 'skills', icon: 'hand-left', t: 'Qonşuluq bacarıqları', sub: 'Könüllü kömək', more: '/mod/skills' },
+    { k: 'passport', icon: 'construct', t: 'Mənzilin texniki pasportu', sub: 'Avadanlıq və servis xatırlatması', more: '/mod/passport' },
+    { k: 'month_report', icon: 'stats-chart', t: 'Binanın aylıq hesabatı', sub: 'Problemlər, kəsinti saatları, görülən işlər', more: '/month-report' },
+    { k: 'newcomer', icon: 'home', t: 'Yeni sakin bələdçisi', sub: 'Qaydalar və faydalı nömrələr (mətni siz yazırsınız)', more: '/newcomer' },
+  ]],
   ['Digər', [
     { k: 'discounts', icon: 'storefront', t: 'Endirimlər', sub: 'Partnyor endirimləri, həftənin partnyoru', more: '/admin/partners' },
     { k: 'bonus', icon: 'gift', t: 'Bonus', sub: 'Bonus xalları' },

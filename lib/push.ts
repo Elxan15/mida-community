@@ -141,6 +141,8 @@ export function openFromNotification(data: Record<string, unknown> | undefined) 
       return router.push(data.ask ? `/problems/${id}?ask=${String(data.ask)}` : `/problems/${id}`);
     case 'problems':
       return router.push('/problems');
+    case 'mod':
+      return router.push(`/mod/${String(data.module || 'appeal')}` as never);
     case 'request':
       return router.push(`/services/request/${id}`);
     case 'review':

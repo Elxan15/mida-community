@@ -10,6 +10,7 @@ import { askNotifEarly, forgetThisDevice, listenNotificationTaps, registerPush }
 import { trackOpens, logSection } from '@/lib/usage';
 import { cleanStorage } from '@/lib/storageClean';
 import { installErrorHandler, setErrorScreen } from '@/lib/errors';
+import { trackQueue } from '@/lib/chatQueue';
 
 installErrorHandler();
 import { Btn, KeyboardDone, Loading } from '@/components/ui';
@@ -65,9 +66,10 @@ function Gate() {
     if (session?.user.id) {
       registerPush(session.user.id);
       const stop = trackOpens();
+      const stopQ = trackQueue();
       setTimeout(() => cleanStorage(), 15000);
       const un = listenNotificationTaps();
-      return () => { stop(); un?.(); };
+      return () => { stop(); stopQ(); un?.(); };
     }
   }, [session?.user.id]);
 

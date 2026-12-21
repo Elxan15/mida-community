@@ -100,7 +100,7 @@ export const nav = { afterSignup: '' };
 async function clearPersonalCache() {
   try {
     const keys = await AsyncStorage.getAllKeys();
-    const personal = keys.filter((k) => k.startsWith('mida.cache:') || ['mida.order.addr', 'mida.live.order', 'mida.event.remind', 'asst_learn_v1', 'asst_used_v1', 'mida.widget'].includes(k));
+    const personal = keys.filter((k) => k.startsWith('mida.cache:') || ['mida.order.addr', 'mida.live.order', 'mida.event.remind', 'asst_learn_v1', 'asst_used_v1', 'mida.widget', 'mida.chat.queue'].includes(k));
     if (personal.length) await AsyncStorage.multiRemove(personal);
   } catch (e) { logQuiet(e); }
 }

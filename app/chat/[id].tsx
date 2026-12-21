@@ -28,9 +28,11 @@ import { ChatHeader } from '@/components/ChatHeader';
 import { SwipeReply } from '@/components/SwipeReply';
 import { VoiceRecorder } from '@/components/Voice';
 import { logQuiet } from '@/lib/errors';
+import { enqueue, flushQueue, isNetErr, onQueueChange, queued } from '@/lib/chatQueue';
+import { useOnline } from '@/lib/offline';
 
-type Conv = { id: number; a: string; b: string; a_read_at: string | null; b_read_at: string | null; started_by?: string | null; accepted_at?: string | null; closed_by?: string | null; closed_at?: string | null };
-const CONV_COLS = 'id, a, b, a_read_at, b_read_at, started_by, accepted_at, closed_by, closed_at';
+type Conv = { id: number; a: string; b: string; a_read_at: string | null; b_read_at: string | null; started_by?: string | null; accepted_at?: string | null; closed_by?: string | null; closed_at?: string | null; pinned_msg_id?: number | null };
+const CONV_COLS = 'id, a, b, a_read_at, b_read_at, started_by, accepted_at, closed_by, closed_at, pinned_msg_id';
 const newCid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 
 type Pending = { key: string; photos: Picked[]; done: number; err?: string };
@@ -49,6 +51,19 @@ export default function ChatScreen() {
   const { id, name: pName, avatar: pAvatar, share: pShare } = useLocalSearchParams<{ id: string; name?: string; avatar?: string; share?: string }>();
   const convId = Number(id);
   const lastCid = useRef<{ body: string; cid: string } | null>(null);
+  const loadNewRef = useRef<(() => void) | null>(null);
+  // internet qayıdanda növbədəki mesajları göndər, sonra siyahını yenilə
+  const online = useOnline();
+  const [pendingN, setPendingN] = useState(0);
+  useEffect(() => {
+    const upd = () => { queued(convId).then((q) => setPendingN(q.length)).catch(logQuiet); };
+    upd();
+    return onQueueChange(upd);
+  }, [convId]);
+  useEffect(() => {
+    if (!online || !pendingN) return;
+    flushQueue().then((n) => { if (n) setMsgs((x) => x.filter((m) => !(m.id < 0 && (m.meta as { queued?: boolean } | null)?.queued))); loadNewRef.current?.(); }).catch(logQuiet);
+  }, [online, pendingN]);
   // yazışmada axtarış (serverdə — köhnə mesajlar da tapılır)
   const [findOpen, setFindOpen] = useState(false);
   const [fq, setFq] = useState('');
@@ -69,6 +84,15 @@ export default function ChatScreen() {
   const insets = useSafeAreaInsets();
   const me = profile?.id;
   const [conv, setConv] = useState<Conv | null>(null);
+  // sabitlənmiş mesaj: yüklənmiş siyahıda yoxdursa serverdən
+  const [pinnedFetched, setPinnedFetched] = useState<Msg | null>(null);
+  useEffect(() => {
+    const pid = conv?.pinned_msg_id;
+    if (!pid || pinnedFetched?.id === pid) return;
+    supabase.from('messages').select('*').eq('id', pid).is('deleted_at', null).maybeSingle()
+      .then(({ data }) => setPinnedFetched((data as Msg) || null), logQuiet);
+  }, [conv?.pinned_msg_id, pinnedFetched?.id]);
+
   const [other, setOther] = useState<Person | null>(null);
   const [otherPro, setOtherPro] = useState(false);
   const [otherTitle, setOtherTitle] = useState('');
@@ -125,6 +149,7 @@ export default function ChatScreen() {
     const c = await supabase.from('conversations').select(CONV_COLS).eq('id', convId).maybeSingle();
     if (c.data) setConv(c.data as Conv);
   }, [convId, upsert]);
+  loadNewRef.current = () => { loadNew(); };
 
   // ilk yükləmə
   useEffect(() => {
@@ -233,6 +258,13 @@ export default function ChatScreen() {
           lastCid.current = null;
           setMsgs((x) => x.filter((m) => m.id !== tid && m.id !== realId).concat([{ ...(x.find((m) => m.id === tid) as Msg), id: realId }]).sort(byNewest));
         } catch (e) {
+          // internet yoxdur — mesaj növbədə qalır, internet gələndə özü gedəcək
+          if (isNetErr(e) && lastCid.current) {
+            await enqueue({ conv: convId, body, cid: lastCid.current.cid, reply: rep?.id ?? null, at: Date.now() });
+            lastCid.current = null;
+            setMsgs((x) => x.map((m) => (m.id === tid ? { ...m, meta: { ...(m.meta || {}), queued: true } } : m)));
+            return;
+          }
           setMsgs((x) => x.filter((m) => m.id !== tid));
           setText(body);
           throw e;
@@ -363,6 +395,7 @@ export default function ChatScreen() {
   );
   if (error) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}><Text style={s.muted}>{error}</Text></View>;
 
+  const pinnedMsg = conv?.pinned_msg_id ? msgs.find((m) => m.id === conv.pinned_msg_id) || (pinnedFetched?.id === conv.pinned_msg_id ? pinnedFetched : null) : null;
   return (
     <View style={{ flex: 1, backgroundColor: '#EEF2F1' }}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -387,6 +420,18 @@ export default function ChatScreen() {
           <Text style={{ fontSize: 12, color: otherPro ? C.teal : C.muted, fontWeight: '700' }} numberOfLines={1}>{otherPro ? (otherTitle || tr('Xidmət göstərən')) : tr('Profilə bax')}</Text>
         </View>
       </ChatHeader>
+      {pinnedMsg ? (
+        <Pressable onPress={() => setAct(pinnedMsg)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line }} accessibilityRole="button" accessibilityLabel={tr('Sabitlənmiş mesaj')}>
+          <Ionicons name="pin" size={16} color={C.teal} />
+          <Text style={{ flex: 1, color: C.ink, fontWeight: '600' }} numberOfLines={1}>{pinnedMsg.body || (pinnedMsg.kind === 'photo' ? tr('Şəkil') : tr('Mesaj'))}</Text>
+        </Pressable>
+      ) : null}
+      {pendingN ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFF6E0', paddingHorizontal: 14, paddingVertical: 8 }}>
+          <Ionicons name="cloud-offline-outline" size={16} color="#8A5A00" />
+          <Text style={{ flex: 1, color: '#8A5A00', fontWeight: '700', fontSize: 12.5 }}>{pendingN} {tr('mesaj internet gələndə göndəriləcək')}</Text>
+        </View>
+      ) : null}
       <KeyboardView offset={0}>
         <FlatList
           inverted
@@ -584,7 +629,13 @@ export default function ChatScreen() {
         onReply={(m) => { setAct(null); setEditing(null); setReply(m); }}
         onEdit={(m) => { setAct(null); setReply(null); setEditing(m); setText(m.body || ''); }}
         onUnsend={(m) => { setAct(null); rpc('unsend_message', { p_id: m.id }).then(() => upsert({ ...m, deleted_at: new Date().toISOString(), body: null, photos: [], lat: null, lng: null })).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message)); }}
-        onReport={(m) => { setAct(null); report(m.id); }} onCopy={(t) => { setAct(null); setTimeout(() => setCopyText(t), 300); }} />
+        onReport={(m) => { setAct(null); report(m.id); }} onCopy={(t) => { setAct(null); setTimeout(() => setCopyText(t), 300); }}
+        pinned={!!act && conv?.pinned_msg_id === act.id}
+        onPin={(m) => {
+          setAct(null);
+          const next = conv?.pinned_msg_id === m.id ? null : m.id;
+          rpc('pin_message', { p_conv: convId, p_msg: next }).then(() => setConv((c) => (c ? { ...c, pinned_msg_id: next } : c))).catch((e) => Alert.alert(tr('Alınmadı'), (e as Error).message));
+        }} />
       <CopySheet text={copyText} onClose={() => setCopyText(null)} />
       <PlacePicker visible={placeOpen} onClose={() => setPlaceOpen(false)}
         onPick={(pl) => { setPlaceOpen(false); send('place', { meta: { place_id: pl.id } }).catch((e) => Alert.alert(tr('Göndərilmədi'), (e as Error).message)); }}
@@ -699,9 +750,10 @@ function Bubble({ m, mine, replied, read, showTick, onLong, onPhoto }: {
 
 const REACTS = ['❤️', '👍', '😂', '😮', '😢', '🙏', '🔥', '👏'];
 /** WhatsApp kimi: basıb saxla → yuxarıda reaksiyalar, altında əməliyyatlar */
-function MsgActions({ m, me, onClose, onReact, onReply, onEdit, onUnsend, onReport, onCopy }: {
+function MsgActions({ m, me, onClose, onReact, onReply, onEdit, onUnsend, onReport, onCopy, pinned, onPin }: {
   m: Msg | null; me?: string; onClose: () => void; onReact: (m: Msg, e: string) => void; onReply: (m: Msg) => void;
   onEdit: (m: Msg) => void; onUnsend: (m: Msg) => void; onReport: (m: Msg) => void; onCopy: (t: string) => void;
+  pinned?: boolean; onPin?: (m: Msg) => void;
 }) {
   if (!m) return null;
   const mine = m.sender_id === me;
@@ -726,6 +778,7 @@ function MsgActions({ m, me, onClose, onReact, onReply, onEdit, onUnsend, onRepo
       <View>
         <Row icon="arrow-undo-outline" label={tr('Cavab ver')} onPress={() => onReply(m)} />
         {m.body ? <Row icon="copy-outline" label={tr('Kopyala')} onPress={() => onCopy(m.body || '')} /> : null}
+        {onPin && m.id > 0 && !m.deleted_at ? <Row icon={pinned ? 'remove-circle-outline' : 'pin-outline'} label={pinned ? tr('Sabitləməni götür') : tr('Sabitlə')} onPress={() => onPin(m)} /> : null}
         {m.body ? <Row icon="share-outline" label={tr('Paylaş')} onPress={() => { onClose(); Share.share({ message: m.body || '' }); }} /> : null}
         {canEdit ? <Row icon="create-outline" label={tr('Redaktə et')} onPress={() => onEdit(m)} /> : null}
         {mine ? <Row icon="trash-outline" label={tr('Geri al (hər kəsdən silinsin)')} color={C.red} onPress={() => onUnsend(m)} /> : null}

@@ -33,6 +33,7 @@ import { useSectionNotifs } from '@/lib/sectionNotifs';
 import { getSeen, setSeen } from '@/lib/seen';
 import { ORDER_ST, marketOn, shipOn, minsLeft, modOn, ordersVisible, stepIndex, useModules, type Order } from '@/lib/orders';
 import { logQuiet } from '@/lib/errors';
+import { MORE_KEYS } from '@/lib/moreModules';
 
 type Tile = { icon: IonName; label: string; color: string; bg?: string; to: string; dot?: number; dotColor?: string; labelColor?: string };
 
@@ -153,8 +154,8 @@ export default function Home() {
     { icon: 'qr-code-outline', label: tr('Sakin kartı'), ...N, to: '/card' },
     ...(modOn(mods, 'ask') ? [{ icon: 'help-circle-outline', label: tr('Binamdan soruş'), ...N, to: '/bq' } as Tile] : []),
     ...(modOn(mods, 'pets') ? [{ icon: 'paw-outline', label: tr('Balaca sakinlər'), ...N, to: '/pets' } as Tile] : []),
-    ...(mods && modOn(mods, 'borrow') ? [{ icon: 'hammer-outline', label: tr('Qonşudan götür'), ...N, to: '/borrow' } as Tile] : []),
-    ...(mods && modOn(mods, 'initiatives') ? [{ icon: 'bulb-outline', label: tr('Təşəbbüslər'), ...N, to: '/initiatives' } as Tile] : []),
+    // əlavə modullar (müraciət, rezerv, bağlama, qonaq kodu…) — bir plitədə, ana səhifə dolmasın
+    ...(mods && MORE_KEYS.some((k) => modOn(mods, k)) ? [{ icon: 'apps-outline', label: tr('Sakin xidmətləri'), ...N, to: '/more' } as Tile] : []),
     ...(modOn(mods, 'discounts') && (!data || data.deals.length) ? [{ icon: 'storefront-outline', label: tr('Partnyorlar'), color: C.bonus, bg: C.bonusSoft, to: '/partners' } as Tile] : []),
     ...(modOn(mods, 'rides') ? [{ icon: 'car-outline', label: tr('Yolüstü'), ...N, to: '/rides' } as Tile] : []),
     ...(modOn(mods, 'bonus') ? [{ icon: 'gift-outline', label: tr('Bonuslarım'), color: C.bonus, bg: C.bonusSoft, to: '/points' } as Tile] : []),
