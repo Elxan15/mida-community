@@ -96,6 +96,15 @@ type Ctx = {
 /** Qeydiyyatdan sonra hara getmək (məs. usta qeydiyyatı) */
 export const nav = { afterSignup: '' };
 
+/** Hesabdan çıxanda şəxsi keş silinsin (növbəti adam köhnə məlumatı görməsin). Dil və s. ayarlar qalır. */
+async function clearPersonalCache() {
+  try {
+    const keys = await AsyncStorage.getAllKeys();
+    const personal = keys.filter((k) => k.startsWith('mida.cache:') || ['mida.order.addr', 'mida.live.order', 'mida.event.remind', 'asst_learn_v1', 'asst_used_v1', 'mida.widget'].includes(k));
+    if (personal.length) await AsyncStorage.multiRemove(personal);
+  } catch (e) { logQuiet(e); }
+}
+
 const AuthCtx = createContext<Ctx>({} as Ctx);
 export const useAuth = () => useContext(AuthCtx);
 
@@ -282,6 +291,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await supabase.auth.signOut();
     setProfile(null);
     setPro(null);
+    await clearPersonalCache();
   };
 
   const refresh = useCallback(() => loadProfile(session?.user.id), [loadProfile, session?.user.id]);

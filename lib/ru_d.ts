@@ -246,4 +246,5 @@ export const RU_D: Record<string, string> = {
   "Yeni şifrə (təkrar)": "Новый пароль (повтор)",
   "Kodu yenidən göndər": "Отправить код снова",
   "Qeydiyyatdakı nömrənizi yazın. Bərpa kodu yalnız sizin telefonunuza — tətbiqə bildiriş kimi göndərilir. Kodu yazmasanız, şifrəniz dəyişmir.": "Введите номер, указанный при регистрации. Код восстановления придёт только на ваш телефон — уведомлением в приложении. Без кода пароль не изменится.",
+  "Kod səhvdir və ya bu nömrə üçün deyil": "Неверный код или он не для этого номера",
 };

@@ -20,7 +20,8 @@ export default function StaffLogin() {
     if (code.length !== 6) return Alert.alert(tr('6 rəqəmli kodu yazın'));
     setBusy(true);
     try {
-      const r = await rpc<{ email: string; password: string; place: string }>('staff_quick_login', { p_phone: phone, p_code: code });
+      const r = await rpc<{ email: string; password: string; place: string; error?: string }>('staff_quick_login', { p_phone: phone, p_code: code });
+      if (r.error) throw new Error(r.error);
       const { error } = await supabase.auth.signInWithPassword({ email: r.email, password: r.password });
       if (error) throw error;
       // Gate yalnız işçi bölməsini açır
