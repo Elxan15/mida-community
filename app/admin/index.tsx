@@ -13,11 +13,16 @@ import { C } from '@/lib/theme';
 import type { IonName } from '@/lib/labels';
 import { tr } from '@/lib/i18n';
 import { logQuiet } from '@/lib/errors';
+import { AdminMfaGate } from '@/components/AdminMfa';
 
 type Counts = { pros: number; partners: number; phones: number; claims: number; reports: number; incidents: number; requests: number; auto_today?: number; events?: number; complaints?: number; auto_blocked?: number; pet_alerts?: number };
 type Item = [IonName, string, string, string, number?];
 
 export default function AdminHome() {
+  return <AdminMfaGate><AdminHomeInner /></AdminMfaGate>;
+}
+
+function AdminHomeInner() {
   const { isAdmin, isSuper } = useAuth();
   const L = useLayout();
   const [q, setQ] = useState('');
@@ -43,6 +48,7 @@ export default function AdminHome() {
       ['calendar', 'Bu həftə', 'Aktiv sakinlər, cavabsız usta sorğuları və asistan sualları, partnyor müraciətləri, yeni problemlər — bir ekranda', '/admin/week'],
       ['analytics', 'Statistika', 'Bu həftə · gündəlik istifadə · hesabatlar · tətbiq xətaları', '/admin/usage'],
       ['phone-portrait', 'Versiyalar', 'Kim hansı versiyadadır — iPhone və Android, kim yeniləməyib', '/admin/versions'],
+      ['shield-checkmark', 'İki addımlı giriş', 'Admin panelinə girişdə autentifikator kodu — şifrə oğurlansa da panel açılmır', '/admin/mfa'],
       ['game-controller', 'Turlar', 'Tam tur və hər imkanın mini turu: önizlə, seçdiyinə göndər, statistika', '/admin/tour'],
       ['chatbubbles', 'İcma müzakirəsi', 'Aç/bağla, link qadağası, söz növbəsi, açar sözlər, şikayətlər, susdurulanlar, mövzu statistikası', '/admin/hall'],
       ['options', 'İdarə mərkəzi', 'Hər bölməni aç / yalnız admin / bağla: sifariş, əmlak, avto, xidmət, icma, yolüstü…', '/admin/modules'],
@@ -87,7 +93,7 @@ export default function AdminHome() {
     ['Məzmun', pick('/admin/hall', '/admin/polls', '/admin/phonebook', '/admin/categories', '/events', '/pets', '/admin/push')],
     ['Biznes', pick('/admin/services-report', '/admin/partners', '/admin/orders', '/emlak', '/admin/estate')],
     ['Ərazi', pick('/admin/buildings')],
-    ['Sistem', pick('/admin/versions', '/admin/modules', '/admin/settings', '/admin/automation', '/admin/ai', '/admin/usage', '/admin/storage')],
+    ['Sistem', pick('/admin/versions', '/admin/mfa', '/admin/modules', '/admin/settings', '/admin/automation', '/admin/ai', '/admin/usage', '/admin/storage')],
   ];
   // heç bir bölmə itməsin: qruplara düşməyənlər «Digər»ə
   const placed = new Set(groups.flatMap(([, it]) => it.map((x) => x[3] + x[1])));
