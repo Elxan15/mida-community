@@ -458,4 +458,5 @@ export const RU_D: Record<string, string> = {
   "Qaydalar və faydalı nömrələr (mətni siz yazırsınız)": "Правила и полезные номера (текст пишете вы)",
   "Abadlıq, təmizlik layihələri — dəstək və icra vəziyyəti": "Проекты благоустройства и уборки — поддержка и статус",
   "Drel, nərdivan və s. müvəqqəti paylaşmaq": "Временно делиться дрелью, лестницей и т. п.",
+  "Rəyimi sil": "Удалить мой отзыв",
 };

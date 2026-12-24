@@ -4,7 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { Avatar, Btn, Card, Field, Row, Title, s } from './ui';
 import { NameTag } from './Thread';
 import { useLoad } from '@/lib/hooks';
-import { rpc } from '@/lib/api';
+import { confirm, rpc } from '@/lib/api';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/lib/auth';
 import { ago } from '@/lib/format';
 import { C } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
@@ -28,6 +30,7 @@ export function Stars({ n, size = 16, onPick }: { n: number; size?: number; onPi
 
 /** Məkan rəyləri — 1–5 ulduz + bir sətir; yalnız təsdiqlənmiş sakin, hər məkana bir rəy (dəyişmək olar) */
 export function PlaceReviews({ placeId, owner, autoOpen }: { placeId: number; owner: boolean; autoOpen?: boolean }) {
+  const { profile } = useAuth();
   const { data, reload } = useLoad(() => rpc<R>('place_reviews_list', { p_place: placeId }), [placeId]);
   const [open, setOpen] = useState(!!autoOpen);
   const [stars, setStars] = useState(0);
@@ -46,6 +49,12 @@ export function PlaceReviews({ placeId, owner, autoOpen }: { placeId: number; ow
       {Number(data.avg) >= 4.5 && data.count >= 5 ? <Text style={{ color: C.green, fontWeight: '900' }}>{tr('MİDA sakinlərinin seçimi')}</Text> : null}
       {!owner && data.can_review && !open ? (
         <Btn title={data.mine ? tr("Rəyimi dəyiş") : tr("Rəy yaz")} kind="ghost" onPress={() => { setOpen(true); setStars(data.mine?.stars || 0); setBody(data.mine?.body || ''); }} />
+      ) : null}
+      {!owner && data.mine && !open && profile ? (
+        <Btn title={tr('Rəyimi sil')} kind="ghost" onPress={() => confirm(tr('Silinsin?'), '', async () => {
+          const { error } = await supabase.from('place_reviews').delete().eq('place_id', placeId).eq('user_id', profile.id);
+          if (error) Alert.alert(tr('Alınmadı'), error.message); else reload();
+        })} />
       ) : null}
       {!owner && !data.can_review && data.resident_ok === false ? <Text style={s.muted}>{tr('Qiymət vermək üçün hesabınız təsdiqlənməlidir (admin ünvanınızı yoxlayır).')}</Text> : null}
       {open ? (
